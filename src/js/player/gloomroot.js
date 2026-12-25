@@ -14,7 +14,7 @@
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
 import { clamp } from '../core/utils.js';
-import { G, P, S, W, E, NET } from '../core/state.js';
+import { G, P, S, W, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
@@ -24,7 +24,7 @@ import { netSend, everyone, actor } from '../net/link.js';
 import { canBuild, canUseCommands } from '../ranks.js';
 import { voxelIndex, isSolid } from '../world/voxels.js';
 import { MAX_MOSS, growPatch, breakMoss, clearMoss } from '../world/moss.js';
-import { hitCreature } from '../entities/creatures.js';
+import { hitCreature, targets } from '../entities/creatures.js';
 import { trapCreature } from '../entities/moss-trap.js';
 import {
   raiseGuardians,
@@ -39,6 +39,7 @@ import { burst } from '../entities/particles.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
+import { noteUse } from './duel.js';
 import { keysDown, isTyping } from './input.js';
 import { raycastBlock, aimCreature } from './tools.js';
 
@@ -72,6 +73,16 @@ function growWhereLooking(owned) {
   const aimed = aimCreature(REACH);
   const creature = aimed && (!block || aimed.t < block.t + 0.3) ? aimed.m : null;
   const mine = creature?.owner === playerId();
+  if (creature?.foe) {
+    // Moss doesn't stay on a teacher; it scratches and slows them down.
+    if (!(P.fx.mossBite > 0)) {
+      P.fx.mossBite = 0.6;
+      hitCreature(creature, 2 * (0.6 + owned.level * 0.14), 'freeze', new THREE.Vector3(), true);
+      noteUse(owned);
+    }
+    burst(creature.p, MOSS_COLORS, 3, 2);
+    return;
+  }
   if (creature && !mine) {
     // On a friend's screen a trapped creature is only known by the moss around it; the host ignores repeats.
     if (NET.client) {
@@ -252,7 +263,7 @@ export function sendTask(creatureId, text, both) {
 
 /** H: a blast in every direction, and moss closes around the nearest creatures. */
 export function overgrowth({ hit, look, reach, owned, flat }) {
-  const list = E.mobs
+  const list = targets()
     .filter((creature) => creature.owner !== playerId() && creature.p.distanceTo(P.p) < reach)
     .sort((a, b) => a.p.distanceToSquared(P.p) - b.p.distanceToSquared(P.p));
   const mouth = P.p.clone();
@@ -262,7 +273,7 @@ export function overgrowth({ hit, look, reach, owned, flat }) {
     showBloom(mouth, way, reach);
   }
   look('swell', P.p, { s: reach, d: 1.2 });
-  const caught = canBuild() ? list.slice(0, OVERGROWTH_TRAPS) : [];
+  const caught = canBuild() ? list.filter((creature) => !creature.foe).slice(0, OVERGROWTH_TRAPS) : [];
   for (const creature of caught) {
     if (NET.client) {
       netSend({ k: 'grow', c: creature.id });
@@ -271,7 +282,10 @@ export function overgrowth({ hit, look, reach, owned, flat }) {
     }
   }
   gainXp(owned, Math.min(5, caught.length) * 3);
-  hit(list.slice(OVERGROWTH_TRAPS), { fx: 'shove' });
+  hit(
+    list.filter((creature) => !caught.includes(creature)),
+    { fx: 'shove' },
+  );
   say(caught.length ? `Moss holds ${caught.length} creatures.` : 'The moss found nobody to hold.');
 }
 
@@ -295,7 +309,7 @@ export function bloomburst({ move, power, owned, direction }) {
   const reach = move.reach + owned.level * 0.4;
   const eye = P.p.clone();
   eye.y += 1.4;
-  for (const creature of [...E.mobs]) {
+  for (const creature of [...targets()]) {
     const size = creature.t.s * creature.s;
     const middle = creature.p.clone();
     middle.y += 0.75 * size;
@@ -307,7 +321,7 @@ export function bloomburst({ move, power, owned, direction }) {
       continue;
     }
     const push = towards.setY(0).lengthSq() ? towards.normalize() : direction.clone().setY(0).normalize();
-    hitCreature(creature, clamp(move.dmg * power, 1, 25), 'shove', push);
+    hitCreature(creature, clamp(move.dmg * power, 1, 25), 'shove', push, true);
   }
   // Every blast fills half of the level bar, also when it hits nothing.
   gainXp(owned, Math.ceil(xpForNextLevel(owned.level) / 2));

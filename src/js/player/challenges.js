@@ -1,43 +1,52 @@
 /*
  * PowerSchool challenges.
  *
- * What: three timed tests at the school. Passing one raises your power by a level.
+ * What: four timed tests at the school. Passing one raises your power by a level. The bell in the gym starts them,
+ *   and so does every teacher, in their own classroom.
  * How: startChallenge(key) sets up the test and stepChallenge() runs it each frame:
- *     smash   land hits on straw dummies in the gym (counted in creatures.js through countHit),
- *     dash    touch glowing rings around the school grounds in order,
+ *     smash   land hits on straw dummies (counted in creatures.js through countHit),
+ *     dash    touch glowing rings one after the other,
  *     aim     hit floating targets with any shot. Each power move throws a spark while this runs.
+ *     drill   use the moves on Z, X and C (player/moves.js calls countMove). Each counts three times at most, so
+ *             two that work are enough: some need an edge or water. Dummies stand there for those that need somebody.
+ *   player/challenge-places.js says where each of them happens.
  *   Rings and targets are drawn only for you and are not part of the world.
- * Exports: CHALLENGES, startChallenge, stepChallenge, stopChallenge, challengeStatus, countHit, isAiming.
+ * Exports: CHALLENGES, startChallenge, stepChallenge, stopChallenge, challengeStatus, countHit,
+ *   countMove, isAiming.
  * Careful: stopChallenge() must run when the player leaves the world, so that no rings stay behind.
  *   Dummies are real creatures that vanish after two minutes; a friend asks the host to spawn them.
  */
-import { rnd } from '../core/utils.js';
 import { P, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
-import { groundY, isSolid } from '../world/voxels.js';
-import { nearestSite } from '../world/sites.js';
-import { SCHOOL_GYM } from '../world/landmarks/school.js';
+import { isSolid } from '../world/voxels.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
 import { activePower, levelUp } from './abilities.js';
+import { schoolPlace } from './challenge-places.js';
 
 export const CHALLENGES = {
-  smash: { n: 'Dummy smash', note: 'Land 14 hits on the straw dummies in the gym.', time: 35, goal: 14 },
-  dash: { n: 'Beacon dash', note: 'Run through 7 glowing rings around the school.', time: 50, goal: 7 },
+  smash: { n: 'Dummy smash', note: 'Land 14 hits on the straw dummies.', time: 35, goal: 14 },
+  dash: { n: 'Beacon dash', note: 'Run through 7 glowing rings.', time: 50, goal: 7 },
   aim: {
     n: 'Target practice',
     note: 'Hit 8 floating targets with your power (Z, X, C) or a bow.',
     time: 45,
     goal: 8,
   },
+  drill: {
+    n: 'Power drill',
+    note: 'Use your moves on Z, X and C 6 times. Each one counts up to 3 times.',
+    time: 60,
+    goal: 6,
+  },
 };
-const DUMMIES = 5;
+const DRILL_TIMES = 3;
 const DUMMY_LIFE = 120;
 
-/** { key, count, left, props: [{ mesh, p }], school } while a challenge is running */
+/** { key, goal, count, left, props: [{ mesh, p }], place } while a challenge is running */
 let running = null;
 
 const ringGeometry = new THREE.TorusGeometry(1.3, 0.16, 8, 24);
@@ -52,10 +61,7 @@ function addProp(geometry, x, y, z) {
 }
 
 function addNextRing() {
-  const angle = running.count * 2.4 + 0.6;
-  const x = running.school.x + Math.cos(angle) * 21;
-  const z = running.school.z + Math.sin(angle) * 23;
-  addProp(ringGeometry, x, Math.max(running.school.y + 1, groundY(x, z)) + 1.3, z);
+  addProp(ringGeometry, ...running.place.ring(running.count));
 }
 
 const AROUND = [
@@ -81,9 +87,8 @@ function canSee(spot) {
 }
 
 const SETUPS = {
-  smash({ x, y, z }) {
-    for (let i = 0; i < DUMMIES; i++) {
-      const at = [x + SCHOOL_GYM.x + (i - 2) * 3, y + SCHOOL_GYM.y + 0.1, z + SCHOOL_GYM.z + (i % 2) * 2];
+  smash({ dummies }) {
+    for (const at of dummies) {
       if (NET.client) {
         netSend({ k: 'egg', m: 'dummy', p: at, l: 1 });
       } else {
@@ -91,17 +96,19 @@ const SETUPS = {
       }
     }
   },
-  dash: addNextRing,
-  aim({ x, y, z }) {
-    P.p.set(x, groundY(x, z - 27) + 0.1, z - 27);
+  dash({ start }) {
+    P.p.set(...start);
+    addNextRing();
+  },
+  aim({ stand, target }) {
+    P.p.set(...stand);
     P.yaw = 0;
     P.pitch = 0.35;
     for (let i = 0; i < CHALLENGES.aim.goal; i++) {
       const spot = new THREE.Vector3();
       // A tree can stand in the way, so look for a place that the player can see.
       for (let tries = 0; tries < 60; tries++) {
-        const side = tries ? rnd(-15, 15) : i * 4 - 14;
-        spot.set(x + side, y + rnd(12, 17) + tries * 0.1, z - 17 - rnd(0, 6));
+        spot.set(...target(i, tries));
         if (canSee(spot)) {
           break;
         }
@@ -109,24 +116,33 @@ const SETUPS = {
       addProp(targetGeometry, spot.x, spot.y, spot.z);
     }
   },
+  drill(place) {
+    running.used = [0, 0, 0];
+    SETUPS.smash(place);
+  },
 };
 
-export function startChallenge(key) {
-  const school = nearestSite('school', P.p.x, P.p.z);
+/** `place` comes from player/challenge-places.js; without one it is around the school. */
+export function startChallenge(key, place = schoolPlace()) {
   if (!activePower()) {
     return 'Choose a power at the front desk first. Then the challenge can make it stronger.';
   }
-  if (!school) {
+  if (!place) {
     return 'The challenges need a PowerSchool.';
   }
   stopChallenge();
-  running = { key, count: 0, left: CHALLENGES[key].time, props: [], school };
-  SETUPS[key](school);
-  if (key === 'dash') {
-    P.p.set(school.x, groundY(school.x, school.z - 19) + 0.1, school.z - 19);
-  }
+  running = { key, goal: CHALLENGES[key].goal, count: 0, left: CHALLENGES[key].time, props: [], place };
+  SETUPS[key](place);
   tone(660, 0.3, 'triangle', 880);
   return CHALLENGES[key].note + ' Go!';
+}
+
+/** player/moves.js: the player used the move on this key. */
+export function countMove(slot) {
+  if (running?.key === 'drill' && slot < 3 && running.used[slot] < DRILL_TIMES) {
+    running.used[slot]++;
+    score();
+  }
 }
 
 /** Target practice is running. player/moves.js then throws a spark for every move. */
@@ -140,7 +156,7 @@ export function stopChallenge() {
 /** Text for the top of the screen, or an empty string. */
 export const challengeStatus = () =>
   running
-    ? `${CHALLENGES[running.key].n}: ${running.count} of ${CHALLENGES[running.key].goal}, ${Math.ceil(running.left)} seconds left`
+    ? `${CHALLENGES[running.key].n}: ${running.count} of ${running.goal}, ${Math.ceil(running.left)} seconds left`
     : '';
 
 function score() {
@@ -169,9 +185,10 @@ function collect(test) {
 
 function finish(passed) {
   const { n } = CHALLENGES[running.key];
+  const { again } = running.place;
   stopChallenge();
   if (!passed) {
-    say(`Time is up for ${n}. Ring the bell to try again.`);
+    say(`Time is up for ${n}. ${again}`);
     return;
   }
   const owned = activePower();
@@ -191,14 +208,14 @@ export function stepChallenge(dt) {
     running.props.forEach(({ mesh }) => {
       mesh.rotation.y += dt * 2;
     });
-    if (running.count > before && running.count < CHALLENGES.dash.goal) {
+    if (running.count > before && running.count < running.goal) {
       addNextRing();
     }
   }
   if (running.key === 'aim') {
     collect(({ p }) => E.shots.some((shot) => !shot.mob && !shot.ghost && shot.p.distanceTo(p) < 1.3));
   }
-  if (running.count >= CHALLENGES[running.key].goal) {
+  if (running.count >= running.goal) {
     finish(true);
   } else if (running.left <= 0) {
     finish(false);

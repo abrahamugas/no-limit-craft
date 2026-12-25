@@ -23,7 +23,9 @@
  *   appeared by themselves and may vanish again when nobody is near, life is seconds until a training
  *   dummy vanishes (0 for ever).
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
- * Exports: spawnCreature, removeCreature, clearCreatures, applyEffect, changeKind, hurtCreature,
+ *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
+ *   creature plus that teacher: use it for whatever the local player aims at or hits.
+ * Exports: targets, spawnCreature, removeCreature, clearCreatures, applyEffect, changeKind, hurtCreature,
  *   hitCreature, hitCreatures, nearest, isAngry.
  * Careful: E.mobs is replaced (not mutated) on removal, so never keep a reference to the array across a
  *   call that might remove a creature; read E.mobs again or iterate over a copy. Only the host
@@ -40,6 +42,7 @@ import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
 import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
+import { hitFoe } from '../player/duel.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
 const SPARK_HITS = 5;
@@ -47,6 +50,9 @@ const SPARK_HITS = 5;
 const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire'];
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
+
+/** What the local player can hit: the creatures, and the teacher they are battling. */
+export const targets = () => (E.duel ? [...E.mobs, E.duel.foe] : E.mobs);
 
 /** Returns the new creature, or null when the type is unknown. */
 export function spawnCreature(key, x, y, z, options = {}) {
@@ -256,8 +262,8 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
   }
 }
 
-/** The local player hits a creature (never their own guardian): applied here when we simulate, sent to the host when we do not. */
-export function hitCreature(creature, damage, effect, direction) {
+/** The local player hits a creature (never their own guardian): applied here when we simulate, sent to the host when we do not. byPower: true for a move, 'form' for a Mimic shape, which matters in a battle with a teacher. */
+export function hitCreature(creature, damage, effect, direction, byPower = false) {
   if (creature.owner === playerId()) {
     return;
   }
@@ -269,6 +275,10 @@ export function hitCreature(creature, damage, effect, direction) {
     );
   }
   damage *= snowDamage();
+  if (creature.foe) {
+    hitFoe(damage, effect, direction, byPower);
+    return;
+  }
   if (NET.client) {
     netSend({
       k: 'hit',
@@ -289,16 +299,18 @@ export function hitCreature(creature, damage, effect, direction) {
  * is pushed. Friends send the host one message for all of them.
  */
 export function hitCreatures(list, damage, effect, directionFor) {
-  const targets = list.filter((creature) => creature.owner !== playerId() && !creature.gone);
-  if (!targets.length) {
+  const hits = list.filter((creature) => creature.owner !== playerId() && !creature.gone);
+  if (!hits.length) {
     return;
   }
   damage *= snowDamage();
   const rows = [];
-  for (const creature of targets) {
+  for (const creature of hits) {
     const direction = directionFor(creature);
     countHit(creature);
-    if (NET.client) {
+    if (creature.foe) {
+      hitFoe(damage, effect, direction, true);
+    } else if (NET.client) {
       rows.push([creature.id, +direction.x.toFixed(2), +direction.z.toFixed(2)]);
     } else {
       hurtCreature(creature, damage, effect, direction, 1);
@@ -306,7 +318,7 @@ export function hitCreatures(list, damage, effect, directionFor) {
   }
   if (rows.length) {
     netSend({ k: 'hits', d: +damage.toFixed(1), f: effect || 0, l: rows });
-    targets.slice(0, 6).forEach((creature) => burst(creature.p, CONFETTI, 3, 2));
+    hits.slice(0, 6).forEach((creature) => burst(creature.p, CONFETTI, 3, 2));
   }
   tone(180, 0.07, 'square', 90);
 }

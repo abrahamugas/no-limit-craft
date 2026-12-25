@@ -9,7 +9,8 @@
  *   friends and rebuilds the menu backdrop.
  *   travelTo() moves everybody to another dimension. Each dimension keeps its own edits, chests, creatures
  *   and position: home's are fields of the record itself, the others are in record.dims[key].
- * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, saveWorld, quitToMenu, startAutosave.
+ * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, resizeSchool,
+ *   saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
  *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner, born]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
  *   lack any field, so every read has a default. A client saves only its own powers, under the world's id
@@ -38,10 +39,13 @@ import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
+import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
+import { schoolSite } from './world/sites.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
+import { cleanWins, stopDuel } from './player/duel.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -75,6 +79,7 @@ function leavePlace() {
   clearShots();
   stopSpawning();
   stopChallenge();
+  stopDuel();
   stopCasting();
   clearLooks();
   clearCrownfalls();
@@ -121,6 +126,7 @@ export function beginPlaying(world) {
     powers: cleanPowers(own.powers),
     active: own.active || 0,
     played: +own.played || 0,
+    wins: cleanWins(own.wins),
     start: own.start || null,
   });
   S.third = false;
@@ -157,6 +163,7 @@ function loadPlace(world, dimension) {
     size: world.size,
     dimension,
     castles: G.set.castles,
+    school: world.school,
   });
   unpackMoss(place.moss);
   return place;
@@ -193,11 +200,15 @@ export function playWorld(world) {
   for (const key in world.weapons || {}) {
     WEAPONS[key] = world.weapons[key];
   }
+  const schoolNews = chooseSchool(world);
   const dimension = DIMENSIONS[world.where] ? world.where : 'home';
   const place = loadPlace(world, dimension);
   const isNew = !place.pos;
   beginPlaying(world);
   populate(place);
+  if (schoolNews) {
+    say(schoolNews);
+  }
   if (isNew && !W.sites.length) {
     say('Press T to type a command, E for items, M for the menu.');
   }
@@ -235,8 +246,35 @@ export function reloadCastles() {
   if (!G.on || NET.room || W.dimension !== 'home' || !W.sites.length) {
     return;
   }
+  reloadHome();
+}
+
+/** "make the powerschool bigger" and "smaller". Returns the message to show. */
+export function resizeSchool(bigger) {
+  if (W.dimension !== 'home' || !W.sites.length) {
+    return 'There is no PowerSchool here.';
+  }
+  if (!!schoolSite() === bigger) {
+    return bigger ? 'The PowerSchool is big already.' : 'The PowerSchool is small already.';
+  }
+  if (NET.room) {
+    return 'Friends are here. Close the world to friends first, because the land is built again.';
+  }
+  reloadHome(bigger ? growSchool : shrinkSchool);
+  return bigger
+    ? 'The PowerSchool is big now, with a teacher for every class. Everything you placed is still there. To go back, say: make the powerschool smaller'
+    : 'The PowerSchool is small again, just as it was.';
+}
+
+/** Build the land again and put everything back. `change` may alter the saved record first. */
+function reloadHome(change) {
   saveWorld();
+  change?.(G.world);
   const place = loadPlace(G.world, 'home');
+  if (change) {
+    G.chests = place.chests || {};
+    P.p.fromArray(place.pos);
+  }
   leavePlace();
   place.mobs = place.mobs.filter(([key]) => key !== 'pinkcat');
   populate(place);
@@ -250,7 +288,7 @@ function saveVisit(world) {
   if (!world.visit) {
     return;
   }
-  const entry = { powers: P.powers, active: P.active, played: P.played, start: P.start };
+  const entry = { powers: P.powers, active: P.active, played: P.played, wins: P.wins, start: P.start };
   const others = Object.entries(store.visits || {}).filter(([id]) => id !== world.visit);
   store.visits = Object.fromEntries([...others, [world.visit, entry]].slice(-MAX_VISITS));
   persist();
@@ -277,6 +315,7 @@ export function saveWorld() {
     powers: P.powers,
     active: P.active,
     played: Math.round(P.played),
+    wins: P.wins,
     start: P.start,
     where: W.dimension,
   });

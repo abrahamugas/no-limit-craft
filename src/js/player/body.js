@@ -9,7 +9,7 @@
  * Careful: read sizes and suits through these functions, never P.armor, for anything the player can do.
  *   P.armor stays what is saved.
  */
-import { P } from '../core/state.js';
+import { E, P } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
 
 const HALF_WIDTH = 0.3;
@@ -27,6 +27,9 @@ export const wornSuit = () => SUITS[wornSuitKey()];
 
 export function heal(amount) {
   P.hp = Math.min(20, P.hp + amount);
+  if (E.duel) {
+    E.duel.hp = Math.min(20, E.duel.hp + amount);
+  }
   if (P.form) {
     P.form.hp = Math.min(P.form.max, P.form.hp + amount);
   }

@@ -19,14 +19,16 @@ import { scene } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { hurtPlayer } from '../player/status.js';
+import { hitFoe } from '../player/duel.js';
 import { burst, CONFETTI } from './particles.js';
-import { hurtCreature, hitCreature } from './creatures.js';
+import { hurtCreature, hitCreature, targets } from './creatures.js';
 
 const ballGeometry = new THREE.SphereGeometry(0.16, 8, 6);
 
 const roundedArray = (vector) => vector.toArray().map((value) => +value.toFixed(1));
 
-/** options: { dmg, fx, col, mob, ghost, by name of the creature that fired it, size, onHit(creature) } */
+/** options: { dmg, fx, col, mob, ghost, by name of the creature that fired it, size, onHit(creature) for a power move,
+ * byPower 'form' for a shape's own shot, onPlayer() for a teacher's } */
 export function shoot(origin, direction, speed, options) {
   const mesh = new THREE.Mesh(ballGeometry, new THREE.MeshBasicMaterial({ color: options.col }));
   mesh.scale.setScalar(options.size || 1);
@@ -53,6 +55,9 @@ export function explode(centre, radius, damage) {
     P.v.y = 9;
     hurtPlayer(damage * 0.4, 'a confetti bomb');
   }
+  if (E.duel && E.duel.foe.p.distanceTo(centre) < radius) {
+    hitFoe(damage, 'launch', null, false);
+  }
   if (NET.client) {
     return;
   }
@@ -63,17 +68,13 @@ export function explode(centre, radius, damage) {
   }
 }
 
-function shotHitsPlayer(shot) {
-  return (
-    playerIsTarget() &&
-    Math.hypot(shot.p.x - P.p.x, shot.p.z - P.p.z) < 0.6 &&
-    shot.p.y > P.p.y &&
-    shot.p.y < P.p.y + 1.9
-  );
-}
+const touchesPlayer = (shot) =>
+  Math.hypot(shot.p.x - P.p.x, shot.p.z - P.p.z) < 0.6 && shot.p.y > P.p.y && shot.p.y < P.p.y + 1.9;
+
+const shotHitsPlayer = (shot) => playerIsTarget() && touchesPlayer(shot);
 
 function creatureHitBy(shot) {
-  for (const creature of E.mobs) {
+  for (const creature of targets()) {
     const size = creature.t.s * creature.s;
     const radius = 0.55 * size + 0.25;
     const centreY = creature.p.y + 0.8 * size;
@@ -111,7 +112,13 @@ export function stepShots(dt) {
     let done = shot.l <= 0;
     for (let step = 0; step < steps && !done; step++) {
       shot.p.addScaledVector(shot.v, dt / steps);
-      if (shot.mob) {
+      if (shot.onPlayer) {
+        // Thrown by a teacher in a battle, which has health of its own.
+        if (touchesPlayer(shot)) {
+          shot.onPlayer();
+          done = true;
+        }
+      } else if (shot.mob) {
         if (shotHitsPlayer(shot)) {
           hurtPlayer(shot.dmg, shot.by || 'a flying thing');
           done = true;
@@ -120,7 +127,13 @@ export function stepShots(dt) {
         const creature = creatureHitBy(shot);
         if (creature) {
           if (shot.fx !== 'boom') {
-            hitCreature(creature, shot.dmg, shot.fx, shot.v.clone().normalize());
+            hitCreature(
+              creature,
+              shot.dmg,
+              shot.fx,
+              shot.v.clone().normalize(),
+              shot.byPower || !!shot.onHit,
+            );
           }
           shot.onHit?.(creature);
           done = true;

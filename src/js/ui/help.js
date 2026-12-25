@@ -44,6 +44,7 @@ const EXAMPLES = [
   'give me snowcrown powers',
   'melt my snow',
   'take away my powers',
+  'take me to the fire class',
   'travel to Skyreach',
   'realistic graphics',
   'undo',
@@ -58,6 +59,7 @@ const CONTROLS =
   'Gloomroot: hold C to grow moss, X raises two more guardians (up to 100), 5 by 5 moss makes one every 10 seconds, punch one to give it a task\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'Snowcrown: Z lets you type what to build, then right-click. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
+  'PowerSchool: right-click a teacher to see moves, take a challenge, ask something or battle\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 
 export function openHelp() {

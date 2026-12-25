@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   put down a waiting snow design, toggle a door, open a chest, use a special block (register, bell, portal, shrine, realm heart), eat a fruit, wear the held suit, hatch the held egg, place the held block.
+ *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart), eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
@@ -16,7 +16,7 @@
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
  *   four ids (two facings, open and closed). Block placement refuses cells the player is standing in.
  */
-import { G, P, S, W, NET, E } from '../core/state.js';
+import { G, P, S, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
 import {
@@ -41,7 +41,7 @@ import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, getBlock, isSolid, writeBlock } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
-import { spawnCreature, hitCreature } from '../entities/creatures.js';
+import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
@@ -51,6 +51,8 @@ import { eatFruit, useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
+import { openClassBoard, openTeacher } from '../ui/teacher-screen.js';
+import { aimTeacher } from '../entities/teachers.js';
 import { openTaskBox } from '../ui/task-box.js';
 import { hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
 import { bodyHalf, bodyHeight } from './body.js';
@@ -70,6 +72,7 @@ const BLOCK_ACTIONS = {
   shrine: useShrine,
   realmheart: useRealmHeart,
   sparkstone: ({ x, y, z }) => canBuild() && takeSparkstone(voxelIndex(x, y, z)),
+  classes: openClassBoard,
 };
 
 /**
@@ -117,7 +120,7 @@ export function aimCreature(maxDistance) {
   const direction = camera.getWorldDirection(new THREE.Vector3());
   let best = null;
   let bestDistance = maxDistance;
-  for (const creature of E.mobs) {
+  for (const creature of targets()) {
     const size = creature.t.s * creature.s;
     const halfHeight = 0.75 * size;
     const centre = creature.p.clone();
@@ -178,7 +181,12 @@ export function hit() {
   if (weapon?.shot && !(P.form?.digs && canBuild() && raycastBlock(S.third ? 8 : 4.5))) {
     const origin = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4 : 0.7);
     const sentOrigin = origin.toArray().map((value) => +value.toFixed(1));
-    shoot(origin, direction, weapon.r, { dmg: weapon.dmg, fx: weapon.fx, col: weapon.col });
+    shoot(origin, direction, weapon.r, {
+      dmg: weapon.dmg,
+      fx: weapon.fx,
+      col: weapon.col,
+      byPower: P.form ? 'form' : false,
+    });
     netSend({
       k: 'shot',
       p: sentOrigin,
@@ -193,7 +201,13 @@ export function hit() {
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   if (aimed && (!target || aimed.t < target.t + 0.3)) {
-    hitCreature(aimed.m, weapon ? weapon.dmg : 2, weapon?.fx, direction.clone().setY(0).normalize());
+    hitCreature(
+      aimed.m,
+      weapon ? weapon.dmg : 2,
+      weapon?.fx,
+      direction.clone().setY(0).normalize(),
+      P.form ? 'form' : false,
+    );
     return;
   }
   if (!target || !canBuild()) {
@@ -332,6 +346,11 @@ export function use() {
   }
   if (G.role === 'visitor') {
     say('Visitors can only open doors.');
+    return;
+  }
+  const teacher = aimTeacher(S.third ? 9 : 5.5);
+  if (teacher && (!target || teacher.t < target.t + 0.3)) {
+    openTeacher(teacher.m);
     return;
   }
   if (target && target.b === CHEST) {

@@ -16,12 +16,13 @@
  *   per tick, so keep ticks at 0.2 seconds or slower. stopCasting() must run when the player leaves a world.
  */
 import { clamp } from '../core/utils.js';
-import { P, E } from '../core/state.js';
+import { P } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { camera } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
-import { groundY } from '../world/voxels.js';
-import { hitCreatures } from '../entities/creatures.js';
+import { isIndoors } from '../world/indoors.js';
+import { groundY, isSolid } from '../world/voxels.js';
+import { hitCreatures, targets } from '../entities/creatures.js';
 import { showLook } from '../entities/power-looks.js';
 import { gainXp } from './abilities.js';
 import { aimCreature, raycastBlock } from './tools.js';
@@ -40,7 +41,7 @@ const mine = (creature) => creature.owner && creature.owner === playerId();
 
 /** Living creatures around a point, nearest first, never your own guardians. */
 export const creaturesNear = (point, reach) =>
-  E.mobs
+  targets()
     .filter(
       (creature) => !mine(creature) && creature.p.distanceTo(point) < reach + creature.t.s * creature.s * 0.4,
     )
@@ -67,6 +68,11 @@ export function spotAhead(reach) {
   const ahead = camera.getWorldDirection(new THREE.Vector3()).setY(0);
   const spot = P.p.clone().addScaledVector(ahead.lengthSq() ? ahead.normalize() : ahead, reach * 0.6);
   spot.y = Math.max(0, Math.min(P.p.y + 6, groundY(spot.x, spot.z)));
+  if (isIndoors(P.p)) {
+    while (spot.y > 1 && !isSolid(Math.floor(spot.x), Math.floor(spot.y) - 1, Math.floor(spot.z))) {
+      spot.y = Math.floor(spot.y) - 1;
+    }
+  }
   return spot;
 }
 

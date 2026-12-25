@@ -9,13 +9,13 @@
  * Careful: the default cooldown is 2 s; blast, shield and heal set their own. Spectators and visitors
  *   cannot use powers. Area powers go through hitCreature() so they also work for clients.
  */
-import { G, P, S, E } from '../core/state.js';
+import { G, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
 import { collides } from '../entities/physics.js';
 import { burst } from '../entities/particles.js';
-import { hitCreature } from '../entities/creatures.js';
+import { hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
@@ -30,7 +30,7 @@ const AREA_POWERS = {
 };
 
 function hitEverythingNear(suit, damage, effect) {
-  for (const creature of [...E.mobs]) {
+  for (const creature of [...targets()]) {
     if (creature.p.distanceTo(P.p) < 8) {
       hitCreature(creature, damage, effect, creature.p.clone().sub(P.p).setY(0).normalize());
     }

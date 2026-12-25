@@ -16,6 +16,7 @@ import { store, persist } from '../core/storage.js';
 import { NET } from '../core/state.js';
 import { TERRAINS } from '../data/terrains.js';
 import { loadWorld } from '../world/loader.js';
+import { SCHOOL_VERSION } from '../world/sites.js';
 import { clearCreatures } from '../entities/creatures.js';
 import { spawnMenuCreatures } from '../entities/population.js';
 import { getLobby, joinWorld } from '../net/connection.js';
@@ -36,6 +37,7 @@ function createWorldRecord(name, terrain, mode) {
     mode,
     seed: Math.floor(Math.random() * 1e9),
     size: BIG_WORLD,
+    school: SCHOOL_VERSION,
   };
   store.worlds.unshift(world);
   persist();

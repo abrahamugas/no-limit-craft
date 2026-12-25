@@ -15,7 +15,7 @@
  * Careful: a copied player's rank is never copied, and neither are the powers that only a headmaster may
  *   give (RESERVED_POWERS). Shapes are not saved: loading a world always starts as yourself.
  */
-import { G, P, S, E } from '../core/state.js';
+import { G, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
@@ -27,7 +27,7 @@ import { otherPlayers } from '../net/link.js';
 import { collides } from '../entities/physics.js';
 import { touchesMe } from '../entities/bumping.js';
 import { burst } from '../entities/particles.js';
-import { hitCreature } from '../entities/creatures.js';
+import { hitCreature, targets } from '../entities/creatures.js';
 import { findCreatureKey, findItem, hasWord } from '../commands/parse.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
@@ -194,7 +194,8 @@ export function copyLooked(owned) {
     const looksLike = friend.look || playerFormKey(friend.name, friend.a);
     message = become(looksLike, looksLike[0] === 'p' ? friend.powers : []);
   } else if (creature) {
-    message = become('m:' + creature.m.k);
+    // A teacher in a battle is copied like a player.
+    message = become(creature.m.foe ? playerFormKey(creature.m.t.n, null) : 'm:' + creature.m.k);
   } else if (block) {
     message = become('b:' + block.b);
   } else {
@@ -301,10 +302,11 @@ export function stepForm(dt) {
   if (!form.touch || touchTimer > 0) {
     return;
   }
-  for (const creature of [...E.mobs]) {
+  for (const creature of [...targets()]) {
     if (touchesMe(creature)) {
       touchTimer = 1;
-      hitCreature(creature, form.touch.dmg, form.touch.fx, creature.p.clone().sub(P.p).setY(0).normalize());
+      const away = creature.p.clone().sub(P.p).setY(0).normalize();
+      hitCreature(creature, form.touch.dmg, form.touch.fx, away, 'form');
     }
   }
 }

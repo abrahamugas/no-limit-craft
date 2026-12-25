@@ -179,6 +179,84 @@ body.touch #pow button {
   transform: rotateX(70deg) translateY(-26px);
 }
 
+/* Teachers at the PowerSchool: their screen (ui/teacher-screen.js) and the battle bars (ui/duel-hud.js). */
+.teacher h2 {
+  border-bottom: 5px solid var(--power);
+}
+#modal h3 {
+  margin: 4px 0 0;
+}
+.lesson {
+  display: grid;
+  gap: 6px;
+}
+.lesson > div {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.lesson b {
+  text-align: center;
+  background: #ffffff26;
+  border-radius: 6px;
+  padding: 2px 0;
+}
+.lesson button {
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 14px;
+}
+.talk {
+  display: grid;
+  gap: 6px;
+  max-height: 190px;
+  overflow: auto;
+}
+.talk p {
+  margin: 0;
+}
+.talk .me {
+  opacity: 0.75;
+}
+#duel {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, 46vw);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  background: #14181cd9;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+#duel .who {
+  text-align: right;
+}
+#duel div {
+  height: 14px;
+  border-radius: 7px;
+  background: #0009;
+  overflow: hidden;
+}
+#duel i {
+  display: block;
+  height: 100%;
+  background: #6fd08c;
+}
+#duel .theirs i {
+  background: #ff7a5a;
+  margin-left: auto;
+}
+#duel .now {
+  grid-column: 1 / -1;
+  text-align: center;
+  min-height: 1.3em;
+}
+
 /* Touch: messages go above the movement buttons, small, and never catch a tap. */
 body.touch #log {
   bottom: 292px;
@@ -195,5 +273,9 @@ body.touch #log {
   }
   #pow {
     top: 108px;
+  }
+  #duel {
+    top: 60px;
+    width: 84vw;
   }
 }

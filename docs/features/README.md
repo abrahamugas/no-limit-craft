@@ -7,6 +7,7 @@
 | [Snowcrown](snowcrown.md)                             | Building in snow, freezing, the Frost Realm       |
 | [Gloomroot](gloomroot.md)                             | Moss, guardians, the blast, headmasters only      |
 | [PowerSchool](powerschool.md)                         | Choosing a power, the 48-hour rule, challenges    |
+| [Classes and teachers](teachers.md)                   | A teacher for every power, questions, battles     |
 | [Energy eye](energy-eye.md)                           | Slow-motion danger and finding things             |
 | [Places](places.md)                                   | Pink castles, camps, islands, where you start     |
 | [Dimensions](dimensions.md)                           | The six other places and their shrines            |

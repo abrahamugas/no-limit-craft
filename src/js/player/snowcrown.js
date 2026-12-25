@@ -18,7 +18,7 @@
  * Careful: creative and spectating players lose no health. A healing tile gives back more than the freeze
  *   takes. Being knocked out frees you from both.
  */
-import { G, P, E, W, NET, playerIsTarget } from '../core/state.js';
+import { G, P, W, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { netSend, actor, nickname } from '../net/link.js';
@@ -27,7 +27,9 @@ import { CORE_SECONDS, CORE_SLOW, freezeCore } from '../entities/core-frost.js';
 import { showCrownfall } from '../entities/crownfall.js';
 import { REALM_SLOW, realmOf, toggleRealm, endRealm, endRealmByHeart } from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
+import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
+import { hitFoe } from './duel.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
 import { heal } from './body.js';
 import { drainPlayer } from './status.js';
@@ -93,7 +95,7 @@ export function freezeFriend(who, peerId, name) {
 
 /** Freeze several creatures at once and get the boosts for them. Returns how many were frozen. */
 export function freezeMany(creatures) {
-  const alive = creatures.filter((creature) => !creature.gone).slice(0, CROWNFALL_LIMIT);
+  const alive = creatures.filter((creature) => !creature.gone && !creature.foe).slice(0, CROWNFALL_LIMIT);
   let frozen;
   if (NET.client) {
     const fresh = alive.filter((creature) => !(creature.flags & 256));
@@ -166,7 +168,10 @@ export function coreFrost({ owned }) {
   if (m.owner === playerId()) {
     return 'That is your own guardian.';
   }
-  if (NET.client) {
+  if (m.foe) {
+    // Nobody freezes a teacher for good, but it hurts.
+    hitFoe(9 * (0.6 + owned.level * 0.14), 'freeze', null, true);
+  } else if (NET.client) {
     if (m.flags & 256 || (m.k === 'tickler' && G.set.tickSafe)) {
       return 'That one can\u2019t be frozen now.';
     }
@@ -213,7 +218,7 @@ export function crownfall({ owned, flat, reach, hit }) {
     ? new THREE.Vector3(target.x + 0.5, target.y + 1, target.z + 0.5)
     : P.p.clone().addScaledVector(flat, 14);
   showCrownfall(p, reach, () => {
-    const near = E.mobs
+    const near = targets()
       .filter((creature) => creature.owner !== playerId() && creature.p.distanceTo(p) < reach)
       .sort((a, b) => a.p.distanceTo(p) - b.p.distanceTo(p));
     hit(near, { from: p });

@@ -50,7 +50,9 @@ function startPoint() {
     return [chosen.x + side * 36, chosen.z, (-side * Math.PI) / 2];
   }
   if (chosen) {
-    return [chosen.x, chosen.z - (chosen.type === 'camp' ? 9 : 22), 0];
+    // The big school's position is its front door.
+    const back = chosen.pads ? 7 : chosen.type === 'camp' ? 9 : 22;
+    return [chosen.x, chosen.z - back, 0];
   }
   return [first.x, first.z, 0];
 }

@@ -24,7 +24,8 @@ import { say } from '../ui/log.js';
 import { openSnowBox } from '../ui/snow-box.js';
 import { openShapeBox } from '../ui/shape-box.js';
 import { activePower, gainXp } from './abilities.js';
-import { isAiming } from './challenges.js';
+import { countMove, isAiming } from './challenges.js';
+import { noteUse } from './duel.js';
 import { bloomburst, overgrowth, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
@@ -108,6 +109,8 @@ export function useMove(slot) {
     }
     return;
   }
+  countMove(slot);
+  noteUse(owned);
   P.fx['move' + slot] = (move.wait * (1.1 - owned.level * 0.05)) / realmPower();
   if (slot === HUGE_SLOT) {
     tone(70, 0.9, 'sawtooth', 35);

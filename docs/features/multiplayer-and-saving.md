@@ -10,4 +10,6 @@ Blocks raised by a power move are never saved ([Powers](powers.md)).
 
 Moss belongs to the browser that grew it, and is saved with the world ([Gloomroot](gloomroot.md)).
 
+A world also saves which [PowerSchool](powerschool.md) it has and how often you beat each [teacher](teachers.md). In a friend's world your browser remembers your wins, and the host's school counts. Teachers themselves are never saved or sent.
+
 **Limits.** Invented weapons and chest contents are not shared with friends.
