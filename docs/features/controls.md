@@ -14,6 +14,7 @@
 | E                        | Your chest. Click it to see your things                           |
 | I                        | Ask the energy eye, or open Items without the eye                 |
 | Z X C, and B             | Power moves, and next power                                       |
+| H                        | Your power's huge move, from level 10                             |
 | C held, with Gloomroot   | Grow moss on what you look at                                     |
 | Z, X, C, with Mimic      | Copy what you look at, type what to be, change back               |
 | Hit your own guardian    | Give it a task                                                    |

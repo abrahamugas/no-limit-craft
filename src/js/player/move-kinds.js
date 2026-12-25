@@ -336,12 +336,12 @@ export const KINDS = {
     if (!before || !fitsAt(before.p)) {
       return 'There is nothing to go back to.';
     }
-    look('swirl', P.p, { s: 1.5, d: 0.6 });
+    look('ring', P.p, { s: 1.6 });
     P.p.copy(before.p);
     P.v.set(0, 0, 0);
     P.hp = Math.max(P.hp, before.hp);
     keepSafe(0.8);
-    look('swirl', P.p, { s: 1.5, d: 0.6 });
+    look('orbit', P.p, { s: 1, d: 0.8, follow: true });
   },
   soar({ time }) {
     P.fx.soar = time;

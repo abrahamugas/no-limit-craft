@@ -1,10 +1,35 @@
 # Powers
 
-**What it does.** A power has three moves on Z, X and C. B switches between powers you own. The panel on the left shows the level, the moves and how long until each is ready.
+**What it does.** Every power has its own moves: three on Z, X and C, and one huge move on H. No two built-in powers share a move. B switches between powers you own. The panel on the left shows the level, the moves and how long until each is ready.
 
-- **Powers with moves:** fire, wind, ice, water, earth, shadow, energy, and two that are only for headmasters: [Gloomroot](gloomroot.md) and [Mimic](mimic.md).
-- **Always-on boosts:** flying, super speed, super jump, toughness and the energy eye.
-- **Your own:** any typed power, such as "bubbles", borrows the moves of the closest built-in power.
+| Power       | Z               | X              | C            | H, huge          |
+| ----------- | --------------- | -------------- | ------------ | ---------------- |
+| Fire        | Flame breath    | Burning ground | Blaze trail  | Volcano          |
+| Wind        | Tornado         | Updraft        | Soar         | Hurricane        |
+| Ice         | Deep freeze     | Ice cage       | Ice bridge   | Glacier          |
+| Water       | Tidal wave      | Whirlpool      | Healing rain | Great flood      |
+| Earth       | Rock spikes     | Stone wall     | Stone skin   | Earthquake       |
+| Shadow      | Shadow grab     | Shadow cloak   | Shadow step  | Total eclipse    |
+| Energy      | Chain lightning | Force field    | Energy surge | Overload beam    |
+| Flying      | Feather dart    | Feather storm  | Barrel roll  | Great flock      |
+| Super speed | Zip strike      | Dust ring      | Rewind       | Lightspeed blitz |
+| Super jump  | Ground stomp    | Trampoline     | Spring tower | Moon drop        |
+| Toughness   | Shoulder charge | Come here      | Second wind  | Unbreakable fort |
+
+- Flying, super speed, super jump and toughness also stay always on. The energy eye has no moves.
+- [Gloomroot](gloomroot.md) and [Mimic](mimic.md) are only for headmasters and have their own pages.
+
+**The huge move** opens at level 10 and needs about 36 seconds to recharge. Energy starts at full power, so its huge move is there from the start.
+
+**Typed powers.** Type any word at the PowerSchool or in a command. Its moves come from what the word means.
+
+1. The game knows about 380 words itself, such as "dragon", "bubbles" or "thunder", and answers at once.
+2. Any other word goes to Claude, which knows what it means and picks four fitting moves with fitting names. This works only on the game page.
+3. If it isn't a real word, the game says "that's not a word" and gives nothing.
+
+In a copy run with `npm run dev` there is no Claude. Words outside the game's own list get "that's not a word this copy of the game knows".
+
+**Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players.
 
 **Where powers come from**
 
@@ -19,6 +44,18 @@
 
 **Fruit.** Emberplum fire, Frostberry ice, Gustpear wind, Tidemelon water, Stonefig earth, Voltcherry energy, Nightgrape shadow, Mossapple Gloomroot (headmasters only), Skyapple flying, Zoomberry speed, Springpeach jumping, Toughnut toughness. Right-click to eat. Hold Shift and right-click to place one as a block.
 
-**Headmaster commands.** "give me fire powers", "give sam the power of bubbles", "give everyone all powers", "set my fire power to level 5", "change my power to energy", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
+**Headmaster commands.** "give me fire powers", "give sam the power of dragons", "give everyone all powers", "set my fire power to level 5", "change my power to energy", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
 
-**How it works.** `data/powers.js` lists powers and moves. `player/abilities.js` is the only place that adds, removes or levels them. `player/moves.js` performs moves. `commands/ability-commands.js` reads the sentences and checks the rank on the host. `ui/power-hud.js` draws the panel.
+**How it works.**
+
+- `data/powers.js` lists the powers. A move is a short recipe: `[name, kind, effect, block]`.
+- `data/move-kinds.js` holds the numbers for every kind: wait, damage, reach and time. `cleanMoves()` there checks every recipe that comes from Claude, a saved world or a friend, so nothing outside the list can run.
+- `player/moves.js` reads the keys and starts a move. `player/casting.js` aims, finds creatures and runs whatever lasts longer than a moment. `player/move-kinds.js` has the ordinary kinds and `player/huge-moves.js` the huge ones.
+- `entities/power-looks.js` draws them. `world/temp-blocks.js` raises blocks and takes them away.
+- `data/word-powers.js` is the game's own word list. `player/word-lookup.js` decides what a typed word becomes and `core/claude.js` asks Claude.
+- `player/abilities.js` is the only place that adds, removes or levels powers. `commands/ability-commands.js` reads the sentences and checks the rank on the host. `ui/power-hud.js` draws the panel.
+- With friends, the host applies the hits (`hits`) and the blocks (`rise`) and checks both; `look` shows a move to the others (`net/messages.js`).
+
+**To add a power,** add it to `POWERS` with four recipes. A new kind needs its numbers in `data/move-kinds.js` and a function in `player/move-kinds.js` or `player/huge-moves.js`. Mark a kind `own: 1` if typed powers must not get it. `npm run test:powers` fails when two powers share a move or a move does nothing.
+
+**Limits.** Typed powers saved before this change keep their name and level and get moves that fit the name. At most 260 blocks per move and 2,600 in the world at once.

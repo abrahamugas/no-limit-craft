@@ -7,6 +7,7 @@
 | Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature is trapped in moss and does not change |
 | X      | Raises two Cairnroots. X again brings the same two back                                                                                       |
 | Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks and needs 6 seconds to recharge    |
+| H      | Overgrowth, the huge move at level 10: moss spreads around you and traps every creature nearby                                                |
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
