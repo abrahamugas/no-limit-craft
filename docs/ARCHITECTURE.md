@@ -40,6 +40,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 | Command                    | What it checks                                                      |
 | -------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`              | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`) |
 | `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds       |
 | `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds      |
 | `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling |
