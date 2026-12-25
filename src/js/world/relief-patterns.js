@@ -517,6 +517,21 @@ export const RELIEF = {
     const s = Math.sin(Math.atan2(y, x) * 3 + Math.hypot(x, y) * 22) * 0.5 + 0.5;
     return put(t, 0.5, s * 0.55 - 0.25);
   },
+  sparkstone(u, v, t) {
+    // Dark glassy rock with lightning caught inside: a white-hot line in a wide pale glow, copper at the rim.
+    const fork = Math.min(Math.abs(t.noise(u, v, 3, 3) - 0.5), Math.abs(t.noise(u, v, 4, 9) - 0.46) * 1.3);
+    if (fork < 0.035) {
+      return put(t, 1, 0.3, '#e9fdff');
+    }
+    if (fork < 0.085) {
+      return put(t, 0.8, 0.12 - fork, '#6fd9ee');
+    }
+    if (fork < 0.11) {
+      return put(t, 0.6, 0, '#b5713c');
+    }
+    const c = t.cells(u, v, 4);
+    return put(t, c.centre * 0.6, (c.id - 0.5) * 0.6);
+  },
   gloomroot(u, v, t) {
     // Shaggy moss hanging in tufts, woody root cords pressed into it, and lit seed pods where it glows.
     const c = t.cells(u, v, 4);

@@ -157,6 +157,62 @@ const DRAW = {
     ]);
     pen.hilt(BRASS, 22, 6);
   },
+  /** Splinters of dark glass on both sides of a copper clamp, with a bolt running through them. */
+  sparkpick(pen, c) {
+    const stone = '#30355e';
+    pen.rod('#c9b48c', 50, 22, 97, 7);
+    pen.rod(LEATHER, 50, 74, 90, 9);
+    pen.metal(stone, [
+      [52, 14],
+      [38, 9],
+      [24, 17],
+      [6, 44],
+      [22, 33],
+      [27, 38],
+      [36, 28],
+      [52, 33],
+    ]);
+    pen.metal(stone, [
+      [48, 14],
+      [60, 5],
+      [66, 14],
+      [80, 13],
+      [96, 30],
+      [79, 27],
+      [70, 35],
+      [62, 28],
+      [48, 33],
+    ]);
+    const bolt = (hex, width) => {
+      pen.context.strokeStyle = hex;
+      pen.context.lineWidth = width;
+      pen.context.lineJoin = 'miter';
+      pen.context.beginPath();
+      [
+        [12, 36],
+        [25, 24],
+        [31, 29],
+        [40, 18],
+        [50, 25],
+        [59, 14],
+        [66, 24],
+        [76, 18],
+        [90, 26],
+      ].forEach(([x, y], i) => (i ? pen.context.lineTo(x, y) : pen.context.moveTo(x, y)));
+      pen.context.stroke();
+    };
+    bolt(c, 6);
+    bolt('#f2feff', 2.6);
+    pen.metal('#b5713c', [
+      [44, 9],
+      [56, 9],
+      [57, 17],
+      [54, 40],
+      [46, 40],
+      [43, 17],
+    ]);
+    pen.ball(c, 50, 22, 4.5);
+  },
   axe(pen, c) {
     pen.rod(WOOD, 46, 8, 96, 8);
     pen.metal(c, [
@@ -471,7 +527,7 @@ const DRAW = {
   },
 };
 /** Shapes whose colour is not metal. */
-const PLAIN = ['tool', 'paddle', 'fish', 'bow', 'gun', 'orb', 'book', 'staff'];
+const PLAIN = ['sparkpick', 'tool', 'paddle', 'fish', 'bow', 'gun', 'orb', 'book', 'staff'];
 
 /** Draw a weapon record on a square canvas of `size` pixels. */
 export function paintWeapon(weapon, size) {
@@ -627,5 +683,8 @@ export function buildWeaponMesh(weapon, realistic) {
         side: THREE.DoubleSide,
       })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (weapon.fx === 'spark') {
+    material.emissive.set('#123b48');
+  }
   return new THREE.Mesh(geometry, material);
 }

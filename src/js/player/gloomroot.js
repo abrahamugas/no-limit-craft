@@ -1,7 +1,7 @@
 /*
  * Using the Gloomroot power.
  *
- * What: C held down grows moss on whatever you look at, X raises the two guardians, Z is Bloomburst.
+ * What: C held down grows moss on whatever you look at, X raises two more guardians, Z is Bloomburst.
  *   Also breaking your own moss, "clear my moss", and telling a guardian what to do.
  * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
  *   second. A creature in the way is trapped (entities/moss-trap.js); anything else is covered
@@ -9,7 +9,7 @@
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
  * Exports: stepGloomroot, bloomburst, overgrowth, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
- *   growForPlayer, raiseForPlayer, taskForPlayer, localWho.
+ *   golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
@@ -19,13 +19,21 @@ import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
+import { xpForNextLevel } from '../data/powers.js';
 import { netSend, everyone, actor } from '../net/link.js';
 import { canBuild, canUseCommands } from '../ranks.js';
 import { voxelIndex, isSolid } from '../world/voxels.js';
 import { MAX_MOSS, growPatch, breakMoss, clearMoss } from '../world/moss.js';
 import { hitCreature } from '../entities/creatures.js';
 import { trapCreature } from '../entities/moss-trap.js';
-import { raiseGuardians, guardiansOf, tellPlayer } from '../entities/guardians.js';
+import {
+  raiseGuardians,
+  callGuardians,
+  dismissGuardians,
+  guardiansOf,
+  tellPlayer,
+} from '../entities/guardians.js';
+import { setMossGolems } from '../entities/moss-golems.js';
 import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
 import { burst } from '../entities/particles.js';
 import { assignTask } from '../commands/guardian-tasks.js';
@@ -155,6 +163,68 @@ export function raiseForPlayer(who) {
   tellPlayer(who.id, raiseGuardians(who.uid, who.p, who.yaw));
 }
 
+const GOLEMS = '(?:all )?(?:of )?(?:my |the |these |those )?(?:golems?|guardians?|cairn ?roots?)';
+const GROW = '(?:growing|making|spawning|raising|adding|grow|make|spawn|raise|coming|come)';
+/** Orders for all of your guardians at once, in the words people use for them. */
+const ORDERS = {
+  call: [
+    `(?:call|bring|get|gather) (?:back )?${GOLEMS}(?: back| here| to me)?`,
+    `(?:come|get) (?:back|here|to me),? ${GOLEMS}`,
+    `${GOLEMS},? (?:please )?(?:come|return|get back|get over)(?: back| here| to me| over here)*`,
+  ],
+  still: [
+    `(?:stop|pause|don't|do not) ${GROW} (?:any )?(?:more |new )*${GOLEMS}`,
+    `(?:stop|don't let|do not let) ${GOLEMS} (?:from )?${GROW}(?: out.*)?`,
+    `no (?:more|new) ${GOLEMS}`,
+    `${GOLEMS} stop ${GROW}(?: out.*)?`,
+  ],
+  grow: [
+    `(?:start|keep|continue) ${GROW} (?:more |new )*${GOLEMS}(?: again)?`,
+    `(?:let|make|start) ${GOLEMS} ${GROW}(?: again| out.*)*`,
+    `grow (?:more |new )*${GOLEMS}(?: again)?`,
+    `${GOLEMS} start ${GROW}(?: again| out.*)*`,
+  ],
+  leave: [
+    `(?:send|make|tell) ${GOLEMS} (?:away|leave|go away|go|disappear|to leave|to go away)`,
+    `(?:clear|remove|delete|dismiss|get rid of|despawn|kill|destroy) ${GOLEMS}`,
+    `${GOLEMS},? (?:please )?(?:go away|leave|disappear|go)`,
+    `go away,? ${GOLEMS}`,
+  ],
+};
+const ORDER_NAMES = Object.keys(ORDERS);
+const ORDER_PATTERNS = ORDER_NAMES.map((name) => new RegExp(`^(?:${ORDERS[name].join('|')})$`));
+
+/** "golems come back", "stop growing golems", "send my golems away": call, still, grow, leave, or undefined. */
+export function golemOrder(text) {
+  const plain = text.replace(/[!.?]+$/, '');
+  return ORDER_NAMES[ORDER_PATTERNS.findIndex((pattern) => pattern.test(plain))];
+}
+
+/** Do it for any player. */
+export function orderForPlayer(who, order) {
+  if (order === 'call') {
+    tellPlayer(who.id, callGuardians(who.uid, who.p));
+  } else if (order === 'still' || order === 'grow') {
+    tellPlayer(who.id, setMossGolems(who.uid, order === 'grow'));
+  } else if (order === 'leave') {
+    // Otherwise the moss would go on making new ones right away.
+    setMossGolems(who.uid, false);
+    const count = dismissGuardians(who.uid);
+    tellPlayer(
+      who.id,
+      `${count ? `${count} Cairnroots left` : 'You have no Cairnroots'}, and no more climb out of your moss. To let them again, say: start growing golems`,
+    );
+  }
+}
+
+export function giveGolemOrder(order) {
+  if (NET.client) {
+    netSend({ k: 'raise', c: order });
+  } else {
+    orderForPlayer(localWho(), order);
+  }
+}
+
 export function raise() {
   if (NET.client) {
     netSend({ k: 'raise' });
@@ -225,7 +295,6 @@ export function bloomburst({ move, power, owned, direction }) {
   const reach = move.reach + owned.level * 0.4;
   const eye = P.p.clone();
   eye.y += 1.4;
-  let hits = 0;
   for (const creature of [...E.mobs]) {
     const size = creature.t.s * creature.s;
     const middle = creature.p.clone();
@@ -239,9 +308,9 @@ export function bloomburst({ move, power, owned, direction }) {
     }
     const push = towards.setY(0).lengthSq() ? towards.normalize() : direction.clone().setY(0).normalize();
     hitCreature(creature, clamp(move.dmg * power, 1, 25), 'shove', push);
-    hits++;
   }
-  gainXp(owned, Math.min(5, hits) * 3);
+  // Every blast fills half of the level bar, also when it hits nothing.
+  gainXp(owned, Math.ceil(xpForNextLevel(owned.level) / 2));
   const mouth = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4.6 : 0.8);
   showBloom(mouth, direction, reach);
   netSend({

@@ -1,14 +1,16 @@
 /*
  * The box for giving a guardian a task.
  *
- * What: opens when you punch your own Cairnroot. Type a task and choose whether one or both do it.
+ * What: opens when you punch your own Cairnroot. Type a task and choose whether this one or all of them do it.
  * How: a plain dialog. sendTask() in player/gloomroot.js passes the words on; the answer appears as a
  *   message on the screen.
  * Exports: openTaskBox.
  * Careful: keep the ideas working, each is a real task that commands/guardian-tasks.js must understand.
  */
 import { el } from '../core/utils.js';
-import { sendTask } from '../player/gloomroot.js';
+import { E } from '../core/state.js';
+import { playerId } from '../core/identity.js';
+import { giveGolemOrder, sendTask } from '../player/gloomroot.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
 const IDEAS = [
@@ -24,7 +26,15 @@ const IDEAS = [
   'go away',
 ];
 
+const FOR_ALL = [
+  ['Call them back to me', 'call'],
+  ['Stop growing golems', 'still'],
+  ['Start growing golems', 'grow'],
+  ['Send them all away', 'leave'],
+];
+
 export function openTaskBox(guardian) {
+  const count = E.mobs.filter((creature) => creature.owner === playerId()).length;
   const input = el('input', {
     id: 'task',
     maxLength: 200,
@@ -52,12 +62,34 @@ export function openTaskBox(guardian) {
       },
       input,
       el('button', { className: 'go', textContent: 'This one does it' }),
-      el('button', { type: 'button', textContent: 'Both do it', onclick: () => give(input.value, true) }),
+      ...(count > 1
+        ? [
+            el('button', {
+              type: 'button',
+              textContent: count === 2 ? 'Both do it' : `All ${count} do it`,
+              onclick: () => give(input.value, true),
+            }),
+          ]
+        : []),
     ),
     el(
       'div',
       { className: 'row small' },
       ...IDEAS.map((idea) => el('button', { textContent: idea, onclick: () => give(idea, false) })),
+    ),
+    el('p', { textContent: 'For all of them:' }),
+    el(
+      'div',
+      { className: 'row small' },
+      ...FOR_ALL.map(([textContent, order]) =>
+        el('button', {
+          textContent,
+          onclick() {
+            closeModal();
+            giveGolemOrder(order);
+          },
+        }),
+      ),
     ),
   );
   input.focus();

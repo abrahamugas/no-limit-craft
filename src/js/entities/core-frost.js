@@ -32,6 +32,11 @@ export function freezeCore(creature, seconds = CORE_SECONDS) {
     floatWord(creature.p, 'can\u2019t freeze me!');
     return false;
   }
+  if (creature.owner) {
+    // There is nothing inside a Cairnroot that could freeze.
+    floatWord(creature.p, 'clonk');
+    return false;
+  }
   creature.st.core = seconds;
   creature.coreRate = creature.hp / (seconds - 0.4);
   if (creature.t.hos && !creature.order) {

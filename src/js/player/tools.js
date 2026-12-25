@@ -22,6 +22,7 @@ import { camera } from '../core/renderer.js';
 import {
   BLOCKS,
   CHEST,
+  SPARKSTONE,
   DOOR,
   DOOR_O,
   DOOR2,
@@ -51,6 +52,7 @@ import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
 import { openTaskBox } from '../ui/task-box.js';
+import { hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
@@ -67,6 +69,7 @@ const BLOCK_ACTIONS = {
   portal: openPortal,
   shrine: useShrine,
   realmheart: useRealmHeart,
+  sparkstone: ({ x, y, z }) => canBuild() && takeSparkstone(voxelIndex(x, y, z)),
 };
 
 /**
@@ -209,6 +212,14 @@ export function breakBlockAt(target) {
   if (moss && !breakOwnMoss(target)) {
     return;
   }
+  if (block === SPARKSTONE) {
+    takeSparkstone(index);
+    return;
+  }
+  if (!moss && hidesSparkstone(index)) {
+    showSparkstone(index);
+    return;
+  }
   const edits = [[index, 0]];
   if (BLOCKS[block]?.door) {
     for (const dy of [-1, 1]) {
@@ -329,7 +340,7 @@ export function use() {
   }
   const action = target && BLOCK_ACTIONS[BLOCKS[target.b]?.act];
   if (action) {
-    action();
+    action(target);
     return;
   }
   if (target && BLOCKS[target.b]?.fruit) {

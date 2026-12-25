@@ -16,7 +16,7 @@ import { G, P } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, EFFECT_TEXT } from '../data/blocks.js';
 import { LIBRARY_GROUPS } from '../data/block-library.js';
-import { WEAPONS } from '../data/weapons.js';
+import { WEAPONS, isFree } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { CREATURES, creatureKind } from '../data/creatures.js';
 import { RECIPES } from '../data/recipes.js';
@@ -48,7 +48,10 @@ const CATALOGUE = {
       (block) => !block.hide && !block.trap && !block.custom && (block.cat || 'Basics') === currentGroup,
     ),
   Traps: () => blockKeys((block) => block.trap),
-  Weapons: () => Object.keys(WEAPONS).map((key) => 'w:' + key),
+  Weapons: () =>
+    Object.keys(WEAPONS)
+      .filter(isFree)
+      .map((key) => 'w:' + key),
   Suits: () => Object.keys(SUITS).map((key) => 'a:' + key),
   Creatures: () =>
     Object.keys(CREATURES)

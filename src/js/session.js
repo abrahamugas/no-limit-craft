@@ -11,10 +11,11 @@
  *   and position: home's are fields of the record itself, the others are in record.dims[key].
  * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
- *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
+ *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner, born]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
  *   lack any field, so every read has a default. A client saves only its own powers, under the world's id
- *   in store.visits, because the world belongs to the host. At most MAX_SAVED_CREATURES are saved.
- *   Guardians don't travel: they go when everybody leaves for another dimension and X raises them again.
+ *   in store.visits, because the world belongs to the host. At most MAX_SAVED_CREATURES are saved, and all
+ *   guardians.
+ *   Guardians travel along with everybody (entities/guardians.js).
  *   beginPlaying() is also used when joining a friend, with a minimal { name, mode } record.
  */
 import { $ } from './core/utils.js';
@@ -38,7 +39,7 @@ import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
 import { packMoss, unpackMoss } from './world/moss.js';
-import { dismissGuardians } from './entities/guardians.js';
+import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { stopChallenge } from './player/challenges.js';
@@ -163,9 +164,9 @@ function loadPlace(world, dimension) {
 
 function populate(place) {
   if (place.mobs) {
-    for (const [key, x, y, z, size, wild, trap, owner] of place.mobs) {
+    for (const [key, x, y, z, size, wild, trap, owner, born] of place.mobs) {
       const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
-      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner });
+      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born });
     }
   } else {
     for (let i = 0; i < STARTING_WILD_CREATURES; i++) {
@@ -217,13 +218,14 @@ export function travelTo(dimension) {
   if (W.dimension === dimension) {
     return `You are already in ${n}.`;
   }
-  dismissGuardians();
+  const guardians = takeAlong();
   saveWorld();
   const place = loadPlace(G.world, dimension);
   G.world.where = dimension;
   G.chests = place.chests || {};
   arrive();
   populate(place);
+  arriveWith(guardians, P.p);
   otherPlayers().forEach((player) => sendWorldTo(player.id));
   return DIMENSIONS[dimension].note || '';
 }
@@ -283,18 +285,18 @@ export function saveWorld() {
     chests: G.chests,
     moss: packMoss(),
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
-    mobs: E.mobs
-      .filter((creature) => !creature.life)
-      .slice(0, MAX_SAVED_CREATURES)
-      .map((creature) => [
-        creature.was || creature.k,
-        +creature.p.x.toFixed(1),
-        +creature.p.y.toFixed(1),
-        +creature.p.z.toFixed(1),
-        creature.s,
-        creature.wild,
-        ...(creature.trap || creature.owner ? [creature.trap, creature.owner] : []),
-      ]),
+    mobs: [
+      ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
+      ...E.mobs.filter((creature) => creature.owner),
+    ].map((creature) => [
+      creature.was || creature.k,
+      +creature.p.x.toFixed(1),
+      +creature.p.y.toFixed(1),
+      +creature.p.z.toFixed(1),
+      creature.s,
+      creature.wild,
+      ...(creature.trap || creature.owner ? [creature.trap, creature.owner, creature.born] : []),
+    ]),
   });
   if (!persist() && !G.warned) {
     G.warned = 1;

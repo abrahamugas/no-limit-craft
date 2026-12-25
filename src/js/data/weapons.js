@@ -6,7 +6,8 @@
  *   They are expanded into records { n, dmg, r, cd, shape, col, fx, shot }. A reach of 16 or more makes
  *   the weapon a ranged one (shot: true) and r is then the projectile speed.
  *   entities/weapon-art.js draws each shape.
- * Exports: WEAPONS.
+ *   The rows of FOUND can only be found, never picked from the Items screen, given or copied (found: 1).
+ * Exports: WEAPONS, isFree.
  * Careful: invented weapons are added to WEAPONS at run time under keys starting with "x" and are saved
  *   with the world using the same record shape, so do not rename the record fields.
  */
@@ -89,8 +90,19 @@ const WEAPON_TABLE = {
   rosewand: ['Rose scepter', 8, 32, 0.4, 'staff', '#e56f9c', 'dance'],
 };
 
+/** Has to be found in the world: world/sparkstone.js. The effect is what breaks a Cairnroot. */
+const FOUND = {
+  sparkpick: ['Sparkstone pickaxe', 9, 4.5, 0.4, 'sparkpick', '#6fd9ee', 'spark'],
+};
+
 export const WEAPONS = {};
-for (const key in WEAPON_TABLE) {
-  const [n, dmg, r, cd, shape, col, fx] = WEAPON_TABLE[key];
+for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
+  const [n, dmg, r, cd, shape, col, fx] = row;
   WEAPONS[key] = { n, dmg, r, cd, shape, col, fx, shot: r >= 16 };
+  if (FOUND[key]) {
+    WEAPONS[key].found = 1;
+  }
 }
+
+/** May everybody just have it? */
+export const isFree = (key) => !WEAPONS[key]?.found;

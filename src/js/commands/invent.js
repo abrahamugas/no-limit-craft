@@ -96,7 +96,7 @@ export function inventWeapon(raw) {
     shot: ranged,
     custom: 1,
   };
-  if (Object.keys(WEAPONS).length > 70) {
+  if (Object.values(WEAPONS).filter((made) => made.custom).length >= 40) {
     return 'You have invented plenty of weapons already.';
   }
   WEAPONS[key] = weapon;

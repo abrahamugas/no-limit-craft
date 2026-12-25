@@ -28,7 +28,7 @@ import {
   FRUITS,
 } from '../data/blocks.js';
 import { siteAt } from '../world/sites.js';
-import { WEAPONS } from '../data/weapons.js';
+import { WEAPONS, isFree } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { voxelIndex } from '../world/voxels.js';
 import { hash2 } from '../world/noise.js';
@@ -80,7 +80,10 @@ function rollTreasure(chest) {
   for (let i = 0; i < count; i++) {
     const roll = hash2(chest.x + i * 7, chest.z, i + 50);
     if (roll < 0.35) {
-      contents.push(['w:' + pick(Object.keys(WEAPONS).filter((key) => !WEAPONS[key].custom)), 1]);
+      contents.push([
+        'w:' + pick(Object.keys(WEAPONS).filter((key) => !WEAPONS[key].custom && isFree(key))),
+        1,
+      ]);
     } else if (roll < 0.5) {
       contents.push(['a:' + pick(Object.keys(SUITS).filter((key) => key !== 'max')), 1]);
     } else {

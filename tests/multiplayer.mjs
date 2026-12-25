@@ -229,6 +229,46 @@ check(
 );
 await value(friend, `m.queue({ k: 'task', i: ${guards}[0].id, t: 'dance', b: 1 })`);
 check('and gives them a task', await until(friend, `${guards}.some((c) => c.flags & 8)`));
+await value(friend, `m.queue({ k: 'raise' })`);
+check('raising again adds two', await until(friend, `${guards}.length === 4`));
+await value(host, `${guards}.forEach((c) => c.p.set(192, 61, 192)) || 1`);
+await say(friend, 'golems come back');
+check(
+  'a friend without command permission can call them back',
+  (await said(friend, '/Your 4 Cairnroots are back/')) &&
+    (await until(host, `${guards}.every((c) => Math.hypot(c.p.x - 200.5, c.p.z - 200.5) < 9)`)),
+);
+const hitAs = (effect) =>
+  value(friend, `m.queue({ k: 'hit', i: window.__hostGolem, d: 1, f: '${effect}', v: 0 }) || 1`);
+const hostGolem = await host.page.evaluate(async () => {
+  const { spawnCreature } = await import('/js/entities/creatures.js');
+  const golem = spawnCreature('cairnroot', 208, 61, 208, { owner: window.__nlc.store.player });
+  golem.jobs = [{ do: 'stay' }];
+  return golem.id;
+});
+await value(friend, `(window.__hostGolem = ${hostGolem})`);
+const golemHp = `(m.mobs().find((c) => c.id === ${hostGolem})?.hp ?? 0)`;
+await hitAs('launch');
+await hitAs('spark');
+check(
+  "a friend's Sparkstone pickaxe hurts the host's golem, other weapons don't",
+  (await until(host, `${golemHp} < 100`)) && (await value(host, `${golemHp} > 90`)),
+  await value(host, golemHp),
+);
+for (let i = 0; i < 4; i++) await hitAs('spark');
+check('five hits break it for everybody', await until(host, `${golemHp} === 0`));
+await host.page.evaluate(
+  async (cells) =>
+    (await import('/js/world/moss.js')).placeMoss([...window.__nlc.NET.others.values()][0].uid, cells),
+  [...Array(25)].map((_, i) => 195 + (i % 5) + (195 + Math.floor(i / 5)) * 384 + 60 * 384 * 384),
+);
+check(
+  "a golem climbs out of a friend's moss, and the friend hears it",
+  (await until(friend, `${guards}.length === 5`, 15000)) &&
+    (await said(friend, '/climbed out of your moss/')),
+);
+await say(friend, 'stop growing golems');
+check('a friend can stop that', await said(friend, '/No more golems will climb/'));
 await say(host, "take away sam's gloomroot powers");
 check(
   'taking the power away sends the guardians off',

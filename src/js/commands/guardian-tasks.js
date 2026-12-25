@@ -6,6 +6,7 @@
  *   Things a guardian does itself are recognised by the rules in readPart(). Anything else becomes a
  *   "perform" job: the guardian works for a moment and then performForGuardian() runs the sentence as a
  *   world command from where it stands, and asks Claude when no command fits.
+ *   A whole group can get the same task; blocks and creatures to fetch are then divided.
  *   Tasks are done where the guardian stands: digging and building start under its feet. Only fighting,
  *   fetching, following and going somewhere make it walk.
  * Exports: assignTask, performForGuardian, digCells.
@@ -75,8 +76,19 @@ export function digCells(text, guardian) {
   return cells;
 }
 
-/** One part of the sentence as { jobs } or { error }. */
-function readPart(raw, text, guardian, speaker) {
+/** How many creatures a whole group should fetch: "a cow" is one, "3 cows" three, "the cows" one for each. */
+function wantedCreatures(text) {
+  if (/\b\d+\b/.test(text)) {
+    return findCount(text);
+  }
+  return /\b(a|an|one|nearest|closest)\b/.test(text) ? 1 : Infinity;
+}
+
+/**
+ * One part of the sentence as { jobs } or { error }. A group that gets the same task shares the work:
+ * place is this guardian's number in the group, team its size, and shared what the group agreed on.
+ */
+function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   const mayChangeBlocks = G.mode !== 'adventure';
   const kind = findCreatureKey(text);
   const pickCreature = () =>
@@ -148,7 +160,19 @@ function readPart(raw, text, guardian, speaker) {
   }
   const fetches = /\b(bring|fetch|get|carry|find|gather|collect|mine|chop|pick|harvest|grab)\b/.test(text);
   if (fetches && kind) {
-    const creature = pickCreature();
+    shared.taken = shared.taken || new Set();
+    const creature =
+      shared.taken.size < wantedCreatures(text)
+        ? nearest(
+            guardian.p,
+            E.mobs,
+            (other) => other.k === kind && other.owner !== guardian.owner && !shared.taken.has(other),
+          )
+        : null;
+    if (!creature && place) {
+      return { jobs: [] };
+    }
+    shared.taken.add(creature);
     return creature
       ? { jobs: [{ do: 'bring', creature }] }
       : { error: 'There are none of those here to bring.' };
@@ -158,9 +182,14 @@ function readPart(raw, text, guardian, speaker) {
     if (!mayChangeBlocks) {
       return { error: 'Blocks can\u2019t be collected in adventure mode.' };
     }
-    const cells = findCells(block, guardian.p, clamp(findCount(text, 8), 1, MOST_BLOCKS));
+    shared.cells = shared.cells || findCells(block, guardian.p, clamp(findCount(text, 8), 1, MOST_BLOCKS));
+    shared.load = shared.load || { got: 0, busy: Math.min(team, shared.cells.length), team };
+    const cells = shared.cells.filter((_, i) => i % team === place);
+    if (!cells.length && place) {
+      return { jobs: [] };
+    }
     return cells.length
-      ? { jobs: [{ do: 'gather', block, cells }] }
+      ? { jobs: [{ do: 'gather', block, cells, load: shared.load }] }
       : { error: `There is no ${BLOCKS[block].n} close by.` };
   }
   if (/\b(dig|tunnel|excavate)\b/.test(text)) {
@@ -200,17 +229,20 @@ export function assignTask(guardians, raw, speaker) {
   }
   let error = null;
   let started = 0;
-  guardians.forEach((guardian, position) => {
+  const team = guardians.length;
+  const parts = splitCommands(raw).map((part) => ({ part, shared: {} }));
+  guardians.forEach((guardian, place) => {
     const jobs = [];
-    for (const part of splitCommands(raw)) {
-      const read = readPart(part, normalize(part), guardian, speaker);
+    for (const { part, shared } of parts) {
+      const read = readPart(part, normalize(part), guardian, speaker, { place, team, shared });
       error = error || read.error;
       // World commands run once, however many guardians were told.
-      jobs.push(...(read.jobs || []).filter((job) => job.do !== 'perform' || position === 0));
+      jobs.push(...(read.jobs || []).filter((job) => job.do !== 'perform' || place === 0));
     }
     if (jobs.at(-1)?.do === 'go') {
       jobs.push({ do: 'stay' });
     }
+    jobs.forEach((job) => (job.place = place));
     if (jobs.length) {
       guardian.jobs = jobs;
       guardian.order = null;

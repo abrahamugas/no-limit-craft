@@ -107,8 +107,8 @@ export const MOVE_KINDS = {
   bastion: { big: 1, dmg: 6, reach: 9, time: 12, fx: 'shove', block: 'stone', says: 'a fort that heals you' },
   rally: { big: 1, dmg: 0, reach: 24, time: 18, fx: 'charm', says: 'every creature nearby fights for you' },
 
-  bloom: { own: 1, wait: 6, dmg: 12, reach: 13 },
-  raise: { own: 1, wait: 4 },
+  bloom: { own: 1, wait: 3, dmg: 12, reach: 13 },
+  raise: { own: 1, wait: 0 },
   moss: { own: 1, wait: 0, hold: true },
   overgrowth: { own: 1, big: 1, dmg: 14, reach: 22 },
   copy: { own: 1, wait: 1.5 },

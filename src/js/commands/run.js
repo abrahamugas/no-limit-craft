@@ -28,8 +28,9 @@ import { runWorldCommand } from './world-commands.js';
 import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
+import { hasPower } from '../player/abilities.js';
 import { isMeltSnow, meltSnow } from '../player/snow-building.js';
-import { isClearMoss, clearOwnMoss } from '../player/gloomroot.js';
+import { isClearMoss, clearOwnMoss, golemOrder, giveGolemOrder } from '../player/gloomroot.js';
 
 const RANK_NAMES = '(visitor|member|operator|headmaster)';
 const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
@@ -93,6 +94,11 @@ export async function runCommand(raw, noAI) {
     if (answer) {
       say(answer);
     }
+    return;
+  }
+  const order = hasPower('gloomroot') && G.role !== 'visitor' && golemOrder(whole);
+  if (order) {
+    giveGolemOrder(order);
     return;
   }
   if (isMeltSnow(whole) && G.role !== 'visitor') {

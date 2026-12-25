@@ -18,7 +18,7 @@
 import { G, P, S, E } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
-import { WEAPONS } from '../data/weapons.js';
+import { WEAPONS, isFree } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
 import { isReserved } from '../data/powers.js';
@@ -233,7 +233,9 @@ export function findForm(words) {
     best = { key: 'm:' + creature, length: text.match(CREATURES[creature].re)[1].length };
   }
   Object.entries(CREATURES).forEach(([key, type]) => offer('m:' + key, type.n));
-  Object.entries(WEAPONS).forEach(([key, weapon]) => offer('w:' + key, weapon.n));
+  Object.keys(WEAPONS)
+    .filter(isFree)
+    .forEach((key) => offer('w:' + key, WEAPONS[key].n));
   Object.entries(SUITS).forEach(([key, suit]) => offer('a:' + key, suit.n));
   for (const id of Object.keys(BLOCKS)) {
     if (BLOCKS[id] && !BLOCKS[id].hide) {

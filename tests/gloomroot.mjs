@@ -245,16 +245,72 @@ await arena(0);
 await key('KeyX');
 await tick(10);
 check('X raises two guardians', (await state('guardians().length')) === 2, await said());
-await run('guardians().forEach((g, i) => g.p.set(175 + i * 3, 61, 175)); P.fx = {};');
+await say('spawn 5 guardians');
+check('no command makes more', (await state('guardians().length')) === 2, await said());
+await run('window.__first = guardians(); P.fx = {};');
 await key('KeyX');
 await tick(10);
 check(
-  'X again brings the same two back',
-  await state('guardians().length === 2 && guardians().every((g) => g.p.distanceTo(P.p) < 7)'),
-  await state('guardians().map((g) => g.p.distanceTo(P.p))'),
+  'X again adds two more and keeps the first two',
+  await state('guardians().length === 4 && window.__first.every((g) => !g.gone)'),
+  await said(),
 );
-await say('spawn 5 guardians');
-check('no command makes more', (await state('guardians().length')) === 2, await said());
+const raiseUntil = (total) =>
+  page.evaluate(async (wanted) => {
+    const { raise } = await import('/js/player/gloomroot.js');
+    const count = () => window.__nlc.E.mobs.filter((m) => m.k === 'cairnroot').length;
+    for (let i = 0; i < 60 && count() < wanted; i++) raise();
+  }, total);
+await raiseUntil(100);
+check(
+  'they stack up to 100 and none disappears',
+  await state('guardians().length === 100 && window.__first.every((g) => !g.gone)'),
+  await state('guardians().length'),
+);
+await run('window.__young = guardians().slice(2); P.fx = {};');
+await key('KeyX');
+await tick(2);
+check(
+  'two more at 100 send only the two oldest away',
+  await state(
+    'guardians().length === 100 && window.__first.every((g) => g.gone) && window.__young.every((g) => !g.gone)',
+  ),
+  await state('[guardians().length, window.__first.map((g) => g.gone)]'),
+);
+await tick(200);
+const crowding = `(() => { const all = guardians(); let close = 0;
+  all.forEach((a, i) => { if (all.some((b, j) => i !== j && a.p.distanceTo(b.p) < 1)) close++; }); return close; })()`;
+check('a hundred golems spread out around you', (await state(crowding)) < 15, await state(crowding));
+await run('guardians().forEach((g) => { g.p.set(175, 61, 175); g.tasked = true; });');
+await say('golems come back', 5);
+check(
+  '"golems come back" calls all of them',
+  await state('guardians().length === 100 && guardians().every((g) => g.p.distanceTo(P.p) < 26)'),
+  await said(),
+);
+await run(
+  'for (let x = 210; x < 215; x++) W.vox[at(x, 61, 215)] = id("Gold"); P.inv = {}; window.__said.length = 0;',
+);
+await run('guardians().forEach((g) => { g.old = g.p.clone(); });');
+await page.evaluate(async () => {
+  const { sendTask } = await import('/js/player/gloomroot.js');
+  sendTask(window.__nlc.E.mobs.find((m) => m.k === 'cairnroot').id, 'get me 4 gold', true);
+});
+await tick(200);
+check(
+  'a hundred golems share the work and bring what was asked',
+  await state(
+    'P.inv["b:" + id("Gold")] === 4 && window.__said.filter((t) => /brought you/.test(t)).length === 1',
+  ),
+  [await state('P.inv'), await said(4)],
+);
+await page.evaluate(async () => {
+  const { dismissGuardians } = await import('/js/entities/guardians.js');
+  dismissGuardians(window.__nlc.E.mobs.find((m) => m.owner)?.owner);
+});
+await run('P.fx = {}; E.mobs = E.mobs.filter((m) => m.t.owned);');
+await key('KeyX');
+await tick(10);
 
 const punch = async () => {
   await run(`const g = guardians()[0]; g.p.set(200.5, 61, 203); g.v.set(0, 0, 0); P.p.set(200.5, 61, 200.5);
@@ -265,7 +321,7 @@ const punch = async () => {
 const task = async (text, both) => {
   await punch();
   await page.fill('#task', text);
-  await page.click(both ? '#modal button:has-text("Both")' : '#modal button:has-text("This one")');
+  await page.click(both ? '#modal button:has-text("Both do it")' : '#modal button:has-text("This one")');
   await tick(2);
 };
 await punch();
@@ -445,10 +501,9 @@ check(
   await state(middle),
 );
 await say('undo');
-await run('P.fx = {};');
-await key('KeyX');
+await say('call my golems');
 await run('P.p.set(222.5, 61, 222.5);');
-check('X makes it follow and guard again', await settle('guardians()[0].p.distanceTo(P.p) < 8', 12));
+check('calling makes it follow and guard again', await settle('guardians()[0].p.distanceTo(P.p) < 8', 12));
 await run('P.p.set(200.5, 61, 200.5);');
 await task('go away', true);
 check('task: go away', await settle('guardians().length === 0', 6));
@@ -469,13 +524,225 @@ check('it breaks no blocks', (await state('hash()')) === blocks);
 const hpAfter = front[0];
 await key('KeyZ');
 await tick(3);
-check('it has to recharge', (await state('E.mobs[0].hp')) === hpAfter && (await state('P.fx.move0 > 2')));
+check('it has to recharge', (await state('E.mobs[0].hp')) === hpAfter && (await state('P.fx.move0 > 1')));
+await tick(64);
+await run('E.mobs[0].p.set(200.5, 61, 206.5);');
+await key('KeyZ');
+await tick(3);
+check('after three seconds it is ready again', (await state('E.mobs[0].hp')) < hpAfter);
 await arena(0);
 await run('for (let x = 195; x < 206; x++) for (let y = 61; y < 66; y++) W.vox[at(x, y, 203)] = 3;');
 await spawn('golem', 200.5, 206.5);
 await key('KeyZ');
 await tick(3);
 check('a wall stops the blast', (await state('E.mobs[0].hp')) === 60);
+
+await arena(0);
+await run('Object.assign(P.powers.find((p) => p.key === "gloomroot"), { level: 3, xp: 0 }); P.fx = {};');
+await key('KeyZ');
+await tick(1);
+const bar = await state('P.powers.find((p) => p.key === "gloomroot").xp / 60');
+await run('P.fx = {};');
+await key('KeyZ');
+await tick(1);
+check(
+  'every blast fills half of the level bar, also when it misses',
+  bar >= 0.5 && bar < 0.55 && (await state('P.powers.find((p) => p.key === "gloomroot").level')) === 4,
+  bar,
+);
+await run('P.fx = {};');
+
+// ---- golems out of the moss ----
+const lay = (width) =>
+  run(`W.moss.clear();
+  for (let x = 0; x < ${width}; x++) for (let z = 0; z < 5; z++) {
+    const i = at(180 + x, 60, 180 + z);
+    W.vox[i] = id('Gloomroot');
+    W.moss.set(i, { o: window.__uid, b: 3, t: 0 });
+  }`);
+await arena(0);
+await key('KeyX');
+await tick(2);
+await page.evaluate(() => (window.__uid = window.__nlc.E.mobs.find((m) => m.owner).owner));
+await run('E.mobs.length = 0;');
+await lay(4);
+await tick(24, 0.5);
+check('4 by 5 moss makes no golems', (await state('guardians().length')) === 0);
+await lay(5);
+await tick(18, 0.5);
+check('5 by 5 moss makes none before ten seconds', (await state('guardians().length')) === 0);
+await tick(5, 0.5);
+const climber = await state('guardians().map((g) => ({ x: g.p.x, z: g.p.z, born: g.born }))[0]');
+check(
+  'then one climbs out of the moss',
+  climber?.born === 1 && Math.abs(climber.x - 182.5) < 1 && Math.abs(climber.z - 182.5) < 1,
+  climber,
+);
+check('and the player hears how to stop it', /stop growing golems/.test(await said()), await said());
+await tick(40, 0.5);
+check(
+  'another one every ten seconds',
+  (await state('guardians().length')) === 3,
+  await state('guardians().length'),
+);
+check('they come to their owner', await state('guardians()[0].p.distanceTo(P.p) < 9'));
+for (let i = 0; i < 50; i++) await key('KeyX');
+check(
+  'X can be pressed fifty times without waiting',
+  (await state('guardians().filter((g) => !g.born).length')) === 100,
+  await state('guardians().length'),
+);
+await key('KeyX');
+check(
+  'above 100 only golems from X leave',
+  await state('guardians().length === 103 && guardians().filter((g) => g.born).length === 3'),
+  await state('guardians().length'),
+);
+await tick(20, 0.5);
+check('the moss goes past 100', await state('guardians().filter((g) => g.born).length === 4'));
+await say('stop growing golems');
+await tick(44, 0.5);
+check('"stop growing golems" stops them', await state('guardians().filter((g) => g.born).length <= 5'));
+const still = await state('guardians().length');
+await tick(22, 0.5);
+check('for good', (await state('guardians().length')) === still);
+await say('start growing golems');
+await tick(24, 0.5);
+check('and "start growing golems" starts it again', (await state('guardians().length')) > still);
+await say('send all my golems away');
+await tick(24, 0.5);
+check('"send all my golems away" clears them and stops the moss', (await state('guardians().length')) === 0, [
+  await state('guardians().length'),
+  await said(),
+]);
+await say('let the golems grow again');
+const wall = (height) =>
+  run(`W.moss.clear(); E.mobs.length = 0;
+  for (let x = 0; x < 5; x++) for (let z = 0; z < 5; z++) W.vox[at(180 + x, 60, 180 + z)] = 3;
+  for (let x = 0; x < 5; x++) for (let y = 0; y < ${height}; y++) {
+    const i = at(190 + x, 61 + y, 212);
+    W.vox[i] = id('Gloomroot');
+    W.moss.set(i, { o: window.__uid, b: 3, t: 0 });
+  }`);
+await wall(4);
+await tick(24, 0.5);
+check('a wall of 5 by 4 moss makes no golems', (await state('guardians().length')) === 0);
+await wall(5);
+await run(
+  'window.__spots = []; const push = E.mobs.push; E.mobs.push = function (m) { window.__spots.push([m.k, m.p.x, m.p.y, m.p.z]); return push.call(this, m); };',
+);
+await tick(23, 0.5);
+check(
+  'golems climb out of a wall of 5 by 5 moss too',
+  await state(
+    `guardians().length === 1 && window.__spots.some(([k, x, y, z]) => k === 'cairnroot' && x === 192.5 && Math.abs(z - 212.5) === 1)`,
+  ),
+  await state('[guardians().length, window.__spots]'),
+);
+
+// ---- very strong golems and the Sparkstone pickaxe ----
+await arena(0);
+const foreign = () =>
+  run(`E.mobs.length = 0; const g = window.__nlc.spawn('cairnroot', 200.5, 61, 203); g.owner = 12345; g.jobs = [{ do: 'stay' }];
+    P.yaw = 0; P.pitch = 0; P.cool = 0; P.fx = {}; P.p.set(200.5, 61, 200.5);`);
+await foreign();
+await tick(1, 0.01);
+const strikeWith = async (item, times) => {
+  await run(`P.bar[0] = ${JSON.stringify(item)}; P.sel = 0;`);
+  for (let i = 0; i < times; i++) {
+    await run('P.cool = 0;');
+    await key('KeyQ');
+    await tick(1, 0.01);
+  }
+};
+await strikeWith('w:quake', 30);
+await run('for (let i = 0; i < 6; i++) { P.fx = {}; }');
+await key('KeyZ');
+await tick(2);
+await page.evaluate(async () => {
+  const { explode } = await import('/js/entities/projectiles.js');
+  const { freezeCore } = await import('/js/entities/core-frost.js');
+  const golem = window.__nlc.E.mobs[0];
+  explode(golem.p.clone(), 6, 20);
+  window.__froze = freezeCore(golem);
+});
+await tick(5);
+check(
+  'hammers, the blast, bombs and frost do nothing to a golem',
+  await state('E.mobs.length === 1 && E.mobs[0].hp === E.mobs[0].t.hp && !window.__froze'),
+  await state('E.mobs.map((m) => m.hp)'),
+);
+check(
+  'and the player hears what does',
+  await page.evaluate(() => window.__said.some((t) => /Only the Sparkstone pickaxe/.test(t))),
+);
+await foreign();
+await tick(1, 0.01);
+await strikeWith('w:sparkpick', 4);
+check('it stands four hits with the Sparkstone pickaxe', (await state('guardians().length')) === 1);
+await strikeWith('w:sparkpick', 1);
+check(
+  'the fifth breaks it',
+  (await state('guardians().length')) === 0,
+  await state('E.mobs.map((m) => m.hp)'),
+);
+await arena(0);
+await run(
+  `const g = window.__nlc.spawn('cairnroot', 200.5, 61, 203); g.owner = window.__uid; g.jobs = [{ do: 'fight', kind: 'zombie' }]; window.__nlc.spawn('zombie', 203, 61, 204);`,
+);
+await tick(40);
+check('a golem beats a zombie quickly', await state("!E.mobs.some((m) => m.k === 'zombie')"));
+
+// ---- where the pickaxe comes from ----
+await run("delete P.inv['w:sparkpick']; P.bar[0] = null;");
+await say('give me a sparkstone pickaxe');
+check(
+  'nobody can just ask for it',
+  !(await state("P.inv['w:sparkpick']")) && /Emberdeep/.test(await said()),
+  await said(),
+);
+await page.evaluate(async () => (await import('/js/ui/inventory-screen.js')).openInventory());
+await page.fill('#modal input', 'sparkstone');
+check('nor find it in the Items screen', !/Sparkstone/.test(await page.locator('#modal #grid').innerText()));
+await page.keyboard.press('Escape');
+const count = () =>
+  page.evaluate(async () => {
+    const { hidesSparkstone } = await import('/js/world/sparkstone.js');
+    const { W } = window.__nlc;
+    const found = [];
+    let rock = 0;
+    for (let i = 0; i < W.vox.length; i++) {
+      if (W.vox[i]) rock++;
+      if (hidesSparkstone(i)) found.push(i);
+    }
+    window.__found = found;
+    return [found.length, rock];
+  });
+check('there is none at home', (await count())[0] === 0);
+await say('travel to emberdeep', 5);
+const [sparks, rock] = await count();
+check('in Emberdeep it is one in a thousand rocks', sparks / rock > 0.0008 && sparks / rock < 0.0012, [
+  sparks,
+  rock,
+]);
+const dig = () =>
+  page.evaluate(async () => {
+    const { breakBlockAt } = await import('/js/player/tools.js');
+    const { WORLD_X } = await import('/js/core/constants.js');
+    const i = window.__found[0];
+    const z = Math.floor(i / WORLD_X) % WORLD_X;
+    breakBlockAt({ x: i % WORLD_X, y: Math.floor(i / WORLD_X / WORLD_X), z });
+    return window.__nlc.BLOCKS[window.__nlc.W.vox[i]]?.n || 'air';
+  });
+check(
+  'breaking the rock around it shows Sparkstone',
+  (await dig()) === 'Sparkstone' && !(await state("P.inv['w:sparkpick']")),
+);
+check(
+  'and breaking that gives the pickaxe',
+  (await dig()) === 'air' && (await state("P.inv['w:sparkpick'] === 1 && P.bar.includes('w:sparkpick')")),
+);
+await say('go home', 5);
 
 // ---- save and return ----
 await arena(-0.2);
@@ -498,9 +765,21 @@ check(
     '({ moss: mossCount(), g: guardians().length, trap: E.mobs.find((m) => m.k === "cow")?.trap })',
   ),
 );
-await key('KeyX');
-await tick(5);
-check('they still know who raised them', (await state('guardians().length')) === 2);
+await run('guardians().forEach((g) => g.p.set(175, 61, 175));');
+await say('golems, come back!', 5);
+check(
+  'they still know who raised them',
+  await state('guardians().length === 2 && guardians().every((g) => g.p.distanceTo(P.p) < 8)'),
+);
+const homeGolems = await state('guardians().length');
+await say('travel to frosthold', 5);
+check(
+  'they come along to another dimension',
+  (await state('W.dimension')) === 'frosthold' && (await state('guardians().length')) === homeGolems,
+  await state('[W.dimension, guardians().length]'),
+);
+await say('go home', 5);
+check('and back home', (await state('guardians().length')) === homeGolems, await state('guardians().length'));
 await say('clear my moss');
 check('and the moss still knows its maker', (await state('mossCount()')) === 0);
 // Worlds from before this rule: Gloomroot that came with energy is only kept by a headmaster.

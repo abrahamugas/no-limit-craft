@@ -19,7 +19,7 @@
  */
 import { clamp } from '../core/utils.js';
 import { BLOCKS, LAVA } from './blocks.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, isFree } from './weapons.js';
 import { SUITS } from './suits.js';
 import { CREATURES } from './creatures.js';
 
@@ -61,7 +61,7 @@ export function readForm(key) {
     return { key, kind, id: +id, n: BLOCKS[+id].n };
   }
   if (kind === 'w') {
-    const known = has(WEAPONS) ? id : 'sword';
+    const known = has(WEAPONS) && isFree(id) ? id : 'sword';
     return { key, kind, id: known, n: WEAPONS[known].n };
   }
   if (kind === 'a' && has(SUITS)) {

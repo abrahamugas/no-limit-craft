@@ -84,8 +84,16 @@ export function cageCreatures(creatures) {
   return describeCount(creatures, 'caged.');
 }
 
-function removeCreatures(creatures, text) {
+function removeCreatures(creatures, text, speaker) {
   stopSpawning();
+  // Somebody else's Cairnroots only break under a Sparkstone pickaxe. The headmaster can still tidy up.
+  if (speaker.role !== 'headmaster') {
+    const others = (creature) => creature.owner && creature.owner !== speaker.uid;
+    if (creatures.length && creatures.every(others)) {
+      return 'Only a Sparkstone pickaxe breaks somebody else\u2019s Cairnroots.';
+    }
+    creatures = creatures.filter((creature) => !others(creature));
+  }
   const protectedOnes = (creature) => creature.k === 'tickler' && G.set.tickSafe && /kill|destroy/.test(text);
   const removable = creatures.filter((creature) => !protectedOnes(creature));
   removeAll(removable, true);
@@ -114,7 +122,7 @@ export function commandCreatures(text, creatures, speaker) {
   };
 
   if (/\b(kill|remove|delete|despawn|destroy|clear|get rid)\b/.test(text)) {
-    return removeCreatures(creatures, text);
+    return removeCreatures(creatures, text, speaker);
   }
   if (/\b(teleport|tp|bring|warp)\b/.test(text)) {
     return change('arrived.', (creature) => {

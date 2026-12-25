@@ -6,7 +6,7 @@
  * How: every model is a group of scaled boxes ("parts"). In pixel graphics a part is a cube, in
  *   storybook graphics a rounded cube; modelParts tracks every live part so graphics.js can swap the
  *   geometry when the mode changes. Materials are cached per colour.
- * Exports: cubeGeometry, roundedGeometry, partMaterials, partMaterial, modelParts, addPart, removeModel,
+ * Exports: cubeGeometry, makeRounded, roundedGeometry, partMaterials, partMaterial, modelParts, addPart, removeModel,
  *   makeLabel.
  * Careful: always remove a model with removeModel() so its parts leave modelParts; otherwise they are
  *   kept alive forever. Geometry and materials are shared, so never dispose or mutate them per model.
@@ -18,8 +18,8 @@ import { scene } from '../core/renderer.js';
 export const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
 
 /** A sphere pushed out towards a cube: a box with very round corners. */
-export const roundedGeometry = (() => {
-  const geometry = new THREE.SphereGeometry(0.5, 18, 14);
+export function makeRounded(around, high) {
+  const geometry = new THREE.SphereGeometry(0.5, around, high);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     const squared = [positions.getX(i), positions.getY(i), positions.getZ(i)].map(
@@ -29,7 +29,9 @@ export const roundedGeometry = (() => {
   }
   geometry.computeVertexNormals();
   return geometry;
-})();
+}
+
+export const roundedGeometry = makeRounded(18, 14);
 
 /** colour string -> shared material */
 export const partMaterials = {};

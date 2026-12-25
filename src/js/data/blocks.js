@@ -188,6 +188,13 @@ export const REALMHEART = defineSpecial('Realm heart', '#e0607f', {
   act: 'realmheart',
   hide: 1,
 });
+/** Hidden in the rock of Emberdeep, see world/sparkstone.js. */
+export const SPARKSTONE = defineSpecial('Sparkstone', '#2b2f52', {
+  pat: 'sparkstone',
+  glow: 1,
+  act: 'sparkstone',
+  hide: 1,
+});
 
 buildLibrary((id, record) => {
   BLOCKS[id] = record;

@@ -7,6 +7,7 @@
  *   distance. The nearest FULL_MODELS within FULL_DISTANCE get a model (creature.g), a few new ones per
  *   frame; models that are no longer needed are removed. Everybody else is two boxes (body and head) in
  *   one InstancedMesh, which costs a single draw call.
+ *   Cairnroots come in hundreds, so theirs are drawn together too (golem-herd.js).
  * Exports: drawCreatures.
  * Careful: creature.g can be null at any time, so only this module and creature-draw.js should use it.
  */
@@ -14,6 +15,7 @@ import { E, P, G } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { cubeGeometry, removeModel } from './models.js';
 import { buildCreatureModel } from './creature-models.js';
+import { herdModel, drawHerd } from './golem-herd.js';
 import { drawCreature } from './creature-draw.js';
 
 const FULL_MODELS = 110;
@@ -87,7 +89,7 @@ export function drawCreatures(dt, clock) {
   let simple = 0;
   for (const creature of mobs) {
     if (creature.near && !creature.g && budget-- > 0) {
-      creature.g = buildCreatureModel(creature.k);
+      creature.g = creature.t.look === 'cairn' ? herdModel() : buildCreatureModel(creature.k);
     }
     if (creature.g) {
       drawCreature(creature, dt, clock);
@@ -95,6 +97,7 @@ export function drawCreatures(dt, clock) {
       simple++;
     }
   }
+  drawHerd(mobs);
   if (!simple) {
     if (figures) {
       figures.count = 0;
@@ -108,7 +111,10 @@ export function drawCreatures(dt, clock) {
       continue;
     }
     const upright = creature.t.look === 'biped' || creature.t.look === 'tickler';
-    if (upright) {
+    if (creature.t.look === 'cairn') {
+      addBox(index++, creature, creature.t.c2, 0.62, 0.8, 0.5, 0.4, 0);
+      addBox(index++, creature, creature.t.c, 0.85, 0.75, 0.7, 1.1, 0);
+    } else if (upright) {
       addBox(index++, creature, creature.t.c, 0.55, 1.1, 0.35, 0.6, 0);
       addBox(index++, creature, creature.t.c2, 0.45, 0.42, 0.42, 1.4, 0);
     } else {

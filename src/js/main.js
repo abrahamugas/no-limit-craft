@@ -55,6 +55,7 @@ import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
 import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
 import { stepMoss } from './world/moss.js';
+import { stepMossGolems } from './entities/moss-golems.js';
 import { stepLooks } from './entities/power-looks.js';
 import { stepCasting } from './player/casting.js';
 import { stepTempBlocks } from './world/temp-blocks.js';
@@ -116,6 +117,7 @@ function simulateWorld(dt) {
       stepCreature(creature, Math.min(0.25, dt * turns), players);
     }
   }
+  stepMossGolems(dt, players);
   pieCannonTimer -= dt;
   if (pieCannonTimer < 0) {
     pieCannonTimer = 1.1;

@@ -12,7 +12,7 @@
  *     bomb { p, d }                                my explosion, apply it to creatures
  *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
  *     unmoss { i index } or { all }                break my moss, or clear all of it
- *     raise {}                                     raise or call back my guardians
+ *     raise { c call, still, grow or leave }       two more guardians, or an order for all of mine
  *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
  *     mine { l: [[names, only for a while], ...] }   the powers I have (player/claims.js)
@@ -60,7 +60,7 @@ import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
 import { sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
-import { growForPlayer, raiseForPlayer, taskForPlayer } from '../player/gloomroot.js';
+import { growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer } from '../player/gloomroot.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
 import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
@@ -325,7 +325,11 @@ function handleGloomroot(from, message, role) {
     }
   }
   if (message.k === 'raise') {
-    raiseForPlayer(who);
+    if (message.c) {
+      orderForPlayer(who, message.c);
+    } else {
+      raiseForPlayer(who);
+    }
   }
   if (message.k === 'task' && typeof message.t === 'string') {
     taskForPlayer(who, message.i, message.t.slice(0, 200), !!message.b);

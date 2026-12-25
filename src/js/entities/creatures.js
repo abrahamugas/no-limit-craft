@@ -13,7 +13,8 @@
  *   Realm, whose id is in caught, see world/frost-realm.js.
  *   st.work and st.rise only drive a guardian's animation.
  *   trap is the number of the moss trap holding it (0 for none) and pin where it is held. owner is the
- *   player id of whoever raised a guardian (0 for others), see entities/guardians.js.
+ *   player id of whoever raised a guardian (0 for others), see entities/guardians.js. born is 1 when it
+ *   climbed out of the moss by itself.
  *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands. Powers set
  *   { do, left seconds, from point to flee } (scare and charm).
  *   There is no limit on how many creatures a world can have. Most of them have no model of their own
@@ -29,7 +30,7 @@
  *   simulates creatures: clients must go through hitCreature(), which sends the hit to the host.
  */
 import { rnd, pick } from '../core/utils.js';
-import { G, E, NET, isNight } from '../core/state.js';
+import { G, P, E, NET, isNight } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { CREATURES } from '../data/creatures.js';
@@ -37,8 +38,13 @@ import { netSend } from '../net/link.js';
 import { removeModel } from './models.js';
 import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
+import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
 
+/** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
+const SPARK_HITS = 5;
+/** Too heavy, or too much stone, for these. */
+const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire'];
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
 
@@ -68,6 +74,7 @@ export function spawnCreature(key, x, y, z, options = {}) {
     life: options.life || 0,
     trap: options.trap || 0,
     owner: options.owner || 0,
+    born: options.born || 0,
   };
   E.mobs.push(creature);
   return creature;
@@ -130,6 +137,9 @@ function turnIntoRabbit(creature) {
 
 /** Apply a named effect (from a block, weapon or command). `direction` is used by launch and shove. */
 export function applyEffect(creature, effect, direction) {
+  if (creature.owner && NOT_ON_GUARDIANS.includes(effect)) {
+    return;
+  }
   const status = creature.st;
   if (effect === 'tickle') {
     if (!(status.tickle > 0)) {
@@ -200,11 +210,25 @@ export function applyEffect(creature, effect, direction) {
 
 /**
  * Damage a creature on the machine that simulates it. `direction` knocks it back, `byPlayer` makes
- * hostile and neutral creatures angry for a while. Removes the creature when its health runs out.
+ * hostile and neutral creatures angry for a while. A Cairnroot only feels the Sparkstone pickaxe
+ * (effect "spark"): for that, any damage counts as one hit. Removes the creature when its health runs out.
  */
 export function hurtCreature(creature, damage, effect, direction, byPlayer) {
   if (!creature) {
     return;
+  }
+  if (creature.owner) {
+    direction = null;
+    if (effect === 'spark') {
+      damage = creature.t.hp / SPARK_HITS + 0.01;
+      floatWord(creature.p, 'crack!');
+    } else {
+      if (damage > 0 && !(creature.st.clonk > 0)) {
+        creature.st.clonk = 1;
+        floatWord(creature.p, 'clonk');
+      }
+      damage = 0;
+    }
   }
   if (creature.k === 'tickler' && G.set.tickSafe) {
     if (effect !== 'tickle' && damage > 0) {
@@ -238,6 +262,12 @@ export function hitCreature(creature, damage, effect, direction) {
     return;
   }
   countHit(creature);
+  if (creature.owner && effect !== 'spark' && !(P.fx.golemNote > 0)) {
+    P.fx.golemNote = 8;
+    say(
+      'That does nothing to a Cairnroot. Only the Sparkstone pickaxe breaks it, and Sparkstone hides in the rock of Emberdeep.',
+    );
+  }
   damage *= snowDamage();
   if (NET.client) {
     netSend({

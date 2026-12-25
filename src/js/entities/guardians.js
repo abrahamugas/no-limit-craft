@@ -1,7 +1,7 @@
 /*
- * Cairnroots: the two guardians of the Gloomroot power.
+ * Cairnroots: the guardians of the Gloomroot power.
  *
- * What: raises them, brings them back, and carries out the tasks their owner types.
+ * What: raises them two at a time, calls them back, and carries out the tasks their owner types.
  * How: a guardian is a creature (key "cairnroot") with
  *     owner  the player id of whoever raised it (core/identity.js),
  *     jobs   a list of jobs, done one after the other: { do, ...details },
@@ -9,16 +9,22 @@
  *   commands/guardian-tasks.js turns typed words into jobs. stepGuardian() runs the first job every frame:
  *   each function in JOBS fills in the plan (goal, speed, stop) that creature-ai.js then walks, and
  *   returns true when the job is finished. A guardian without a task stays near its owner and fights
- *   angry creatures that come close. After a task it waits where it finished, until X calls it back. One that makes no progress sinks into the ground and rises near
+ *   angry creatures that come close. After a task it waits where it finished, until "golems come back" calls it.
+ *   So that a crowd of them doesn't stand in one spot, every guardian has a slot: a place in rings around its
+ *   owner, or around the spot that a whole group was sent to (spotAround). One that makes no progress sinks into the ground and rises near
  *   its goal, so walls and water never stop a task.
+ *   Guardians with `born` climbed out of the moss by themselves (moss-golems.js).
+ *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
- * Exports: GUARDIANS, isGuardian, guardiansOf, raiseGuardians, dismissGuardians, stepGuardian, tellPlayer.
- * Careful: host only. There are never more than GUARDIANS per owner. They never hurt players or each
+ * Exports: MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
+ *   dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
+ * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
+ *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
  *   other. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
  */
 import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
 import { clamp, rnd } from '../core/utils.js';
-import { G, W, E, NET } from '../core/state.js';
+import { G, P, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
@@ -31,11 +37,17 @@ import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
 import { trapCreature } from './moss-trap.js';
 
-export const GUARDIANS = 2;
-const STRIKE = 9;
+/** This many can be made with X. Those out of the moss don't count. */
+export const MOST_GUARDIANS = 100;
+const AT_ONCE = 2;
+/** Enough to knock out most creatures in one or two blows. */
+const STRIKE = 40;
 const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
+/** Guardians near their owner stand on rings, this far from the owner and from each other. */
+const FIRST_RING = 4.5;
+const RING_GAP = 3.5;
 const EARTH_COLORS = ['#6f6a5e', '#5a3524', '#7f8f35'];
 
 export const isGuardian = (creature) => !!creature.t.owned;
@@ -63,15 +75,49 @@ function standingSpot(x, y, z) {
   return null;
 }
 
-/** Sink into the ground here and rise there. */
-function riseAt(guardian, position) {
-  burst(guardian.p, EARTH_COLORS, 14, 3);
+/** Place number `place` on rings around a point. With `inner` 0 the first place is the point itself. */
+function spotAround(centre, place, inner = FIRST_RING) {
+  let radius = inner;
+  let left = place;
+  let room = Math.max(1, Math.floor((2 * Math.PI * radius) / 3));
+  while (left >= room) {
+    left -= room;
+    radius += RING_GAP;
+    room = Math.floor((2 * Math.PI * radius) / 3);
+  }
+  const angle = (left / room) * Math.PI * 2 + radius;
+  return new THREE.Vector3(
+    clamp(centre.x + Math.cos(angle) * radius, 3, WORLD_X - 4),
+    centre.y,
+    clamp(centre.z + Math.sin(angle) * radius, 3, WORLD_Z - 4),
+  );
+}
+
+/** A sound, but never a hundred at the same time. */
+let lastThud = 0;
+function thud(...sound) {
+  if (performance.now() - lastThud > 70) {
+    lastThud = performance.now();
+    tone(...sound);
+  }
+}
+
+/** Some dust: `amount` specks, on average, times how much of it (0 to 1). */
+function puff(position, amount, dust, speed) {
+  burst(position, EARTH_COLORS, Math.floor(amount * dust + Math.random()), speed);
+}
+
+/** Sink into the ground here and rise there. dust 1 is a lot, less for a crowd. */
+function riseAt(guardian, position, dust = 1) {
+  puff(guardian.p, 14, dust, 3);
   guardian.p.copy(position);
   guardian.v.set(0, 0, 0);
   guardian.st.rise = 0.8;
   guardian.progress = null;
-  burst(guardian.p, EARTH_COLORS, 26, 4);
-  tone(70, 0.6, 'triangle', 130);
+  puff(guardian.p, 26, dust, 4);
+  if (guardian.p.distanceTo(P.p) < 50) {
+    thud(70, 0.6, 'triangle', 130);
+  }
 }
 
 function riseNear(guardian, goal, reach = 2.5) {
@@ -102,36 +148,102 @@ function getOutOfBlocks(guardian) {
   }
 }
 
-/** X: raise what is missing and bring the others back. Returns the message to show. */
-export function raiseGuardians(owner, position, yaw) {
-  const before = guardiansOf(owner).length;
-  while (guardiansOf(owner).length < GUARDIANS) {
-    spawnCreature('cairnroot', position.x, position.y, position.z, { owner });
+const dustFor = (count) => Math.min(1, 12 / count);
+
+/** The first free place in the rings around this owner. */
+function freeSlot(own) {
+  const taken = new Set(own.map((guardian) => guardian.slot));
+  let slot = 0;
+  while (taken.has(slot)) {
+    slot++;
   }
-  guardiansOf(owner).forEach((guardian, i) => {
-    if (guardian.trap) {
-      return;
-    }
+  return slot;
+}
+
+/** X: two more. Above the limit the oldest that X made leave. Returns the message to show. */
+export function raiseGuardians(owner, position, yaw) {
+  const own = guardiansOf(owner);
+  const made = own.filter((guardian) => !guardian.born);
+  const leaving = made.slice(0, Math.max(0, made.length + AT_ONCE - MOST_GUARDIANS));
+  leaving.forEach((guardian) => own.splice(own.indexOf(guardian), 1));
+  sendOff(leaving);
+  for (let i = 0; i < AT_ONCE; i++) {
     const side = i ? 1 : -1;
     const x = position.x + Math.sin(yaw) * 3.5 + Math.cos(yaw) * 2.4 * side;
     const z = position.z + Math.cos(yaw) * 3.5 - Math.sin(yaw) * 2.4 * side;
+    const guardian = spawnCreature('cairnroot', position.x, position.y, position.z, { owner });
+    guardian.slot = freeSlot(own);
+    guardian.yaw = yaw + Math.PI;
+    own.push(guardian);
+    riseAt(guardian, standingSpot(x, position.y, z) || position.clone());
+  }
+  if (leaving.length) {
+    return `You have ${own.length} Cairnroots. X makes at most ${MOST_GUARDIANS}, so its two oldest left. Moss has no limit.`;
+  }
+  return own.length > AT_ONCE
+    ? `Two more Cairnroots rise. You have ${own.length}.`
+    : 'Your Cairnroots rise. Punch one to give it a task.';
+}
+
+/** One climbs out of the moss at this spot and then goes to its owner, like all the others. `push` is its way out of a wall. */
+export function raiseFromMoss(owner, spot, push) {
+  const slot = freeSlot(guardiansOf(owner));
+  const guardian = spawnCreature('cairnroot', spot.x, spot.y, spot.z, { owner, born: 1 });
+  guardian.slot = slot;
+  guardian.jobs = [{ do: 'climb' }];
+  riseAt(guardian, spot);
+  guardian.v.copy(push);
+  if (push.x || push.z) {
+    guardian.yaw = Math.atan2(push.x, push.z);
+  }
+}
+
+/** "golems come back": all of them drop what they do and rise around their owner. Returns the message. */
+export function callGuardians(owner, position) {
+  const own = guardiansOf(owner);
+  own.forEach((guardian, slot) => {
+    guardian.slot = slot;
+    if (guardian.trap) {
+      return;
+    }
     guardian.jobs = [];
     guardian.tasked = false;
     guardian.post = null;
     guardian.order = null;
-    guardian.yaw = yaw + Math.PI;
-    riseAt(guardian, standingSpot(x, position.y, z) || position.clone());
+    const spot = spotAround(position, slot);
+    riseAt(guardian, standingSpot(spot.x, spot.y, spot.z) || position.clone(), dustFor(own.length));
   });
-  return before < GUARDIANS
-    ? 'Your Cairnroots rise. Punch one to give it a task.'
-    : 'Your Cairnroots are back. Punch one to give it a task.';
+  return own.length
+    ? `Your ${own.length} Cairnroots are back.`
+    : 'You have no Cairnroots. Press X to raise two.';
 }
 
-/** Send guardians away: one player's, or everybody's without an owner. */
-export function dismissGuardians(owner) {
-  const leaving = E.mobs.filter((creature) => isGuardian(creature) && (!owner || creature.owner === owner));
-  leaving.forEach((guardian) => burst(guardian.p, EARTH_COLORS, 20, 3));
+function sendOff(leaving) {
+  leaving.forEach((guardian) => puff(guardian.p, 20, dustFor(leaving.length), 3));
   removeCreatures(leaving);
+}
+
+/** Before everybody travels: take the guardians out of this place. Trapped ones stay in their trap. */
+export function takeAlong() {
+  const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap);
+  removeCreatures(leaving);
+  return leaving.map(({ owner, hp, s, slot, born }) => ({ owner, hp, s, slot, born }));
+}
+
+/** After travelling: they rise around the point of arrival. */
+export function arriveWith(travellers, position) {
+  travellers.forEach(({ owner, hp, s, slot, born }, i) => {
+    const spot = spotAround(position, i);
+    const { x, y, z } = standingSpot(spot.x, spot.y, spot.z) || position;
+    spawnCreature('cairnroot', x, y, z, { owner, hp, s, born }).slot = slot;
+  });
+}
+
+/** All of one player's guardians go. Returns how many. */
+export function dismissGuardians(owner) {
+  const leaving = guardiansOf(owner);
+  sendOff(leaving);
+  return leaving.length;
 }
 
 // ---- helpers for the jobs ----
@@ -146,6 +258,27 @@ function walkTo({ guardian, plan }, point, stop, hurry = 1.7) {
   return flatDistance(guardian.p, point) <= stop + 0.4 && Math.abs(guardian.p.y - point.y) < 12;
 }
 
+/** Keep to a place in the rings around a point that may move, without shuffling at every small step. */
+function keepPlace(context, centre, place, hurry) {
+  const { guardian, plan } = context;
+  const spot = spotAround(centre, place);
+  const distance = flatDistance(guardian.p, spot);
+  guardian.moving = distance > (guardian.moving ? 2 : 4);
+  if (guardian.moving) {
+    walkTo(context, spot, 1.6, hurry);
+  } else {
+    plan.speed = 0;
+  }
+}
+
+function slotOf(guardian) {
+  if (guardian.slot === undefined) {
+    // After loading a world the slots are handed out again, to everybody at once.
+    guardiansOf(guardian.owner).forEach((own, slot) => (own.slot = slot));
+  }
+  return guardian.slot;
+}
+
 function work(guardian, seconds = 0.4) {
   guardian.st.work = seconds;
 }
@@ -156,15 +289,15 @@ function strike(context, enemy) {
   if (walkTo(context, enemy.p, reach) && guardian.cd < 0) {
     guardian.cd = 0.8;
     work(guardian);
-    tone(95, 0.12, 'square', 55);
+    thud(95, 0.12, 'square', 55);
     hurtCreature(enemy, STRIKE, null, enemy.p.clone().sub(guardian.p).setY(0).normalize());
   }
 }
 
-/** The nearest creature a job is about. Never the owner's own guardians or an invincible Tickler. */
+/** The nearest creature a job is about. Never a guardian, which it couldn't hurt, or an invincible Tickler. */
 function findCreature({ guardian }, { kind, hostile }, reach = 90) {
   const found = nearest(guardian.p, E.mobs, (creature) => {
-    if (creature.owner === guardian.owner || (creature.k === 'tickler' && G.set.tickSafe)) {
+    if (creature.owner || (creature.k === 'tickler' && G.set.tickSafe)) {
       return false;
     }
     if (kind) {
@@ -176,15 +309,22 @@ function findCreature({ guardian }, { kind, hostile }, reach = 90) {
   return found && found.p.distanceTo(guardian.p) < reach ? found : null;
 }
 
+/** Every angry creature. Hundreds of guardians ask, so the list is only made a few times a second. */
+let angry = [];
+let angryMade = 0;
+function angryCreatures() {
+  if (Math.abs(performance.now() - angryMade) > 100) {
+    angryMade = performance.now();
+    angry = E.mobs.filter((creature) => !creature.owner && !creature.trap && isAngry(creature));
+  }
+  return angry;
+}
+
 /** An angry creature close to a point, for guarding. Looking is slow in a crowd, so not every frame. */
 function threatNear({ guardian }, point) {
   if (!(guardian.st.look > 0)) {
     guardian.st.look = 0.4;
-    guardian.threat = nearest(
-      point,
-      E.mobs,
-      (creature) => creature.owner !== guardian.owner && !creature.trap && isAngry(creature),
-    );
+    guardian.threat = nearest(point, angryCreatures(), (creature) => !creature.gone && !creature.trap);
   }
   const threat = guardian.threat;
   return threat && !threat.gone && threat.p.distanceTo(point) < 11 ? threat : null;
@@ -196,7 +336,30 @@ function forSeconds(job, dt, seconds) {
   return job.left <= 0;
 }
 
+/** Give the owner what was collected. Only the last one of a group says how much it was. */
+function handOver(job, owner) {
+  const { load, block, got = 0 } = job;
+  if (got && owner.id === NET.me) {
+    gainItem('b:' + block, got);
+  } else if (got) {
+    netSend({ k: 'gift', to: owner.id, b: block, n: got });
+  }
+  load.got += got;
+  load.busy--;
+  if (!load.busy && load.got) {
+    tellPlayer(
+      owner.id,
+      `Your ${load.team > 1 ? 'Cairnroots' : 'Cairnroot'} brought you ${load.got} ${BLOCKS[block].n}.`,
+    );
+  }
+}
+
 const JOBS = {
+  /** Just out of the moss: take a moment. */
+  climb({ plan, dt }, job) {
+    plan.speed = 0;
+    return forSeconds(job, dt, 1.5);
+  },
   guard(context) {
     const { owner, plan } = context;
     if (!owner) {
@@ -207,7 +370,7 @@ const JOBS = {
     if (threat) {
       strike(context, threat);
     } else {
-      walkTo(context, owner.p, 4.5);
+      keepPlace(context, owner.p, slotOf(context.guardian));
     }
     return false;
   },
@@ -216,10 +379,11 @@ const JOBS = {
     if (!target || target.gone) {
       return true;
     }
-    walkTo(context, target.p, 3, 1.9);
+    keepPlace(context, target.p, job.creature ? job.place : slotOf(context.guardian), 1.9);
     return false;
   },
-  come: (context) => !context.owner || walkTo(context, context.owner.p, 3, 1.9),
+  come: (context, job) =>
+    !context.owner || walkTo(context, spotAround(context.owner.p, job.place, 3), 1.6, 1.9),
   /** After a task: wait at the place where it was finished, and fight what gets angry there. */
   wait(context) {
     const { guardian } = context;
@@ -236,7 +400,7 @@ const JOBS = {
     plan.speed = 0;
     return false;
   },
-  go: (context, job) => walkTo(context, job.p, 2),
+  go: (context, job) => walkTo(context, spotAround(job.p, job.place, 0), 2),
   /** Walk round a point and fight what gets angry there. */
   patrol(context, job) {
     const threat = threatNear(context, job.p);
@@ -244,7 +408,7 @@ const JOBS = {
       strike(context, threat);
       return false;
     }
-    job.angle = job.angle ?? 0;
+    job.angle = job.angle ?? job.place * 2.4;
     const corner = job.p.clone();
     corner.x += Math.cos(job.angle) * 8;
     corner.z += Math.sin(job.angle) * 8;
@@ -306,7 +470,7 @@ const JOBS = {
     }
     return there;
   },
-  /** Collect blocks one by one, then hand them over. */
+  /** Collect blocks one by one, then hand them over. job.load is shared by the whole group. */
   gather(context, job) {
     const { guardian, owner, dt } = context;
     if (job.cells.length) {
@@ -330,18 +494,10 @@ const JOBS = {
       }
       return false;
     }
-    if (!owner || !job.got) {
-      return true;
+    if (!owner || (job.got && !walkTo(context, owner.p, 3))) {
+      return !owner;
     }
-    if (!walkTo(context, owner.p, 3)) {
-      return false;
-    }
-    if (owner.id === NET.me) {
-      gainItem('b:' + job.block, job.got);
-    } else {
-      netSend({ k: 'gift', to: owner.id, b: job.block, n: job.got });
-    }
-    tellPlayer(owner.id, `Your Cairnroot brought you ${job.got} ${BLOCKS[job.block].n}.`);
+    handOver(job, owner);
     return true;
   },
   dig({ guardian, plan, dt }, job) {
