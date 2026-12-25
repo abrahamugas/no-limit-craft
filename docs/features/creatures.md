@@ -4,6 +4,6 @@
 
 **How it works.** `entities/spawn-queue.js` spawns in batches of 60. `entities/crowd.js` gives the nearest 110 full bodies and draws the others as simple figures. `main.js` lets far creatures take turns thinking. `entities/creature-ai.js` moves them and `data/creatures.js` lists them.
 
-Cairnroots are the guardians of the [Gloomroot](gloomroot.md) power. They only obey the player who raised them, and no command can spawn them.
+Cairnroots are the guardians of the [Gloomroot](gloomroot.md) power. They only obey the player who raised them, no command can spawn them, and only the Sparkstone pickaxe breaks them.
 
 **Limits.** At most 3,000 creatures are saved with a world. How many run smoothly depends on the computer.

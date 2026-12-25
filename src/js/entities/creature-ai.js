@@ -66,9 +66,9 @@ function followOrder(creature, order, players, plan) {
   }
   if (order.do === 'fight') {
     // Searching all creatures is slow in a crowd, so keep the same enemy for half a second.
-    if (!creature.foe || creature.foe.gone || !(creature.st.foe > 0)) {
+    if (!creature.enemy || creature.enemy.gone || !(creature.st.foe > 0)) {
       creature.st.foe = rnd(0.4, 0.7);
-      creature.foe = nearest(
+      creature.enemy = nearest(
         creature.p,
         E.mobs,
         (other) =>
@@ -77,7 +77,7 @@ function followOrder(creature, order, players, plan) {
           other.k !== 'tickler',
       );
     }
-    const enemy = creature.foe;
+    const enemy = creature.enemy;
     if (enemy) {
       plan.goal = enemy.p;
       plan.stop = 1;

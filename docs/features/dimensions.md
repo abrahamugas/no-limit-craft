@@ -18,3 +18,5 @@ Right-click a portal, or say "travel to Skyreach" and "go home". Items and power
 **How it works.** `data/dimensions.js` lists them, `world/terrain.js` makes the land, `travelTo()` in `session.js` saves one place and loads the next, and `player/power-sources.js` handles the shrine.
 
 **Limits.** Dimensions are 160 blocks wide, smaller than home.
+
+The rock of Emberdeep hides [Sparkstone](gloomroot.md), one in 1,000 blocks. The pickaxe in it is the only thing that breaks a Cairnroot.

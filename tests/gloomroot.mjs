@@ -693,6 +693,16 @@ await run(
 await tick(40);
 check('a golem beats a zombie quickly', await state("!E.mobs.some((m) => m.k === 'zombie')"));
 
+await arena(0);
+await run(`const cow = window.__nlc.spawn('cow', 200.5, 61, 203); cow.hp = 500; cow.order = { do: 'fight', kind: 'zombie' };
+  window.__nlc.spawn('zombie', 215, 61, 215).order = { do: 'stay' };`);
+await tick(3, 0.01);
+await strikeWith('w:sword', 1);
+check(
+  'you can hit a creature that is busy fighting',
+  await state("E.mobs.find((m) => m.k === 'cow').hp < 500"),
+);
+
 // ---- where the pickaxe comes from ----
 await run("delete P.inv['w:sparkpick']; P.bar[0] = null;");
 await say('give me a sparkstone pickaxe');

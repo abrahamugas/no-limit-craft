@@ -201,8 +201,8 @@ const DRAW = {
       ].forEach(([x, y], i) => (i ? pen.context.lineTo(x, y) : pen.context.moveTo(x, y)));
       pen.context.stroke();
     };
-    bolt(c, 6);
-    bolt('#f2feff', 2.6);
+    bolt(c, 4.5);
+    bolt('#f2feff', 1.8);
     pen.metal('#b5713c', [
       [44, 9],
       [56, 9],
@@ -684,7 +684,9 @@ export function buildWeaponMesh(weapon, realistic) {
       })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
   if (weapon.fx === 'spark') {
-    material.emissive.set('#123b48');
+    // A faint light of its own at night. Too much shine would hide the bolt in it.
+    material.emissive.set('#02070a');
+    material.specular?.set('#2a2c30');
   }
   return new THREE.Mesh(geometry, material);
 }

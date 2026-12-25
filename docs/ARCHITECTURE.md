@@ -119,6 +119,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `indoors.js`         | Which storeys of the PowerSchool are drawn, and which way a big build goes so that it misses the school.                                                          |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
 | `moss.js`            | Remembers who grew each piece of Gloomroot moss and what was there before, and grows, breaks, clears, shares and saves it.                                        |
+| `sparkstone.js`      | Hides Sparkstone in the rock of Emberdeep, and gives the pickaxe to whoever finds it.                                                                             |
 | `noise.js`           | Repeatable pseudo-random numbers for a position, used to shape terrain and fill chests.                                                                           |
 | `relief-patterns.js` | Describes surfaces such as brick, bark, wool or riveted metal as small height maps.                                                                               |
 | `school-version.js`  | Whether a world has the small or the big PowerSchool, and changing it without losing what was built.                                                              |
@@ -159,7 +160,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `crowd.js`           | Gives the creatures near the player a full, animated model and draws all others as simple figures, so that a world can hold thousands.                                   |
 | `crown.js`           | The crown and cloak worn by whoever uses Snowcrown.                                                                                                                      |
 | `crownfall.js`       | The look of Snowcrown's huge move, a giant crown that drops from the sky.                                                                                                |
-| `guardians.js`       | The two Cairnroots: raising them and carrying out their tasks.                                                                                                           |
+| `guardians.js`       | The Cairnroots: raising them, calling them and carrying out their tasks.                                                                                                 |
+| `moss-golems.js`     | Lets Cairnroots climb out of patches of moss, one every 10 seconds, without a limit.                                                                                     |
+| `golem-herd.js`      | Draws all nearby Cairnroots together in a few draw calls.                                                                                                                |
 | `form-model.js`      | Builds and draws the shape of a player changed by Mimic.                                                                                                                 |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
 | `moss-trap.js`       | Grows a cage of moss around a creature.                                                                                                                                  |

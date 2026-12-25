@@ -5,7 +5,7 @@
  *   figures, so that a world can hold thousands.
  * How: four times a second (or at once when creatures were added) sortCrowd() ranks creatures by
  *   distance. The nearest FULL_MODELS within FULL_DISTANCE get a model (creature.g), a few new ones per
- *   frame; models that are no longer needed are removed. Everybody else is two boxes (body and head) in
+ *   frame; models that are no longer needed are removed. Everybody else is two or three boxes in
  *   one InstancedMesh, which costs a single draw call.
  *   Cairnroots come in hundreds, so theirs are drawn together too (golem-herd.js).
  * Exports: drawCreatures.
@@ -21,6 +21,9 @@ import { drawCreature } from './creature-draw.js';
 const FULL_MODELS = 110;
 const FULL_DISTANCE = 70;
 const NEW_MODELS_PER_FRAME = 12;
+/** Boxes in the largest simple figure. */
+const MOST_BOXES = 3;
+const CAIRN_MOSS = '#8a9a35';
 
 let figures = null;
 let sortTimer = 0;
@@ -104,7 +107,7 @@ export function drawCreatures(dt, clock) {
     }
     return;
   }
-  growFigures(simple * 2);
+  growFigures(simple * MOST_BOXES);
   let index = 0;
   for (const creature of mobs) {
     if (creature.g) {
@@ -112,8 +115,9 @@ export function drawCreatures(dt, clock) {
     }
     const upright = creature.t.look === 'biped' || creature.t.look === 'tickler';
     if (creature.t.look === 'cairn') {
-      addBox(index++, creature, creature.t.c2, 0.62, 0.8, 0.5, 0.4, 0);
-      addBox(index++, creature, creature.t.c, 0.85, 0.75, 0.7, 1.1, 0);
+      addBox(index++, creature, creature.t.c, 0.95, 0.55, 0.8, 0.35, 0);
+      addBox(index++, creature, creature.t.c, 0.7, 0.45, 0.6, 0.85, 0);
+      addBox(index++, creature, CAIRN_MOSS, 0.75, 0.12, 0.65, 1.13, 0);
     } else if (upright) {
       addBox(index++, creature, creature.t.c, 0.55, 1.1, 0.35, 0.6, 0);
       addBox(index++, creature, creature.t.c2, 0.45, 0.42, 0.42, 1.4, 0);
