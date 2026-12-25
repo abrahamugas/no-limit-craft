@@ -175,7 +175,7 @@ export function runWorldCommand(raw, text, speaker) {
     }
   }
   if (/\b(build|make|create|put|place|add|imagine|give me|i want|dream)\b/.test(text)) {
-    const message = build(text, origin, forwardX, forwardZ);
+    const message = build(text, origin, forwardX, forwardZ, speaker.onTheSpot);
     if (message) {
       return message;
     }

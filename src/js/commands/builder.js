@@ -9,6 +9,7 @@
  *     axis     [x, z] unit step in the direction the speaker faces (one of the four compass ways),
  *     anchor   the block position that blueprint coordinates are measured from,
  *     anchorAhead(distance)  puts the anchor on the ground that far in front of the speaker,
+ *                            (exactly at the speaker when it is a guardian, which builds on the spot),
  *     anchorAtFeet()         puts the anchor where the speaker stands (bridges and stairs),
  *     set(x, y, z, block)    records one block relative to the anchor (y 0 is ground level),
  *     facing(u, y, depth, block)  like set, but u runs across the speaker's view,
@@ -67,7 +68,7 @@ function scaleFrom(text) {
   return 1;
 }
 
-function makeContext(text, origin, forwardX, forwardZ) {
+function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
   const edits = [];
   const axis =
     Math.abs(forwardX) > Math.abs(forwardZ) ? [Math.sign(forwardX), 0] : [0, Math.sign(forwardZ) || 1];
@@ -81,9 +82,12 @@ function makeContext(text, origin, forwardX, forwardZ) {
     anchor: { x: undefined, y: undefined, z: undefined },
     has: (pattern) => pattern.test(text),
     anchorAhead(distance) {
+      if (onTheSpot) {
+        distance = 0;
+      }
       const x = clamp(Math.floor(origin.x + axis[0] * distance), 6, WORLD_X - 7);
       const z = clamp(Math.floor(origin.z + axis[1] * distance), 6, WORLD_Z - 7);
-      let y = groundY(x, z);
+      let y = onTheSpot ? Math.floor(origin.y + 0.1) : groundY(x, z);
       if (y < 1) {
         y = Math.floor(origin.y);
       }
@@ -128,9 +132,9 @@ function makeContext(text, origin, forwardX, forwardZ) {
   return context;
 }
 
-/** Returns the message to show, or null when the text does not name anything buildable. */
-export function build(text, origin, forwardX, forwardZ) {
-  const context = makeContext(text, origin, forwardX, forwardZ);
+/** onTheSpot: at the origin, not ahead of it. Returns the message to show, or null when the text does not name anything buildable. */
+export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
+  const context = makeContext(text, origin, forwardX, forwardZ, onTheSpot);
   const blueprint = BLUEPRINTS.find(([matches]) => matches(text, context));
   if (!blueprint) {
     return null;

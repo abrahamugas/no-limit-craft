@@ -349,6 +349,107 @@ check(
   await settle('window.__said.slice(-2).some((t) => /understand/.test(t))', 6),
   await said(2),
 );
+
+// ---- tasks are done where the guardian stands ----
+const standAt = (x, z) =>
+  run(`const g = guardians()[0]; g.p.set(${x}, 61, ${z}); g.v.set(0, 0, 0); window.__spot = g.p.clone();
+    P.p.set(200.5, 61, 200.5);`);
+const giveTask = (text) =>
+  page.evaluate(async (words) => {
+    const { sendTask } = await import('/js/player/gloomroot.js');
+    sendTask(window.__nlc.E.mobs.find((m) => m.k === 'cairnroot').id, words, false);
+  }, text);
+const moved = 'Math.hypot(guardians()[0].p.x - window.__spot.x, guardians()[0].p.z - window.__spot.z)';
+const changedAt = `(() => { const list = []; window.__was.forEach((b, i) => { if (b !== W.vox[i]) list.push(i); }); return list; })()`;
+/** The middle of all blocks that changed since the floor was laid. */
+const middle = `(() => { const list = ${changedAt}; const sum = [0, 0];
+  for (const i of list) { sum[0] += (i % 384) + 0.5; sum[1] += (Math.floor(i / 384) % 384) + 0.5; }
+  return list.length ? sum.map((v) => +(v / list.length).toFixed(1)) : null; })()`;
+await arena(0);
+await run('P.fx = {};');
+await key('KeyX');
+await tick(30);
+const remember = () => run('window.__was = W.vox.slice();');
+await remember();
+await standAt(218.5, 218.5);
+await giveTask('build a tower');
+await tick(10);
+const tower = await state(middle);
+check(
+  'a build starts right away and stands where the guardian was',
+  tower && Math.hypot(tower[0] - 218.5, tower[1] - 218.5) < 1.5,
+  tower,
+);
+await tick(100);
+check(
+  'the guardian is not stuck inside it, and stays there',
+  await state(
+    `${moved} < 8 && !BLOCKS[W.vox[at(...guardians()[0].p.toArray().map((v) => Math.floor(v + 0.05)))]] `,
+  ),
+  await state(`[${moved}, guardians()[0].p.y]`),
+);
+await say('undo');
+await standAt(182.5, 218.5);
+await remember();
+await giveTask('dig a hole');
+await tick(10);
+const hole = await state(middle);
+check('it digs right where it stands', hole && Math.hypot(hole[0] - 182.5, hole[1] - 218.5) < 1, hole);
+await say('undo');
+await standAt(182.5, 182.5);
+await giveTask('spawn 3 cows');
+await tick(30);
+check(
+  'what it spawns appears around it',
+  await state(
+    `(() => { const cows = E.mobs.filter((m) => m.k === 'cow'); return cows.length === 3 && cows.every((m) => m.p.distanceTo(window.__spot) < 7); })()`,
+  ),
+  await state(`E.mobs.filter((m) => m.k === 'cow').map((m) => m.p.distanceTo(window.__spot))`),
+);
+await run('E.mobs = E.mobs.filter((m) => m.t.owned);');
+await spawn('sheep', 196, 182);
+await standAt(182.5, 182.5);
+await giveTask('trap the sheep');
+await tick(10);
+check(
+  'it traps from where it stands',
+  await state(`!!E.mobs.find((m) => m.k === 'sheep').trap && ${moved} < 0.6`),
+  await state(moved),
+);
+await giveTask('dance');
+await tick(240);
+check('after a task it waits there instead of walking back', await state(`${moved} < 2`), await state(moved));
+await run(`E.mobs = E.mobs.filter((m) => m.t.owned);
+  const reply = { say: 'Done', build: [{ b: 'Gold', x: 0, y: 0, z: 0, w: 1, h: 3, d: 1 }], commands: ['spawn 2 cows'] };
+  window.claude = { use: async () => ({ json: async () => reply }) };`);
+await standAt(182.5, 182.5);
+await remember();
+await giveTask('flibber the wug');
+await tick(10);
+await page.waitForTimeout(200);
+await tick(10);
+check(
+  'what Claude thinks up is made where the guardian stands too',
+  await state(
+    `Math.hypot(${middle}[0] - 182.5, ${middle}[1] - 182.5) < 2 && E.mobs.filter((m) => m.k === 'cow' && m.p.distanceTo(window.__spot) < 7).length === 2`,
+  ),
+  await state(`[${middle}, E.mobs.filter((m) => m.k === 'cow').map((m) => m.p.distanceTo(window.__spot))]`),
+);
+await run('delete window.claude; E.mobs = E.mobs.filter((m) => m.t.owned);');
+await giveTask('come here then dig a hole');
+await remember();
+check(
+  'a hole after walking is dug where it walked to',
+  (await settle(`${middle}`, 20)) &&
+    (await state(`Math.hypot(${middle}[0] - 200.5, ${middle}[1] - 200.5) < 7`)),
+  await state(middle),
+);
+await say('undo');
+await run('P.fx = {};');
+await key('KeyX');
+await run('P.p.set(222.5, 61, 222.5);');
+check('X makes it follow and guard again', await settle('guardians()[0].p.distanceTo(P.p) < 8', 12));
+await run('P.p.set(200.5, 61, 200.5);');
 await task('go away', true);
 check('task: go away', await settle('guardians().length === 0', 6));
 
