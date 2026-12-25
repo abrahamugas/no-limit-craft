@@ -1,7 +1,7 @@
 /*
  * The settings controls.
  *
- * What: graphics mode, the world rules, sound and mouse look speed.
+ * What: graphics mode, render scale, the world rules, sound and mouse look speed.
  * How: buildSettings() returns a list of elements; the start menu's Settings tab and the pause screen
  *   both insert it. Toggles flip a field of G.set and save at once.
  * Exports: buildSettings.
@@ -13,6 +13,7 @@
 import { el } from '../core/utils.js';
 import { RANK } from '../core/constants.js';
 import { G, S, NET, saveSettings } from '../core/state.js';
+import { MIN_RENDER_SCALE, setRenderScale } from '../core/renderer.js';
 import { setGraphics } from '../world/graphics.js';
 import { reloadCastles } from '../session.js';
 
@@ -30,6 +31,32 @@ function toggle(settingKey, label, onChange) {
       onChange?.();
     },
   });
+}
+
+/** Slider for how much of the full resolution is drawn. Takes effect while it is being dragged. */
+function renderScaleSlider() {
+  const percent = Math.round(G.set.renderScale * 100);
+  const amount = el('output', { textContent: `${percent}%`, style: 'min-width:3em' });
+  return el(
+    'label',
+    { style: 'grid-auto-flow:column;justify-content:start;align-items:center;gap:8px' },
+    'Render scale',
+    el('input', {
+      className: 'render-scale',
+      type: 'range',
+      min: MIN_RENDER_SCALE * 100,
+      max: 100,
+      step: 5,
+      value: percent,
+      oninput(event) {
+        G.set.renderScale = event.target.value / 100;
+        amount.textContent = `${event.target.value}%`;
+        setRenderScale(G.set.renderScale);
+        saveSettings();
+      },
+    }),
+    amount,
+  );
 }
 
 export function buildSettings() {
@@ -81,6 +108,11 @@ export function buildSettings() {
   return [
     el('div', { textContent: 'Graphics' }),
     graphicsRow,
+    renderScaleSlider(),
+    el('p', {
+      style: 'margin:0',
+      textContent: 'Lower the render scale if the game is slow. The picture gets blurrier and runs faster.',
+    }),
     el('div', { textContent: 'World rules' }),
     el('div', { className: 'row' }, ...worldRules),
     el('div', { textContent: 'Sound and mouse' }),

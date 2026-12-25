@@ -75,7 +75,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | -------------- | ------------------------------------------------------------------------------------------------ |
 | `audio.js`     | Short synthesised beeps; there are no audio files.                                               |
 | `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                             |
-| `renderer.js`  | The one scene everything is added to, the first-person camera and the WebGL renderer.            |
+| `renderer.js`  | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale. |
 | `state.js`     | The mutable objects that more than one module reads or changes.                                  |
 | `storage.js`   | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back. |
 | `utils.js`     | Maths, random, DOM and colour helpers with no game knowledge.                                    |
@@ -206,5 +206,5 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                             |
 | `power-hud.js`        | Shows the active power with its level and three moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                         |
 | `power-register.js`   | The front desk screen where you choose one power, or type any power you like.                                                                                                                                                                                                    |
-| `settings.js`         | Graphics mode, the world rules, sound and mouse look speed.                                                                                                                                                                                                                      |
+| `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                        |
 | `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                |

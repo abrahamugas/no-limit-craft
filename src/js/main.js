@@ -19,7 +19,7 @@ import { $ } from './core/utils.js';
 import { WORLD_X, WORLD_Z } from './core/constants.js';
 import { store, persist } from './core/storage.js';
 import { G, P, W, E, S, NET, isNight } from './core/state.js';
-import { scene, camera, renderer, resizeView } from './core/renderer.js';
+import { scene, camera, renderer, resizeView, setRenderScale } from './core/renderer.js';
 import { BLOCKS } from './data/blocks.js';
 import { WEAPONS } from './data/weapons.js';
 import { SUITS } from './data/suits.js';
@@ -269,7 +269,7 @@ initMenu();
 startAutosave();
 startNetworkTimers();
 addEventListener('resize', resizeView);
-resizeView();
+setRenderScale(G.set.renderScale);
 
 loadWorld(MENU_SEED, 'isles');
 spawnMenuCreatures();

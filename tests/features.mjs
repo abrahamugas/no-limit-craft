@@ -311,6 +311,31 @@ await page.click('#modal button:has-text("Pink castles: off")');
 check('and brings them back', (await pinkBlocks()) === pink);
 await key('Escape');
 
+// ---- render scale ----
+const drawnWidth = () => page.evaluate(() => document.getElementById('view').width);
+const setScale = (percent) =>
+  page.evaluate((value) => {
+    const slider = document.querySelector('#modal .render-scale');
+    slider.value = value;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  }, percent);
+const fullWidth = await drawnWidth();
+await key('KeyM');
+check('render scale starts at 100%', (await page.inputValue('#modal .render-scale')) === '100');
+await setScale(50);
+check('50% draws half as many pixels across', (await drawnWidth()) === fullWidth / 2, await drawnWidth());
+await setScale(0);
+check('the slider stops at 20%', (await drawnWidth()) === Math.floor(fullWidth * 0.2), await drawnWidth());
+check(
+  'the picture still fills the window',
+  await page.evaluate(() => document.getElementById('view').clientWidth === innerWidth),
+);
+await page.setViewportSize({ width: 800, height: 600 });
+await page.waitForFunction(() => document.getElementById('view').width === 160, null, { polling: 50 });
+check('resizing the window keeps the scale', (await drawnWidth()) === 160, await drawnWidth());
+await page.setViewportSize({ width: 960, height: 600 });
+await key('Escape');
+
 // ---- dimensions ----
 await run('P.p.set(200.5, 40, 200.5);');
 const marker = await idOf('Gold');
@@ -354,6 +379,11 @@ check(
   await powers(),
 );
 check('and you are not asked for a start again', !(await page.isVisible('#modal')));
+check(
+  'render scale survives a reload',
+  (await drawnWidth()) === Math.floor(fullWidth * 0.2) && (await state('G.set.renderScale')) === 0.2,
+  await drawnWidth(),
+);
 check('no page errors', game.errors.length === 0, game.errors);
 
 await game.close();
