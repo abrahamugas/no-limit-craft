@@ -38,9 +38,16 @@ const fitsAt = (point) => point.y >= 1 && !collides(point, bodyHalf(), bodyHeigh
 /** A stack of cells for raiseBlocks(). */
 export const columnCells = (x, y, z, height) => Array.from({ length: height }, (_, i) => [x, y + i, z]);
 
+/** Shoot forwards. The speed is held for a moment, or the ground would stop you after three steps. */
 function rush({ power, direction }, speed) {
-  P.v.addScaledVector(direction, speed + 8 * power);
+  const push = direction.clone().multiplyScalar(speed + 8 * power);
+  P.v.copy(push);
   P.v.y = Math.max(P.v.y, 4);
+  const hold = () => {
+    P.v.x = push.x;
+    P.v.z = push.z;
+  };
+  keepGoing(0.25, 1, () => {}, { frame: hold });
 }
 
 /** Stand next to a creature, if there is room on any side of it. */
@@ -307,13 +314,17 @@ export const KINDS = {
     look('ring', P.p, { s: 3 });
     say('Up you go! You float down slowly.');
   },
-  blink({ look, owned, direction }) {
+  blink({ look, owned, direction, flat }) {
     look('ring', P.p, { s: 1.6 });
     const probe = P.p.clone();
     for (let i = 0; i < 28 + owned.level * 5; i++) {
       probe.addScaledVector(direction, 0.25);
       if (!fitsAt(probe)) {
-        break;
+        // Looking down at the ground: go along it instead.
+        probe.copy(P.p).addScaledVector(flat, 0.25);
+        if (!fitsAt(probe)) {
+          break;
+        }
       }
       P.p.copy(probe);
     }

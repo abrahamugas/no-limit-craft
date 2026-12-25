@@ -65,7 +65,8 @@ const voxHash = (game) =>
     game,
     `(() => { let h = 2166136261; const v = m.vox(); for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v[i], 16777619); return h >>> 0; })()`,
   );
-const count = (game, key) => value(game, `m.mobs().filter((c) => c.k === '${key}').length`);
+/** Only creatures that somebody spawned: wild ones may wander in at any time. */
+const count = (game, key) => value(game, `m.mobs().filter((c) => c.k === '${key}' && !c.wild).length`);
 const index = (x, y, z) => x + z * 384 + y * 384 * 384;
 
 // ---- the host opens a world ----
@@ -380,6 +381,62 @@ check(
 );
 await say(host, 'creative mode');
 
+// ---- power moves between players ----
+await floor(host);
+await floor(friend);
+await say(host, 'remove all mobs');
+await say(host, 'give sam ice powers level 10');
+await until(friend, `${powersOf} === 'ice'`);
+await until(friend, '!m.mobs().length');
+const bears = `m.mobs().filter((c) => c.k === 'bear')`;
+await value(
+  host,
+  `[[200.5, 205], [202, 206], [199, 206]].map(([x, z]) => {
+    const c = window.__nlc.spawn('bear', x, 61, z, { hp: 400 }); c.order = { do: 'stay' }; return 1; })`,
+);
+await until(friend, `${bears}.length === 3`);
+/** Put the friend back on the floor and press a move key. */
+const cast = async (key) => {
+  await value(
+    friend,
+    `(window.__nlc.G.g = 1, m.P.fx = {}, m.P.p.set(200.5, 61, 200.5), m.P.v.set(0, 0, 0), m.P.yaw = 0, m.P.pitch = -0.16, 1)`,
+  );
+  await friend.page.waitForTimeout(300);
+  await friend.page.keyboard.press(key);
+};
+const lookShown = until(
+  host,
+  `window.__nlc.scene.children.some((c) => c.isInstancedMesh && c.material.toneMapped === false && c.visible)`,
+);
+await cast('KeyZ');
+check("a friend's move reaches the host's creatures", await until(host, `${bears}.some((c) => c.hp < 400)`));
+check('and the host sees it', await lookShown);
+const iceBlocks = `(() => { let n = 0; for (let x = 190; x < 215; x++) for (let z = 190; z < 215; z++) for (let y = 61; y < 72; y++)
+  if (m.vox()[x + z * 384 + y * 384 * 384]) n++; return n; })()`;
+await cast('KeyX');
+check(
+  "a friend's ice cage stands in both worlds",
+  (await until(host, `${iceBlocks} > 3`)) && (await until(friend, `${iceBlocks} > 3`)),
+);
+check(
+  'and is gone from both when the time is up',
+  (await until(host, `${iceBlocks} === 0`)) && (await until(friend, `${iceBlocks} === 0`)),
+);
+await cast('KeyH');
+check(
+  'the huge move works for a friend',
+  await until(friend, 'm.P.fx.move3 > 1'),
+  await value(friend, 'window.__said.slice(-2).join(" | ")'),
+);
+await say(host, 'give sam dragon powers');
+check(
+  'a headmaster can give a friend a power made from a word',
+  await until(friend, `m.P.powers.some((p) => p.key === 'own' && p.n === 'Dragon' && p.m.length === 4)`),
+);
+await say(host, "take away sam's powers");
+await until(friend, `${powersOf} === ''`);
+await say(host, 'remove all mobs');
+
 // ---- everybody travels together ----
 await say(host, 'travel to frosthold');
 check(
@@ -422,7 +479,7 @@ check(
   'an operator friend can use commands',
   (await until(friend, 'm.G.role === "operator"')) &&
     (await say(friend, 'spawn 2 pigs'),
-    await until(host, `m.mobs().filter((c) => c.k === 'pig').length === 2`)),
+    await until(host, `m.mobs().filter((c) => c.k === 'pig' && !c.wild).length === 2`)),
 );
 await friend.page.keyboard.press('KeyM');
 await friend.page.click('#modal button:has-text("Leave")');
