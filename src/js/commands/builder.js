@@ -15,7 +15,8 @@
  *     ball(radius, x, y, z, block).
  *   Nothing is written until the blueprint finishes; then the whole list goes through placeWithUndo()
  *   so "undo" removes the build in one go.
- * Exports: build.
+ *   planBuild() runs a blueprint without placing it, for the Snowcrown power (commands/snow-designs.js).
+ * Exports: build, planBuild, scaleFrom.
  * Careful: BLUEPRINTS is ordered and the first match wins, so "trap house" builds a house and
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
@@ -54,7 +55,7 @@ const BLUEPRINTS = [
   SHAPES.cube,
 ];
 
-function scaleFrom(text) {
+export function scaleFrom(text) {
   if (/\b(giant|huge|massive|enormous|mega)\b/.test(text)) {
     return 2;
   }
@@ -139,4 +140,22 @@ export function build(text, origin, forwardX, forwardZ) {
   placeWithUndo(context.edits);
   burst(new THREE.Vector3(context.anchor.x, context.anchor.y + 2, context.anchor.z), CONFETTI, 30, 8);
   return name + ' appeared. Type undo to take it back.';
+}
+
+/**
+ * Run the matching blueprint around an imaginary spot, as seen by somebody looking towards +z.
+ * Returns { name, cells: [[x, y, z, block]] } measured from that spot, or null.
+ */
+export function planBuild(text) {
+  const context = makeContext(text, { x: 0, y: 0, z: 0 }, 0, 1);
+  const blueprint = BLUEPRINTS.find(([matches]) => matches(text, context));
+  if (!blueprint) {
+    return null;
+  }
+  const cells = new Map();
+  context.anchorAhead = () => Object.assign(context.anchor, { x: 0, y: 0, z: 0 });
+  context.anchorAtFeet = context.anchorAhead;
+  context.put = (x, y, z, block) => cells.set([x, y, z].join(), [x, y, z, block]);
+  const name = blueprint[1](context);
+  return { name, cells: [...cells.values()] };
 }

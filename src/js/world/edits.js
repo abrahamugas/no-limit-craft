@@ -6,7 +6,8 @@
  *   then sends them to friends in batches of 250. placeWithUndo() first records what was there so the
  *   "undo" command can put it back, and keeps the last 20 such records.
  *   Moss from the Gloomroot power is left alone here: only its maker can break it (world/moss.js).
- * Exports: setBlocks, placeWithUndo, undoLast.
+ *   rememberForUndo() adds a record for something that is placed bit by bit (player/snow-building.js).
+ * Exports: setBlocks, placeWithUndo, rememberForUndo, undoLast.
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
  */
@@ -37,12 +38,17 @@ export function setBlocks(edits, liftPlayer) {
   }
 }
 
-export function placeWithUndo(edits) {
-  edits = edits.filter(([index]) => index >= 0 && index < W.vox.length);
-  G.undo.push(edits.map(([index]) => [index, W.vox[index]]));
+/** `previous` is [[voxelIndex, blockId from before], ...]. */
+export function rememberForUndo(previous) {
+  G.undo.push(previous);
   if (G.undo.length > UNDO_LIMIT) {
     G.undo.shift();
   }
+}
+
+export function placeWithUndo(edits) {
+  edits = edits.filter(([index]) => index >= 0 && index < W.vox.length);
+  rememberForUndo(edits.map(([index]) => [index, W.vox[index]]));
   setBlocks(edits, 1);
 }
 

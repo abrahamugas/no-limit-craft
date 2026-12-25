@@ -174,6 +174,16 @@ export const FRUITS = [
   fruit('Toughnut', '#8c5a34', 'tough'),
 ];
 
+/** What the Snowcrown power builds with (player/snow-building.js) and what its Frost Realm is made of. */
+export const PACKEDSNOW = defineSpecial('Packed snow', '#d9dee4', { pat: 'snow' });
+export const SNOWBRICK = defineSpecial('Snow bricks', '#eef0f2', { pat: 'brick' });
+export const BERRYSNOW = defineSpecial('Berry snow', '#b8566f', { pat: 'snow' });
+export const SNOWGLASS = defineSpecial('Rime window', '#dcebe6', { pat: 'ice', alpha: 0.6 });
+export const SNOWLAMP = defineSpecial('Snow lantern', '#ffd79a', { pat: 'lamp', glow: 1 });
+export const REALMICE = defineSpecial('Realm ice', '#a9cfc9', { pat: 'ice', alpha: 0.85 });
+export const DEEPICE = defineSpecial('Deep realm ice', '#4f8088', { pat: 'facets' });
+export const REALMHEART = defineSpecial('Realm heart', '#e0607f', { pat: 'swirlglow', glow: 1, act: 'realmheart', hide: 1 });
+
 buildLibrary((id, record) => {
   BLOCKS[id] = record;
 });

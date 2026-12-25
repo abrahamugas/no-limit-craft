@@ -1,0 +1,341 @@
+/*
+ * Frost Realms: the C move of the Snowcrown power.
+ *
+ * What: for ten minutes a dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
+ *   it, except its maker and their guardians, can't leave, is slower and loses health the whole time.
+ * How: W.realms lists the open ones: { id, uid maker, p middle, r radius, left seconds }. The host also keeps
+ *   `before` (what each castle block replaced), `queue` (blocks still to grow), `heart` (its position).
+ *   Every change of the list is sent to friends as "realms" { r: rows }. The host deals with creatures in
+ *   stepRealms(); every player's own game deals with that player (player/snowcrown.js); entities/realm-look.js
+ *   draws the dome.
+ *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
+ *   uses or breaks the glowing heart in the castle.
+ * Exports: REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
+ *   sendRealms, applyRealmRows, editsWithoutRealms.
+ * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
+ *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
+ */
+import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { clamp } from '../core/utils.js';
+import { G, W, E, NET } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { REALMICE, DEEPICE, REALMHEART, BERRYSNOW, SNOWLAMP } from '../data/blocks.js';
+import { netSend, everyone } from '../net/link.js';
+import { removeCreature } from '../entities/creatures.js';
+import { burst } from '../entities/particles.js';
+import { voxelIndex, inWorld, isSolid } from './voxels.js';
+import { setBlocks } from './edits.js';
+
+export const REALM_SECONDS = 600;
+/** Share of their normal speed that is left to those who are caught. */
+export const REALM_SLOW = 0.5;
+const RADIUS = 22;
+const WALL = 13;
+/** Share of a creature's full health that it loses per second. */
+const CREATURE_DRAIN = 0.025;
+const GROW_STEPS = 32;
+const STEP_SECONDS = 0.1;
+const FLAKES = ['#ffffff', '#cfe6e0', '#e0607f'];
+
+let nextId = 1;
+let castle = null;
+
+/** The castle as [x, y, z, block] around the middle: a giant crown of seven curved horns. Drawn once. */
+function castleCells() {
+  if (castle) {
+    return castle;
+  }
+  const cells = new Map();
+  const set = (x, y, z, block) => {
+    const cell = [Math.round(x), Math.round(y), Math.round(z), block];
+    cells.set(cell.slice(0, 3).join(), cell);
+  };
+  // The wall rises and falls like the rim of a crown and has four gates.
+  for (let x = -WALL - 1; x <= WALL + 1; x++) {
+    for (let z = -WALL - 1; z <= WALL + 1; z++) {
+      const distance = Math.hypot(x, z);
+      if (Math.abs(distance - WALL) > 0.62) {
+        continue;
+      }
+      const gate = Math.min(Math.abs(x), Math.abs(z));
+      const top = 5 + Math.round(2 * Math.cos(Math.atan2(x, z) * 7));
+      for (let y = 0; y <= top; y++) {
+        if (gate > 1 || y > 3) {
+          set(x, y, z, y === 0 || y === top ? DEEPICE : y === 4 ? BERRYSNOW : REALMICE);
+        }
+      }
+    }
+  }
+  // Seven horns lean out of the wall and curl back in above the courtyard.
+  for (let horn = 0; horn < 7; horn++) {
+    const angle = ((horn + 0.5) / 7) * Math.PI * 2;
+    for (let y = 0; y <= 19; y++) {
+      const t = y / 19;
+      const out = WALL + 3.2 * Math.sin(t * Math.PI * 0.8) - 5.5 * t * t * t;
+      const thick = 2.1 * (1 - t) + 0.35;
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          if (Math.hypot(dx, dz) <= thick) {
+            const core = Math.hypot(dx, dz) < thick - 1;
+            set(
+              Math.sin(angle) * out + dx,
+              y,
+              Math.cos(angle) * out + dz,
+              core || y % 6 === 5 ? DEEPICE : REALMICE,
+            );
+          }
+        }
+      }
+    }
+    set(Math.sin(angle) * (WALL - 2.8), 19, Math.cos(angle) * (WALL - 2.8), SNOWLAMP);
+  }
+  // The pavilion with the heart of the realm.
+  const middle = 7;
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      set(dx, 0, middle + dz, DEEPICE);
+      const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      for (let y = 1; corner && y < 6; y++) {
+        set(dx, y, middle + dz, REALMICE);
+      }
+      for (let y = 0; y < 7; y++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) <= 2 - y / 2.6) {
+          set(dx, 6 + y, middle + dz, y ? REALMICE : BERRYSNOW);
+        }
+      }
+    }
+  }
+  set(0, 13, middle, SNOWLAMP);
+  set(0, 1, middle, DEEPICE);
+  set(0, 2, middle, REALMHEART);
+  castle = [...cells.values()];
+  return castle;
+}
+
+/** The realm around a position, or null. Height counts too, so you can stand far below one. */
+export const realmAt = (position) =>
+  W.realms.find((realm) => realm.p.distanceTo(position) < realm.r) || null;
+
+export const realmOf = (uid) => W.realms.find((realm) => realm.uid === uid) || null;
+
+const rowOf = (realm) => [
+  realm.id,
+  realm.uid,
+  ...realm.p.toArray().map((value) => +value.toFixed(1)),
+  realm.r,
+  Math.round(realm.left),
+];
+
+export const sendRealms = (to) => netSend({ k: 'realms', ...(to ? { to } : {}), r: W.realms.map(rowOf) });
+
+/** Client: the host's list. */
+export function applyRealmRows(rows) {
+  if (!Array.isArray(rows)) {
+    return;
+  }
+  W.realms = rows
+    .slice(0, 40)
+    .filter((row) => Array.isArray(row) && row.length === 7 && row.every(Number.isFinite))
+    .map(([id, uid, x, y, z, r, left]) => ({
+      id,
+      uid,
+      p: new THREE.Vector3(x, y, z),
+      r: clamp(r, 1, 40),
+      left: clamp(left, 0, REALM_SECONDS),
+    }));
+}
+
+/** Would a full block here end up inside somebody? */
+function holdsSomebody(x, y, z, bodies) {
+  return bodies.some(
+    ({ p }) =>
+      x + 1 > p.x - 0.6 &&
+      x < p.x + 0.6 &&
+      z + 1 > p.z - 0.6 &&
+      z < p.z + 0.6 &&
+      y + 1 > p.y &&
+      y < p.y + 2.2,
+  );
+}
+
+function openRealm(who) {
+  const p = new THREE.Vector3(Math.floor(who.p.x) + 0.5, Math.floor(who.p.y + 0.1), Math.floor(who.p.z) + 0.5);
+  if (W.realms.some((other) => other.p.distanceTo(p) < other.r + RADIUS)) {
+    return 'Another Frost Realm is too close.';
+  }
+  const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(p) < RADIUS)];
+  const wanted = new Map();
+  const add = (x, y, z, block) => {
+    if (inWorld(x, y, z) && y > 0 && !isSolid(x, y, z) && !holdsSomebody(x, y, z, bodies)) {
+      wanted.set(voxelIndex(x, y, z), block);
+      return true;
+    }
+    return false;
+  };
+  for (const [dx, dy, dz, block] of castleCells()) {
+    const [x, y, z] = [Math.floor(p.x) + dx, p.y + dy, Math.floor(p.z) + dz];
+    add(x, y, z, block);
+    // On a slope the lowest blocks grow down to the ground.
+    for (let deeper = 1; dy === 0 && deeper < 12 && add(x, y - deeper, z, DEEPICE); deeper++);
+  }
+  const before = new Map();
+  for (const [index, block] of wanted) {
+    before.set(index, { was: W.vox[index], edit: W.edits.get(index), block });
+  }
+  const queue = [...wanted].sort((a, b) => a[0] - b[0]);
+  W.realms.push({
+    id: nextId++,
+    uid: who.uid,
+    p,
+    r: RADIUS,
+    left: REALM_SECONDS,
+    before,
+    queue,
+    perStep: Math.ceil(queue.length / GROW_STEPS),
+    timer: 0,
+    heart: [...wanted].find(([, block]) => block === REALMHEART)?.[0] ?? -1,
+  });
+  sendRealms();
+  return `Your Frost Realm is open for ${REALM_SECONDS / 60} minutes. Press C again to close it.`;
+}
+
+/** Host: put everything back. */
+export function endRealm(realm) {
+  W.realms = W.realms.filter((other) => other !== realm);
+  const placed = new Set(realm.queue.map(([index]) => index));
+  const edits = [];
+  for (const [index, { was, block }] of realm.before) {
+    // Leave alone what somebody else has put there in the meantime.
+    if (!placed.has(index) && (W.vox[index] === block || W.vox[index] === 0)) {
+      edits.push([index, was]);
+    }
+  }
+  setBlocks(edits, 1);
+  for (const [index, { was, edit }] of realm.before) {
+    if (edit === undefined && W.vox[index] === was) {
+      W.edits.delete(index);
+    }
+  }
+  burst(realm.p, FLAKES, 90, 10);
+  tone(700, 1.1, 'triangle', 90);
+  sendRealms();
+}
+
+/** Host: C was pressed by `who` { uid, p }. Returns the message to show them. */
+export function toggleRealm(who) {
+  const open = realmOf(who.uid);
+  if (open) {
+    endRealm(open);
+    return 'Your Frost Realm is gone, and everything is back as it was.';
+  }
+  return openRealm(who);
+}
+
+/** Host: somebody at `position` used the heart. */
+export function endRealmByHeart(position) {
+  const realm = realmAt(position);
+  if (realm) {
+    endRealm(realm);
+  }
+}
+
+/** Hold, slow down and drain the creatures inside. */
+function stepCaught(realm, dt) {
+  for (const creature of [...E.mobs]) {
+    if (creature.owner === realm.uid || creature.gone) {
+      continue;
+    }
+    const away = creature.p.clone().sub(realm.p);
+    const distance = away.length();
+    if (distance < realm.r) {
+      creature.caught = realm.id;
+    } else if (creature.caught !== realm.id || distance > realm.r + 20) {
+      continue;
+    }
+    creature.st.realm = 0.3;
+    if (distance > realm.r - 0.8) {
+      // The wall of the dome: slide along it, but never through.
+      const flat = away.clone().setY(0).normalize();
+      const outward = creature.v.x * flat.x + creature.v.z * flat.z;
+      if (outward > 0) {
+        creature.v.addScaledVector(flat, -outward - 2);
+      }
+      if (distance > realm.r) {
+        creature.p.addScaledVector(away.normalize(), realm.r - 0.4 - distance);
+      }
+      creature.gp = null;
+    }
+    if (!(creature.k === 'tickler' && G.set.tickSafe)) {
+      creature.hp -= creature.t.hp * CREATURE_DRAIN * dt;
+      if (creature.hp <= 0) {
+        burst(creature.p, FLAKES, 30, 4);
+        removeCreature(creature);
+      }
+    }
+  }
+}
+
+function grow(realm, dt) {
+  realm.timer -= dt;
+  if (!realm.queue.length || realm.timer > 0) {
+    return;
+  }
+  realm.timer = STEP_SECONDS;
+  // Somebody may have walked or built there since the realm opened.
+  const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(realm.p) < realm.r)];
+  const batch = realm.queue.splice(0, realm.perStep).filter(([index]) => {
+    const x = index % WORLD_X;
+    const y = Math.floor(index / WORLD_X / WORLD_Z);
+    const z = Math.floor(index / WORLD_X) % WORLD_Z;
+    const free = W.vox[index] === realm.before.get(index).was && !holdsSomebody(x, y, z, bodies);
+    if (!free) {
+      realm.before.delete(index);
+    }
+    return free;
+  });
+  setBlocks(batch);
+  tone(180 + (1 - realm.queue.length / (realm.perStep * GROW_STEPS)) * 500, 0.12, 'triangle', 700);
+}
+
+/** Every frame, for everybody. Friends only count the time; the host does the rest. */
+export function stepRealms(dt) {
+  if (!W.realms.length) {
+    return;
+  }
+  for (const realm of W.realms) {
+    realm.left -= dt;
+  }
+  if (NET.client) {
+    return;
+  }
+  const here = new Set(everyone().map((player) => player.uid));
+  for (const realm of [...W.realms]) {
+    grow(realm, dt);
+    const heartGrown = realm.before.has(realm.heart) && !realm.queue.some(([index]) => index === realm.heart);
+    const broken = heartGrown && W.vox[realm.heart] !== REALMHEART;
+    if (realm.left <= 0 || broken || !here.has(realm.uid)) {
+      endRealm(realm);
+      continue;
+    }
+    stepCaught(realm, dt);
+  }
+}
+
+/** W.edits for saving, as if no castle were standing. */
+export function editsWithoutRealms() {
+  const edits = new Map(W.edits);
+  for (const realm of W.realms) {
+    for (const [index, { edit, block }] of realm.before || []) {
+      if (edits.get(index) !== block) {
+        continue;
+      }
+      if (edit === undefined) {
+        edits.delete(index);
+      } else {
+        edits.set(index, edit);
+      }
+    }
+  }
+  return [...edits];
+}
+

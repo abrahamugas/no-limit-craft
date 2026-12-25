@@ -4,7 +4,8 @@
  * What: in the dream world, a wish the game cannot build is spelled out in big rainbow letters.
  * How: the word is drawn with the browser's font onto a tiny hidden canvas; every dark enough pixel
  *   becomes one block on a vertical wall 14 blocks in front of the speaker, coloured in bands.
- * Exports: writeWordInSky.
+ *   letterPixels() is shared with the Snowcrown power, which writes words in snow.
+ * Exports: writeWordInSky, letterPixels.
  * Careful: at most nine letters fit. The result depends on the browser's default sans-serif font, so
  *   letters can look slightly different between devices. The build can be undone.
  */
@@ -18,7 +19,8 @@ const CANVAS_WIDTH = 120;
 const CANVAS_HEIGHT = 16;
 const BAND_COLORS = [RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK];
 
-export function writeWordInSky(word, speaker) {
+/** The filled pixels of a word as [column from the middle, height above the bottom row, column]. */
+export function letterPixels(word) {
   const canvas = makeCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.font = 'bold 13px sans-serif';
@@ -27,7 +29,18 @@ export function writeWordInSky(word, speaker) {
   context.fillText(word, 1, 9);
   const width = Math.min(86, Math.ceil(context.measureText(word).width) + 2);
   const pixels = context.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT).data;
+  const filled = [];
+  for (let column = 0; column < width; column++) {
+    for (let row = 0; row < CANVAS_HEIGHT; row++) {
+      if (pixels[(row * CANVAS_WIDTH + column) * 4 + 3] > 110) {
+        filled.push([column - width / 2, 14 - row, column]);
+      }
+    }
+  }
+  return filled;
+}
 
+export function writeWordInSky(word, speaker) {
   const forwardX = Math.sin(speaker.yaw);
   const forwardZ = Math.cos(speaker.yaw);
   const facesAlongZ = Math.abs(forwardX) < Math.abs(forwardZ);
@@ -38,18 +51,13 @@ export function writeWordInSky(word, speaker) {
   const baseY = Math.min(WORLD_Y - 15, Math.floor(speaker.p.y) + 3);
 
   const edits = [];
-  for (let column = 0; column < width; column++) {
-    for (let row = 0; row < CANVAS_HEIGHT; row++) {
-      const alpha = pixels[(row * CANVAS_WIDTH + column) * 4 + 3];
-      if (alpha > 110) {
-        const offset = Math.round((column - width / 2) * readingDirection);
-        const x = facesAlongZ ? baseX + offset : baseX;
-        const z = facesAlongZ ? baseZ : baseZ + offset;
-        const y = baseY + 14 - row;
-        if (inWorld(x, y, z)) {
-          edits.push([voxelIndex(x, y, z), BAND_COLORS[Math.floor(column / 8) % 7]]);
-        }
-      }
+  for (const [fromMiddle, up, column] of letterPixels(word)) {
+    const offset = Math.round(fromMiddle * readingDirection);
+    const x = facesAlongZ ? baseX + offset : baseX;
+    const z = facesAlongZ ? baseZ : baseZ + offset;
+    const y = baseY + up;
+    if (inWorld(x, y, z)) {
+      edits.push([voxelIndex(x, y, z), BAND_COLORS[Math.floor(column / 8) % 7]]);
     }
   }
   placeWithUndo(edits);
