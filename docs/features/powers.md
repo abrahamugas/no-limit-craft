@@ -41,7 +41,7 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 | Headmaster command | 1, or the level asked for | Until taken away                                 |
 | Power fruit        | 3                         | 60 seconds; eating another starts the time again |
 
-**Levels** go from 1 to 10. Using a power gives 1 point and hitting creatures gives more. Passing a school challenge gives a whole level. Fruit powers don't level up.
+**Levels** go from 1 to 10. Using a power gives 1 point and hitting creatures gives more. Passing a school challenge or beating a [teacher](teachers.md) gives a whole level. Fruit powers don't level up.
 
 **Fruit.** Emberplum fire, Frostberry ice, Gustpear wind, Tidemelon water, Stonefig earth, Voltcherry energy, Nightgrape shadow, Mossapple Gloomroot (headmasters only), Skyapple flying, Zoomberry speed, Springpeach jumping, Toughnut toughness. Right-click to eat. Hold Shift and right-click to place one as a block.
 

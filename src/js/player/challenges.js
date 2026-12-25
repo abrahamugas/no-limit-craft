@@ -7,7 +7,8 @@
  *     smash   land hits on straw dummies (counted in creatures.js through countHit),
  *     dash    touch glowing rings one after the other,
  *     aim     hit floating targets with any shot. Each power move throws a spark while this runs.
- *     drill   use the moves on Z, X and C, twice each (player/moves.js calls countMove).
+ *     drill   use the moves on Z, X and C (player/moves.js calls countMove). Each counts three times at most, so
+ *             two that work are enough: some need an edge or water. Dummies stand there for those that need somebody.
  *   player/challenge-places.js says where each of them happens.
  *   Rings and targets are drawn only for you and are not part of the world.
  * Exports: CHALLENGES, startChallenge, stepChallenge, stopChallenge, challengeStatus, countHit,
@@ -20,7 +21,6 @@ import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
-import { powerInfo } from '../data/powers.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
@@ -38,12 +38,12 @@ export const CHALLENGES = {
   },
   drill: {
     n: 'Power drill',
-    note: 'Use each of your moves on Z, X and C twice.',
-    time: 45,
+    note: 'Use your moves on Z, X and C 6 times. Each one counts up to 3 times.',
+    time: 60,
     goal: 6,
   },
 };
-const DRILL_TIMES = 2;
+const DRILL_TIMES = 3;
 const DUMMY_LIFE = 120;
 
 /** { key, goal, count, left, props: [{ mesh, p }], place } while a challenge is running */
@@ -116,17 +116,11 @@ const SETUPS = {
       addProp(targetGeometry, spot.x, spot.y, spot.z);
     }
   },
-  drill() {
+  drill(place) {
     running.used = [0, 0, 0];
+    SETUPS.smash(place);
   },
 };
-
-/** The moves that count in the Power drill: Z, X and C, but not one that you hold down. */
-const drillSlots = () =>
-  powerInfo(activePower())
-    .moves.slice(0, 3)
-    .map((move, slot) => (move.hold ? -1 : slot))
-    .filter((slot) => slot >= 0);
 
 /** `place` comes from player/challenge-places.js; without one it is around the school. */
 export function startChallenge(key, place = schoolPlace()) {
@@ -137,8 +131,7 @@ export function startChallenge(key, place = schoolPlace()) {
     return 'The challenges need a PowerSchool.';
   }
   stopChallenge();
-  const goal = key === 'drill' ? drillSlots().length * DRILL_TIMES : CHALLENGES[key].goal;
-  running = { key, goal, count: 0, left: CHALLENGES[key].time, props: [], place };
+  running = { key, goal: CHALLENGES[key].goal, count: 0, left: CHALLENGES[key].time, props: [], place };
   SETUPS[key](place);
   tone(660, 0.3, 'triangle', 880);
   return CHALLENGES[key].note + ' Go!';

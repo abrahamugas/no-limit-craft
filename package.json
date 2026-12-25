@@ -16,6 +16,7 @@
     "test:mimic": "node tests/mimic.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",
     "test:realm": "node tests/frost-realm.mjs",
+    "test:school": "node tests/school.mjs",
     "test:powers": "node tests/powers.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:owners": "node tests/owners.mjs",

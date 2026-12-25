@@ -31,6 +31,7 @@ import { showLook } from '../entities/power-looks.js';
 import { say } from '../ui/log.js';
 import { activePower, findPower, gainXp, hasPower, levelUp } from './abilities.js';
 import { isHidden, wornSuit } from './body.js';
+import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
 import { ATTACKS } from './duel-attacks.js';
 
@@ -83,6 +84,8 @@ export function startDuel(teacher) {
   }
   stopDuel();
   stopChallenge();
+  // Ends moves that are still going, and forgets the places that Rewind could go back to.
+  stopCasting();
   const { level } = owned;
   const max = foeHealth(entry, level);
   const foe = Object.assign(teacher, {

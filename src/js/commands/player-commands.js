@@ -120,7 +120,10 @@ export function runPlayerCommand(raw, text) {
     P.jump = 2;
     return 'Your jumps are huge now.';
   }
-  if (/\bpower ?school\b/.test(text) && (match = text.match(/\b(big|bigger|larger|small|smaller)\b/))) {
+  if (
+    /\bpower ?school\b.*\b(bigger|smaller)\b|\b(make|build|change)\b.*\bpower ?school\b/.test(text) &&
+    (match = text.match(/\b(big|bigger|larger|small|smaller)\b/))
+  ) {
     if (NET.client || G.role !== 'headmaster') {
       return 'Only the headmaster who made this world can change the school.';
     }

@@ -20,7 +20,8 @@ import { P } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { camera } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
-import { groundY } from '../world/voxels.js';
+import { isIndoors } from '../world/indoors.js';
+import { groundY, isSolid } from '../world/voxels.js';
 import { hitCreatures, targets } from '../entities/creatures.js';
 import { showLook } from '../entities/power-looks.js';
 import { gainXp } from './abilities.js';
@@ -67,6 +68,11 @@ export function spotAhead(reach) {
   const ahead = camera.getWorldDirection(new THREE.Vector3()).setY(0);
   const spot = P.p.clone().addScaledVector(ahead.lengthSq() ? ahead.normalize() : ahead, reach * 0.6);
   spot.y = Math.max(0, Math.min(P.p.y + 6, groundY(spot.x, spot.z)));
+  if (isIndoors(P.p)) {
+    while (spot.y > 1 && !isSolid(Math.floor(spot.x), Math.floor(spot.y) - 1, Math.floor(spot.z))) {
+      spot.y = Math.floor(spot.y) - 1;
+    }
+  }
   return spot;
 }
 

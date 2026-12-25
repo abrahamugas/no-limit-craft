@@ -10,9 +10,12 @@
  *     in the main block   that storey, and the wing next to it
  *     in the wing         that storey of the main block, and the wing one storey up and down
  *     close outside       the storey at your own height
- * Exports: roomsNear, groupOf, shownGroups.
+ *   openSide() is for big builds ("build a castle"): the first way, starting with where you look, in which the
+ *   build does not run into the school.
+ * Exports: roomsNear, groupOf, shownGroups, openSide, isIndoors.
  * Careful: this is only about drawing. Collisions, aiming and saving use the blocks as always.
  */
+import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { STOREY, STOREYS } from './landmarks/big-school-plan.js';
 import { schoolSite, siteEdge } from './sites.js';
@@ -32,6 +35,39 @@ export function groupOf(rooms, x, y, z) {
   }
   return -1;
 }
+
+/** Does any of these saved positions fall in or on the school? */
+const touchesSchool = (cells) =>
+  cells.some(([index]) => {
+    const x = index % WORLD_X;
+    const z = Math.floor(index / WORLD_X) % WORLD_Z;
+    return W.rooms.some((room) => x > room.x0 - 3 && x < room.x1 + 3 && z > room.z0 - 3 && z < room.z1 + 3);
+  });
+
+/**
+ * plan(forwardX, forwardZ) returns { edits, ... } for one of the four ways. Returns the plan to use: the first
+ * one that leaves the school alone, or the one straight ahead when you are in or above the school.
+ */
+export function openSide(origin, forwardX, forwardZ, plan) {
+  const ahead = plan(forwardX, forwardZ);
+  const overhead = W.rooms.length && origin.y > Math.max(...W.rooms.map((room) => room.y1));
+  if (!W.rooms.length || overhead || isIndoors(origin) || !touchesSchool(ahead.edits)) {
+    return ahead;
+  }
+  for (const [x, z] of [
+    [-forwardZ, forwardX],
+    [forwardZ, -forwardX],
+    [-forwardX, -forwardZ],
+  ]) {
+    const other = plan(x, z);
+    if (!touchesSchool(other.edits)) {
+      return other;
+    }
+  }
+  return ahead;
+}
+
+export const isIndoors = ({ x, y, z }) => groupOf(W.rooms, Math.floor(x), Math.floor(y), Math.floor(z)) >= 0;
 
 export function shownGroups({ x, y, z }) {
   const shown = new Set();

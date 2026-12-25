@@ -7,9 +7,9 @@
  *   in front of it with the entrance hall, the stairs and the shared rooms.
  *     classSpot(site, index)   where class `index` is in the world: { x, y, z middle of its floor,
  *                              box [x0, z0, x1, z1] of the free floor, teacher { x, y, z }, door { x, y, z } }
- *     roomAt / roomsOf         which storey of which part a position is in, for drawing (world/indoors.js)
+ *     roomsOf(site)            the box of every storey of both parts, for drawing (world/indoors.js)
  *   Class numbers follow the order of CLASSES in data/classes.js: three on each storey, from the ground up.
- * Exports: STOREYS, STOREY, FLOOR_AREA, MAIN, WING, PADS, CLASS_X, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
+ * Exports: STOREYS, STOREY, MAIN, WING, PADS, CLASS_X, CLASS_WALLS, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
  *   storeyFloor, classSpot, roomsOf.
  * Careful: this is part of how worlds are generated. Changing a number changes everybody's school, so add a new
  *   school version (world/sites.js) instead. This file imports nothing, because sites.js needs it.

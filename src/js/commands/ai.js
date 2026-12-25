@@ -20,6 +20,7 @@ import { CREATURES } from '../data/creatures.js';
 import { actor } from '../net/link.js';
 import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, groundY } from '../world/voxels.js';
+import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
 import { say } from '../ui/log.js';
@@ -91,14 +92,20 @@ export async function askAI(text, spot = null, run = (command) => runCommand(com
     const { value: reply } = await askForJson(buildPrompt(text));
     let didSomething = false;
     const speaker = actor();
-    const originX = spot ? Math.floor(spot.x) : Math.round(speaker.p.x + Math.sin(speaker.yaw) * 18);
-    const originZ = spot ? Math.floor(spot.z) : Math.round(speaker.p.z + Math.cos(speaker.yaw) * 18);
-    let originY = spot ? Math.floor(spot.y + 0.1) : groundY(originX, originZ);
-    if (originY < 1) {
-      originY = Math.floor(speaker.p.y);
-    }
     const boxes = Array.isArray(reply?.build) ? reply.build : [];
-    const edits = boxesToEdits(boxes, originX, originY, originZ);
+    const plan = (forwardX, forwardZ) => {
+      const originX = spot ? Math.floor(spot.x) : Math.round(speaker.p.x + forwardX * 18);
+      const originZ = spot ? Math.floor(spot.z) : Math.round(speaker.p.z + forwardZ * 18);
+      let originY = spot ? Math.floor(spot.y + 0.1) : groundY(originX, originZ);
+      if (originY < 1 || (!spot && isIndoors(speaker.p))) {
+        originY = Math.floor(speaker.p.y);
+      }
+      return { originX, originY, originZ, edits: boxesToEdits(boxes, originX, originY, originZ) };
+    };
+    const [forwardX, forwardZ] = [Math.sin(speaker.yaw), Math.cos(speaker.yaw)];
+    const { originX, originY, originZ, edits } = spot
+      ? plan(forwardX, forwardZ)
+      : openSide(speaker.p, forwardX, forwardZ, plan);
     if (edits.length && canBuild()) {
       // A Map keeps only the last block written to each cell.
       const lastWrites = new Map(edits);

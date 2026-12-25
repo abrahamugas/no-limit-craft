@@ -18,6 +18,7 @@ import { P, W, E } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { getBlock, groundY } from '../world/voxels.js';
+import { schoolSite, siteEdge } from '../world/sites.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 
 const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot'];
@@ -32,8 +33,13 @@ export function spawnWildCreature(hostile, anywhere) {
   const distance = anywhere ? rnd(8, 40) : rnd(14, 26);
   const x = clamp(P.p.x + Math.cos(angle) * distance, 3, WORLD_X - 4);
   const z = clamp(P.p.z + Math.sin(angle) * distance, 3, WORLD_Z - 4);
+  const school = schoolSite();
   const y = groundY(x, z);
-  if (y < 1 || BLOCKS[getBlock(Math.floor(x), y - 1, Math.floor(z))]?.liquid) {
+  if (
+    (school && siteEdge(school, x, z) < 1) ||
+    y < 1 ||
+    BLOCKS[getBlock(Math.floor(x), y - 1, Math.floor(z))]?.liquid
+  ) {
     return;
   }
   const candidates = Object.keys(CREATURES).filter((key) => {

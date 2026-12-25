@@ -14,6 +14,7 @@
  *     set(x, y, z, block)    records one block relative to the anchor (y 0 is ground level),
  *     facing(u, y, depth, block)  like set, but u runs across the speaker's view,
  *     ball(radius, x, y, z, block).
+ *   Next to the PowerSchool a build goes to a side where the school is not in the way (openSide in world/indoors.js).
  *   Nothing is written until the blueprint finishes; then the whole list goes through placeWithUndo()
  *   so "undo" removes the build in one go.
  *   planBuild() runs a blueprint without placing it, for the Snowcrown power (commands/snow-designs.js).
@@ -25,6 +26,7 @@
 import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { voxelIndex, inWorld, groundY } from '../world/voxels.js';
+import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
 import { findBlock } from './parse.js';
@@ -88,7 +90,7 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
       }
       const x = clamp(Math.floor(origin.x + axis[0] * distance), 6, WORLD_X - 7);
       const z = clamp(Math.floor(origin.z + axis[1] * distance), 6, WORLD_Z - 7);
-      let y = onTheSpot ? Math.floor(origin.y + 0.1) : groundY(x, z);
+      let y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : groundY(x, z);
       if (y < 1) {
         y = Math.floor(origin.y);
       }
@@ -135,12 +137,16 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
 
 /** onTheSpot: at the origin, not ahead of it. Returns the message to show, or null when the text does not name anything buildable. */
 export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
-  const context = makeContext(text, origin, forwardX, forwardZ, onTheSpot);
-  const blueprint = BLUEPRINTS.find(([matches]) => matches(text, context));
+  const first = makeContext(text, origin, forwardX, forwardZ, onTheSpot);
+  const blueprint = BLUEPRINTS.find(([matches]) => matches(text, first));
   if (!blueprint) {
     return null;
   }
-  const name = blueprint[1](context);
+  const plan = (x, z) => {
+    const context = makeContext(text, origin, x, z, onTheSpot);
+    return { context, edits: context.edits, name: blueprint[1](context) };
+  };
+  const { context, name } = onTheSpot ? plan(forwardX, forwardZ) : openSide(origin, forwardX, forwardZ, plan);
   placeWithUndo(context.edits);
   burst(new THREE.Vector3(context.anchor.x, context.anchor.y + 2, context.anchor.z), CONFETTI, 30, 8);
   return name + ' appeared. Type undo to take it back.';

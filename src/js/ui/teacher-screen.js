@@ -48,7 +48,7 @@ function moveList(teacher) {
         el(
           'span',
           {},
-          el('strong', { textContent: move.n }),
+          el('strong', { textContent: move.n + ':' }),
           ` ${explainMove(move)}${move.big ? ` (level ${MAX_LEVEL})` : ''}`,
         ),
         el('button', {
