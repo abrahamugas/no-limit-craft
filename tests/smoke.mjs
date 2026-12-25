@@ -168,7 +168,17 @@ check(
   await lastSaid(),
 );
 await page.evaluate(() => {
-  const { P } = window.__nlc;
+  // A flat, empty floor high up, so that neither a hill nor a creature is in the way.
+  const { P, W, E } = window.__nlc;
+  E.mobs = [];
+  window.__before = { vox: W.vox.slice(), p: P.p.toArray() };
+  for (let x = 185; x < 200; x++) {
+    for (let z = 205; z < 220; z++) {
+      for (let y = 60; y < 66; y++) W.vox[x + z * 384 + y * 384 * 384] = y === 60 ? 3 : 0;
+    }
+  }
+  P.p.set(192.5, 61, 210.5);
+  P.v.set(0, 0, 0);
   P.pitch = -1.2;
   P.sel = 2; // planks
 });
@@ -189,14 +199,15 @@ check(
   (await count('cow')) === cows && /until the headmaster or operator allows it/.test(await lastSaid()),
   await lastSaid(),
 );
-// A creature that happens to stand in the empty cell would be in the way.
-await page.evaluate(() => {
-  const { E, P } = window.__nlc;
-  E.mobs = E.mobs.filter((creature) => creature.p.distanceTo(P.p) > 4);
-});
 await page.keyboard.press('KeyR');
 await tick(5);
 check('a member can build', (await filledCells()) === cellsAsVisitor + 1);
+await page.evaluate(() => {
+  const { P, W } = window.__nlc;
+  W.vox.set(window.__before.vox);
+  [...W.edits.keys()].filter((index) => index >= 60 * 384 * 384).forEach((index) => W.edits.delete(index));
+  P.p.fromArray(window.__before.p);
+});
 await page.evaluate(() => (window.__nlc.G.allow.me = true));
 await say('spawn 5 cows');
 check('a member with permission can use commands', (await count('cow')) === cows + 5, await lastSaid());

@@ -60,7 +60,8 @@ function throwSpark(info, slot) {
   P.fx['move' + slot] = 0.45;
   const direction = camera.getWorldDirection(new THREE.Vector3());
   const from = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4.6 : 0.9);
-  shoot(from, direction, 40, { dmg: 0, col: info.c, size: 1.3 });
+  // The bubble effect makes it fly almost straight.
+  shoot(from, direction, 40, { dmg: 0, fx: 'fan', col: info.c, size: 1.3 });
 }
 
 export function useMove(slot) {
