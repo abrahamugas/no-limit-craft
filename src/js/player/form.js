@@ -53,7 +53,7 @@ export const lendablePowers = () =>
   P.powers
     .filter((owned) => owned.from !== 'mimic' && !isReserved(owned.key))
     .slice(0, 16)
-    .map(({ key, level, n, base, c }) => (key === 'own' ? { key, level, n, base, c } : { key, level }));
+    .map(({ key, level, n, c, m }) => (key === 'own' ? { key, level, n, c, m } : { key, level }));
 
 /** Add the copied player's powers for as long as the shape lasts. */
 function borrowPowers(list) {

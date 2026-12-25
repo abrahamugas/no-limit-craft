@@ -1,0 +1,168 @@
+/*
+ * Blocks that go away again.
+ *
+ * What: the walls, bridges, towers, cages and forts that power moves raise for a few seconds.
+ * How: raiseBlocks() fills only empty or liquid cells and remembers what was there; stepTempBlocks() puts
+ *   it back when the time is up. The host or single player changes the world for everybody. A friend's game
+ *   shows its own blocks at once, asks the host with a "rise" message, and tidies up its own copy too.
+ * Exports: raiseBlocks, stepTempBlocks, clearTempBlocks, withoutTempBlocks, raiseForFriend.
+ * Careful: a cell is only put back while it still holds the raised block, so anything built or broken there
+ *   in the meantime stays. Moss on it is waited for. saveWorld() must save withoutTempBlocks(), or a world
+ *   closed at the wrong moment would keep a wall for ever. Cells with a player or creature in them stay open.
+ */
+import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { clamp } from '../core/utils.js';
+import { W, E, NET } from '../core/state.js';
+import {
+  BLOCKS,
+  STONE,
+  ICE,
+  SNOW,
+  SAND,
+  PLANK,
+  LEAF,
+  BRICK,
+  GOLD,
+  CRYSTAL,
+  GLASS,
+  CLOUD,
+  RAINBOW,
+  CANDY,
+  WHITE,
+  NIGHT,
+  BARS,
+} from '../data/blocks.js';
+import { netSend, everyone } from '../net/link.js';
+import { inWorld, voxelIndex, writeBlock } from './voxels.js';
+import { setBlocks } from './edits.js';
+
+const IDS = {
+  stone: STONE,
+  dark: NIGHT,
+  ice: ICE,
+  snow: SNOW,
+  sand: SAND,
+  wood: PLANK,
+  leaves: LEAF,
+  brick: BRICK,
+  gold: GOLD,
+  crystal: CRYSTAL,
+  glass: GLASS,
+  cloud: CLOUD,
+  rainbow: RAINBOW,
+  candy: CANDY,
+  white: WHITE,
+  metal: BARS,
+};
+const MOST_AT_ONCE = 260;
+const MOST_IN_WORLD = 2600;
+const LONGEST = 20;
+
+/** voxelIndex -> { block, before, edited, left } */
+const raised = new Map();
+
+/** Change cells for everybody, or only here when we are a friend. */
+function change(edits) {
+  if (NET.client) {
+    edits.forEach(([index, block]) => writeBlock(index, block));
+  } else {
+    setBlocks(edits);
+  }
+}
+
+function occupied(x, y, z, bodies) {
+  return bodies.some(
+    ({ p, tall }) =>
+      Math.abs(p.x - x - 0.5) < 0.82 && Math.abs(p.z - z - 0.5) < 0.82 && y + 1 > p.y && y < p.y + tall,
+  );
+}
+
+/** cells is a list of [x, y, z]. Returns how many blocks were raised. */
+export function raiseBlocks(cells, name, seconds) {
+  const block = IDS[name] || STONE;
+  const bodies = [
+    ...everyone().map(({ p }) => ({ p, tall: 1.8 })),
+    ...E.mobs.map((creature) => ({ p: creature.p, tall: Math.max(0.9, creature.t.s * creature.s * 1.5) })),
+  ];
+  const edits = new Map();
+  for (const [x, y, z] of cells.map((cell) => cell.map(Math.floor))) {
+    if (edits.size >= MOST_AT_ONCE || raised.size + edits.size >= MOST_IN_WORLD) {
+      break;
+    }
+    if (!inWorld(x, y, z)) {
+      continue;
+    }
+    const index = voxelIndex(x, y, z);
+    const before = W.vox[index];
+    const free = (!before || BLOCKS[before]?.liquid) && !W.moss.has(index) && !raised.has(index);
+    if (free && !occupied(x, y, z, bodies)) {
+      raised.set(index, { block, before, edited: W.edits.has(index), left: clamp(seconds, 1, LONGEST) });
+      edits.set(index, block);
+    }
+  }
+  if (edits.size) {
+    if (NET.client) {
+      netSend({ k: 'rise', e: [...edits.keys()], b: name, s: seconds });
+    }
+    change([...edits]);
+  }
+  return edits.size;
+}
+
+export function stepTempBlocks(dt) {
+  if (!raised.size) {
+    return;
+  }
+  const edits = [];
+  for (const [index, entry] of raised) {
+    entry.left -= dt;
+    if (entry.left > 0 || W.moss.has(index)) {
+      continue;
+    }
+    raised.delete(index);
+    if (W.vox[index] === entry.block) {
+      edits.push([index, entry.before, entry.edited]);
+    }
+  }
+  if (edits.length) {
+    change(edits);
+    // The world is as it was generated here, so there is nothing to save.
+    edits.filter(([, , edited]) => !edited).forEach(([index]) => W.edits.delete(index));
+  }
+}
+
+/** Forget them all. Only when the world they stand in is being left. */
+export const clearTempBlocks = () => raised.clear();
+
+/** The world's edits as they will be once every raised block is gone. */
+export function withoutTempBlocks() {
+  const edits = new Map(W.edits);
+  for (const [index, { block, before, edited }] of raised) {
+    if (edits.get(index) === block) {
+      if (edited) {
+        edits.set(index, before);
+      } else {
+        edits.delete(index);
+      }
+    }
+  }
+  return [...edits];
+}
+
+/** Host: check a friend's request. position is where the host sees them. */
+export function raiseForFriend(message, position) {
+  const { e: list, b: name, s: seconds } = message;
+  if (!Array.isArray(list) || !IDS[name] || !Number.isFinite(seconds)) {
+    return;
+  }
+  const cells = list
+    .slice(0, MOST_AT_ONCE)
+    .filter((index) => Number.isInteger(index) && index >= 0 && index < W.vox.length)
+    .map((index) => [
+      index % WORLD_X,
+      Math.floor(index / WORLD_X / WORLD_Z),
+      Math.floor(index / WORLD_X) % WORLD_Z,
+    ])
+    .filter(([x, y, z]) => Math.hypot(x - position.x, y - position.y, z - position.z) < 60);
+  raiseBlocks(cells, name, seconds);
+}

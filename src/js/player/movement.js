@@ -119,6 +119,12 @@ export function stepPlayer(dt) {
       if (goUp) {
         P.v.y = 4.2;
       }
+    } else if (timers.glide > 0 && P.v.y < 0) {
+      // Updraft: float down, and stop floating on the ground.
+      P.v.y = Math.max(P.v.y, -3.2);
+      if (P.ground) {
+        timers.glide = 0;
+      }
     } else if (goUp && P.ground && !(timers.freeze > 0)) {
       P.v.y =
         (P.form?.jump || 1) *

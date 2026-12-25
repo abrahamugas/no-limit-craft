@@ -26,14 +26,17 @@ import { STARTER_ITEMS } from './data/recipes.js';
 import { DIMENSIONS } from './data/dimensions.js';
 import { loadWorld } from './world/loader.js';
 import { spawnCreature, clearCreatures } from './entities/creatures.js';
+import { clearLooks } from './entities/power-looks.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
 import { wearSuit } from './player/inventory.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
+import { withoutTempBlocks } from './world/temp-blocks.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { dismissGuardians } from './entities/guardians.js';
+import { stopCasting } from './player/casting.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -67,6 +70,8 @@ function leavePlace() {
   clearShots();
   stopSpawning();
   stopChallenge();
+  stopCasting();
+  clearLooks();
   S.target = null;
   S.danger = null;
   G.undo = [];
@@ -256,7 +261,7 @@ export function saveWorld() {
     where: W.dimension,
   });
   Object.assign(placeOf(world, W.dimension), {
-    edits: [...W.edits],
+    edits: withoutTempBlocks(),
     chests: G.chests,
     moss: packMoss(),
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
@@ -264,7 +269,7 @@ export function saveWorld() {
       .filter((creature) => !creature.life)
       .slice(0, MAX_SAVED_CREATURES)
       .map((creature) => [
-        creature.k,
+        creature.was || creature.k,
         +creature.p.x.toFixed(1),
         +creature.p.y.toFixed(1),
         +creature.p.z.toFixed(1),

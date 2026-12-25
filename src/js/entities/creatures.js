@@ -12,14 +12,16 @@
  *   st.work and st.rise only drive a guardian's animation.
  *   trap is the number of the moss trap holding it (0 for none) and pin where it is held. owner is the
  *   player id of whoever raised a guardian (0 for others), see entities/guardians.js.
- *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands.
+ *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands. Powers set
+ *   { do, left seconds, from point to flee } (scare and charm).
  *   There is no limit on how many creatures a world can have. Most of them have no model of their own
  *   (g is null): entities/crowd.js gives full models to the nearest ones and draws the rest cheaply.
  *   gone is set when a creature is removed, home is a point it keeps close to, wild marks creatures that
  *   appeared by themselves and may vanish again when nobody is near, life is seconds until a training
  *   dummy vanishes (0 for ever).
- * Exports: spawnCreature, removeCreature, clearCreatures, applyEffect, hurtCreature,
- *   hitCreature, nearest, isAngry.
+ *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
+ * Exports: spawnCreature, removeCreature, clearCreatures, applyEffect, changeKind, hurtCreature,
+ *   hitCreature, hitCreatures, nearest, isAngry.
  * Careful: E.mobs is replaced (not mutated) on removal, so never keep a reference to the array across a
  *   call that might remove a creature; read E.mobs again or iterate over a copy. Only the host
  *   simulates creatures: clients must go through hitCreature(), which sends the hit to the host.
@@ -33,6 +35,9 @@ import { netSend } from '../net/link.js';
 import { removeModel } from './models.js';
 import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
+
+const CHARM_SECONDS = 15;
+const MORPH_SECONDS = 12;
 
 /** Returns the new creature, or null when the type is unknown. */
 export function spawnCreature(key, x, y, z, options = {}) {
@@ -96,6 +101,30 @@ export function removeCreatures(list, withConfetti) {
   E.mobs = E.mobs.filter((creature) => !creature.gone);
 }
 
+/** Give a creature another body. Its model is built again by entities/crowd.js. */
+export function changeKind(creature, key) {
+  creature.k = key;
+  creature.t = CREATURES[key];
+  if (creature.g) {
+    removeModel(creature.g);
+    creature.g = null;
+  }
+}
+
+/** Mimic's Bunny burst. creature-ai.js calls changeKind() again when st.morph runs out. */
+function turnIntoRabbit(creature) {
+  if (creature.owner || creature.trap || creature.k === 'dummy' || creature.k === 'tickler') {
+    return;
+  }
+  if (!creature.was) {
+    creature.was = creature.k;
+    changeKind(creature, 'rabbit');
+  }
+  creature.order = null;
+  creature.mad = 0;
+  creature.st.morph = MORPH_SECONDS;
+}
+
 /** Apply a named effect (from a block, weapon or command). `direction` is used by launch and shove. */
 export function applyEffect(creature, effect, direction) {
   const status = creature.st;
@@ -150,6 +179,20 @@ export function applyEffect(creature, effect, direction) {
     status.pie = 1.5;
     floatWord(creature.p, 'splat!');
   }
+  if (effect === 'scare' && !creature.owner) {
+    // Run from the side the scare came from.
+    const from = creature.p.clone().addScaledVector(direction || new THREE.Vector3(1, 0, 0), -4);
+    creature.order = { do: 'away', from, left: 5 };
+    floatWord(creature.p, 'eek!');
+  }
+  if (effect === 'charm' && !creature.owner && creature.k !== 'dummy') {
+    creature.order = { do: 'fight', kind: null, left: CHARM_SECONDS };
+    creature.mad = 0;
+    floatWord(creature.p, 'at your service!');
+  }
+  if (effect === 'morph') {
+    turnIntoRabbit(creature);
+  }
 }
 
 /**
@@ -203,6 +246,32 @@ export function hitCreature(creature, damage, effect, direction) {
     burst(creature.p, CONFETTI, 3, 2);
   } else {
     hurtCreature(creature, damage, effect, direction, 1);
+  }
+  tone(180, 0.07, 'square', 90);
+}
+
+/**
+ * The local player's power hits several creatures at once. `directionFor(creature)` says which way each one
+ * is pushed. Friends send the host one message for all of them.
+ */
+export function hitCreatures(list, damage, effect, directionFor) {
+  const targets = list.filter((creature) => creature.owner !== playerId() && !creature.gone);
+  if (!targets.length) {
+    return;
+  }
+  const rows = [];
+  for (const creature of targets) {
+    const direction = directionFor(creature);
+    countHit(creature);
+    if (NET.client) {
+      rows.push([creature.id, +direction.x.toFixed(2), +direction.z.toFixed(2)]);
+    } else {
+      hurtCreature(creature, damage, effect, direction, 1);
+    }
+  }
+  if (rows.length) {
+    netSend({ k: 'hits', d: +damage.toFixed(1), f: effect || 0, l: rows });
+    targets.slice(0, 6).forEach((creature) => burst(creature.p, CONFETTI, 3, 2));
   }
   tone(180, 0.07, 'square', 90);
 }

@@ -39,6 +39,12 @@
   width: 0;
   background: #000a;
 }
+#pow .big {
+  border-color: var(--power);
+}
+#pow .locked {
+  opacity: 0.6;
+}
 #pow small {
   text-shadow: 0 1px 3px #000;
 }
