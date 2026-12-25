@@ -402,9 +402,9 @@ await tick(30);
 check(
   'what it spawns appears around it',
   await state(
-    `(() => { const cows = E.mobs.filter((m) => m.k === 'cow'); return cows.length === 3 && cows.every((m) => m.p.distanceTo(window.__spot) < 7); })()`,
+    `(() => { const cows = E.mobs.filter((m) => m.k === 'cow' && !m.wild); return cows.length === 3 && cows.every((m) => m.p.distanceTo(window.__spot) < 7); })()`,
   ),
-  await state(`E.mobs.filter((m) => m.k === 'cow').map((m) => m.p.distanceTo(window.__spot))`),
+  await state(`E.mobs.filter((m) => m.k === 'cow' && !m.wild).map((m) => m.p.distanceTo(window.__spot))`),
 );
 await run('E.mobs = E.mobs.filter((m) => m.t.owned);');
 await spawn('sheep', 196, 182);
