@@ -58,13 +58,22 @@ function addNextRing() {
   addProp(ringGeometry, x, Math.max(running.school.y + 1, groundY(x, z)) + 1.3, z);
 }
 
-/** No solid block between the player's eyes and a spot. */
+const AROUND = [
+  [0, 0],
+  [0.5, 0],
+  [-0.5, 0],
+  [0, 0.5],
+  [0, -0.5],
+];
+
+/** No solid block between the player's eyes and a spot, with some room around the line. */
 function canSee(spot) {
   const eyes = P.p.clone().setY(P.p.y + 1.6);
   const steps = Math.ceil(eyes.distanceTo(spot) * 4);
   for (let i = 1; i < steps; i++) {
     const p = eyes.clone().lerp(spot, i / steps);
-    if (isSolid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
+    const blocked = ([dx, dy]) => isSolid(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z));
+    if (AROUND.some(blocked)) {
       return false;
     }
   }
@@ -89,9 +98,10 @@ const SETUPS = {
     P.pitch = 0.35;
     for (let i = 0; i < CHALLENGES.aim.goal; i++) {
       const spot = new THREE.Vector3();
-      // A tree can stand in the way, so look for a place that the player can see, higher and higher.
-      for (let tries = 0; tries < 30; tries++) {
-        spot.set(x - 14 + i * 4, y + rnd(12, 17) + tries * 0.5, z - 17 - rnd(0, 6));
+      // A tree can stand in the way, so look for a place that the player can see.
+      for (let tries = 0; tries < 60; tries++) {
+        const side = tries ? rnd(-15, 15) : i * 4 - 14;
+        spot.set(x + side, y + rnd(12, 17) + tries * 0.1, z - 17 - rnd(0, 6));
         if (canSee(spot)) {
           break;
         }

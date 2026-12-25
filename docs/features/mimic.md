@@ -2,11 +2,12 @@
 
 **What it does.** Turns you into anything in the game: a creature, a block, a weapon, a suit or another player. You get what it can do, not only its looks. Only a headmaster can have this power. A headmaster can share it: "give sam mimic powers".
 
-| Key | Does                                                                                 |
-| --- | ------------------------------------------------------------------------------------ |
-| Z   | Copy the creature, player or block you look at                                       |
-| X   | Open a box and type what to be, such as "dragon", "gold", "sword" or a friend's name |
-| C   | Change back                                                                          |
+| Key | Does                                                                                       |
+| --- | ------------------------------------------------------------------------------------------ |
+| Z   | Copy the creature, player or block you look at                                             |
+| X   | Open a box and type what to be, such as "dragon", "gold", "sword" or a friend's name       |
+| C   | Change back                                                                                |
+| H   | Bunny burst, the huge move at level 10: creatures around you turn into rabbits for a while |
 
 Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee", "change back". They need the power but no permission for commands.
 
