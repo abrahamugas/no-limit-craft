@@ -3,6 +3,7 @@
 | Feature                                               | Covers                                         |
 | ----------------------------------------------------- | ---------------------------------------------- |
 | [Powers](powers.md)                                   | Moves, levels, fruit, headmaster commands      |
+| [Gloomroot](gloomroot.md)                             | Moss, guardians, the blast, headmasters only   |
 | [PowerSchool](powerschool.md)                         | Choosing a power, the 48-hour rule, challenges |
 | [Energy eye](energy-eye.md)                           | Slow-motion danger and finding things          |
 | [Places](places.md)                                   | Pink castles, camps, islands, where you start  |

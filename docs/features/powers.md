@@ -2,7 +2,7 @@
 
 **What it does.** A power has three moves on Z, X and C. B switches between powers you own. The panel on the left shows the level, the moves and how long until each is ready.
 
-- **Powers with moves:** fire, wind, ice, water, earth, shadow, Gloomroot and energy.
+- **Powers with moves:** fire, wind, ice, water, earth, shadow, energy and [Gloomroot](gloomroot.md), which is only for headmasters.
 - **Always-on boosts:** flying, super speed, super jump, toughness and the energy eye.
 - **Your own:** any typed power, such as "bubbles", borrows the moves of the closest built-in power.
 
@@ -17,7 +17,7 @@
 
 **Levels** go from 1 to 10. Using a power gives 1 point and hitting creatures gives more. Passing a school challenge gives a whole level. Fruit powers don't level up.
 
-**Fruit.** Emberplum fire, Frostberry ice, Gustpear wind, Tidemelon water, Stonefig earth, Voltcherry energy, Nightgrape shadow, Mossapple Gloomroot, Skyapple flying, Zoomberry speed, Springpeach jumping, Toughnut toughness. Right-click to eat. Hold Shift and right-click to place one as a block.
+**Fruit.** Emberplum fire, Frostberry ice, Gustpear wind, Tidemelon water, Stonefig earth, Voltcherry energy, Nightgrape shadow, Mossapple Gloomroot (headmasters only), Skyapple flying, Zoomberry speed, Springpeach jumping, Toughnut toughness. Right-click to eat. Hold Shift and right-click to place one as a block.
 
 **Headmaster commands.** "give me fire powers", "give sam the power of bubbles", "give everyone all powers", "set my fire power to level 5", "change my power to energy", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
 

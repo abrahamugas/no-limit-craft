@@ -20,7 +20,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 
 - `G`: the running game (mode, rank, time, settings)
 - `P`: the local player (position, health, items, powers)
-- `W`: the block world (blocks, edits, dimension, sites)
+- `W`: the block world (blocks, edits, moss, dimension, sites)
 - `E`: creatures and shots
 - `S`: the view (graphics mode, energy eye target)
 - `NET`: the link to friends
@@ -38,13 +38,14 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                    | What it checks                                                      |
-| -------------------------- | ------------------------------------------------------------------- |
+| Command                    | What it checks                                                       |
+| -------------------------- | -------------------------------------------------------------------- |
 | `npm run dev`              | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`) |
-| `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds       |
-| `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds      |
-| `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling |
-| `npm run test:screenshots` | Pictures to look at                                                 |
+| `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds        |
+| `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds       |
+| `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
+| `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling  |
+| `npm run test:screenshots` | Pictures to look at                                                  |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -71,14 +72,15 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `src/js/core/`: Foundations: state, saving, drawing setup
 
-| File           | What it does                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| `audio.js`     | Short synthesised beeps; there are no audio files.                                               |
-| `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                             |
-| `renderer.js`  | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale. |
-| `state.js`     | The mutable objects that more than one module reads or changes.                                  |
-| `storage.js`   | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back. |
-| `utils.js`     | Maths, random, DOM and colour helpers with no game knowledge.                                    |
+| File           | What it does                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `audio.js`     | Short synthesised beeps; there are no audio files.                                                            |
+| `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                                          |
+| `identity.js`  | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
+| `renderer.js`  | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
+| `state.js`     | The mutable objects that more than one module reads or changes.                                               |
+| `storage.js`   | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back.              |
+| `utils.js`     | Maths, random, DOM and colour helpers with no game knowledge.                                                 |
 
 ### `src/js/data/`: Catalogues. Add content here first
 
@@ -103,6 +105,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
+| `moss.js`            | Remembers who grew each piece of Gloomroot moss and what was there before, and grows, breaks, clears, shares and saves it.                                        |
 | `noise.js`           | Repeatable pseudo-random numbers for a position, used to shape terrain and fill chests.                                                                           |
 | `relief-patterns.js` | Describes surfaces such as brick, bark, wool or riveted metal as small height maps.                                                                               |
 | `sites.js`           | The fixed places in a big world: the PowerSchool, pink castles, camps and rare islands, plus the shrine in each dimension.                                        |
@@ -128,12 +131,15 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 | File                 | What it does                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bloom.js`           | The look and sound of Bloomburst.                                                                                                                                        |
 | `creature-ai.js`     | Decides where a creature wants to go, applies the blocks it touches, and moves it.                                                                                       |
 | `creature-draw.js`   | Copies a creature's simulated state onto its model each frame and animates it.                                                                                           |
 | `creature-models.js` | Builds the box model for any creature type.                                                                                                                              |
 | `creatures.js`       | The list of live creatures (E.mobs) and everything that changes one from the outside.                                                                                    |
 | `crowd.js`           | Gives the creatures near the player a full, animated model and draws all others as simple figures, so that a world can hold thousands.                                   |
+| `guardians.js`       | The two Cairnroots: raising them and carrying out their tasks.                                                                                                           |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
+| `moss-trap.js`       | Grows a cage of moss around a creature.                                                                                                                                  |
 | `particles.js`       | Confetti bursts (hits, pops, explosions) and short words that float up from creatures.                                                                                   |
 | `person-model.js`    | Builds the blocky person shown for other players and for yourself in third person.                                                                                       |
 | `physics.js`         | Moves a body through the block world without entering solid blocks, and reports which block effects it is touching.                                                      |
@@ -150,6 +156,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `block-effects.js` | Launch pads, bouncy clouds, fans, spinners, slime, freeze plates, healing tiles, hurtful blocks, tickle machines, disco floors, confetti bombs, teleporters and spawner blocks.                                |
 | `challenges.js`    | Three timed tests at the school. Passing one raises your power by a level.                                                                                                                                     |
 | `eye.js`           | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
+| `gloomroot.js`     | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
 | `hand.js`          | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
 | `input.js`         | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
 | `inventory.js`     | Names for items, adding and using up items, and wearing a suit.                                                                                                                                                |
@@ -170,6 +177,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `blueprints-shapes.js`    | Rainbow, pyramid, volcano, mountain, floating island, tree, flower, cake, heart, sphere, and the plain cube or platform.                                                                         |
 | `builder.js`              | Turns "build a big castle", "make a rainbow" or "put a gold pyramid here" into blocks.                                                                                                           |
 | `creature-commands.js`    | Spawning ("spawn 5 zombies"), caging ("cage the nearest spider") and telling a group what to do ("have zombies move towards me", "make all the cows dance", "zombies fight skeletons").          |
+| `guardian-tasks.js`       | Turns what is typed in the task box into jobs for a guardian.                                                                                                                                    |
 | `invent.js`               | "make a green block called Zapper that launches me" and "make a weapon called Zing that shoots fire" create a new block or weapon and put it in the player's hand.                               |
 | `parse.js`                | The small "understanders" that the command modules share: tidy the text, find a number, a creature type, a group of creatures, a block, an item, or a list of block effects in a sentence.       |
 | `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
@@ -208,3 +216,4 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `power-register.js`   | The front desk screen where you choose one power, or type any power you like.                                                                                                                                                                                                    |
 | `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                        |
 | `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                |
+| `task-box.js`         | The box that opens when you punch your own guardian.                                                                                                                                                                                                                             |

@@ -77,7 +77,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 
 ## 4. Before updating the live game
 
-1. Run the tests: `npm test`, `npm run test:features` and `npm run test:multiplayer`. All must pass.
+1. Run the tests: `npm test`, `npm run test:features`, `npm run test:gloomroot` and `npm run test:multiplayer`. All must pass.
 2. Play it for a few minutes in both graphics modes, and try the new feature.
 3. Open a world saved by the previous version and check that nothing is missing.
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.

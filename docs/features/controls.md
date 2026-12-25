@@ -14,6 +14,8 @@
 | E                        | Your chest. Click it to see your things                           |
 | I                        | Ask the energy eye, or open Items without the eye                 |
 | Z X C, and B             | Power moves, and next power                                       |
+| C held, with Gloomroot   | Grow moss on what you look at                                     |
+| Hit your own guardian    | Give it a task                                                    |
 | G                        | Suit power                                                        |
 | V, M or Esc, 1 to 9      | See yourself, menu, pick a slot                                   |
 
