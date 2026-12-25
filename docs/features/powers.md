@@ -2,7 +2,7 @@
 
 **What it does.** A power has three moves on Z, X and C. B switches between powers you own. The panel on the left shows the level, the moves and how long until each is ready.
 
-- **Powers with moves:** fire, wind, ice, water, earth, shadow, energy and [Gloomroot](gloomroot.md), which is only for headmasters.
+- **Powers with moves:** fire, wind, ice, water, earth, shadow, energy, and two that are only for headmasters: [Gloomroot](gloomroot.md) and [Mimic](mimic.md).
 - **Always-on boosts:** flying, super speed, super jump, toughness and the energy eye.
 - **Your own:** any typed power, such as "bubbles", borrows the moves of the closest built-in power.
 

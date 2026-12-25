@@ -12,14 +12,13 @@
 import { G, P, S, E } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
-import { SUITS } from '../data/suits.js';
 import { netSend } from '../net/link.js';
 import { collides } from '../entities/physics.js';
 import { burst } from '../entities/particles.js';
 import { hitCreature } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
-import { PLAYER_HALF_WIDTH, PLAYER_HEIGHT } from './status.js';
+import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
 
 /** power name -> [damage, effect] for powers that hit everything near the player */
 const AREA_POWERS = {
@@ -60,7 +59,7 @@ function blink(suit, direction) {
   const probe = P.p.clone();
   for (let i = 0; i < 48; i++) {
     probe.addScaledVector(direction, 0.25);
-    if (probe.y < 1 || collides(probe, PLAYER_HALF_WIDTH, PLAYER_HEIGHT)) {
+    if (probe.y < 1 || collides(probe, bodyHalf(), bodyHeight())) {
       break;
     }
     P.p.copy(probe);
@@ -69,7 +68,7 @@ function blink(suit, direction) {
 }
 
 export function usePower() {
-  const suit = SUITS[P.armor];
+  const suit = wornSuit();
   if (!suit?.pw) {
     say('Put on a power suit first. Look in Items, then Suits.');
     return;
@@ -100,7 +99,7 @@ export function usePower() {
   }
   if (power === 'heal') {
     P.fx.pw = 8;
-    P.hp = 20;
+    heal(20);
     burst(P.p, ['#ff8a75', '#74e3c5'], 30, 4);
     say('All better.');
   }

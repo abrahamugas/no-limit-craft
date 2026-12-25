@@ -12,6 +12,7 @@
 import { $ } from '../core/utils.js';
 import { G, P, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
+import { isHidden } from '../player/body.js';
 
 export function netSend(message) {
   if (NET.room) {
@@ -29,7 +30,7 @@ export function everyone() {
     p: other.p,
     target: !other.cloaked && (other.mode === 'survival' || other.mode === 'adventure'),
   }));
-  return [{ id: NET.me, uid: playerId(), p: P.p, target: playerIsTarget() && !(P.fx.cloak > 0) }, ...others];
+  return [{ id: NET.me, uid: playerId(), p: P.p, target: playerIsTarget() && !isHidden() }, ...others];
 }
 
 /** The local player as the "actor" of a world command: where they are, where they look, their rank. */

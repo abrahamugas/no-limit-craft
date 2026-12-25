@@ -11,11 +11,13 @@
  *     surge   fast and strong for `time` seconds,
  *     bloom   a fan-shaped blast that pushes back, raise calls the two guardians,
  *     moss    has `hold`: works for as long as the key is down (all three: player/gloomroot.js).
+ *     copy, shape and revert are Mimic: copy what you see, type a shape, change back (player/form.js).
  *   `alias` is other words for exactly this power.
  *   BOOSTS are always on while owned: flying, speed, jumping, toughness and the eye.
  *   A player's owned power is a record { key, level, xp, from, ... }, see player/abilities.js. A power that
  *   somebody typed has key "own" plus its own name n, colour c and the base power whose moves it uses.
- * Exports: POWERS, BOOSTS, MAX_LEVEL, SCHOOL_POWERS, FULL_POWER, powerInfo, readPower, xpForNextLevel.
+ * Exports: POWERS, BOOSTS, MAX_LEVEL, RESERVED_POWERS, isReserved, SCHOOL_POWERS, FULL_POWER,
+ *   powerInfo, readPower, xpForNextLevel.
  * Careful: keys are saved with worlds and sent to friends, so never rename them.
  */
 export const MAX_LEVEL = 10;
@@ -100,6 +102,19 @@ export const POWERS = {
       { n: 'Hold for moss', kind: 'moss', wait: 0, hold: true },
     ],
   },
+  mimic: {
+    n: 'Mimic',
+    c: '#b48ad8',
+    c2: '#f2d5ff',
+    words: /\bmimic\w*\b/,
+    alias:
+      /^(mimic(s|ry|ing|king)?|copy ?cat|(shape ?)?shift(er|ing)?|transform(s|er|ing|ation)?|morph(s|er|ing)?)$/,
+    moves: [
+      { n: 'Copy what you see', kind: 'copy', wait: 1.5 },
+      { n: 'Type a shape', kind: 'shape', wait: 1 },
+      { n: 'Change back', kind: 'revert', wait: 0.5 },
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -126,10 +141,11 @@ export const BOOSTS = {
   },
 };
 
-/**
- * The powers on the PowerSchool's register, in order. Gloomroot is missing on purpose: only a headmaster
- * can have it or give it.
- */
+/** Only a headmaster can have these or give them, by command. Everybody else is refused. */
+export const RESERVED_POWERS = ['gloomroot', 'mimic'];
+export const isReserved = (key) => RESERVED_POWERS.includes(key);
+
+/** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */
 export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'energy'];
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
@@ -172,8 +188,8 @@ export function readPower(text, exact) {
     return named ? { key: named } : null;
   }
   const boost = Object.keys(BOOSTS).find((key) => BOOSTS[key].words.test(words));
-  // Gloomroot is never the base of an invented power, because everybody may invent powers.
-  const base = Object.keys(POWERS).find((key) => key !== 'gloomroot' && POWERS[key].words.test(words));
+  // A reserved power is never the base of an invented one, because everybody may invent powers.
+  const base = Object.keys(POWERS).find((key) => !isReserved(key) && POWERS[key].words.test(words));
   if (!exact && (boost || base)) {
     return { key: boost || base };
   }

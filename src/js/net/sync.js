@@ -15,6 +15,8 @@
  */
 import { G, P, E, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
+import { isHidden } from '../player/body.js';
+import { lendablePowers } from '../player/form.js';
 import { nickname } from './link.js';
 
 const CREATURES_PER_MESSAGE = 36;
@@ -39,8 +41,10 @@ function publishPresence() {
         p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
         a: P.armor,
         m: G.mode,
-        h: P.fx.cloak > 0 ? 1 : 0,
+        h: isHidden() ? 1 : 0,
         u: playerId(),
+        f: P.form?.key || '',
+        w: lendablePowers(),
       })
       .catch(() => {});
   }

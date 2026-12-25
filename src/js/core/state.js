@@ -68,6 +68,8 @@ export const P = {
   powers: [], // owned powers, see player/abilities.js
   active: 0, // position of the power that Z, X and C use
   played: 0, // seconds played in this world
+  form: null, // the shape taken with Mimic, see player/form.js
+  still: 0, // seconds without moving, counted while in another shape
   start: null, // the kind of place chosen as start: castle, camp or school
 };
 
@@ -110,7 +112,7 @@ export const NET = {
   lobby: null,
   queue: [], // outgoing messages, sent one at a time by net/sync.js
   hostId: null,
-  others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode }
+  others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers }
   unsubscribe: [],
   waiting: false, // client is waiting for the host's first "init" message
   retryTimer: undefined,

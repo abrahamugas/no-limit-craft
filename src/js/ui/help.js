@@ -33,6 +33,9 @@ const EXAMPLES = [
   'give me fire powers',
   'give me gloomroot powers',
   'clear my moss',
+  'give me mimic powers',
+  'turn me into a dragon',
+  'change back',
   'take away my powers',
   'travel to Skyreach',
   'realistic graphics',
@@ -46,6 +49,7 @@ const CONTROLS =
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    Z, X, C: power moves    B: next power    G: suit power\n' +
   'Gloomroot: hold C to grow moss, X raises your guardians, punch one to give it a task\n' +
+  'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 
 export function openHelp() {

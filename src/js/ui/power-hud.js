@@ -102,6 +102,9 @@ export function drawPowerHud() {
       ...info.moves.map(moveButton),
     );
   }
+  if (P.form) {
+    content.push(el('small', { className: 'form', textContent: `You look like: ${P.form.n}` }));
+  }
   if (boosts.length) {
     content.push(el('small', { textContent: boosts.map((boost) => powerInfo(boost).n).join(', ') }));
   }

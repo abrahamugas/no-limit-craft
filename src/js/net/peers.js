@@ -4,7 +4,8 @@
  * What: keeps NET.others, the list of friends in the room with their body models, up to date.
  * How: every player publishes a small "presence" about nine times a second (net/sync.js):
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
- *   u player id (core/identity.js) }. handlePeers() gets the room's full peer
+ *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
+ *   somebody who copies them may use }. handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -14,10 +15,13 @@
  *   are kept in the list but hidden.
  */
 import { $, el } from '../core/utils.js';
-import { G, NET } from '../core/state.js';
+import { G, S, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
+import { readForm } from '../data/forms.js';
 import { removeModel, makeLabel } from '../entities/models.js';
 import { buildPersonModel } from '../entities/person-model.js';
+import { buildFormBody } from '../entities/form-model.js';
+import { burst } from '../entities/particles.js';
 import { broadcastRoles } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { showTab } from '../ui/menu.js';
@@ -41,16 +45,25 @@ function removeDeparted(leftPeers) {
   }
 }
 
-function addPlayer(peerId, name, suitKey, position) {
+function ownModel(name, suitKey) {
   const model = buildPersonModel(suitKey ? SUITS[suitKey].col : '#74b8c9', SUITS[suitKey]);
   const label = makeLabel(name);
   label.position.y = 2.3;
   model.add(label);
+  return model;
+}
+
+/** look is the form key of a friend who changed shape, or an empty text. Such a friend has no name label. */
+function addPlayer(peerId, name, suitKey, position, look) {
+  const body = look ? buildFormBody(look, true) : null;
   const other = {
     id: peerId,
     name,
     a: suitKey,
-    g: model,
+    look,
+    body,
+    still: 0,
+    g: body ? body.g : ownModel(name, suitKey),
     p: new THREE.Vector3(...position),
     to: new THREE.Vector3(),
     yaw: position[3],
@@ -80,18 +93,24 @@ export function handlePeers(change) {
     let other = NET.others.get(peer.peer);
     const name = String(presence.n || 'Someone').slice(0, 16);
     const suitKey = SUITS[presence.a] ? presence.a : null;
-    if (other && (other.a !== suitKey || other.name !== name)) {
-      // Name or suit changed: throw the model away and build a new one below.
+    const look = readForm(presence.f)?.key || '';
+    const staleBody = other?.body && other.body.gfx !== S.gfx;
+    if (other && (other.a !== suitKey || other.name !== name || other.look !== look || staleBody)) {
+      // Name, suit or shape changed: throw the model away and build a new one below.
+      if (other.look !== look) {
+        burst(other.p, ['#c08ae0', '#f2d5ff', '#ffffff'], 40, 5);
+      }
       removeModel(other.g);
       NET.others.delete(peer.peer);
       other = null;
     }
     if (!other) {
-      other = addPlayer(peer.peer, name, suitKey, position);
+      other = addPlayer(peer.peer, name, suitKey, position, look);
     }
     other.to.set(position[0], position[1], position[2]);
     other.yaw = position[3];
     other.uid = Number.isSafeInteger(presence.u) && presence.u > 0 ? presence.u : 0;
+    other.powers = Array.isArray(presence.w) ? presence.w.slice(0, 16) : [];
     other.mode = presence.m;
     other.cloaked = !!presence.h;
     other.g.visible = presence.m !== 'spectator';

@@ -15,12 +15,11 @@ import { P, S, G } from '../core/state.js';
 import { camera, renderer } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
 import { WEAPONS } from '../data/weapons.js';
-import { SUITS } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
-import { makeCanvas } from '../core/utils.js';
-import { paintFace } from '../world/textures.js';
 import { addPart, modelParts } from '../entities/models.js';
 import { buildWeaponMesh } from '../entities/weapon-art.js';
+import { buildBlockMesh, disposeOwnMesh } from '../entities/block-model.js';
+import { wornSuit, wornSuitKey } from './body.js';
 
 const handScene = new THREE.Scene();
 const handCamera = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
@@ -33,32 +32,10 @@ handScene.add(skyLight, keyLight, handGroup);
 const BARE_ARM = '#b98a68';
 
 function blockCube(id) {
-  const faces = [0, 1].map((face) => {
-    const size = S.gfx ? 64 : 16;
-    const canvas = makeCanvas(size);
-    paintFace(canvas.getContext('2d'), 0, 0, size, id, face);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.encoding = THREE.sRGBEncoding;
-    texture.magFilter = S.gfx ? THREE.LinearFilter : THREE.NearestFilter;
-    texture.minFilter = THREE.LinearFilter;
-    texture.generateMipmaps = false;
-    return new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.4, transparent: !!BLOCKS[id].alpha });
-  });
-  const box = BLOCKS[id].box;
-  const [width, height, depth] = box ? [box[3] - box[0], box[4] - box[1], box[5] - box[2]] : [1, 1, 1];
-  const [side, top] = faces;
-  const cube = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), [
-    side,
-    side,
-    top,
-    top,
-    side,
-    side,
-  ]);
+  const cube = buildBlockMesh(id);
   cube.scale.setScalar(0.27);
   cube.position.set(0, 0.1, -0.2);
   cube.rotation.y = 0.5;
-  cube.userData.textures = faces.map((material) => material.map);
   return cube;
 }
 
@@ -81,16 +58,12 @@ function weaponModel(weapon) {
 
 function disposeModel(object) {
   modelParts.delete(object);
-  if (object.userData.textures || object.material?.vertexColors) {
-    object.geometry.dispose();
-    [object.material].flat().forEach((material) => material.dispose());
-    object.userData.textures?.forEach((texture) => texture.dispose());
-  }
+  disposeOwnMesh(object);
 }
 
 export function refreshHand() {
   const itemKey = P.bar[P.sel] || '';
-  const cacheKey = itemKey + '/' + S.gfx + (P.armor || '');
+  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '');
   if (cacheKey === S.handKey) {
     return;
   }
@@ -101,7 +74,7 @@ export function refreshHand() {
   });
   const group = new THREE.Group();
   handGroup.add(group);
-  addPart(group, P.armor ? SUITS[P.armor].col : BARE_ARM, 0.13, 0.13, 0.5, 0, -0.05, 0.12);
+  addPart(group, wornSuit()?.col || BARE_ARM, 0.13, 0.13, 0.5, 0, -0.05, 0.12);
   const id = itemKey.slice(2);
   if (itemKey[0] === 'w' && WEAPONS[id]) {
     group.add(weaponModel(WEAPONS[id]));
@@ -120,7 +93,7 @@ export function refreshHand() {
 /** Per-frame: fade the swing, hide the hand in third person, bob while walking. */
 export function animateHand(dt, clock) {
   S.swing = Math.max(0, S.swing - dt * 4);
-  handGroup.visible = !S.third && (G.mode !== 'spectator' || !!P.bar[P.sel]);
+  handGroup.visible = !S.third && !P.form?.bare && (G.mode !== 'spectator' || !!P.bar[P.sel]);
   const bob = Math.sin(clock * 7) * Math.min(0.02, Math.hypot(P.v.x, P.v.z) * 0.004);
   handGroup.position.set(0.42, -0.36 + bob, -0.72);
   handGroup.rotation.x = -Math.sin(S.swing * 3.14) * 0.9;

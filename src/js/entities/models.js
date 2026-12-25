@@ -58,6 +58,7 @@ export function addPart(group, color, width, height, depth, x, y, z) {
 
 export function removeModel(group) {
   scene.remove(group);
+  group.userData.dispose?.();
   group.traverse((object) => modelParts.delete(object));
 }
 

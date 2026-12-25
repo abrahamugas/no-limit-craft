@@ -6,7 +6,8 @@
  * How: isAbilityCommand() recognises the sentence. runAbilityCommand() works out who is meant (me, a
  *   friend's name or everyone) and what should happen, then calls applyAbilityChange() for the local
  *   player or sends friends a "pw" message that makes their game call it.
- *   Gloomroot is for headmasters, and this is the only way for somebody else to get it. The host keeps the
+ *   Gloomroot and Mimic are for headmasters, and this is the only way for somebody else to get them. For
+ *   Gloomroot the host keeps the
  *   player ids it was given to in G.world.gloom, because it carries out their moss and guardians. Taking
  *   it away also clears that player's moss and guardians.
  * Exports: isAbilityCommand, runAbilityCommand, applyAbilityChange.
@@ -15,7 +16,7 @@
  */
 import { G, NET, P } from '../core/state.js';
 import { playerId } from '../core/identity.js';
-import { SCHOOL_POWERS, BOOSTS, MAX_LEVEL, readPower, powerInfo } from '../data/powers.js';
+import { SCHOOL_POWERS, RESERVED_POWERS, BOOSTS, MAX_LEVEL, readPower, powerInfo } from '../data/powers.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import {
   cleanPowers,
@@ -74,7 +75,7 @@ export function applyAbilityChange(change) {
     const gone = removePowers((owned) => !pureKey || owned === findPower(pureKey));
     say(gone ? 'A headmaster took your power away.' : 'You had no such power.');
   } else if (change.a === 'every') {
-    [...SCHOOL_POWERS, 'gloomroot', ...Object.keys(BOOSTS)].forEach((key) =>
+    [...SCHOOL_POWERS, ...RESERVED_POWERS, ...Object.keys(BOOSTS)].forEach((key) =>
       grantPower({ key }, 'given', change.l || 1),
     );
     say('You have every power now. B switches between them.');

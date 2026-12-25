@@ -97,6 +97,8 @@ export function beginPlaying(world) {
     bar: world.bar || (world.mode === 'creative' ? [...STARTER_ITEMS] : []),
     sel: 0,
     fx: {},
+    form: null,
+    still: 0,
     powers: cleanPowers(own.powers),
     active: own.active || 0,
     played: +own.played || 0,

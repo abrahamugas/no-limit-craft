@@ -55,7 +55,7 @@ export function updateHudEveryFrame() {
   const modeName = G.mode[0].toUpperCase() + G.mode.slice(1);
   const playersLine = friends ? `\n${friends + 1} players` : '';
   $('info').textContent = `${G.world?.name || 'World'}\n${modeName}, ${G.role}${playersLine}`;
-  $('hp').firstElementChild.style.width = P.hp * 5 + '%';
+  $('hp').firstElementChild.style.width = (P.form ? (P.form.hp / P.form.max) * 100 : P.hp * 5) + '%';
   const goal = challengeStatus();
   $('goal').hidden = !goal;
   $('goal').textContent = goal;

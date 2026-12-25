@@ -6,6 +6,7 @@
  *   (P.fx.safe) and the screen flashes red (P.fx.red). At zero the player is healed and sent to spawn.
  *   The spawn point is the first dry, non-icy column found spiralling out from the world's start.
  * Exports: hurtPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
+ *   After a change of shape with Mimic the shape takes the damage (player/form.js).
  * Careful: damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
  *   player flying only when going to spectator, or staying in creative while already flying.
  */
@@ -14,22 +15,19 @@ import { clamp } from '../core/utils.js';
 import { G, P, W, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { WATER, LAVA, ICE } from '../data/blocks.js';
-import { SUITS } from '../data/suits.js';
 import { getBlock, topY, groundY } from '../world/voxels.js';
 import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
 import { collides } from '../entities/physics.js';
 import { hasPower } from './abilities.js';
+import { bodyHalf, bodyHeight, wornSuit } from './body.js';
+import { breakForm } from './form.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
-
-/** Player collision box: half-width and height in blocks. */
-export const PLAYER_HALF_WIDTH = 0.3;
-export const PLAYER_HEIGHT = 1.7;
 
 /** Lift the player straight up until they are no longer inside solid blocks. */
 export function unstickPlayer() {
   let tries = 0;
-  while (collides(P.p, PLAYER_HALF_WIDTH, PLAYER_HEIGHT) && tries++ < WORLD_Y) {
+  while (collides(P.p, bodyHalf(), bodyHeight()) && tries++ < WORLD_Y) {
     P.p.y += 1;
   }
 }
@@ -88,11 +86,19 @@ export function hurtPlayer(damage, cause) {
   if (!playerIsTarget() || P.fx.safe > 0) {
     return;
   }
-  const blocked = SUITS[P.armor]?.def || 0;
-  P.hp -= damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1);
+  const blocked = wornSuit()?.def || 0;
+  const taken = damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1);
+  if (P.form) {
+    P.form.hp -= taken;
+  } else {
+    P.hp -= taken;
+  }
   P.fx.safe = 0.45;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
+  if (P.form?.hp <= 0) {
+    breakForm(cause);
+  }
   if (P.hp <= 0) {
     say(`You were bonked by ${cause}. Back to the start!`);
     P.hp = 20;
@@ -113,7 +119,7 @@ export function setMode(mode) {
 
 /** Creative mode, a "let me fly" command, a flying suit, or a flying power. */
 export const mayFly = () =>
-  G.mode === 'creative' || P.canFly || SUITS[P.armor]?.fly || P.fx.soar > 0 || hasPower('fly');
+  G.mode === 'creative' || P.canFly || wornSuit()?.fly || P.form?.fly || P.fx.soar > 0 || hasPower('fly');
 
 export function toggleFly() {
   if (G.mode === 'spectator') {

@@ -1,0 +1,36 @@
+/*
+ * The body the player has right now.
+ *
+ * What: the size, suit and healing of the local player, whether they are themselves or changed by Mimic.
+ * How: P.form is null, or the shape from player/form.js with its abilities. While changed, your own suit
+ *   does nothing: a copied suit or player brings its own. A shape has its own health (P.form.hp), and
+ *   heal() mends both that and your own.
+ * Exports: bodyHalf, bodyHeight, eyeHeight, wornSuitKey, wornSuit, heal, isHidden.
+ * Careful: read sizes and suits through these functions, never P.armor, for anything the player can do.
+ *   P.armor stays what is saved.
+ */
+import { P } from '../core/state.js';
+import { SUITS } from '../data/suits.js';
+
+const HALF_WIDTH = 0.3;
+const HEIGHT = 1.7;
+const EYE_HEIGHT = 1.6;
+/** A block or an item has to stand still this long before creatures stop noticing it. */
+export const STILL_SECONDS = 0.6;
+
+export const bodyHalf = () => P.form?.half ?? HALF_WIDTH;
+export const bodyHeight = () => P.form?.height ?? HEIGHT;
+export const eyeHeight = () => P.form?.eye ?? EYE_HEIGHT;
+
+export const wornSuitKey = () => (P.form ? P.form.suit || null : P.armor);
+export const wornSuit = () => SUITS[wornSuitKey()];
+
+export function heal(amount) {
+  P.hp = Math.min(20, P.hp + amount);
+  if (P.form) {
+    P.form.hp = Math.min(P.form.max, P.form.hp + amount);
+  }
+}
+
+/** Creatures can't see the player: a shadow cloak, or a block or item that keeps still. */
+export const isHidden = () => P.fx.cloak > 0 || (!!P.form?.hides && P.still > STILL_SECONDS);

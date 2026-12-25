@@ -11,7 +11,7 @@
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
- * Exports: raycastBlock, aimCreature, hit, breakBlockAt, use, stepMining, stepHeldButtons.
+ * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
  *   four ids (two facings, open and closed). Block placement refuses cells the player is standing in.
@@ -51,6 +51,7 @@ import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
 import { openTaskBox } from '../ui/task-box.js';
+import { bodyHalf, bodyHeight } from './body.js';
 import { breakOwnMoss } from './gloomroot.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -129,13 +130,34 @@ export function aimCreature(maxDistance) {
   return best && { m: best, t: bestDistance };
 }
 
+/** The nearest visible friend under the crosshair within `maxDistance`: { m friend, t distance } or null. */
+export function aimPlayer(maxDistance) {
+  const origin = camera.getWorldPosition(new THREE.Vector3());
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  let best = null;
+  for (const friend of NET.others.values()) {
+    const centre = friend.p.clone();
+    centre.y += 0.85;
+    const along = centre.clone().sub(origin).dot(direction);
+    if (!friend.g.visible || along < 0 || along > (best?.t ?? maxDistance)) {
+      continue;
+    }
+    const miss = origin.clone().addScaledVector(direction, along).sub(centre);
+    if (Math.hypot(miss.x, miss.z) < 0.6 && Math.abs(miss.y) < 1.1) {
+      best = { m: friend, t: along };
+    }
+  }
+  return best;
+}
+
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
   if (P.cool > 0) {
     return;
   }
   const itemKey = P.bar[P.sel] || '';
-  const weapon = itemKey[0] === 'w' ? WEAPONS[itemKey.slice(2)] : null;
+  // A shape from Mimic fights in its own way, whatever is in the hotbar.
+  const weapon = P.form?.weapon || (itemKey[0] === 'w' ? WEAPONS[itemKey.slice(2)] : null);
   P.cool = weapon ? weapon.cd : 0.25;
   S.swing = 1;
   if (G.role === 'visitor') {
@@ -147,7 +169,7 @@ export function hit() {
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());
-  if (weapon?.shot) {
+  if (weapon?.shot && !(P.form?.digs && canBuild() && raycastBlock(S.third ? 8 : 4.5))) {
     const origin = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4 : 0.7);
     const sentOrigin = origin.toArray().map((value) => +value.toFixed(1));
     shoot(origin, direction, weapon.r, { dmg: weapon.dmg, fx: weapon.fx, col: weapon.col });
@@ -161,7 +183,7 @@ export function hit() {
     tone(420, 0.1, 'triangle', 200);
     return;
   }
-  const reach = (weapon ? weapon.r : 3.5) + (S.third ? 4 : 0);
+  const reach = (weapon && !weapon.shot ? weapon.r : 3.5) + (S.third ? 4 : 0);
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   if (aimed && (!target || aimed.t < target.t + 0.3)) {
@@ -244,12 +266,12 @@ function toggleSuit(suitKey) {
 
 function playerOverlapsCell(x, y, z) {
   return (
-    x + 1 > P.p.x - 0.3 &&
-    x < P.p.x + 0.3 &&
-    z + 1 > P.p.z - 0.3 &&
-    z < P.p.z + 0.3 &&
+    x + 1 > P.p.x - bodyHalf() &&
+    x < P.p.x + bodyHalf() &&
+    z + 1 > P.p.z - bodyHalf() &&
+    z < P.p.z + bodyHalf() &&
     y + 1 > P.p.y &&
-    y < P.p.y + 1.75
+    y < P.p.y + bodyHeight() + 0.05
   );
 }
 
@@ -383,7 +405,7 @@ export function stepMining(dt, typing) {
 
 /** Holding a button repeats its action: hits as fast as the cooldown allows, uses every 0.22 s. */
 export function stepHeldButtons(dt, typing) {
-  const holdingWeapon = (P.bar[P.sel] || '')[0] === 'w';
+  const holdingWeapon = !!P.form?.weapon || (P.bar[P.sel] || '')[0] === 'w';
   if (!typing && buttonsDown[0] && P.cool <= 0 && (isInfinite() || holdingWeapon)) {
     hit();
   }

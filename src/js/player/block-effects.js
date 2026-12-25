@@ -24,6 +24,7 @@ import { blockAt } from '../entities/physics.js';
 import { spawnCreature } from '../entities/creatures.js';
 import { explode } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
+import { heal } from './body.js';
 import { hurtPlayer } from './status.js';
 
 function triggerBombsUnderPlayer() {
@@ -70,9 +71,9 @@ export function applyBlockEffects(touched, suit, dt) {
     say('Brrr! Frozen.');
   }
   if (touched.has('heal')) {
-    P.hp = Math.min(20, P.hp + dt * 4);
+    heal(dt * 4);
   }
-  if (touched.has('hurt') && !(suit.fire && blockAt(P.p, 0.1) === LAVA)) {
+  if (touched.has('hurt') && !((suit.fire || P.form?.fire) && blockAt(P.p, 0.1) === LAVA)) {
     hurtPlayer(3, 'something hot or prickly');
   }
   if (touched.has('tickle') && !(timers.tk > 0)) {

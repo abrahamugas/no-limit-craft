@@ -201,6 +201,8 @@ function onKeyDown(event) {
     onForwardPressed();
   }
   if (MOVE_KEYS.includes(code)) {
+    // A move can open a text box, which should not start with this letter.
+    event.preventDefault();
     useMove(MOVE_KEYS.indexOf(code));
   }
   if (code === 'KeyB') {

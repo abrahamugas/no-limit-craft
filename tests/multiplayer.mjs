@@ -235,6 +235,57 @@ check(
 );
 await say(host, 'clear my moss');
 
+// ---- Mimic between players ----
+const seen = () => `[...window.__nlc.NET.others.values()][0]`;
+await say(friend, 'turn me into a fox');
+check('without Mimic a friend cannot change shape', await said(friend, '/You need the Mimic power/'));
+await say(host, 'give sam mimic powers');
+check('a headmaster can share Mimic with a friend', await until(friend, `${powersOf} === 'mimic'`));
+await say(friend, 'turn me into a fox');
+check(
+  'the host sees the friend as a fox',
+  (await until(host, `${seen()}.look === 'm:fox' && !!${seen()}.body`)) &&
+    (await until(host, `${seen()}.name === 'Sam'`)),
+);
+await say(host, 'give me fire powers');
+await say(host, 'give me gloomroot powers');
+await until(friend, `${seen()}.powers.some((p) => p.key === 'fire')`);
+const hostName = await value(friend, `${seen()}.name`);
+await friend.page.evaluate((name) => window.__m.run('turn me into ' + name), hostName);
+check(
+  'the friend can pretend to be the host',
+  await until(host, `${seen()}.look === ${JSON.stringify('p::' + hostName)}`),
+  await value(friend, 'window.__said.slice(-2).join(" | ")'),
+);
+check(
+  'with the powers of the host, but not Gloomroot',
+  await value(friend, `${powersOf} === 'mimic fire'`),
+  await value(friend, powersOf),
+);
+check('and never the rank', await value(friend, `m.G.role === 'member'`));
+check('the host still knows who it is', await value(host, `${seen()}.name === 'Sam'`));
+await say(friend, 'change back');
+check(
+  'changing back is seen too, and gives the powers back',
+  (await until(host, `${seen()}.look === '' && !${seen()}.body`)) &&
+    (await value(friend, `${powersOf} === 'mimic'`)),
+);
+await say(host, 'give me mimic powers');
+await value(
+  host,
+  `(window.__nlc.G.g = 1, m.P.p.set(${seen()}.p.x, ${seen()}.p.y, ${seen()}.p.z - 5), m.P.v.set(0, 0, 0), (m.P.yaw = 0), (m.P.pitch = -0.1), 1)`,
+);
+await host.page.waitForTimeout(400);
+await host.page.keyboard.press('KeyZ');
+check(
+  'looking at a friend and pressing Z copies them',
+  await until(host, `m.P.form?.key === 'p::Sam'`),
+  await value(host, 'window.__said.slice(-2).join(" | ")'),
+);
+await say(host, 'change back');
+await say(host, "take away sam's mimic powers");
+await until(friend, `${powersOf} === ''`);
+
 // ---- everybody travels together ----
 await say(host, 'travel to frosthold');
 check(

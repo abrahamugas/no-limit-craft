@@ -8,17 +8,18 @@
  *   The PowerSchool register is in ui/power-register.js.
  * Exports: eatFruit, useShrine.
  */
-import { P, W } from '../core/state.js';
+import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { powerInfo } from '../data/powers.js';
 import { say } from '../ui/log.js';
-import { findPower, grantPower, mayHaveGloomroot, FRUIT_SECONDS } from './abilities.js';
+import { heal } from './body.js';
+import { findPower, grantPower, mayHavePower, FRUIT_SECONDS } from './abilities.js';
 
 export function eatFruit(blockId) {
   const block = BLOCKS[blockId];
-  P.hp = Math.min(20, P.hp + 3);
+  heal(3);
   tone(500, 0.12, 'square', 300);
   const existing = findPower({ key: block.fruit });
   if (existing && !existing.left) {
@@ -42,7 +43,7 @@ export function useShrine() {
     return;
   }
   const fresh = dimension.powers.filter((key) => {
-    if (key === 'gloomroot' && !mayHaveGloomroot()) {
+    if (!mayHavePower(key)) {
       return false;
     }
     const existing = findPower({ key });

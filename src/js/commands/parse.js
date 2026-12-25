@@ -8,7 +8,7 @@
  *   finds the creature type, sorts those creatures by distance to the speaker, then keeps a share
  *   (half, third, quarter), the nearest one, a number, or all of them.
  * Exports: normalize, splitCommands, findCreatureKey, findCount, selectCreatures, describeCount,
- *   findBlock, parseBlockPowers, findItem.
+ *   hasWord, findBlock, parseBlockPowers, findItem.
  * Careful: order matters in most of these (longest block name wins, first matching creature wins), and
  *   small words are deliberately ignored as numbers ("a", "an" only count when asked for). Both the
  *   usual word "have" and the mistyped "halve" work: "halve" reads as "half of".
@@ -166,7 +166,7 @@ export const describeCount = (list, doing) =>
     : 'There are none of those here yet. Try: spawn 5 zombies';
 
 /** Whether `name` occurs in the text as whole words ("red" is not in "hundred"). A plural s is fine. */
-function hasWord(text, name) {
+export function hasWord(text, name) {
   const at = text.indexOf(name);
   if (at < 0) {
     return false;

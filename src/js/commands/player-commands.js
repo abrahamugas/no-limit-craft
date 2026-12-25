@@ -20,6 +20,7 @@ import { setGraphics } from '../world/graphics.js';
 import { nearest } from '../entities/creatures.js';
 import { setMode, goToSpawn, unstickPlayer } from '../player/status.js';
 import { gainItem, itemName, wearSuit } from '../player/inventory.js';
+import { heal } from '../player/body.js';
 import { openHelp } from '../ui/help.js';
 import { findCreatureKey, findCount, findItem } from './parse.js';
 import { inventBlock, inventWeapon } from './invent.js';
@@ -91,7 +92,7 @@ export function runPlayerCommand(raw, text) {
     }
   }
   if (/\bheal\b(?!ing)|full health/.test(text) && !findCreatureKey(text)) {
-    P.hp = 20;
+    heal(1000);
     return 'You feel great.';
   }
   if (

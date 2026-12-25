@@ -2,15 +2,15 @@
  * The PowerSchool register.
  *
  * What: the front desk screen where you choose one power, or type any power you like.
- * How: a card for each of SCHOOL_POWERS (and Gloomroot for a headmaster) plus a text box. Choosing calls chooseSchoolPower() in
+ * How: a card for each of SCHOOL_POWERS (and RESERVED_POWERS for a headmaster) plus a text box. Choosing calls chooseSchoolPower() in
  *   player/abilities.js, which also holds the 48 hour rule.
  * Exports: openRegister.
  */
 import { el } from '../core/utils.js';
 import { P } from '../core/state.js';
-import { POWERS, SCHOOL_POWERS, readPower, powerInfo } from '../data/powers.js';
+import { POWERS, SCHOOL_POWERS, RESERVED_POWERS, readPower, powerInfo } from '../data/powers.js';
 import {
-  mayHaveGloomroot,
+  mayHavePower,
   CHANGE_WINDOW_HOURS,
   schoolPower,
   mayChangeSchoolPower,
@@ -27,7 +27,7 @@ function choose(power) {
 function powerCard(key) {
   const power = POWERS[key];
   const moves = power.moves.map((move) => move.n).join(', ');
-  const more = mayHaveGloomroot() ? 'shadow, Gloomroot' : 'shadow';
+  const more = mayHavePower('gloomroot') ? 'shadow, Gloomroot' : 'shadow';
   const extra = key === 'energy' ? `Starts at full power, with ${more} and the energy eye. ` : '';
   return el(
     'button',
@@ -65,11 +65,7 @@ export function openRegister() {
   ];
   if (mayChangeSchoolPower()) {
     content.push(
-      el(
-        'div',
-        { id: 'pcs' },
-        ...[...SCHOOL_POWERS, ...(mayHaveGloomroot() ? ['gloomroot'] : [])].map(powerCard),
-      ),
+      el('div', { id: 'pcs' }, ...[...SCHOOL_POWERS, ...RESERVED_POWERS.filter(mayHavePower)].map(powerCard)),
       el(
         'form',
         {

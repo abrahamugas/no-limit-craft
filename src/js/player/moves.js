@@ -5,7 +5,8 @@
  * How: useMove(slot) looks up the move (data/powers.js), checks its waiting time (P.fx.move0 to move2) and
  *   runs the function for its kind. Everything grows with the power's level: damage, reach and time go up
  *   and waiting goes down. Each use earns one point and each creature hit earns three.
- *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js.
+ *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js and Mimic's in
+ *   player/form.js.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreature(), so this works for clients too. Blink stops in front
  *   of solid blocks. The host limits one hit to 25 damage.
@@ -22,7 +23,9 @@ import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { bloomburst, raise } from './gloomroot.js';
-import { PLAYER_HALF_WIDTH, PLAYER_HEIGHT } from './status.js';
+import { changeBack, copyLooked } from './form.js';
+import { openShapeBox } from '../ui/shape-box.js';
+import { bodyHalf, bodyHeight, heal } from './body.js';
 
 /** Level 1 is about three quarters of the listed numbers, level 10 double. */
 const strength = (level) => 0.6 + level * 0.14;
@@ -51,7 +54,7 @@ const KINDS = {
       hitCreature(creature, move.dmg * power, move.fx, creature.p.clone().sub(P.p).setY(0).normalize());
     }
     if (move.heal) {
-      P.hp = Math.min(20, P.hp + targets.length * move.heal);
+      heal(targets.length * move.heal);
     }
     gainXp(owned, Math.min(5, targets.length) * 3);
     burst(P.p, [info.c, info.c2], 70, 7 + move.reach * 0.6);
@@ -70,7 +73,7 @@ const KINDS = {
     const probe = P.p.clone();
     for (let i = 0; i < 28 + owned.level * 5; i++) {
       probe.addScaledVector(direction, 0.25);
-      if (probe.y < 1 || collides(probe, PLAYER_HALF_WIDTH, PLAYER_HEIGHT)) {
+      if (probe.y < 1 || collides(probe, bodyHalf(), bodyHeight())) {
         break;
       }
       P.p.copy(probe);
@@ -89,7 +92,7 @@ const KINDS = {
     say(`${move.n}: nothing hurts for ${Math.round(P.fx.safe)} seconds.`);
   },
   mend({ info, power }) {
-    P.hp = Math.min(20, P.hp + 9 * power);
+    heal(9 * power);
     burst(P.p, [info.c, info.c2], 40, 4);
     say('That feels better.');
   },
@@ -106,6 +109,17 @@ const KINDS = {
   },
   bloom: bloomburst,
   raise,
+  copy({ owned }) {
+    if (copyLooked(owned)) {
+      gainXp(owned, 2);
+    } else {
+      P.fx.move0 = 0.3;
+    }
+  },
+  shape: openShapeBox,
+  revert() {
+    say(changeBack());
+  },
 };
 
 export const moveReady = (slot) => !(P.fx['move' + slot] > 0);

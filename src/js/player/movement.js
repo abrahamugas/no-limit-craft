@@ -14,6 +14,7 @@
  *     7. keep the player inside the world, respawn after falling out,
  *     8. bites and healing (survival and adventure), mining, held buttons.
  * Exports: stepPlayer.
+ *   A shape from Mimic (P.form) changes speed, jump, size, flying and climbing.
  * Careful: P.ground used in steps 3 to 5 is the value from the previous frame's collision step.
  *   Slow healing only starts once the red damage flash timer has run well below zero (about four
  *   seconds after the last hit).
@@ -22,13 +23,13 @@ import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
-import { SUITS } from '../data/suits.js';
 import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
 import { isAngry } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasPower } from './abilities.js';
-import { hurtPlayer, goToSpawn, mayFly, PLAYER_HALF_WIDTH, PLAYER_HEIGHT } from './status.js';
+import { hurtPlayer, goToSpawn, mayFly } from './status.js';
+import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
 import { applyBlockEffects } from './block-effects.js';
 import { stepMining, stepHeldButtons } from './tools.js';
 
@@ -40,7 +41,7 @@ function takeBitesAndHeal(dt) {
   if (!playerIsTarget()) {
     return;
   }
-  for (const creature of P.fx.cloak > 0 ? [] : E.mobs) {
+  for (const creature of isHidden() ? [] : E.mobs) {
     const obeying = creature.order && creature.order.do !== 'fight';
     const helpless = creature.flags & 13; // tickled, frozen or dancing
     const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s);
@@ -48,14 +49,14 @@ function takeBitesAndHeal(dt) {
       hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
     }
   }
-  if (P.hp < 20 && !(P.fx.red > -4)) {
-    P.hp = Math.min(20, P.hp + dt * 0.5);
+  if ((P.hp < 20 || P.form) && !(P.fx.red > -4)) {
+    heal(dt * 0.5);
   }
 }
 
 export function stepPlayer(dt) {
   const spectating = G.mode === 'spectator';
-  const suit = SUITS[P.armor] || {};
+  const suit = wornSuit() || {};
   const touched = spectating ? new Set() : touchedEffects(P.p);
   const timers = P.fx;
   for (const name in timers) {
@@ -83,6 +84,7 @@ export function stepPlayer(dt) {
     (!typing && isSprinting(flying) ? RUN_SPEED : WALK_SPEED) *
     (flying ? 2 : 1) *
     P.fast *
+    (P.form?.speed || 1) *
     (hasPower('speed') || timers.surge > 0 ? 1.9 : 1) *
     (suit.sp || 1) *
     (touched.has('speed') ? 2.3 : 1);
@@ -99,7 +101,7 @@ export function stepPlayer(dt) {
   const wantedZ = ((cosYaw * forward + sinYaw * strafe) / inputLength) * speed;
 
   // Ice gives very little grip, except in the Frost suit.
-  const slipping = touched.has('slip') && P.armor !== 'frost';
+  const slipping = touched.has('slip') && wornSuitKey() !== 'frost';
   const grip = Math.min(1, dt * (slipping ? 1.2 : P.ground || flying ? 12 : 3.5));
   P.v.x += (wantedX - P.v.x) * grip;
   P.v.z += (wantedZ - P.v.z) * grip;
@@ -118,7 +120,10 @@ export function stepPlayer(dt) {
         P.v.y = 4.2;
       }
     } else if (goUp && P.ground && !(timers.freeze > 0)) {
-      P.v.y = 8.6 * Math.sqrt(P.jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1));
+      P.v.y =
+        (P.form?.jump || 1) *
+        8.6 *
+        Math.sqrt(P.jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1));
     }
   }
 
@@ -129,7 +134,10 @@ export function stepPlayer(dt) {
   if (spectating) {
     P.p.addScaledVector(P.v, dt);
   } else {
-    moveAndSlide(P, dt, PLAYER_HALF_WIDTH, PLAYER_HEIGHT);
+    moveAndSlide(P, dt, bodyHalf(), bodyHeight());
+    if (P.form?.climb && P.wall && !flying && (forward || strafe)) {
+      P.v.y = 4;
+    }
   }
   P.p.x = clamp(P.p.x, 0.4, WORLD_X - 0.4);
   P.p.z = clamp(P.p.z, 0.4, WORLD_Z - 0.4);

@@ -40,6 +40,9 @@ import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities
 import { stepPlayer } from './player/movement.js';
 import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
+import { stepForm } from './player/form.js';
+import { bodyHeight, eyeHeight } from './player/body.js';
+import { showOwnForm, swingLimbs } from './entities/form-model.js';
 import { stepEye, worldSpeed } from './player/eye.js';
 import { stepChallenge } from './player/challenges.js';
 import { stepGloomroot } from './player/gloomroot.js';
@@ -146,17 +149,17 @@ function animateMenuCreatures(dt) {
   }
 }
 
-const swingLimbs = (model, phase, amount) => {
-  model.userData.legs.forEach((limb, i) => {
-    limb.rotation.x = Math.sin(phase + (i % 2 ? 3.14 : 0) + (i > 1 ? 3.14 : 0)) * amount;
-  });
-};
-
 function animateFriends(dt) {
   for (const friend of NET.others.values()) {
     const blend = Math.min(1, dt * 10);
     const distance = friend.p.distanceTo(friend.to);
     friend.p.lerp(friend.to, blend);
+    if (friend.body) {
+      const speed = (distance * blend) / (dt || 1);
+      friend.still = distance > 0.03 ? 0 : friend.still + dt;
+      friend.body.draw({ p: friend.p, yaw: friend.yaw, speed, still: friend.still }, dt, S.clock);
+      continue;
+    }
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
     friend.w += distance * blend * 4;
@@ -164,8 +167,8 @@ function animateFriends(dt) {
   }
 }
 
-/** Show the player's own body and pull the camera back until a block is in the way (4 blocks at most). */
-function thirdPersonView(eye, dt) {
+/** The player's own body, as long as they have not changed shape (entities/form-model.js draws shapes). */
+function drawOwnBody(dt) {
   if (!S.me) {
     S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
   }
@@ -174,6 +177,13 @@ function thirdPersonView(eye, dt) {
   const groundSpeed = Math.hypot(P.v.x, P.v.z);
   P.w = (P.w || 0) + groundSpeed * dt * 3;
   swingLimbs(S.me, P.w, Math.min(0.8, groundSpeed * 0.2));
+}
+
+/** Show the player's own body and pull the camera back until a block is in the way (4 blocks at most, more for big shapes). */
+function thirdPersonView(eye, dt) {
+  if (!P.form) {
+    drawOwnBody(dt);
+  }
   const backwards = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation);
   let distance = 0;
   const blockedAt = (reach) =>
@@ -182,7 +192,8 @@ function thirdPersonView(eye, dt) {
       Math.floor(eye.y + backwards.y * reach),
       Math.floor(eye.z + backwards.z * reach),
     );
-  while (distance < 4 && !blockedAt(distance + 0.3)) {
+  const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2;
+  while (distance < furthest && !blockedAt(distance + 0.3)) {
     distance += 0.2;
   }
   eye.addScaledVector(backwards, distance);
@@ -190,7 +201,7 @@ function thirdPersonView(eye, dt) {
 
 function placeGameCamera(dt) {
   const eye = P.p.clone();
-  eye.y += 1.6;
+  eye.y += eyeHeight();
   camera.rotation.order = 'YXZ';
   camera.rotation.set(P.pitch, P.yaw + Math.PI, 0);
   const showBody = S.third && G.mode !== 'spectator';
@@ -198,8 +209,9 @@ function placeGameCamera(dt) {
     thirdPersonView(eye, dt);
   }
   if (S.me) {
-    S.me.visible = showBody;
+    S.me.visible = showBody && !P.form;
   }
+  showOwnForm(showBody, dt, S.clock);
   camera.position.copy(eye);
   animateHand(dt, S.clock);
   camera.updateMatrixWorld();
@@ -214,6 +226,7 @@ function placeMenuCamera() {
   if (S.me) {
     S.me.visible = false;
   }
+  showOwnForm(false);
   camera.position.set(49 + Math.sin(angle) * 22, 30, 49 + Math.cos(angle) * 22);
   camera.lookAt(49, 18, 49);
   G.time = 0.2;
@@ -232,6 +245,7 @@ function step(dt) {
     const speed = worldSpeed();
     stepPlayer(speed < 1 ? dt * 0.65 : dt);
     stepAbilities(dt);
+    stepForm(dt);
     stepChallenge(dt);
     stepGloomroot(dt);
     stepShots(dt * speed);
