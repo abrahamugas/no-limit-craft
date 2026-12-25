@@ -1,0 +1,123 @@
+/*
+ * Running a typed command.
+ *
+ * What: the single entry point for everything typed into the command bar (or tapped in Help).
+ * How: runCommand() goes through these steps:
+ *     1. the world's creator may always change their own rank ("make me headmaster"),
+ *     2. check that this player may use commands at all,
+ *     3. split the text into parts ("spawn a cow then make it dance"),
+ *     4. for each part try, in order: rank commands about other players, commands about yourself,
+ *        world commands (run here when we are the host, sent to the host when we are a client),
+ *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
+ * Exports: runCommand.
+ * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
+ *   visitor can always get back. A client gets its answer to a world command later as a "tell"
+ *   message, so nothing is shown here for that case. `noAI` stops Claude's own commands from asking
+ *   Claude again.
+ */
+import { G, W, NET } from '../core/state.js';
+import { netSend, otherPlayers, actor } from '../net/link.js';
+import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
+import { say } from '../ui/log.js';
+import { normalize, splitCommands } from './parse.js';
+import { runPlayerCommand } from './player-commands.js';
+import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
+import { runWorldCommand } from './world-commands.js';
+import { writeWordInSky } from './sky-writing.js';
+import { askAI } from './ai.js';
+
+const RANK_NAMES = '(visitor|member|operator|headmaster)';
+const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
+const OWN_RANK_SHORT = new RegExp('^' + RANK_NAMES + '$');
+const OTHER_RANK = new RegExp('^(?:make|set|turn) (.+?) (?:to |into |an? |the )*' + RANK_NAMES + '$');
+const FILLER_WORDS =
+  /\b(i|imagine|dream|make|build|create|a|an|the|want|of|some|please|give|me|giant|huge|big)\b/g;
+
+/** "make sam operator", "let sam use commands", "stop sam using commands". Returns a message or null. */
+function runRankCommand(text) {
+  let match;
+  const findPlayer = (name) => otherPlayers().find((player) => player.name.toLowerCase() === name.trim());
+  if ((match = text.match(OTHER_RANK))) {
+    const player = findPlayer(match[1]);
+    return player ? setRank(player.id, match[2]) : null;
+  }
+  if ((match = text.match(/^(?:let|allow) (.+?) (?:to )?use commands?$/))) {
+    const player = findPlayer(match[1]);
+    return player ? setCommandsAllowed(player.id, true) : null;
+  }
+  if ((match = text.match(/^(?:block|stop) (.+?) (?:from )?(?:using )?commands?$/))) {
+    const player = findPlayer(match[1]);
+    return player ? setCommandsAllowed(player.id, false) : null;
+  }
+  return null;
+}
+
+function notUnderstood(text) {
+  if (W.terrain !== 'dream') {
+    return 'I didn\u2019t understand that. Type help for ideas.';
+  }
+  const word = text.replace(FILLER_WORDS, '').trim() || text;
+  writeWordInSky(word, actor());
+  return `I don\u2019t know how to build \u201c${word}\u201d, so I wrote it in the sky.`;
+}
+
+export async function runCommand(raw, noAI) {
+  const whole = normalize(raw);
+  if (!whole) {
+    return;
+  }
+  if (G.owner) {
+    const ownRank = whole.match(OWN_RANK) || whole.match(OWN_RANK_SHORT);
+    if (ownRank) {
+      setOwnRole(ownRank[1]);
+      say(`You are ${ownRank[1] === 'operator' ? 'an' : 'a'} ${ownRank[1]}. You can always switch back.`);
+      return;
+    }
+  }
+  if (!canUseCommands()) {
+    say(
+      G.role === 'visitor'
+        ? 'Visitors can only open doors.'
+        : 'You can\u2019t use commands until the headmaster or operator allows it.',
+    );
+    return;
+  }
+  for (const part of splitCommands(raw)) {
+    const text = normalize(part);
+    let message = null;
+    if (isAbilityCommand(text)) {
+      if (NET.client) {
+        netSend({ k: 'cmd', t: part.slice(0, 200) });
+        continue;
+      }
+      message = runAbilityCommand(text, actor());
+      if (message) {
+        say(message);
+      }
+      continue;
+    }
+    if (/^(?:make|set|turn|let|allow|block|stop|kick)\s+(.+)/.test(text)) {
+      message = runRankCommand(text);
+    }
+    if (!message) {
+      message = runPlayerCommand(part, text);
+    }
+    if (!message) {
+      if (NET.client) {
+        netSend({ k: 'cmd', t: part.slice(0, 200) });
+        message = '';
+      } else {
+        message = runWorldCommand(part, text, actor());
+      }
+    }
+    if (message === null) {
+      if (!noAI && (await askAI(part))) {
+        continue;
+      }
+      message = notUnderstood(text);
+    }
+    if (message) {
+      say(message);
+    }
+  }
+}

@@ -1,0 +1,215 @@
+/*
+ * Creatures: creating, removing, hurting and applying effects.
+ *
+ * What: the list of live creatures (E.mobs) and everything that changes one from the outside.
+ * How: a creature record is
+ *     { id, k type key, t type record, p position, v velocity, yaw, hp, s size multiplier, g model,
+ *       cd attack cooldown, wt wander timer, st status timers, order, walk animation phase,
+ *       mad seconds it stays angry, fast speed multiplier, gp wander goal, flags animation bits,
+ *       to network target position (clients only) }.
+ *   st holds countdowns in seconds: tickle, spin, freeze, dance, fire, pie, hit, plus short guard
+ *   timers (sh, hb, fb, tp, rest) that stop an effect repeating every frame.
+ *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands.
+ *   There is no limit on how many creatures a world can have. Most of them have no model of their own
+ *   (g is null): entities/crowd.js gives full models to the nearest ones and draws the rest cheaply.
+ *   gone is set when a creature is removed, home is a point it keeps close to, wild marks creatures that
+ *   appeared by themselves and may vanish again when nobody is near, life is seconds until a training
+ *   dummy vanishes (0 for ever).
+ * Exports: spawnCreature, removeCreature, clearCreatures, applyEffect, hurtCreature,
+ *   hitCreature, nearest, isAngry.
+ * Careful: E.mobs is replaced (not mutated) on removal, so never keep a reference to the array across a
+ *   call that might remove a creature; read E.mobs again or iterate over a copy. Only the host
+ *   simulates creatures: clients must go through hitCreature(), which sends the hit to the host.
+ */
+import { rnd, pick } from '../core/utils.js';
+import { G, E, NET, isNight } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { CREATURES } from '../data/creatures.js';
+import { netSend } from '../net/link.js';
+import { removeModel } from './models.js';
+import { burst, floatWord, CONFETTI } from './particles.js';
+import { countHit } from '../player/challenges.js';
+
+/** Returns the new creature, or null when the type is unknown. */
+export function spawnCreature(key, x, y, z, options = {}) {
+  if (!CREATURES[key]) {
+    return null;
+  }
+  const type = CREATURES[key];
+  const creature = {
+    id: options.id || E.nextMobId++,
+    k: key,
+    t: type,
+    p: new THREE.Vector3(x, y, z),
+    v: new THREE.Vector3(),
+    yaw: rnd(0, 6),
+    hp: options.hp || type.hp,
+    s: options.s || 1,
+    g: null,
+    cd: 0,
+    wt: 0,
+    st: {},
+    order: null,
+    walk: 0,
+    wild: options.wild ? 1 : 0,
+    home: options.home || null,
+    life: options.life || 0,
+  };
+  E.mobs.push(creature);
+  return creature;
+}
+
+export function removeCreature(creature, withConfetti) {
+  if (withConfetti) {
+    burst(creature.p, CONFETTI, 18);
+  }
+  creature.gone = true;
+  if (creature.g) {
+    removeModel(creature.g);
+    creature.g = null;
+  }
+  E.mobs = E.mobs.filter((other) => other !== creature);
+}
+
+export function clearCreatures() {
+  removeCreatures(E.mobs);
+}
+
+/** Remove many at once. Much faster than one by one when there are thousands. */
+export function removeCreatures(list, withConfetti) {
+  list.forEach((creature, i) => {
+    creature.gone = true;
+    if (creature.g) {
+      removeModel(creature.g);
+      creature.g = null;
+    }
+    if (withConfetti && i < 30) {
+      burst(creature.p, CONFETTI, 9);
+    }
+  });
+  E.mobs = E.mobs.filter((creature) => !creature.gone);
+}
+
+/** Apply a named effect (from a block, weapon or command). `direction` is used by launch only. */
+export function applyEffect(creature, effect, direction) {
+  const status = creature.st;
+  if (effect === 'tickle') {
+    if (!(status.tickle > 0)) {
+      floatWord(creature.p, pick(['ha ha!', 'hee hee!', 'stop it!', 'hoo hoo!']));
+    }
+    status.tickle = 1.2;
+  }
+  if (effect === 'launch') {
+    creature.v.y = 15;
+    if (direction) {
+      creature.v.x += direction.x * 7;
+      creature.v.z += direction.z * 7;
+    }
+    floatWord(creature.p, 'wheee!');
+  }
+  if (effect === 'fan') {
+    creature.v.y = Math.max(creature.v.y, 6);
+  }
+  if (effect === 'bounce') {
+    creature.v.y = 9;
+  }
+  if (effect === 'spin') {
+    status.spin = 2;
+  }
+  if (effect === 'freeze') {
+    if (!(status.freeze > 0)) {
+      floatWord(creature.p, 'brrr!');
+    }
+    status.freeze = 3;
+  }
+  if (effect === 'shrink') {
+    creature.s = Math.max(0.35, creature.s * 0.7);
+  }
+  if (effect === 'grow') {
+    creature.s = Math.min(4, creature.s * 1.35);
+  }
+  if (effect === 'dance') {
+    status.dance = 2;
+  }
+  if (effect === 'fire') {
+    status.fire = 2.5;
+    floatWord(creature.p, 'hot hot!');
+  }
+  if (effect === 'pie') {
+    status.pie = 1.5;
+    floatWord(creature.p, 'splat!');
+  }
+}
+
+/**
+ * Damage a creature on the machine that simulates it. `direction` knocks it back, `byPlayer` makes
+ * hostile and neutral creatures angry for a while. Removes the creature when its health runs out.
+ */
+export function hurtCreature(creature, damage, effect, direction, byPlayer) {
+  if (!creature) {
+    return;
+  }
+  if (creature.k === 'tickler' && G.set.tickSafe) {
+    if (effect !== 'tickle' && damage > 0) {
+      floatWord(creature.p, 'can\u2019t hurt me!');
+    }
+  } else {
+    creature.hp -= damage;
+    if (damage > 0) {
+      creature.st.hit = 0.2;
+    }
+  }
+  if (direction && damage > 0) {
+    creature.v.x += direction.x * 5;
+    creature.v.z += direction.z * 5;
+    creature.v.y = Math.max(creature.v.y, 4);
+  }
+  if (effect && effect !== 'boom') {
+    applyEffect(creature, effect, direction);
+  }
+  if (creature.t.hos && byPlayer && !creature.order) {
+    creature.mad = 8;
+  }
+  if (creature.hp <= 0) {
+    removeCreature(creature, true);
+  }
+}
+
+/** The local player hits a creature: applied here when we simulate, sent to the host when we do not. */
+export function hitCreature(creature, damage, effect, direction) {
+  countHit(creature);
+  if (NET.client) {
+    netSend({
+      k: 'hit',
+      i: creature.id,
+      d: damage,
+      f: effect || 0,
+      v: direction ? [+direction.x.toFixed(2), +direction.z.toFixed(2)] : 0,
+    });
+    burst(creature.p, CONFETTI, 3, 2);
+  } else {
+    hurtCreature(creature, damage, effect, direction, 1);
+  }
+  tone(180, 0.07, 'square', 90);
+}
+
+/** The item of `list` (anything with a position p) closest to `position` that passes `filter`. */
+export function nearest(position, list, filter) {
+  let best = null;
+  let bestDistance = 1e9;
+  for (const item of list) {
+    if (filter && !filter(item)) {
+      continue;
+    }
+    const distance = item.p.distanceTo(position);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = item;
+    }
+  }
+  return best;
+}
+
+/** Hostile creatures are angry at night (Glorbs always); neutral ones only after being hit. */
+export const isAngry = (creature) =>
+  creature.t.hos && (creature.mad > 0 || (creature.t.hos !== 3 && (isNight() || creature.k === 'slime')));

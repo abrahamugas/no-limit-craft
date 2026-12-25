@@ -1,0 +1,55 @@
+/*
+ * The 3D canvas and the start menu (tabs, world list, new world form).
+ */
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#menu {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: clamp(14px, 4vh, 44px) 16px;
+  background: linear-gradient(90deg, #1c102ae0, #1c102a55 70%, #1c102a11);
+}
+#menu > div {
+  width: min(500px, 100%);
+}
+#menu h1 {
+  font-size: clamp(38px, 8vw, 64px);
+  text-shadow: 0 4px 0 #7a2f52;
+}
+#menu .tabs {
+  margin: 12px 0;
+}
+#worlds {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#worlds .w {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+#worlds .w button:first-child {
+  text-align: left;
+}
+#worlds small {
+  display: block;
+  color: #d9c7ea;
+  font-size: 14px;
+}
+.form {
+  display: grid;
+  gap: 12px;
+}
+#terr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}

@@ -1,0 +1,149 @@
+/*
+ * Player movement, once per frame.
+ *
+ * What: turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions,
+ *   then runs the things that happen "while playing": creature bites, slow healing, mining and
+ *   button auto-repeat.
+ * How: stepPlayer() works in this order, which matters:
+ *     1. count down P.fx timers and the hit cooldown,
+ *     2. work out the wanted horizontal velocity from keys, speed boosts and slow-downs,
+ *     3. ease the real velocity towards it (slowly in the air and on ice),
+ *     4. vertical: flying follows Space (up) and Shift (down); otherwise gravity, swimming and jumping,
+ *     5. block effects (player/block-effects.js),
+ *     6. move: spectators pass through blocks, everyone else collides and slides,
+ *     7. keep the player inside the world, respawn after falling out,
+ *     8. bites and healing (survival and adventure), mining, held buttons.
+ * Exports: stepPlayer.
+ * Careful: P.ground used in steps 3 to 5 is the value from the previous frame's collision step.
+ *   Slow healing only starts once the red damage flash timer has run well below zero (about four
+ *   seconds after the last hit).
+ */
+import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { clamp } from '../core/utils.js';
+import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
+import { BLOCKS } from '../data/blocks.js';
+import { SUITS } from '../data/suits.js';
+import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
+import { isAngry } from '../entities/creatures.js';
+import { say } from '../ui/log.js';
+import { keysDown, isTyping, isSprinting } from './input.js';
+import { hasPower } from './abilities.js';
+import { hurtPlayer, goToSpawn, mayFly, PLAYER_HALF_WIDTH, PLAYER_HEIGHT } from './status.js';
+import { applyBlockEffects } from './block-effects.js';
+import { stepMining, stepHeldButtons } from './tools.js';
+
+const WALK_SPEED = 4.7;
+const RUN_SPEED = 7.5;
+
+/** Hostile creatures hurt on contact, unless they are busy with an order or a status effect. */
+function takeBitesAndHeal(dt) {
+  if (!playerIsTarget()) {
+    return;
+  }
+  for (const creature of P.fx.cloak > 0 ? [] : E.mobs) {
+    const obeying = creature.order && creature.order.do !== 'fight';
+    const helpless = creature.flags & 13; // tickled, frozen or dancing
+    const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s);
+    if (isAngry(creature) && G.set.mobsBite && !obeying && !helpless && touching) {
+      hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
+    }
+  }
+  if (P.hp < 20 && !(P.fx.red > -4)) {
+    P.hp = Math.min(20, P.hp + dt * 0.5);
+  }
+}
+
+export function stepPlayer(dt) {
+  const spectating = G.mode === 'spectator';
+  const suit = SUITS[P.armor] || {};
+  const touched = spectating ? new Set() : touchedEffects(P.p);
+  const timers = P.fx;
+  for (const name in timers) {
+    if (timers[name] > 0) {
+      timers[name] -= dt;
+    }
+  }
+  P.cool -= dt;
+  if (P.fly && !spectating && !mayFly()) {
+    P.fly = false;
+  }
+  if (timers.soar > 0) {
+    P.fly = true;
+  }
+  const flying = P.fly || spectating;
+  const typing = isTyping();
+
+  let forward = 0;
+  let strafe = 0;
+  if (!typing) {
+    forward = (keysDown.KeyW || keysDown.ArrowUp ? 1 : 0) - (keysDown.KeyS || keysDown.ArrowDown ? 1 : 0);
+    strafe = (keysDown.KeyD || keysDown.ArrowRight ? 1 : 0) - (keysDown.KeyA || keysDown.ArrowLeft ? 1 : 0);
+  }
+  let speed =
+    (!typing && isSprinting(flying) ? RUN_SPEED : WALK_SPEED) *
+    (flying ? 2 : 1) *
+    P.fast *
+    (hasPower('speed') || timers.surge > 0 ? 1.9 : 1) *
+    (suit.sp || 1) *
+    (touched.has('speed') ? 2.3 : 1);
+  if (touched.has('goo')) {
+    speed *= 0.25;
+  }
+  if (timers.freeze > 0) {
+    speed = 0;
+  }
+  const inputLength = Math.hypot(forward, strafe) || 1;
+  const sinYaw = Math.sin(P.yaw);
+  const cosYaw = Math.cos(P.yaw);
+  const wantedX = ((sinYaw * forward - cosYaw * strafe) / inputLength) * speed;
+  const wantedZ = ((cosYaw * forward + sinYaw * strafe) / inputLength) * speed;
+
+  // Ice gives very little grip, except in the Frost suit.
+  const slipping = touched.has('slip') && P.armor !== 'frost';
+  const grip = Math.min(1, dt * (slipping ? 1.2 : P.ground || flying ? 12 : 3.5));
+  P.v.x += (wantedX - P.v.x) * grip;
+  P.v.z += (wantedZ - P.v.z) * grip;
+
+  const inLiquid = BLOCKS[blockAt(P.p, 0.5)]?.liquid;
+  const goUp = !typing && keysDown.Space;
+  const goDown = !typing && (keysDown.ShiftLeft || keysDown.ShiftRight);
+  if (flying) {
+    const wantedY = ((goUp ? 1 : 0) - (goDown ? 1 : 0)) * 9;
+    P.v.y += (wantedY - P.v.y) * Math.min(1, dt * 10);
+  } else {
+    P.v.y -= (inLiquid ? 6 : 26) * gravityScale() * dt;
+    if (inLiquid) {
+      P.v.y = Math.max(P.v.y, -3);
+      if (goUp) {
+        P.v.y = 4.2;
+      }
+    } else if (goUp && P.ground && !(timers.freeze > 0)) {
+      P.v.y = 8.6 * Math.sqrt(P.jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1));
+    }
+  }
+
+  if (!spectating) {
+    applyBlockEffects(touched, suit, dt);
+  }
+
+  if (spectating) {
+    P.p.addScaledVector(P.v, dt);
+  } else {
+    moveAndSlide(P, dt, PLAYER_HALF_WIDTH, PLAYER_HEIGHT);
+  }
+  P.p.x = clamp(P.p.x, 0.4, WORLD_X - 0.4);
+  P.p.z = clamp(P.p.z, 0.4, WORLD_Z - 0.4);
+  P.p.y = Math.min(P.p.y, WORLD_Y + 25);
+  if (P.p.y < -8) {
+    if (spectating) {
+      P.p.y = -8;
+    } else {
+      goToSpawn();
+      say('You fell off the world, so here you are again.');
+    }
+  }
+
+  takeBitesAndHeal(dt);
+  stepMining(dt, typing);
+  stepHeldButtons(dt, typing);
+}

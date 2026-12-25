@@ -1,0 +1,215 @@
+/*
+ * The powers a player owns.
+ *
+ * What: getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.
+ * How: P.powers is a list of records:
+ *     { key, level 1 to 10, xp, from, [n, base, c for typed powers], [at], [left] }
+ *     from   'school', 'shrine', 'given' (by a headmaster) or 'fruit'
+ *     at     for school powers: P.played when the first school power was chosen
+ *     left   for fruit powers: seconds until it wears off
+ *   P.active is the position of the power that Z, X and C use. P.played counts seconds of play.
+ *   grantPower(), removePowers() and chooseSchoolPower() are the only ways the list changes.
+ * Exports: CHANGE_WINDOW_HOURS, FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
+ *   removePowers, setPowerLevel, gainXp, levelUp, schoolPower, mayChangeSchoolPower, chooseSchoolPower,
+ *   changePower, cleanPowers, stepAbilities.
+ * Careful: the list is saved with the world (or, in a friend's world, in this browser under that world's
+ *   id), so cleanPowers() checks everything that is loaded. Only a headmaster may give, change or take
+ *   powers by command; that check is in commands/ability-commands.js.
+ */
+import { clamp } from '../core/utils.js';
+import { G, P } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { POWERS, BOOSTS, MAX_LEVEL, FULL_POWER, powerInfo, xpForNextLevel } from '../data/powers.js';
+import { burst } from '../entities/particles.js';
+import { say } from '../ui/log.js';
+import { drawPowerHud } from '../ui/power-hud.js';
+
+export const CHANGE_WINDOW_HOURS = 48;
+export const FRUIT_SECONDS = 60;
+const FRUIT_LEVEL = 3;
+
+const isBoost = (owned) => !!BOOSTS[owned.key];
+const same = (a, b) => a.key === b.key && (a.key !== 'own' || a.n.toLowerCase() === b.n.toLowerCase());
+
+export const findPower = (power) => P.powers.find((owned) => same(owned, power));
+export const hasPower = (key) => P.powers.some((owned) => owned.key === key);
+
+/** The power that Z, X and C use, or null. */
+export function activePower() {
+  const owned = P.powers[P.active];
+  return owned && !isBoost(owned) ? owned : P.powers.find((other) => !isBoost(other)) || null;
+}
+
+function activate(owned) {
+  P.active = Math.max(0, P.powers.indexOf(owned));
+  drawPowerHud();
+}
+
+export function cyclePower() {
+  const usable = P.powers.filter((owned) => !isBoost(owned));
+  if (!usable.length) {
+    say('You have no powers yet. Eat a power fruit, or choose one at the PowerSchool.');
+    return;
+  }
+  const next = usable[(usable.indexOf(activePower()) + 1) % usable.length];
+  activate(next);
+  say(`${powerInfo(next).n} is ready. Level ${next.level}.`);
+}
+
+/** Add a power. A power you already have only gets better, never worse. */
+export function grantPower(power, from, level = 1) {
+  const existing = findPower(power);
+  if (existing) {
+    existing.level = Math.max(existing.level, level);
+    if (existing.left) {
+      if (from === 'fruit') {
+        existing.left = FRUIT_SECONDS;
+      } else {
+        existing.from = from;
+        delete existing.left;
+      }
+    }
+    activate(existing);
+    return existing;
+  }
+  const owned = { ...power, level: BOOSTS[power.key] ? 1 : level, xp: 0, from };
+  if (from === 'fruit') {
+    owned.left = FRUIT_SECONDS;
+    owned.level = FRUIT_LEVEL;
+  }
+  P.powers.push(owned);
+  if (!isBoost(owned)) {
+    activate(owned);
+  }
+  burst(P.p, [powerInfo(owned).c, '#ffffff'], 40, 6);
+  tone(300, 0.4, 'triangle', 1200);
+  drawPowerHud();
+  return owned;
+}
+
+/** Remove every power that passes the test (all of them without one). Returns how many went. */
+export function removePowers(test = () => true) {
+  const active = activePower();
+  const before = P.powers.length;
+  P.powers = P.powers.filter((owned) => !test(owned));
+  P.active = Math.max(0, P.powers.indexOf(active));
+  if (!hasPower('fly')) {
+    P.fly = P.fly && (G.mode === 'creative' || G.mode === 'spectator' || P.canFly);
+  }
+  drawPowerHud();
+  return before - P.powers.length;
+}
+
+export function setPowerLevel(owned, level) {
+  owned.level = clamp(Math.round(level), 1, MAX_LEVEL);
+  owned.xp = 0;
+  drawPowerHud();
+}
+
+export function levelUp(owned) {
+  if (owned.level >= MAX_LEVEL) {
+    return false;
+  }
+  setPowerLevel(owned, owned.level + 1);
+  burst(P.p, [powerInfo(owned).c, '#ffffff'], 50, 7);
+  tone(420, 0.5, 'triangle', 1400);
+  say(`${powerInfo(owned).n} is now level ${owned.level}.`);
+  return true;
+}
+
+/** Using a power and hitting creatures with it makes it stronger. */
+export function gainXp(owned, points) {
+  if (!P.powers.includes(owned) || owned.level >= MAX_LEVEL || owned.left) {
+    return;
+  }
+  owned.xp += points;
+  if (owned.xp >= xpForNextLevel(owned.level)) {
+    levelUp(owned);
+  }
+  drawPowerHud();
+}
+
+export const schoolPower = () => P.powers.find((owned) => owned.from === 'school') || null;
+
+/** The first 48 hours of play after the first choice. A headmaster may always change. */
+export function mayChangeSchoolPower() {
+  const chosen = schoolPower();
+  return !chosen || G.role === 'headmaster' || P.played - chosen.at < CHANGE_WINDOW_HOURS * 3600;
+}
+
+function setSchoolPower(power) {
+  const at = schoolPower()?.at ?? P.played;
+  removePowers((owned) => owned.from === 'school');
+  // Energy is the special one: it comes at full power and brings shadow, Gloomroot and the eye.
+  const keys = power.key === 'energy' ? FULL_POWER.map((key) => ({ key })) : [power];
+  const added = keys.map((entry) => {
+    const owned = grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1);
+    owned.from = 'school';
+    owned.at = at;
+    return owned;
+  });
+  activate(added[0]);
+  return added[0];
+}
+
+/** Sign the PowerSchool register. Returns the message to show. */
+export function chooseSchoolPower(power) {
+  if (!mayChangeSchoolPower()) {
+    return 'Your power is permanent now. Only a headmaster can change it.';
+  }
+  const owned = setSchoolPower(power);
+  const { n } = powerInfo(owned);
+  return power.key === 'energy'
+    ? 'Energy is yours at full power, with shadow, Gloomroot and the energy eye. Press I to find things.'
+    : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it.`;
+}
+
+/** A headmaster changes somebody's power: replaces the school power, or every power without one. */
+export function changePower(power) {
+  if (!schoolPower()) {
+    removePowers();
+  }
+  setSchoolPower(power);
+}
+
+/** Check a saved list. */
+export function cleanPowers(list) {
+  const valid = (Array.isArray(list) ? list : []).filter(
+    (owned) => owned && (POWERS[owned.key] || BOOSTS[owned.key] || (owned.key === 'own' && owned.n)),
+  );
+  return valid.map((owned) => {
+    const clean = {
+      key: owned.key,
+      level: clamp(Math.round(+owned.level) || 1, 1, MAX_LEVEL),
+      xp: Math.max(0, +owned.xp || 0),
+      from: ['school', 'shrine', 'fruit'].includes(owned.from) ? owned.from : 'given',
+    };
+    if (owned.key === 'own') {
+      clean.n = String(owned.n).slice(0, 20);
+      clean.base = POWERS[owned.base] ? owned.base : 'energy';
+      clean.c = /^#[0-9a-f]{6}$/i.test(owned.c) ? owned.c : POWERS[clean.base].c;
+    }
+    if (clean.from === 'school') {
+      clean.at = +owned.at || 0;
+    }
+    if (clean.from === 'fruit') {
+      clean.left = clamp(+owned.left || 1, 1, FRUIT_SECONDS);
+    }
+    return clean;
+  });
+}
+
+/** Per frame: count play time and let fruit powers wear off. */
+export function stepAbilities(dt) {
+  P.played += dt;
+  for (const owned of P.powers) {
+    if (owned.left) {
+      owned.left -= dt;
+      if (owned.left <= 0) {
+        say(`${powerInfo(owned).n} from the fruit wore off.`);
+        removePowers((other) => other === owned);
+        return;
+      }
+    }
+  }
+}

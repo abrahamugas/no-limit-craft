@@ -1,0 +1,288 @@
+/*
+ * Handling messages from other players.
+ *
+ * What: decides what to do with every message that arrives in the shared room.
+ * How: a message is a small object whose `k` says what kind it is. Optional `to` addresses one peer.
+ *   From a client to the host:
+ *     hello                      "send me the world"
+ *     hit { i id, d damage, f effect, v [x, z] }   I hit a creature
+ *     egg { m type, p [x, y, z], l }               spawn a creature (l: a training dummy that vanishes)
+ *     bomb { p, d }                                my explosion, apply it to creatures
+ *     cmd { t text }                               run this world command for me
+ *     rank { id, r }  /  allow { id, v }           change someone's rank or command permission
+ *   From the host:
+ *     init { s seed, t terrain, n name, m mode, z size, d dimension, c castles, w world id }
+ *                                                  the world to load; sent again when everybody travels
+ *     pw { a action, p power, l level }            a headmaster changed your powers
+ *     ed { e edits }                               saved edits, in batches
+ *     roles { r ranks, a allowed }                 everyone's rank and command permission
+ *     env { t time, r rain, g gravity }            time of day, weather, gravity
+ *     tell { t text }                              the answer to your command
+ *     boom { p }                                   show an explosion
+ *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
+ *   From anyone:
+ *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
+ * Exports: handleMessage, sendWorldTo.
+ * Careful: never trust a message. Every field is type-checked and clamped here, and what a sender may
+ *   do depends on the rank the HOST has recorded for them, not on anything they claim. Visitors may
+ *   only send door changes, and a door change may only swap one door block for another. Keep these
+ *   checks in step with ranks.js.
+ */
+import { RANK, SMALL_WORLD, BIG_WORLD } from '../core/constants.js';
+import { clamp } from '../core/utils.js';
+import { G, W, E, NET } from '../core/state.js';
+import { BLOCKS } from '../data/blocks.js';
+import { CREATURES } from '../data/creatures.js';
+import { TERRAINS } from '../data/terrains.js';
+import { writeBlock } from '../world/voxels.js';
+import { addCustomBlock } from '../world/custom-blocks.js';
+import { loadWorld } from '../world/loader.js';
+import { spawnCreature, removeCreatures, hurtCreature } from '../entities/creatures.js';
+import { shoot, explode } from '../entities/projectiles.js';
+import { broadcastRoles } from '../ranks.js';
+import { normalize } from '../commands/parse.js';
+import { runWorldCommand } from '../commands/world-commands.js';
+import { say } from '../ui/log.js';
+import { drawHud } from '../ui/hud.js';
+import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
+import { beginPlaying, arrive } from '../session.js';
+import { netSend } from './link.js';
+
+const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
+const isNumber = (value) => Number.isFinite(value);
+const isNumberList = (value) => Array.isArray(value) && value.every(isNumber);
+
+/** Apply a received edit list. `allowed(index, block)` can veto single edits. */
+function applyEdits(edits, allowed) {
+  if (!Array.isArray(edits)) {
+    return;
+  }
+  for (const edit of edits.slice(0, 400)) {
+    if (!Array.isArray(edit)) {
+      continue;
+    }
+    const [index, block] = edit;
+    const validIndex = Number.isInteger(index) && index >= 0 && index < W.vox.length;
+    const validBlock = Number.isInteger(block) && (block === 0 || BLOCKS[block]);
+    if (validIndex && validBlock && (!allowed || allowed(index, block))) {
+      writeBlock(index, block);
+    }
+  }
+}
+
+/** Host: a newcomer asked for the world. Send everything they need to rebuild it. */
+export function sendWorldTo(peerId) {
+  netSend({
+    k: 'init',
+    to: peerId,
+    s: G.world.seed,
+    t: G.world.terrain,
+    z: G.world.size || SMALL_WORLD,
+    d: W.dimension,
+    c: W.castles ? 1 : 0,
+    w: G.world.id,
+    n: G.world.name,
+    m: G.mode === 'spectator' ? 'creative' : G.mode,
+  });
+  W.customs.forEach((description) => netSend({ k: 'cust', to: peerId, d: description }));
+  const edits = [...W.edits];
+  for (let start = 0; start < edits.length; start += 250) {
+    netSend({ k: 'ed', to: peerId, e: edits.slice(start, start + 250) });
+  }
+  netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
+  broadcastRoles();
+}
+
+/** Client: the host's regular list of creatures. Create, move and remove ours to match. */
+function applyCreatureRows(message) {
+  if (message.o === 0) {
+    NET.seenMobIds = new Set();
+  }
+  const byId = new Map(E.mobs.map((creature) => [creature.id, creature]));
+  for (const row of message.m) {
+    if (!Array.isArray(row) || !CREATURES[row[1]] || !row.slice(2).every(isNumber)) {
+      continue;
+    }
+    const [id, key, x, y, z, yaw, size, flags] = row;
+    NET.seenMobIds?.add(id);
+    let creature = byId.get(id);
+    if (!creature) {
+      creature = spawnCreature(key, x, y, z, { id });
+    }
+    if (!creature) {
+      continue;
+    }
+    creature.to = [x, y, z];
+    creature.yaw = yaw;
+    creature.s = clamp(size, 0.2, 5);
+    creature.flags = flags & 31;
+    creature.mad = flags & 32 ? 1 : 0;
+  }
+  if (message.l && NET.seenMobIds) {
+    const departed = E.mobs.filter((creature) => !NET.seenMobIds.has(creature.id));
+    if (departed.length) {
+      removeCreatures(departed, true);
+    }
+  }
+}
+
+/** Client: messages that only the host may send. */
+function handleHostMessage(message) {
+  if (message.k === 'init') {
+    const joining = NET.waiting;
+    NET.waiting = false;
+    clearTimeout(NET.retryTimer);
+    G.owner = false;
+    if (joining) {
+      G.role = 'member';
+    }
+    const size = Array.isArray(message.z) && message.z[0] === BIG_WORLD[0] ? BIG_WORLD : SMALL_WORLD;
+    loadWorld(message.s | 0, TERRAINS[message.t] ? message.t : 'isles', null, null, {
+      size,
+      dimension: message.d,
+      castles: message.c !== 0,
+    });
+    if (!joining) {
+      arrive();
+      return;
+    }
+    beginPlaying({
+      name: String(message.n).slice(0, 24),
+      mode: ['creative', 'survival', 'adventure'].includes(message.m) ? message.m : 'creative',
+      visit: String(message.w ?? '').slice(0, 30),
+    });
+    say('You joined ' + G.world.name + '.');
+  }
+  if (message.k === 'ed') {
+    applyEdits(message.e);
+  }
+  if (message.k === 'roles') {
+    const previousRole = G.role;
+    G.roles = message.r && typeof message.r === 'object' ? message.r : {};
+    G.allow = message.a || {};
+    const newRole = G.roles[NET.me];
+    if (RANK[newRole] !== undefined) {
+      G.role = newRole;
+      if (previousRole !== newRole) {
+        say('Your rank is now ' + newRole + '.');
+      }
+    }
+    drawHud();
+  }
+  if (message.k === 'env') {
+    if (isNumber(message.t)) {
+      G.time = message.t;
+    }
+    G.rain = message.r ? 1 : 0;
+    if (isNumber(message.g)) {
+      G.g = clamp(message.g, 0.1, 3);
+    }
+  }
+  if (message.k === 'pw' && message.to === NET.me && ABILITY_ACTIONS.includes(message.a)) {
+    applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
+  }
+  if (message.k === 'tell' && message.to === NET.me) {
+    say(String(message.t).slice(0, 200));
+  }
+  if (message.k === 'boom' && isNumberList(message.p)) {
+    explode(new THREE.Vector3(...message.p), 4.5, 6);
+  }
+  if (message.k === 'mobs' && Array.isArray(message.m) && !NET.waiting) {
+    applyCreatureRows(message);
+  }
+}
+
+/** Anyone: block edits, doors, invented blocks and shots. */
+function handleSharedMessage(message, mayBuild, fromHost) {
+  if (message.k === 'set' && mayBuild) {
+    applyEdits(message.e);
+  }
+  if (message.k === 'door') {
+    applyEdits(message.e, (index, block) => BLOCKS[W.vox[index]]?.door && BLOCKS[block]?.door);
+  }
+  if (message.k === 'cust' && (mayBuild || fromHost) && message.d && message.d.n) {
+    addCustomBlock(message.d);
+  }
+  const isShot =
+    message.k === 'shot' &&
+    Array.isArray(message.p) &&
+    Array.isArray(message.v) &&
+    [...message.p, ...message.v, message.s].every(isNumber) &&
+    message.p.length === 3 &&
+    message.v.length === 3;
+  if (isShot) {
+    shoot(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 60), {
+      ghost: 1,
+      dmg: 0,
+      col: /^#[0-9a-f]{6}$/i.test(message.c) ? message.c : '#ffffff',
+    });
+  }
+}
+
+/** Host: requests from a client who is at least a member. */
+function handleClientRequest(from, message, role) {
+  if (message.k === 'hit') {
+    const creature = E.mobs.find((candidate) => candidate.id === message.i);
+    if (creature) {
+      const damage = clamp(+message.d || 0, 0, 25);
+      const effect = typeof message.f === 'string' ? message.f : null;
+      const direction = isNumberList(message.v) ? new THREE.Vector3(message.v[0], 0, message.v[1]) : null;
+      hurtCreature(creature, damage, effect, direction, 1);
+    }
+  }
+  if (message.k === 'egg' && CREATURES[message.m] && isNumberList(message.p) && message.p.length === 3) {
+    spawnCreature(message.m, ...message.p, message.l && message.m === 'dummy' ? { life: 120 } : {});
+  }
+  if (message.k === 'bomb' && isNumberList(message.p)) {
+    explode(new THREE.Vector3(...message.p), 4.5, clamp(+message.d || 0, 0, 20));
+  }
+  const isBoss = RANK[role] >= 2;
+  if (message.k === 'cmd' && (isBoss || (role === 'member' && G.allow[from]))) {
+    const sender = NET.others.get(from);
+    if (!sender) {
+      return;
+    }
+    const text = normalize(String(message.t).slice(0, 200));
+    const speaker = { id: from, p: sender.p, yaw: sender.yaw, role };
+    const reply = isAbilityCommand(text)
+      ? runAbilityCommand(text, speaker)
+      : runWorldCommand(String(message.t), text, speaker);
+    netSend({ k: 'tell', to: from, t: reply ?? 'I didn\u2019t understand that. Type help for ideas.' });
+  }
+  const touchesHeadmaster = message.r === 'headmaster' || G.roles[message.id] === 'headmaster';
+  if (
+    message.k === 'rank' &&
+    isBoss &&
+    RANK[message.r] !== undefined &&
+    message.id !== NET.me &&
+    !(role !== 'headmaster' && touchesHeadmaster)
+  ) {
+    G.roles[message.id] = message.r;
+    broadcastRoles();
+  }
+  if (message.k === 'allow' && isBoss) {
+    G.allow[message.id] = !!message.v;
+    broadcastRoles();
+  }
+}
+
+export function handleMessage(from, message) {
+  const fromHost = from === NET.hostId && NET.client;
+  const role = fromHost ? 'headmaster' : G.roles[from] || 'member';
+  const mayBuild = RANK[role] > 0;
+  if (message.k === 'hello' && NET.hosting) {
+    sendWorldTo(from);
+    return;
+  }
+  if (message.to && message.to !== NET.me) {
+    return;
+  }
+  if (fromHost) {
+    handleHostMessage(message);
+  }
+  handleSharedMessage(message, mayBuild, fromHost);
+  if (!NET.hosting || !mayBuild) {
+    return;
+  }
+  handleClientRequest(from, message, role);
+}

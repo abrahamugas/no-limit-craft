@@ -1,0 +1,95 @@
+/*
+ * Who lives in the world.
+ *
+ * What: scatters wild creatures around the player, keeps big worlds populated while exploring, moves the
+ *   pink cats into the castles, and stages the creatures on the start menu.
+ * How: spawnWildCreature() picks a random spot on dry land near the player and a random creature of the
+ *   requested temper. keepPopulated() runs every few seconds: it adds a wild creature when few are
+ *   around and removes wild ones that everybody has left far behind. spawnResidents() gives each
+ *   castle its cats when a world is first created.
+ * Exports: spawnWildCreature, keepPopulated, spawnResidents, spawnMenuCreatures.
+ * Careful: some creatures never spawn wild (NEVER_WILD), and Drakelets never spawn as night monsters.
+ *   A failed attempt (water, or no ground) spawns nothing; callers simply try again later. Creatures
+ *   that a player spawned are not `wild` and are never removed.
+ */
+import { WORLD_X, WORLD_Z, SMALL_WORLD } from '../core/constants.js';
+import { clamp, rnd, pick } from '../core/utils.js';
+import { P, W, E } from '../core/state.js';
+import { BLOCKS } from '../data/blocks.js';
+import { CREATURES } from '../data/creatures.js';
+import { getBlock, groundY } from '../world/voxels.js';
+import { spawnCreature, removeCreatures } from './creatures.js';
+
+const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy'];
+const WILD_NEARBY = 14;
+const NEARBY = 70;
+const FORGOTTEN = 130;
+const CATS_PER_CASTLE = 9;
+
+/** hostile: pick a night monster instead of a peaceful or neutral animal. anywhere: use a wider ring. */
+export function spawnWildCreature(hostile, anywhere) {
+  const angle = rnd(0, 7);
+  const distance = anywhere ? rnd(8, 40) : rnd(14, 26);
+  const x = clamp(P.p.x + Math.cos(angle) * distance, 3, WORLD_X - 4);
+  const z = clamp(P.p.z + Math.sin(angle) * distance, 3, WORLD_Z - 4);
+  const y = groundY(x, z);
+  if (y < 1 || BLOCKS[getBlock(Math.floor(x), y - 1, Math.floor(z))]?.liquid) {
+    return;
+  }
+  const candidates = Object.keys(CREATURES).filter((key) => {
+    if (NEVER_WILD.includes(key)) {
+      return false;
+    }
+    const temper = CREATURES[key].hos;
+    return hostile ? temper && temper !== 3 && key !== 'dragon' : !temper || temper === 3;
+  });
+  spawnCreature(pick(candidates), x, y + 0.1, z, { wild: 1 });
+}
+
+/** Big worlds only: creatures appear where you go and vanish where nobody is. */
+export function keepPopulated(players) {
+  if (WORLD_X <= SMALL_WORLD[0]) {
+    return;
+  }
+  const lost = E.mobs.filter(
+    (creature) => creature.wild && players.every((player) => player.p.distanceTo(creature.p) > FORGOTTEN),
+  );
+  if (lost.length) {
+    removeCreatures(lost);
+  }
+  const near = E.mobs.filter((creature) => creature.p.distanceTo(P.p) < NEARBY).length;
+  if (near < WILD_NEARBY) {
+    spawnWildCreature(false, true);
+  }
+}
+
+/** Pink cats for every castle, unless castles are switched off. */
+export function spawnResidents() {
+  for (const site of W.sites) {
+    if (site.type !== 'castle' || !W.castles) {
+      continue;
+    }
+    for (let i = 0; i < CATS_PER_CASTLE; i++) {
+      const angle = (i / CATS_PER_CASTLE) * Math.PI * 2;
+      const x = site.x + Math.cos(angle) * 8;
+      const z = site.z + Math.sin(angle) * 8;
+      const home = new THREE.Vector3(x, site.y + 1, z);
+      spawnCreature('pinkcat', x, site.y + 1.1, z, { home });
+    }
+  }
+}
+
+const MENU_CAST = [
+  ['zombie', 50, 52],
+  ['cow', 46, 54],
+  ['dragon', 44, 46],
+  ['slime', 54, 46],
+  ['tickler', 48, 48],
+  ['fox', 42, 50],
+];
+
+export function spawnMenuCreatures() {
+  for (const [key, x, z] of MENU_CAST) {
+    spawnCreature(key, x, Math.max(1, groundY(x, z)) + 1, z);
+  }
+}

@@ -1,0 +1,112 @@
+/*
+ * The power panel.
+ *
+ * What: shows the active power with its level and three moves, the powers that are always on, the time
+ *   left on fruit powers, and the energy eye.
+ * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
+ *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons.
+ * Exports: drawPowerHud, updatePowerHud.
+ */
+import { $, el, makeCanvas } from '../core/utils.js';
+import { P, S } from '../core/state.js';
+import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
+import { activePower, cyclePower, hasPower } from '../player/abilities.js';
+import { useMove } from '../player/moves.js';
+
+const KEYS = ['Z', 'X', 'C'];
+
+function moveButton(move, slot) {
+  const button = el('button', { className: 'mv' }, el('b', { textContent: KEYS[slot] }), move.n, el('i'));
+  button.onpointerdown = (event) => {
+    event.preventDefault();
+    useMove(slot);
+  };
+  return button;
+}
+
+/** The eye: an energy pupil surrounded by Gloomroot. */
+function drawEye() {
+  const canvas = makeCanvas(64, 40);
+  const context = canvas.getContext('2d');
+  canvas.id = 'eye';
+  context.fillStyle = '#0d2a30';
+  context.beginPath();
+  context.moveTo(2, 20);
+  context.quadraticCurveTo(32, -12, 62, 20);
+  context.quadraticCurveTo(32, 52, 2, 20);
+  context.fill();
+  context.strokeStyle = '#1f8f8a';
+  context.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const angle = (i / 14) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(32 + Math.cos(angle) * 11, 20 + Math.sin(angle) * 11);
+    context.quadraticCurveTo(
+      32 + Math.cos(angle + 0.4) * 17,
+      20 + Math.sin(angle + 0.4) * 13,
+      32 + Math.cos(angle) * 23,
+      20 + Math.sin(angle) * 13,
+    );
+    context.stroke();
+  }
+  const glow = context.createRadialGradient(32, 20, 1, 32, 20, 11);
+  glow.addColorStop(0, '#ffffff');
+  glow.addColorStop(0.4, '#b8fff0');
+  glow.addColorStop(1, '#38e0c8');
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(32, 20, 10, 0, 7);
+  context.fill();
+  return canvas;
+}
+
+export function drawPowerHud() {
+  const panel = $('pow');
+  const owned = activePower();
+  const boosts = P.powers.filter((other) => BOOSTS[other.key]);
+  panel.hidden = !P.powers.length;
+  const content = [];
+  if (hasPower('eye')) {
+    content.push(drawEye());
+  }
+  if (owned) {
+    const info = powerInfo(owned);
+    const progress = owned.level >= MAX_LEVEL ? 1 : owned.xp / xpForNextLevel(owned.level);
+    const several = P.powers.length - boosts.length > 1;
+    panel.style.setProperty('--power', info.c);
+    content.push(
+      el(
+        'button',
+        { className: 'pn', onpointerdown: cyclePower },
+        `${info.n} ${owned.level >= MAX_LEVEL ? 'full power' : 'level ' + owned.level}`,
+        several ? el('b', { textContent: 'B' }) : '',
+      ),
+      el('div', { className: 'xp' }, el('i', { style: `width:${progress * 100}%` })),
+      ...info.moves.map(moveButton),
+    );
+  }
+  if (boosts.length) {
+    content.push(el('small', { textContent: boosts.map((boost) => powerInfo(boost).n).join(', ') }));
+  }
+  content.push(el('small', { className: 'left' }));
+  panel.replaceChildren(...content);
+}
+
+export function updatePowerHud() {
+  const panel = $('pow');
+  if (panel.hidden) {
+    return;
+  }
+  const moves = activePower() ? powerInfo(activePower()).moves : [];
+  panel.querySelectorAll('.mv > i').forEach((bar, slot) => {
+    const waiting = Math.max(0, P.fx['move' + slot] || 0);
+    bar.style.width = Math.min(100, (waiting / moves[slot].wait) * 100) + '%';
+  });
+  const fading = P.powers.filter((owned) => owned.left);
+  const text = fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`).join('  ');
+  const left = panel.querySelector('.left');
+  if (left.textContent !== text) {
+    left.textContent = text;
+  }
+  panel.classList.toggle('danger', !!S.danger);
+}

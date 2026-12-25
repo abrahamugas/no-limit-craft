@@ -1,0 +1,86 @@
+/*
+ * The multiplayer heartbeat.
+ *
+ * What: three timers that keep friends in step.
+ * How: startNetworkTimers() starts them once at boot; each does nothing while no room is open.
+ *     every 75 ms   send the next queued message (so bursts of edits cannot flood the room),
+ *     every 110 ms  publish where the local player is (presence),
+ *     every 280 ms  the host sends creature positions: 36 per message, up to four messages each time.
+ *                   With more than 144 creatures one full pass takes several rounds.
+ * Exports: startNetworkTimers.
+ * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags]; flag bit 32 means "angry".
+ *   Chunks carry `o` (offset of the first row) and `l` (true on the last chunk) so clients can remove
+ *   creatures that were not mentioned in a full pass. An empty world still sends one empty chunk.
+ */
+import { G, P, E, NET } from '../core/state.js';
+import { nickname } from './link.js';
+
+const CREATURES_PER_MESSAGE = 36;
+const MESSAGES_PER_ROUND = 4;
+
+/** Rows of the pass being sent, and how many of them have gone out. */
+let passRows = [];
+let passSent = 0;
+
+function sendNextQueuedMessage() {
+  const message = NET.queue.shift();
+  if (message && NET.room) {
+    NET.room.emit('g', message).catch(() => {});
+  }
+}
+
+function publishPresence() {
+  if (NET.room && G.on) {
+    NET.room
+      .presence({
+        n: nickname(),
+        p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
+        a: P.armor,
+        m: G.mode,
+        h: P.fx.cloak > 0 ? 1 : 0,
+      })
+      .catch(() => {});
+  }
+}
+
+function broadcastCreatures() {
+  if (!NET.hosting || !G.on || !NET.others.size) {
+    return;
+  }
+  if (passSent >= passRows.length) {
+    passSent = 0;
+    passRows = [...E.mobs];
+  }
+  const rowOf = (creature) => [
+    creature.id,
+    creature.k,
+    +creature.p.x.toFixed(1),
+    +creature.p.y.toFixed(1),
+    +creature.p.z.toFixed(1),
+    +creature.yaw.toFixed(1),
+    +creature.s.toFixed(2),
+    (creature.flags || 0) | (creature.mad > 0 ? 32 : 0),
+  ];
+  let messages = 0;
+  do {
+    const batch = passRows.slice(passSent, passSent + CREATURES_PER_MESSAGE);
+    const offset = passSent;
+    passSent += CREATURES_PER_MESSAGE;
+    NET.room
+      .emit('g', {
+        k: 'mobs',
+        o: offset,
+        l: passSent >= passRows.length,
+        // A creature removed since the pass began is left out, so that friends drop it.
+        m: batch.filter((creature) => !creature.gone).map(rowOf),
+      })
+      .catch(() => {});
+    messages++;
+  } while (passSent < passRows.length && messages < MESSAGES_PER_ROUND);
+}
+
+export function startNetworkTimers() {
+  setInterval(sendNextQueuedMessage, 75);
+  setInterval(publishPresence, 110);
+  setInterval(broadcastCreatures, 280);
+}

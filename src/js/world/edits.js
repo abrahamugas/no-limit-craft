@@ -1,0 +1,54 @@
+/*
+ * Changing blocks during play.
+ *
+ * What: applies a list of block changes, shares them with friends, and keeps an undo history.
+ * How: an edit list is [[voxelIndex, blockId], ...]. setBlocks() writes each change that is real,
+ *   then sends them to friends in batches of 250. placeWithUndo() first records what was there so the
+ *   "undo" command can put it back, and keeps the last 20 such records.
+ * Exports: setBlocks, placeWithUndo, undoLast.
+ * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
+ *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
+ */
+import { G, W } from '../core/state.js';
+import { netSend } from '../net/link.js';
+import { unstickPlayer } from '../player/status.js';
+import { writeBlock } from './voxels.js';
+
+const BATCH = 250;
+const UNDO_LIMIT = 20;
+
+export function setBlocks(edits, liftPlayer) {
+  const applied = [];
+  for (const [index, block] of edits) {
+    if (W.vox[index] === block || !(index >= 0 && index < W.vox.length)) {
+      continue;
+    }
+    writeBlock(index, block);
+    applied.push([index, block]);
+  }
+  for (let start = 0; start < applied.length; start += BATCH) {
+    netSend({ k: 'set', e: applied.slice(start, start + BATCH) });
+  }
+  if (liftPlayer) {
+    unstickPlayer();
+  }
+}
+
+export function placeWithUndo(edits) {
+  edits = edits.filter(([index]) => index >= 0 && index < W.vox.length);
+  G.undo.push(edits.map(([index]) => [index, W.vox[index]]));
+  if (G.undo.length > UNDO_LIMIT) {
+    G.undo.shift();
+  }
+  setBlocks(edits, 1);
+}
+
+/** Put back the blocks from before the most recent build. Returns false when there is nothing to undo. */
+export function undoLast() {
+  const previous = G.undo.pop();
+  if (!previous) {
+    return false;
+  }
+  setBlocks(previous, 1);
+  return true;
+}

@@ -1,0 +1,99 @@
+/*
+ * The dialog box and the command bar.
+ *
+ * What: the one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text
+ *   box for typing commands.
+ * How: showModal(...elements) replaces the panel's content and shows it; closeModal() hides it and
+ *   captures the mouse again. The command bar is a small form: Enter runs the text through
+ *   runCommand(), Escape closes it.
+ *   Earlier commands are remembered in the store. Tab or the up arrow steps back through them, the
+ *   down arrow or Shift+Tab steps forward again.
+ * Exports: showModal, closeModal, backButton, openCommandBar, openLastCommand, closeCommandBar,
+ *   initCommandBar.
+ * Careful: opening either one releases the mouse and forgets held keys, otherwise the player would
+ *   keep walking behind the dialog. While a dialog is open in single player the game is paused
+ *   (main.js checks #modal); with friends connected it keeps running.
+ */
+import { $, clamp, el } from '../core/utils.js';
+import { G } from '../core/state.js';
+import { store, persist } from '../core/storage.js';
+import { releaseInput, lockPointer } from '../player/input.js';
+import { runCommand } from '../commands/run.js';
+
+const HISTORY_LENGTH = 50;
+
+/** How many commands back the bar is showing; 0 is the new one being typed. */
+let stepsBack = 0;
+
+export function showModal(...content) {
+  document.exitPointerLock?.();
+  releaseInput();
+  const panel = $('modal').firstElementChild;
+  panel.replaceChildren(...content);
+  panel.scrollTop = 0;
+  $('modal').hidden = false;
+  panel.querySelector('button')?.focus();
+}
+
+export function closeModal() {
+  $('modal').hidden = true;
+  lockPointer();
+}
+
+export const backButton = () =>
+  el('button', { className: 'go', onclick: closeModal, textContent: 'Back to game' });
+
+export function openCommandBar() {
+  if (!G.on) {
+    return;
+  }
+  document.exitPointerLock?.();
+  $('say').hidden = false;
+  $('cmd').value = '';
+  stepsBack = 0;
+  $('cmd').focus();
+}
+
+function browseHistory(direction) {
+  const history = store.history || [];
+  stepsBack = clamp(stepsBack + direction, 0, history.length);
+  $('cmd').value = stepsBack ? history[history.length - stepsBack] : '';
+}
+
+/** Tab in the game: open the bar with the last command filled in. */
+export function openLastCommand() {
+  openCommandBar();
+  browseHistory(1);
+}
+
+function remember(text) {
+  const history = (Array.isArray(store.history) ? store.history : []).filter((old) => old !== text);
+  store.history = [...history, text].slice(-HISTORY_LENGTH);
+  persist();
+}
+
+export function closeCommandBar() {
+  $('say').hidden = true;
+  $('cmd').blur();
+  lockPointer();
+}
+
+export function initCommandBar() {
+  $('say').onsubmit = (event) => {
+    event.preventDefault();
+    const text = $('cmd').value.trim();
+    closeCommandBar();
+    if (text) {
+      remember(text);
+      runCommand(text);
+    }
+  };
+  $('cmd').onkeydown = (event) => {
+    const back = event.code === 'ArrowUp' || (event.code === 'Tab' && !event.shiftKey);
+    const forward = event.code === 'ArrowDown' || (event.code === 'Tab' && event.shiftKey);
+    if (back || forward) {
+      event.preventDefault();
+      browseHistory(back ? 1 : -1);
+    }
+  };
+}

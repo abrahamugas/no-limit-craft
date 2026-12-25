@@ -1,0 +1,122 @@
+/*
+ * Drawing any number of creatures.
+ *
+ * What: gives the creatures near the player a full, animated model and draws all others as simple
+ *   figures, so that a world can hold thousands.
+ * How: four times a second (or at once when creatures were added) sortCrowd() ranks creatures by
+ *   distance. The nearest FULL_MODELS within FULL_DISTANCE get a model (creature.g), a few new ones per
+ *   frame; models that are no longer needed are removed. Everybody else is two boxes (body and head) in
+ *   one InstancedMesh, which costs a single draw call.
+ * Exports: drawCreatures.
+ * Careful: creature.g can be null at any time, so only this module and creature-draw.js should use it.
+ */
+import { E, P, G } from '../core/state.js';
+import { scene } from '../core/renderer.js';
+import { cubeGeometry, removeModel } from './models.js';
+import { buildCreatureModel } from './creature-models.js';
+import { drawCreature } from './creature-draw.js';
+
+const FULL_MODELS = 110;
+const FULL_DISTANCE = 70;
+const NEW_MODELS_PER_FRAME = 12;
+
+let figures = null;
+let sortTimer = 0;
+let sortedCount = -1;
+let lastFirst = null;
+const matrix = new THREE.Matrix4();
+const turn = new THREE.Quaternion();
+const up = new THREE.Vector3(0, 1, 0);
+const position = new THREE.Vector3();
+const scale = new THREE.Vector3();
+const color = new THREE.Color();
+
+function sortCrowd() {
+  const centre = G.on ? P.p : null;
+  const ranked = E.mobs.map((creature) => [centre ? creature.p.distanceToSquared(centre) : 0, creature]);
+  ranked.sort((a, b) => a[0] - b[0]);
+  ranked.forEach(([squared, creature], rank) => {
+    creature.near = rank < FULL_MODELS && squared < FULL_DISTANCE * FULL_DISTANCE;
+    if (!creature.near && creature.g) {
+      removeModel(creature.g);
+      creature.g = null;
+    }
+  });
+}
+
+function growFigures(count) {
+  if (figures && figures.instanceMatrix.count >= count) {
+    return;
+  }
+  if (figures) {
+    scene.remove(figures);
+    figures.dispose();
+  }
+  figures = new THREE.InstancedMesh(
+    cubeGeometry,
+    new THREE.MeshLambertMaterial(),
+    Math.ceil(count * 1.5) + 200,
+  );
+  figures.frustumCulled = false;
+  scene.add(figures);
+}
+
+function addBox(index, creature, hex, width, height, depth, y, forward) {
+  const size = creature.t.s * creature.s;
+  turn.setFromAxisAngle(up, creature.yaw);
+  position.set(
+    creature.p.x + Math.sin(creature.yaw) * forward * size,
+    creature.p.y + y * size,
+    creature.p.z + Math.cos(creature.yaw) * forward * size,
+  );
+  scale.set(width * size, height * size, depth * size);
+  figures.setMatrixAt(index, matrix.compose(position, turn, scale));
+  figures.setColorAt(index, color.set(hex).convertSRGBToLinear());
+}
+
+export function drawCreatures(dt, clock) {
+  sortTimer -= dt;
+  const mobs = E.mobs;
+  if (sortTimer <= 0 || mobs.length !== sortedCount || mobs[0] !== lastFirst) {
+    sortTimer = 0.25;
+    sortedCount = mobs.length;
+    lastFirst = mobs[0];
+    sortCrowd();
+  }
+  let budget = NEW_MODELS_PER_FRAME;
+  let simple = 0;
+  for (const creature of mobs) {
+    if (creature.near && !creature.g && budget-- > 0) {
+      creature.g = buildCreatureModel(creature.k);
+    }
+    if (creature.g) {
+      drawCreature(creature, dt, clock);
+    } else {
+      simple++;
+    }
+  }
+  if (!simple) {
+    if (figures) {
+      figures.count = 0;
+    }
+    return;
+  }
+  growFigures(simple * 2);
+  let index = 0;
+  for (const creature of mobs) {
+    if (creature.g) {
+      continue;
+    }
+    const upright = creature.t.look === 'biped' || creature.t.look === 'tickler';
+    if (upright) {
+      addBox(index++, creature, creature.t.c, 0.55, 1.1, 0.35, 0.6, 0);
+      addBox(index++, creature, creature.t.c2, 0.45, 0.42, 0.42, 1.4, 0);
+    } else {
+      addBox(index++, creature, creature.t.c, 0.55, 0.55, 0.9, 0.55, 0);
+      addBox(index++, creature, creature.t.c2, 0.4, 0.4, 0.35, 0.85, 0.5);
+    }
+  }
+  figures.count = index;
+  figures.instanceMatrix.needsUpdate = true;
+  figures.instanceColor.needsUpdate = true;
+}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wobblewild</title>
+<meta name="claude:search" content="Wobblewild is an original first-person block-building sandbox game. Players pick or create a world, build, fight friendly-silly creatures, set cartoon traps, wear armor suits and type plain-English commands. It has creative, survival, adventure and spectator modes, a dream world, pixel and storybook graphics, and friends can join with ranks. Voxel sandbox, building game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--plum:#2b1a3d;--deep:#1c102a;--ink:#fff4e6;--coral:#ff7a66;--mint:#74e3c5;--line:#5a4075}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#7fd0e0;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Titan One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:800 16px Nunito,system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#432b5c;color:var(--ink);padding:8px 14px}
+button{cursor:pointer}button:hover{background:#573a75}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button.go{background:var(--coral);border-color:#ffb3a6;color:#2a0d12}
+button[aria-pressed=true]{background:var(--mint);color:#10322a;border-color:#c8fff0}
+[hidden]{display:none!important}
+.panel{background:#2b1a3df2;border:3px solid var(--line);border-radius:18px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:grid;gap:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#menu{position:fixed;inset:0;overflow:auto;padding:clamp(14px,4vh,44px) 16px;background:linear-gradient(90deg,#1c102ae0,#1c102a55 70%,#1c102a11)}
+#menu>div{width:min(500px,100%)}
+#menu h1{font-size:clamp(38px,8vw,64px);text-shadow:0 4px 0 #7a2f52}
+#menu .tabs{margin:12px 0}
+#worlds{display:grid;gap:8px;margin-bottom:14px}
+#worlds .w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#worlds .w button:first-child{text-align:left}
+#worlds small{display:block;color:#d9c7ea;font-size:14px}
+.form{display:grid;gap:12px}
+#terr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+</style>
+<canvas id="view"></canvas>
+<div id="menu"><div>
+  <h1>Wobblewild</h1>
+  <div class="tabs row"><button data-tab="play" aria-pressed="true">Worlds</button><button data-tab="new">New world</button><button data-tab="join">Join a friend</button><button data-tab="set">Settings</button></div>
+  <section class="panel" id="t-play"><div id="worlds"></div><button class="go" id="quick">Quick play</button></section>
+  <section class="panel form" id="t-new" hidden>
+    <label>World name<input id="wname" maxlength="24" value="My world"></label>
+    <div>Land</div><div id="terr"></div><p id="terrnote" style="margin:0"></p>
+    <label>Game mode<select id="wmode"><option value="creative">Creative: build anything</option><option value="survival">Survival: gather, craft, stay alive</option><option value="adventure">Adventure: only open doors and chests</option><option value="spectator">Spectator: fly through everything</option></select></label>
+    <button class="go" id="create">Create world</button></section>
+  <section class="panel form" id="t-join" hidden><label>Your name in the game<input id="nick" maxlength="16"></label><div id="hosts"></div></section>
+  <section class="panel form" id="t-set" hidden><div class="sets form"></div></section>
+  <p class="row"><claude-share></claude-share></p>
+</div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0006}
+#info{position:absolute;left:12px;top:10px;font-weight:800;text-shadow:0 2px 3px #000a;white-space:pre-line}
+#top{position:absolute;right:12px;top:10px}
+#bot{position:absolute;left:0;right:0;bottom:10px;display:grid;justify-items:center;gap:6px}
+#hp{width:min(414px,80vw);height:14px;border-radius:8px;background:#0008;overflow:hidden;border:2px solid #0008}#hp i{display:block;height:100%;background:var(--coral)}
+#held{font-weight:800;text-shadow:0 2px 3px #000}
+#bar{display:flex;gap:4px;max-width:calc(100vw - 16px)}
+#bar button,.slot{width:46px;height:46px;min-height:0;padding:3px;position:relative;background:#2b1a3dcc}
+#bar button{flex:0 1 46px;aspect-ratio:1;height:auto}
+#bar button[aria-pressed=true]{background:#fff4e6;border-color:var(--coral)}
+.ic{width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
+.ct{position:absolute;right:2px;bottom:0;font-size:13px;text-shadow:0 1px 2px #000,0 0 3px #000;color:#fff}
+#log{position:absolute;left:12px;bottom:120px;max-width:min(460px,86vw);display:grid;gap:4px}
+#log div{background:#1c102acc;padding:4px 10px;border-radius:8px;width:fit-content}
+#say{position:absolute;left:12px;bottom:76px;width:min(560px,calc(100vw - 24px));pointer-events:auto;display:flex;gap:6px}#say input{flex:1}
+#hurt{position:absolute;inset:0;background:#ff4d3d;opacity:0}
+#touch{display:none}
+body.touch #touch{display:block}
+#touch button{position:absolute;min-width:56px;min-height:56px;padding:4px;background:#2b1a3daa;touch-action:none;user-select:none;-webkit-user-select:none}
+body.touch #bar button:nth-child(n+7){display:none}
+</style>
+<div id="hud" hidden>
+  <div id="hurt"></div><div id="cross"></div><div id="info"></div>
+  <div id="top" class="row"><button id="b-cmd">Command</button><button id="b-inv">Items</button><button id="b-menu">Menu</button></div>
+  <div id="log" role="log"></div>
+  <form id="say" hidden><input id="cmd" autocomplete="off" aria-label="Command" placeholder="Try: halve zombies move towards me"><button class="go">Do it</button></form>
+  <div id="touch">
+    <button data-h="KeyW" style="left:74px;bottom:226px">Go</button><button data-h="KeyA" style="left:12px;bottom:164px">Left</button><button data-h="KeyD" style="left:136px;bottom:164px">Right</button><button data-h="KeyS" style="left:74px;bottom:164px">Back</button>
+    <button data-h="Space" style="right:12px;bottom:164px">Jump</button><button data-h="KeyC" style="right:76px;bottom:164px">Down</button><button data-a="hit" style="right:12px;bottom:226px">Hit</button><button data-a="use" style="right:76px;bottom:226px">Use</button><button data-a="pow" style="right:12px;bottom:288px">Power</button></div>
+  <div id="bot"><div id="held"></div><div id="hp"><i></i></div><div id="bar"></div></div>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:#1c102a99;display:grid;place-items:center;padding:12px}
+#modal .panel{width:min(760px,100%);max-height:94vh;overflow:auto;display:grid;gap:12px}
+#grid,#rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+#grid button{display:grid;justify-items:center;gap:2px;font-size:13px;line-height:1.15;padding:6px 2px;position:relative;align-content:start}
+#grid canvas{width:38px;height:38px}
+.pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:2px solid var(--line);padding-top:8px}
+</style>
+<div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="mobs.js"></script>
+<script src="commands.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

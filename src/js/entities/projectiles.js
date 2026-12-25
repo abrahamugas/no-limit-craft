@@ -1,0 +1,139 @@
+/*
+ * Projectiles and explosions.
+ *
+ * What: everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.
+ * How: a shot is { m mesh, p position, v velocity, l seconds left, dmg, fx, col, mob, ghost }.
+ *     mob    fired by a creature: can only hit the local player.
+ *     ghost  a copy of another player's shot: drawn, but hits nothing (their browser decides hits).
+ *   stepShots() moves each shot in sub-steps of at most 0.35 blocks, checks creatures and blocks, and on
+ *   impact bursts, and for "boom" shots explodes. explode() pushes and hurts the local player and,
+ *   on the machine that simulates creatures, launches every creature in range.
+ * Exports: shoot, stepShots, clearShots, explode.
+ * Careful: explosions are announced over the network by the caller with two different messages:
+ *   "bomb" from a client asks the host to apply it to creatures, "boom" from the host only shows it.
+ *   Shots with the fan effect (bubbles) fall slowly.
+ */
+import { P, E, NET, playerIsTarget } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { scene } from '../core/renderer.js';
+import { netSend } from '../net/link.js';
+import { isSolid } from '../world/voxels.js';
+import { hurtPlayer } from '../player/status.js';
+import { burst, CONFETTI } from './particles.js';
+import { hurtCreature, hitCreature } from './creatures.js';
+
+const ballGeometry = new THREE.SphereGeometry(0.16, 8, 6);
+
+const roundedArray = (vector) => vector.toArray().map((value) => +value.toFixed(1));
+
+/** options: { dmg, fx, col, mob, ghost, by name of the creature that fired it, size, onHit(creature) } */
+export function shoot(origin, direction, speed, options) {
+  const mesh = new THREE.Mesh(ballGeometry, new THREE.MeshBasicMaterial({ color: options.col }));
+  mesh.scale.setScalar(options.size || 1);
+  mesh.position.copy(origin);
+  scene.add(mesh);
+  E.shots.push({ m: mesh, p: origin.clone(), v: direction.clone().multiplyScalar(speed), l: 3, ...options });
+}
+
+export function clearShots() {
+  for (const shot of E.shots) {
+    scene.remove(shot.m);
+  }
+  E.shots = [];
+}
+
+/** A confetti explosion of radius `radius`. */
+export function explode(centre, radius, damage) {
+  burst(centre, CONFETTI, 40, 8);
+  tone(90, 0.35, 'sawtooth', 40);
+  const playerDistance = P.p.distanceTo(centre);
+  if (playerDistance < radius + 1) {
+    const push = P.p.clone().sub(centre).normalize();
+    P.v.add(push.multiplyScalar(9));
+    P.v.y = 9;
+    hurtPlayer(damage * 0.4, 'a confetti bomb');
+  }
+  if (NET.client) {
+    return;
+  }
+  for (const creature of [...E.mobs]) {
+    if (creature.p.distanceTo(centre) < radius) {
+      hurtCreature(creature, damage, 'launch', creature.p.clone().sub(centre).normalize());
+    }
+  }
+}
+
+function shotHitsPlayer(shot) {
+  return (
+    playerIsTarget() &&
+    Math.hypot(shot.p.x - P.p.x, shot.p.z - P.p.z) < 0.6 &&
+    shot.p.y > P.p.y &&
+    shot.p.y < P.p.y + 1.9
+  );
+}
+
+function creatureHitBy(shot) {
+  for (const creature of E.mobs) {
+    const size = creature.t.s * creature.s;
+    const radius = 0.55 * size + 0.25;
+    const centreY = creature.p.y + 0.8 * size;
+    if (
+      Math.hypot(shot.p.x - creature.p.x, shot.p.z - creature.p.z) < radius &&
+      Math.abs(shot.p.y - centreY) < radius + 0.5
+    ) {
+      return creature;
+    }
+  }
+  return null;
+}
+
+function finishShot(shot) {
+  burst(shot.p, [shot.col, '#fff'], 6, 2);
+  if (shot.fx === 'boom' && !shot.ghost) {
+    if (NET.client) {
+      netSend({ k: 'bomb', p: roundedArray(shot.p), d: shot.dmg });
+    } else {
+      netSend({ k: 'boom', p: roundedArray(shot.p) });
+    }
+    explode(shot.p, 4.5, shot.dmg);
+  }
+  scene.remove(shot.m);
+  shot.m.material.dispose();
+}
+
+export function stepShots(dt) {
+  const shots = E.shots;
+  for (let i = shots.length; i--;) {
+    const shot = shots[i];
+    shot.l -= dt;
+    shot.v.y -= (shot.fx === 'fan' ? 1 : 7) * dt;
+    const steps = Math.ceil((shot.v.length() * dt) / 0.35);
+    let done = shot.l <= 0;
+    for (let step = 0; step < steps && !done; step++) {
+      shot.p.addScaledVector(shot.v, dt / steps);
+      if (shot.mob) {
+        if (shotHitsPlayer(shot)) {
+          hurtPlayer(shot.dmg, shot.by || 'a flying thing');
+          done = true;
+        }
+      } else if (!shot.ghost) {
+        const creature = creatureHitBy(shot);
+        if (creature) {
+          if (shot.fx !== 'boom') {
+            hitCreature(creature, shot.dmg, shot.fx, shot.v.clone().normalize());
+          }
+          shot.onHit?.(creature);
+          done = true;
+        }
+      }
+      if (!done && isSolid(Math.floor(shot.p.x), Math.floor(shot.p.y), Math.floor(shot.p.z))) {
+        done = true;
+      }
+    }
+    shot.m.position.copy(shot.p);
+    if (done) {
+      finishShot(shot);
+      shots.splice(i, 1);
+    }
+  }
+}

@@ -1,0 +1,77 @@
+/*
+ * Creature catalogue.
+ *
+ * What: every creature type and the words players may use for it in commands.
+ * How: CREATURE_TABLE rows are [name, health, speed, body colour, accent colour, size, look, temper,
+ *   words]. They are expanded into records { k key, n, hp, sp, c, c2, s, look, hos, re }.
+ *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler).
+ *   hos: 0 passive, 1 hostile melee, 2 hostile ranged, 3 neutral (fights back when hit).
+ *   re is a word-boundary regular expression built from the words column, with optional plural.
+ * Exports: CREATURES, creatureKind.
+ * Careful: creature keys are saved with the world and sent to friends. The row order decides which
+ *   creature a command matches first, so append rather than reorder.
+ */
+const CREATURE_TABLE = {
+  zombie: ['Mumbler', 20, 1.7, '#8a78c9', '#ffcf5c', 1, 'biped', 1, 'zombie|mumbler'],
+  skeleton: ['Rattler', 16, 1.8, '#efe6d2', '#ff7a66', 1, 'biped', 2, 'skeleton|skeliton|rattler'],
+  spider: ['Skitter', 14, 2.6, '#5a3a6e', '#74e3c5', 0.8, 'bug', 1, 'spider|skitter'],
+  slime: ['Glorb', 12, 1.6, '#8fe04a', '#2a5a1c', 0.9, 'blob', 1, 'slime|glorb|blob'],
+  ghost: ['Wisp', 12, 1.5, '#dff6ff', '#5f7bff', 0.9, 'float', 1, 'ghost|wisp'],
+  golem: ['Boulderback', 60, 1.1, '#7f86a8', '#ff9436', 1.7, 'biped', 0, 'golem|boulderback|troll'],
+  dragon: ['Drakelet', 50, 3, '#d8383f', '#ffd83d', 1.5, 'fly', 1, 'dragon|drakelet'],
+  robot: ['Clankbot', 30, 1.6, '#aab3c9', '#ff5fa2', 1.1, 'biped', 0, 'robot|clankbot|bot'],
+  cow: ['Moofle', 14, 1.1, '#f5f0ea', '#875532', 1.1, 'quad', 0, 'cow|moofle'],
+  pig: ['Snortle', 12, 1.2, '#ff9ccf', '#d8538a', 0.8, 'quad', 0, 'pig|snortle'],
+  sheep: ['Fluffet', 12, 1.1, '#fff8ee', '#3a3144', 0.9, 'quad', 0, 'sheep|fluffet'],
+  chicken: ['Cluckle', 6, 1.4, '#fff2c9', '#ff7a3c', 0.5, 'bird', 0, 'chicken|cluckle|bird|duck'],
+  fox: ['Emberfox', 12, 2.4, '#ff8a3c', '#fff', 0.7, 'quad', 0, 'fox|emberfox'],
+  cat: ['Pudding cat', 10, 2, '#ffd9a0', '#7a4a2c', 0.6, 'quad', 0, 'cat|kitten'],
+  dog: ['Woofer', 14, 2.2, '#b98a5a', '#fff', 0.7, 'quad', 0, 'dog|puppy|wolf|wolves|woofer'],
+  horse: ['Galloper', 22, 3, '#8a5a36', '#2a1c14', 1.3, 'quad', 0, 'horse|unicorn|galloper'],
+  bee: ['Buzzle', 5, 2.4, '#ffd83d', '#26222b', 0.45, 'fly', 0, 'bee|buzzle'],
+  crab: ['Pinchy', 10, 1.6, '#ff6a4a', '#fff', 0.6, 'bug', 0, 'crab|pinchy'],
+  gloomcap: ['Gloomcap', 22, 1.5, '#d9c7a8', '#b0305c', 1, 'biped', 1, 'gloomcap|mushroom man'],
+  thornback: ['Thornback', 18, 2.2, '#5a4a3a', '#e94fd0', 0.9, 'quad', 1, 'thornback'],
+  lanternjaw: ['Lanternjaw', 16, 2, '#24506b', '#ffe14a', 1, 'float', 2, 'lanternjaw|angler'],
+  cinderpup: ['Cinderpup', 14, 2.8, '#3a2430', '#ff6a1f', 0.7, 'quad', 2, 'cinderpup'],
+  bogblob: ['Bogblob', 26, 1.3, '#6c5a3a', '#d8e05a', 1.4, 'blob', 1, 'bogblob|swamp monster'],
+  bat: ['Clatterbat', 8, 3.2, '#4a3a6e', '#ff86b8', 0.6, 'fly', 1, 'bat|clatterbat'],
+  snapper: ['Sandsnapper', 18, 2.2, '#e0b060', '#7a3f2c', 1.2, 'bug', 1, 'sandsnapper|scorpion'],
+  frostimp: ['Frostimp', 12, 2.4, '#a8e4ff', '#3562d8', 0.65, 'biped', 2, 'frostimp|imp|goblin'],
+  ogre: ['Grumblegut', 50, 1.3, '#c9704a', '#35506b', 1.9, 'biped', 1, 'grumblegut|ogre'],
+  bear: ['Bumblebear', 30, 1.9, '#a5713f', '#ffd83d', 1.5, 'quad', 3, 'bear|bumblebear'],
+  goat: ['Ramblehorn', 16, 2.2, '#e8e0d0', '#6b4a86', 0.95, 'quad', 3, 'goat|ram|ramblehorn'],
+  boar: ['Tuskle', 18, 2.3, '#7a4a3c', '#fff4e6', 0.9, 'quad', 3, 'boar|tuskle'],
+  stork: ['Stiltstork', 12, 2.2, '#f4f8ff', '#d8383f', 1.1, 'bird', 3, 'stork|stiltstork|ostrich'],
+  stoneling: ['Stoneling', 28, 1.4, '#8b93a8', '#74e3c5', 0.8, 'biped', 3, 'stoneling|dwarf'],
+  hornet: ['Zingwing', 10, 3, '#ff9436', '#3a2430', 0.6, 'fly', 3, 'hornet|wasp|zingwing'],
+  rabbit: ['Hopkin', 6, 2.4, '#d9b8a0', '#fff', 0.5, 'quad', 0, 'rabbit|bunny|bunnies|hopkin'],
+  deer: ['Dapple', 14, 2.6, '#c98a5a', '#5a3a22', 1.15, 'quad', 0, 'deer|dapple'],
+  turtle: ['Mossback', 24, 0.7, '#6a9a5a', '#4a6a3a', 0.8, 'quad', 0, 'turtle|tortoise|mossback'],
+  frog: ['Froggle', 8, 1.8, '#4fc46a', '#ffe98a', 0.55, 'blob', 0, 'frog|froggle'],
+  jelly: ['Lumijelly', 8, 1, '#ff9ccf', '#fff4b0', 0.8, 'float', 0, 'jellyfish|jelly|lumijelly'],
+  owl: ['Hootle', 8, 1.4, '#9a7a5a', '#ffb25c', 0.65, 'bird', 0, 'owl|hootle'],
+  butterfly: ['Flutterby', 4, 2, '#8d4fd1', '#5fe3ff', 0.5, 'fly', 0, 'butterfly|butterflies|flutterby'],
+  panda: ['Bambumble', 22, 1.1, '#f5f0ea', '#26222b', 1.2, 'quad', 0, 'panda|bambumble'],
+  tickler: [
+    'The Tickler',
+    100,
+    2,
+    '#ff5fa2',
+    '#74e3c5',
+    1.5,
+    'tickler',
+    0,
+    'tickler|torture mob|tortur\\w*|prankster',
+  ],
+  pinkcat: ['Rosepaw', 12, 2.2, '#f29ac0', '#ffe3ee', 0.7, 'quad', 0, 'pink cat|pink kitten|rosepaw'],
+  dummy: ['Straw dummy', 30, 0, '#d1b56a', '#a8322f', 1, 'biped', 0, 'straw dummy|dummy|dummies|scarecrow'],
+};
+
+export const CREATURES = {};
+for (const key in CREATURE_TABLE) {
+  const [n, hp, sp, c, c2, s, look, hos, words] = CREATURE_TABLE[key];
+  CREATURES[key] = { k: key, n, hp, sp, c, c2, s, look, hos, re: new RegExp('\\b(' + words + ')(s|es)?\\b') };
+}
+
+export const creatureKind = (type) => (type.hos === 3 ? 'neutral' : type.hos ? 'hostile' : 'passive');

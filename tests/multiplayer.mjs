@@ -1,0 +1,215 @@
+/*
+ * Multiplayer test: a host and a friend in two browser pages.
+ *
+ * What: checks that a friend can join, sees the host's world and creatures, and that the rank rules
+ *   hold between players: members need permission for commands, visitors can only open doors.
+ * How: the two pages are connected through tests/fake-room.mjs instead of the real room service.
+ *   Unlike the other tests this one runs in real time, because the network code is driven by timers,
+ *   so it waits for conditions rather than stepping. Run with
+ *     node tests/multiplayer.mjs src src
+ * Careful: the published build keeps its state in script globals and names a few things differently;
+ *   API below is the only place that knows. Software rendering is slow, so waits are generous.
+ */
+import { openGame } from './harness.mjs';
+import { createBus, installFakeRoom } from './fake-room.mjs';
+
+const hostBuild = process.argv[2] || 'src';
+const friendBuild = process.argv[3] || 'src';
+
+const API = {
+  _released: `({
+    G, P, run: (t) => runCommand(t), vox: () => vox, mobs: () => mobs,
+    me: () => NET.me, hosting: () => NET.hosting, friends: () => NET.list().map((o) => o.name),
+    queue: (m) => NET.q.push(m),
+  })`,
+  src: `(() => { const n = window.__nlc; return {
+    G: n.G, P: n.P, run: (t) => n.runCommand(t), vox: () => n.W.vox, mobs: () => n.E.mobs,
+    me: () => n.NET.me, hosting: () => n.NET.hosting, friends: () => [...n.NET.others.values()].map((o) => o.name),
+    queue: (m) => n.NET.queue.push(m),
+  }; })()`,
+};
+
+const results = [];
+function check(name, passed, detail = '') {
+  results.push({ name, passed: !!passed });
+  console.log(`${passed ? 'ok  ' : 'FAIL'} ${name}${passed || !detail ? '' : ' -> ' + detail}`);
+}
+
+const bus = createBus();
+async function open(build, peerId) {
+  const game = await openGame(build, {
+    realTime: true,
+    width: 480,
+    height: 320,
+    beforeLoad: (page) => installFakeRoom(page, peerId, bus),
+  });
+  await game.page.evaluate(`window.__m = ${API[build]}`);
+  return game;
+}
+const host = await open(hostBuild, 'host-1');
+const friend = await open(friendBuild, 'friend-2');
+
+const WAIT = { timeout: 60000, polling: 100 };
+/** Wait until `expression` (page-side, with m = the build's API) is true. Returns false on timeout. */
+const until = (game, expression) =>
+  game.page
+    .waitForFunction(`(() => { const m = window.__m; return ${expression}; })()`, null, WAIT)
+    .then(() => true)
+    .catch(() => false);
+const value = (game, expression) =>
+  game.page.evaluate(`(() => { const m = window.__m; return ${expression}; })()`);
+const say = (game, text) => game.page.evaluate((t) => window.__m.run(t), text);
+const said = (game, pattern) => until(game, `window.__said.some((line) => ${pattern}.test(line))`);
+const voxHash = (game) =>
+  value(
+    game,
+    `(() => { let h = 2166136261; const v = m.vox(); for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v[i], 16777619); return h >>> 0; })()`,
+  );
+const count = (game, key) => value(game, `m.mobs().filter((c) => c.k === '${key}').length`);
+const index = (x, y, z) => x + z * 384 + y * 384 * 384;
+
+// ---- the host opens a world ----
+await host.page.click('#quick');
+await until(host, 'm.G.on');
+await host.page.click('#modal button:has-text("PowerSchool")');
+await say(host, 'remove all mobs');
+await say(host, 'build a tower');
+await host.page.keyboard.press('KeyM');
+await host.page.click('#modal button:has-text("Open this world to friends")');
+check('host can open the world to friends', await until(host, 'm.hosting()'));
+await host.page.keyboard.press('Escape');
+
+// ---- the friend joins ----
+await friend.page.click('[data-tab="join"]');
+await friend.page.fill('#nick', 'Sam');
+await friend.page.dispatchEvent('#nick', 'change');
+const joinButton = friend.page.locator('#hosts button');
+await joinButton.waitFor(WAIT).catch(() => {});
+check(
+  'friend sees the open world in the Join tab',
+  /Join .* in My world/.test(await joinButton.innerText().catch(() => '')),
+);
+await joinButton.click();
+check(
+  'friend enters the world as a member',
+  (await until(friend, 'm.G.on')) && (await value(friend, 'm.G.role === "member" && m.G.owner === false')),
+);
+check(
+  'the friend chooses their own start',
+  await friend.page.isVisible('#modal button:has-text("Giant camp")'),
+);
+await friend.page.click('#modal button:has-text("Giant camp")');
+check('host is told that the friend joined', await said(host, '/Sam joined as a member/'));
+check(
+  "friend receives the host's blocks",
+  await until(
+    friend,
+    `m.vox().reduce((t, b) => t + (b ? 1 : 0), 0) === ${await value(host, 'm.vox().reduce((t, b) => t + (b ? 1 : 0), 0)')}`,
+  ),
+);
+check('both worlds are identical', (await voxHash(host)) === (await voxHash(friend)));
+
+// ---- shared edits and creatures ----
+await say(host, 'build a red platform');
+const hostCells = await value(host, 'm.vox().reduce((t, b) => t + (b ? 1 : 0), 0)');
+check(
+  'a build by the host reaches the friend',
+  (await until(friend, `m.vox().reduce((t, b) => t + (b ? 1 : 0), 0) === ${hostCells}`)) &&
+    (await voxHash(host)) === (await voxHash(friend)),
+);
+await say(host, 'spawn 2 foxes');
+check(
+  "the host's creatures appear for the friend",
+  await until(friend, `m.mobs().filter((c) => c.k === 'fox').length === 2`),
+);
+
+// ---- members need permission to use commands ----
+await say(friend, 'spawn 3 cows');
+check(
+  'a member without permission is refused',
+  await said(friend, '/until the headmaster or operator allows it/'),
+);
+await host.page.waitForTimeout(600);
+check('and nothing was spawned', (await count(host, 'cow')) === 0);
+await say(host, 'let sam use commands');
+check(
+  'the host can allow a member',
+  (await said(host, '/They can use commands now/')) && (await until(friend, 'm.G.allow[m.me()] === true')),
+);
+await say(friend, 'spawn 3 cows');
+check(
+  "an allowed member's command runs on the host",
+  await until(host, `m.mobs().filter((c) => c.k === 'cow').length === 3`),
+);
+check('the member gets the answer back', await said(friend, '/3 Moofles appeared/'));
+
+// ---- powers between players ----
+const powersOf = `m.P.powers.map((p) => p.key).join(' ')`;
+await say(friend, 'give me fire powers');
+check('a member cannot give powers', await said(friend, '/Only a headmaster can give or take powers/'));
+await say(host, 'make me headmaster');
+await say(host, 'give sam ice powers');
+check('the headmaster can give a friend a power', await until(friend, `${powersOf} === 'ice'`));
+await say(host, "take away sam's powers");
+check('and take it away again', await until(friend, `${powersOf} === ''`));
+
+// ---- everybody travels together ----
+await say(host, 'travel to frosthold');
+check(
+  'the friend travels along to the same place',
+  (await until(friend, `window.__nlc.W.dimension === 'frosthold'`)) &&
+    (await voxHash(host)) === (await voxHash(friend)),
+);
+await say(host, 'go home');
+check(
+  'and comes home too',
+  (await until(friend, `window.__nlc.W.dimension === 'home'`)) &&
+    (await voxHash(host)) === (await voxHash(friend)),
+);
+
+// ---- visitors can only open doors ----
+await say(host, 'make sam visitor');
+check(
+  'the host can make the friend a visitor',
+  (await until(friend, 'm.G.role === "visitor"')) && (await said(friend, '/Your rank is now visitor/')),
+);
+await say(friend, 'spawn 3 cows');
+check('a visitor cannot use commands', await said(friend, '/Visitors can only open doors/'));
+const doorIndex = await value(host, 'm.vox().indexOf(32)');
+const freeIndex = index(40, 40, 40);
+await value(friend, `m.queue({ k: 'set', e: [[${freeIndex}, 14]] })`);
+await value(friend, `m.queue({ k: 'cmd', t: 'spawn 5 pigs' })`);
+await value(friend, `m.queue({ k: 'door', e: [[${freeIndex}, 33]] })`);
+await value(friend, `m.queue({ k: 'door', e: [[${doorIndex}, 14]] })`);
+await value(friend, `m.queue({ k: 'door', e: [[${doorIndex}, 33]] })`);
+check('a visitor can open a door', doorIndex > 0 && (await until(host, `m.vox()[${doorIndex}] === 33`)));
+check(
+  'a visitor cannot place blocks, even by sending the message directly',
+  (await value(host, `m.vox()[${freeIndex}]`)) === 0,
+);
+check('a visitor cannot run commands by sending the message directly', (await count(host, 'pig')) === 0);
+
+// ---- promotion, and leaving ----
+await say(host, 'make sam operator');
+check(
+  'an operator friend can use commands',
+  (await until(friend, 'm.G.role === "operator"')) &&
+    (await say(friend, 'spawn 2 pigs'),
+    await until(host, `m.mobs().filter((c) => c.k === 'pig').length === 2`)),
+);
+await friend.page.keyboard.press('KeyM');
+await friend.page.click('#modal button:has-text("Leave")');
+check('the friend can leave', (await until(friend, '!m.G.on')) && (await said(host, '/Sam left/')));
+
+for (const [name, game] of [
+  ['host', host],
+  ['friend', friend],
+]) {
+  check(`no page errors (${name})`, game.errors.length === 0, game.errors.join('; '));
+  await game.close();
+}
+const failed = results.filter((result) => !result.passed);
+console.log(
+  `\nhost ${hostBuild}, friend ${friendBuild}: ${results.length - failed.length} of ${results.length} checks passed`,
+);
+process.exit(failed.length ? 1 : 0);

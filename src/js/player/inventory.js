@@ -1,0 +1,81 @@
+/*
+ * Items the player carries.
+ *
+ * What: names for items, adding and using up items, and wearing a suit.
+ * How: an item key is a kind letter, a colon and an id:
+ *     "b:12" block id 12,  "w:sword" weapon,  "a:max" suit,  "m:zombie" creature egg.
+ *   P.inv maps item key to amount; P.bar is the nine-slot hotbar of item keys; P.sel is the slot in hand.
+ *   In creative and spectator mode items are never used up and amounts are not shown.
+ * Exports: itemName, isInfinite, gainItem, spendItem, wearSuit.
+ * Careful: item keys are saved with the world (inv, bar, chests), so the format must not change.
+ *   gainItem() also selects the slot the item landed in; callers that do not want that restore P.sel.
+ */
+import { G, P, S } from '../core/state.js';
+import { BLOCKS } from '../data/blocks.js';
+import { WEAPONS } from '../data/weapons.js';
+import { SUITS } from '../data/suits.js';
+import { CREATURES } from '../data/creatures.js';
+import { removeModel } from '../entities/models.js';
+import { drawHud } from '../ui/hud.js';
+
+/** Display name for an item key; an empty string when the key is empty or unknown. */
+export function itemName(key) {
+  if (!key) {
+    return '';
+  }
+  const id = key.slice(2);
+  if (key[0] === 'b') {
+    return BLOCKS[+id]?.n || '';
+  }
+  if (key[0] === 'w') {
+    return WEAPONS[id]?.n || '';
+  }
+  if (key[0] === 'a') {
+    return SUITS[id]?.n || '';
+  }
+  return CREATURES[id]?.n + ' egg';
+}
+
+export const isInfinite = () => G.mode === 'creative' || G.mode === 'spectator';
+
+/** Add items, put them on the hotbar if they are not there yet, and hold them. */
+export function gainItem(key, amount) {
+  P.inv[key] = (P.inv[key] || 0) + amount;
+  let slot = P.bar.indexOf(key);
+  if (slot < 0) {
+    const firstEmpty = [...Array(9).keys()].find((i) => !P.bar[i]);
+    slot = firstEmpty ?? P.sel;
+    P.bar[slot] = key;
+  }
+  P.sel = slot;
+  drawHud();
+}
+
+/** Use up items. Returns false (and takes nothing) when the player does not have enough. */
+export function spendItem(key, amount = 1) {
+  if (isInfinite()) {
+    return true;
+  }
+  if ((P.inv[key] || 0) < amount) {
+    return false;
+  }
+  P.inv[key] -= amount;
+  if (P.inv[key] <= 0) {
+    delete P.inv[key];
+    if (P.bar.includes(key)) {
+      P.bar[P.bar.indexOf(key)] = null;
+    }
+  }
+  drawHud();
+  return true;
+}
+
+/** Put on a suit by key, or take it off with null. The body model is rebuilt on next use. */
+export function wearSuit(suitKey) {
+  P.armor = suitKey;
+  if (S.me) {
+    removeModel(S.me);
+  }
+  S.me = null;
+  drawHud();
+}

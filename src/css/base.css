@@ -1,0 +1,102 @@
+/*
+ * Base styles: colours, fonts, buttons, inputs and the shared .panel and .row helpers.
+ * Careful: [hidden] is forced with !important because several elements set their own display.
+ */
+:root {
+  color-scheme: dark;
+  --plum: #2b1a3d;
+  --deep: #1c102a;
+  --ink: #fff4e6;
+  --coral: #ff7a66;
+  --mint: #74e3c5;
+  --line: #5a4075;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #7fd0e0;
+  color: var(--ink);
+  font:
+    600 16px/1.45 Nunito,
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Titan One', Nunito, sans-serif;
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0;
+}
+button,
+input,
+select {
+  font:
+    800 16px Nunito,
+    system-ui,
+    sans-serif;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #432b5c;
+  color: var(--ink);
+  padding: 8px 14px;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  background: #573a75;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+button.go {
+  background: var(--coral);
+  border-color: #ffb3a6;
+  color: #2a0d12;
+}
+button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #10322a;
+  border-color: #c8fff0;
+}
+[hidden] {
+  display: none !important;
+}
+.panel {
+  background: #2b1a3df2;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+label {
+  display: grid;
+  gap: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

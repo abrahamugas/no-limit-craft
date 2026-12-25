@@ -1,0 +1,209 @@
+# How the code fits together
+
+The game is plain JavaScript modules, HTML and CSS. There is no build step: the files in `src/` are the files on the live page. The only library is three.js r147, loaded from a CDN as the global `THREE`.
+
+Every source file starts with a comment that says what it does, how it works, what it exports and what to be careful about. Keep that comment true when you change the file.
+
+## One frame
+
+`main.js` runs `step(dt)` every animation frame:
+
+1. Take in queued creature spawns, and update powers, the energy eye and any school challenge.
+2. Move the player (`player/movement.js`).
+3. Host or single player: move creatures and shots. Friends glide towards what the host sent.
+4. Rebuild a few changed chunks, at most about 7 ms per frame.
+5. Draw the world, then draw the hand on top in its own scene. That is why a weapon can't sink into blocks.
+
+## Shared state
+
+`core/state.js` holds the only shared objects:
+
+- `G`: the running game (mode, rank, time, settings)
+- `P`: the local player (position, health, items, powers)
+- `W`: the block world (blocks, edits, dimension, sites)
+- `E`: creatures and shots
+- `S`: the view (graphics mode, energy eye target)
+- `NET`: the link to friends
+
+## Blocks and worlds
+
+- A world is a grid of block numbers. New worlds are 384 x 80 x 384. Worlds saved by older versions keep their old size, and have no school, castles or camps.
+- Only the seed and the player's changes are saved. The land is generated again on loading, so **changing terrain or landmark code changes the land in worlds that already exist**.
+- Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks and fruit from 256, the block library from 400. Never renumber.
+- Everything is saved in the browser under the key `wobblewild`. Never rename it, or players lose their worlds. A world saves home in its own fields and other dimensions in `dims`.
+
+## Playing with friends
+
+One player hosts. The host owns the world, moves creatures and decides what each rank may do. Friends send requests and the host checks each one (`net/messages.js`). The link uses the hosted page's `room` service. It works only on the live page, so tests use `tests/fake-room.mjs`.
+
+## Tests
+
+| Command                    | What it checks                                                      |
+| -------------------------- | ------------------------------------------------------------------- |
+| `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds       |
+| `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds      |
+| `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling |
+| `npm run test:screenshots` | Pictures to look at                                                 |
+
+The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
+
+## Where to make a change
+
+| To add                     | Change                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| A block                    | `data/block-library.js` for a material, `data/blocks.js` for a special one                  |
+| A weapon, suit or creature | The matching file in `data/`, plus art in `entities/`                                       |
+| A power or fruit           | `data/powers.js`, `data/blocks.js` (`FRUITS`), and `player/moves.js` for a new kind of move |
+| A dimension                | `data/dimensions.js` and its land in `world/terrain.js`                                     |
+| A place in the world       | `world/sites.js` and a builder in `world/landmarks/`                                        |
+| A command                  | The matching file in `commands/`, and an example in `ui/help.js`                            |
+
+## Every file
+
+### `src/js/`: Start-up and rules used everywhere
+
+| File         | What it does                                                                            |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `main.js`    | Wires every module together, starts the game on the menu, and runs one frame at a time. |
+| `ranks.js`   | Answers "may this player do that?" and changes ranks.                                   |
+| `session.js` | The life cycle of one play session.                                                     |
+
+### `src/js/core/`: Foundations: state, saving, drawing setup
+
+| File           | What it does                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `audio.js`     | Short synthesised beeps; there are no audio files.                                               |
+| `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                             |
+| `renderer.js`  | The one scene everything is added to, the first-person camera and the WebGL renderer.            |
+| `state.js`     | The mutable objects that more than one module reads or changes.                                  |
+| `storage.js`   | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back. |
+| `utils.js`     | Maths, random, DOM and colour helpers with no game knowledge.                                    |
+
+### `src/js/data/`: Catalogues. Add content here first
+
+| File               | What it does                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `block-library.js` | About two thousand extra building blocks, made by combining real-world materials with finishes (raw, polished, bricks, herringbone, ...). |
+| `blocks.js`        | Every built-in block, plus the word lists that turn plain English into block effects.                                                     |
+| `creatures.js`     | Every creature type and the words players may use for it in commands.                                                                     |
+| `dimensions.js`    | The other places a world has besides home. Each has a shrine that gives its own power.                                                    |
+| `powers.js`        | The special abilities a player can own, and everything needed to use and show them.                                                       |
+| `recipes.js`       | What can be crafted in survival mode, and what a new creative world starts with.                                                          |
+| `suits.js`         | Every suit the player can wear.                                                                                                           |
+| `terrains.js`      | The kinds of land a world can be made of.                                                                                                 |
+| `weapons.js`       | Every built-in weapon.                                                                                                                    |
+
+### `src/js/world/`: Blocks, land and sky
+
+| File                 | What it does                                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chunks.js`          | Turns the voxel array into the triangle meshes that are drawn.                                                                                                    |
+| `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
+| `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
+| `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
+| `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
+| `noise.js`           | Repeatable pseudo-random numbers for a position, used to shape terrain and fill chests.                                                                           |
+| `relief-patterns.js` | Describes surfaces such as brick, bark, wool or riveted metal as small height maps.                                                                               |
+| `sites.js`           | The fixed places in a big world: the PowerSchool, pink castles, camps and rare islands, plus the shrine in each dimension.                                        |
+| `sky.js`             | Everything in the scene that is not blocks or creatures, and how it changes with the time of day.                                                                 |
+| `structures.js`      | The starter hut and the trees that terrain generation and the "build a house" command place.                                                                      |
+| `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
+| `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
+| `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |
+| `voxels.js`          | Reads and writes single blocks in the world grid, and remembers which chunks need re-meshing.                                                                     |
+
+### `src/js/world/landmarks/`: The big buildings and islands
+
+| File        | What it does                                                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `camp.js`   | A big campsite: tents, a main campfire with log seats, cabins, a watchtower, a pond with a dock and canoe, picnic tables, an archery range, a climbing wall, hammocks and supply chests.                                 |
+| `castle.js` | A giant pink castle with peaked towers, a courtyard with blossom trees and a fountain, and a great hall with a throne. Pink cats live here (see entities/population.js).                                                 |
+| `island.js` | Three giant islands with terrain found nowhere else. prism striped cliffs with tall glowing crystal spires, bloom giant flowers and mushrooms over blossom hills, hollow black sand, Gloomroot and hanging stone arches. |
+| `school.js` | The school near spawn: a front desk with the register, four element halls, a gym with the challenge bell, and a portal in the yard.                                                                                      |
+| `shapes.js` | Boxes, hollow rooms, cylinders, cones and trees at positions relative to a site.                                                                                                                                         |
+| `shrine.js` | A stone circle at the arrival point with the shrine in the middle and the portal home.                                                                                                                                   |
+
+### `src/js/entities/`: Creatures and flying things
+
+| File                 | What it does                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `creature-ai.js`     | Decides where a creature wants to go, applies the blocks it touches, and moves it.                                                                                       |
+| `creature-draw.js`   | Copies a creature's simulated state onto its model each frame and animates it.                                                                                           |
+| `creature-models.js` | Builds the box model for any creature type.                                                                                                                              |
+| `creatures.js`       | The list of live creatures (E.mobs) and everything that changes one from the outside.                                                                                    |
+| `crowd.js`           | Gives the creatures near the player a full, animated model and draws all others as simple figures, so that a world can hold thousands.                                   |
+| `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
+| `particles.js`       | Confetti bursts (hits, pops, explosions) and short words that float up from creatures.                                                                                   |
+| `person-model.js`    | Builds the blocky person shown for other players and for yourself in third person.                                                                                       |
+| `physics.js`         | Moves a body through the block world without entering solid blocks, and reports which block effects it is touching.                                                      |
+| `population.js`      | Scatters wild creatures around the player, keeps big worlds populated while exploring, moves the pink cats into the castles, and stages the creatures on the start menu. |
+| `projectiles.js`     | Everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.                                                                            |
+| `spawn-queue.js`     | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
+| `weapon-art.js`      | The picture of every weapon, and the solid model made from that same picture.                                                                                            |
+
+### `src/js/player/`: What the player can do
+
+| File               | What it does                                                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `abilities.js`     | Getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.                                                                                                                |
+| `block-effects.js` | Launch pads, bouncy clouds, fans, spinners, slime, freeze plates, healing tiles, hurtful blocks, tickle machines, disco floors, confetti bombs, teleporters and spawner blocks.                                |
+| `challenges.js`    | Three timed tests at the school. Passing one raises your power by a level.                                                                                                                                     |
+| `eye.js`           | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
+| `hand.js`          | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
+| `input.js`         | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
+| `inventory.js`     | Names for items, adding and using up items, and wearing a suit.                                                                                                                                                |
+| `movement.js`      | Turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions, then runs the things that happen "while playing": creature bites, slow healing, mining and button auto-repeat. |
+| `moves.js`         | Performs one of the three moves of the active power.                                                                                                                                                           |
+| `power-sources.js` | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
+| `powers.js`        | The special move of the suit the player is wearing.                                                                                                                                                            |
+| `status.js`        | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
+| `tools.js`         | Aiming (block and creature ray casts), hitting or breaking (left button, Q) and using, placing or opening (right button, R).                                                                                   |
+
+### `src/js/commands/`: Plain-word commands
+
+| File                      | What it does                                                                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ability-commands.js`     | "give me fire powers", "give sam the power of bubbles", "make me fly forever", "take away sam's powers", "remove everyone's powers", "change my power to water", "set my fire power to level 5". |
+| `ai.js`                   | As a last resort a wish is sent to Claude, which answers with game commands to run and/or a list of boxes to build.                                                                              |
+| `blueprints-buildings.js` | Castle, house, prank dungeon, ship, pool, bridge, stairs, tower, wall and statue.                                                                                                                |
+| `blueprints-shapes.js`    | Rainbow, pyramid, volcano, mountain, floating island, tree, flower, cake, heart, sphere, and the plain cube or platform.                                                                         |
+| `builder.js`              | Turns "build a big castle", "make a rainbow" or "put a gold pyramid here" into blocks.                                                                                                           |
+| `creature-commands.js`    | Spawning ("spawn 5 zombies"), caging ("cage the nearest spider") and telling a group what to do ("have zombies move towards me", "make all the cows dance", "zombies fight skeletons").          |
+| `invent.js`               | "make a green block called Zapper that launches me" and "make a weapon called Zing that shoots fire" create a new block or weapon and put it in the player's hand.                               |
+| `parse.js`                | The small "understanders" that the command modules share: tidy the text, find a number, a creature type, a group of creatures, a block, an item, or a list of block effects in a sentence.       |
+| `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
+| `run.js`                  | The single entry point for everything typed into the command bar (or tapped in Help).                                                                                                            |
+| `sky-writing.js`          | In the dream world, a wish the game cannot build is spelled out in big rainbow letters.                                                                                                          |
+| `world-commands.js`       | Undo, travelling between dimensions, Tickler settings, time of day, weather, gravity, spawning, turning blocks into other blocks, building, caging and ordering creatures.                       |
+
+### `src/js/net/`: Playing with friends
+
+| File            | What it does                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `connection.js` | Connects this browser to friends through the page's "room" service.                        |
+| `link.js`       | Queueing a message for friends, listing the other players, and describing "who is acting". |
+| `messages.js`   | Decides what to do with every message that arrives in the shared room.                     |
+| `peers.js`      | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
+| `sync.js`       | Three timers that keep friends in step.                                                    |
+
+### `src/js/ui/`: Screens and on-screen information
+
+| File                  | What it does                                                                                                                                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `challenge-screen.js` | The screen in the PowerSchool gym where you pick a challenge.                                                                                                                                                                                                                    |
+| `chest.js`            | Shows what is in a chest, lets the player take items out and put the held item in.                                                                                                                                                                                               |
+| `finder.js`           | A box to type what you are looking for. The eye then shows where it is and how far away.                                                                                                                                                                                         |
+| `help.js`             | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                          |
+| `hud.js`              | The hotbar, the name of the held item, the health bar, the world info in the corner and the red flash when hurt.                                                                                                                                                                 |
+| `icons.js`            | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                         |
+| `inventory-screen.js` | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival adds crafting, and players who may build and use commands get the "Invent a block" box. |
+| `log.js`              | Say() shows a short line of text to the player.                                                                                                                                                                                                                                  |
+| `markers.js`          | The pointers for what the energy eye is looking for and for danger it has noticed.                                                                                                                                                                                               |
+| `menu.js`             | The four tabs shown before a world is entered: Worlds, New world, Join a friend, Settings.                                                                                                                                                                                       |
+| `modal.js`            | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                            |
+| `pause.js`            | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                  |
+| `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                             |
+| `power-hud.js`        | Shows the active power with its level and three moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                         |
+| `power-register.js`   | The front desk screen where you choose one power, or type any power you like.                                                                                                                                                                                                    |
+| `settings.js`         | Graphics mode, the world rules, sound and mouse look speed.                                                                                                                                                                                                                      |
+| `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                |

@@ -1,0 +1,169 @@
+/*
+ * The start menu.
+ *
+ * What: the four tabs shown before a world is entered: Worlds, New world, Join a friend, Settings.
+ * How: showTab() switches tabs and redraws the one being shown. The world list comes from
+ *   store.worlds (newest first). Picking a terrain on the New world tab regenerates the backdrop
+ *   world behind the menu so the choice can be seen. The Join tab lists hosts found in the lobby.
+ * Exports: showTab, drawHosts, drawTerrainChoices, initMenu.
+ * Careful: deleting a world needs two clicks ("Really delete?"). A new world record is
+ *   { id, name, terrain, mode, seed, size } and gains the rest of its fields on first save. The nickname
+ *   is saved in the store and sent to friends, cut to 16 characters.
+ */
+import { $, el, rnd } from '../core/utils.js';
+import { BIG_WORLD } from '../core/constants.js';
+import { store, persist } from '../core/storage.js';
+import { NET } from '../core/state.js';
+import { TERRAINS } from '../data/terrains.js';
+import { loadWorld } from '../world/loader.js';
+import { clearCreatures } from '../entities/creatures.js';
+import { spawnMenuCreatures } from '../entities/population.js';
+import { getLobby, joinWorld } from '../net/connection.js';
+import { playWorld } from '../session.js';
+import { buildSettings } from './settings.js';
+
+const TABS = ['play', 'new', 'join', 'set'];
+/** Seed of the backdrop world shown behind the menu. */
+export const MENU_SEED = 7;
+
+let chosenTerrain = 'isles';
+
+function createWorldRecord(name, terrain, mode) {
+  const world = {
+    id: Date.now(),
+    name,
+    terrain,
+    mode,
+    seed: Math.floor(Math.random() * 1e9),
+    size: BIG_WORLD,
+  };
+  store.worlds.unshift(world);
+  persist();
+  return world;
+}
+
+function worldRow(world) {
+  const deleteButton = el('button', {
+    textContent: 'Delete',
+    onclick() {
+      if (deleteButton.dataset.s) {
+        store.worlds = store.worlds.filter((other) => other !== world);
+        persist();
+        drawWorlds();
+      } else {
+        deleteButton.dataset.s = 1;
+        deleteButton.textContent = 'Really delete?';
+      }
+    },
+  });
+  const details = `${TERRAINS[world.terrain]?.[0] || ''}, ${world.mode}`;
+  return el(
+    'div',
+    { className: 'w' },
+    el('button', { onclick: () => playWorld(world) }, world.name, el('small', { textContent: details })),
+    deleteButton,
+  );
+}
+
+function drawWorlds() {
+  $('worlds').replaceChildren(...store.worlds.map(worldRow));
+  if (!store.worlds.length) {
+    $('worlds').append(
+      el('p', {
+        style: 'margin:0',
+        textContent: 'You have no worlds yet. Quick play makes a creative one, or choose New world.',
+      }),
+    );
+  }
+}
+
+export function drawTerrainChoices() {
+  $('terr').replaceChildren(
+    ...Object.entries(TERRAINS).map(([key, [title]]) =>
+      el('button', {
+        textContent: title,
+        'aria-pressed': key === chosenTerrain,
+        onclick() {
+          chosenTerrain = key;
+          drawTerrainChoices();
+          loadWorld(MENU_SEED, key);
+          clearCreatures();
+          spawnMenuCreatures();
+        },
+      }),
+    ),
+  );
+  $('terrnote').textContent = TERRAINS[chosenTerrain][1];
+}
+
+function hostButton(peer) {
+  const host = peer.presence.h;
+  return el('button', {
+    className: 'go',
+    textContent: `Join ${String(host.w).slice(0, 16)} in ${String(host.n).slice(0, 24)}`,
+    onclick(event) {
+      event.target.disabled = true;
+      event.target.textContent = 'Joining\u2026';
+      joinWorld({ peer: peer.peer, c: host.c });
+    },
+  });
+}
+
+/** Fill the Join tab with the open worlds found in the lobby, or explain why there are none. */
+export async function drawHosts() {
+  const list = $('hosts');
+  const note = (text) => list.replaceChildren(el('p', { textContent: text }));
+  if (!window.claude?.use) {
+    note('Joining friends works on the game\u2019s shared page.');
+    return;
+  }
+  if (!NET.lobby) {
+    note('Looking for open worlds\u2026');
+    if (!(await getLobby())) {
+      note('Friends can\u2019t connect in this view. You need to be signed in and invited to this page.');
+      return;
+    }
+  }
+  const hosts = NET.lobby
+    .peers()
+    .filter((peer) => !peer.sameTab && peer.presence?.h && /^[a-z0-9]{3,8}$/.test(peer.presence.h.c));
+  if (hosts.length) {
+    list.replaceChildren(...hosts.map(hostButton));
+  } else {
+    note(
+      'No open worlds right now. Ask your friend to open their world: Menu, then Open this world to friends.',
+    );
+  }
+}
+
+export function showTab(name) {
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach((button) => button.setAttribute('aria-pressed', button.dataset.tab === name));
+  for (const tab of TABS) {
+    $('t-' + tab).hidden = tab !== name;
+  }
+  if (name === 'set') {
+    document.querySelector('.sets').replaceChildren(...buildSettings());
+  }
+  if (name === 'join') {
+    drawHosts();
+  }
+  if (name === 'play') {
+    drawWorlds();
+  }
+}
+
+export function initMenu() {
+  document.querySelectorAll('[data-tab]').forEach((button) => {
+    button.onclick = () => showTab(button.dataset.tab);
+  });
+  $('create').onclick = () =>
+    playWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
+  $('quick').onclick = () => playWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
+  $('nick').value = store.nick || 'Player ' + Math.floor(rnd(10, 99));
+  $('nick').onchange = () => {
+    store.nick = $('nick').value.trim().slice(0, 16);
+    persist();
+  };
+}

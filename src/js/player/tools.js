@@ -1,0 +1,376 @@
+/*
+ * What the player's two buttons do.
+ *
+ * What: aiming (block and creature ray casts), hitting or breaking (left button, Q) and using, placing or
+ *   opening (right button, R).
+ * How: raycastBlock() walks the voxel grid cell by cell along the view direction and returns the first
+ *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
+ *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
+ *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
+ *   toggle a door, open a chest, use a special block (register, bell, portal, shrine), eat a fruit, wear the held suit, hatch the held egg, place the held block.
+ *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
+ *   first leaves them.
+ * Exports: raycastBlock, aimCreature, hit, breakBlockAt, use, stepMining, stepHeldButtons.
+ * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
+ *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
+ *   four ids (two facings, open and closed). Block placement refuses cells the player is standing in.
+ */
+import { G, P, S, W, NET, E } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { camera } from '../core/renderer.js';
+import {
+  BLOCKS,
+  CHEST,
+  DOOR,
+  DOOR_O,
+  DOOR2,
+  DOOR2_O,
+  STONE,
+  BRICK,
+  GOLD,
+  CRYSTAL,
+  NIGHT,
+} from '../data/blocks.js';
+import { WEAPONS } from '../data/weapons.js';
+import { SUITS } from '../data/suits.js';
+import { netSend } from '../net/link.js';
+import { canBuild } from '../ranks.js';
+import { voxelIndex, inWorld, getBlock, isSolid, writeBlock } from '../world/voxels.js';
+import { setBlocks } from '../world/edits.js';
+import { burst } from '../entities/particles.js';
+import { spawnCreature, hitCreature } from '../entities/creatures.js';
+import { shoot } from '../entities/projectiles.js';
+import { say } from '../ui/log.js';
+import { drawHud } from '../ui/hud.js';
+import { openChest } from '../ui/chest.js';
+import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
+import { eatFruit, useShrine } from './power-sources.js';
+import { openRegister } from '../ui/power-register.js';
+import { openChallenges } from '../ui/challenge-screen.js';
+import { openPortal } from '../ui/portal-screen.js';
+import { keysDown, buttonsDown } from './input.js';
+
+const DOOR_TOGGLE = { [DOOR]: DOOR_O, [DOOR_O]: DOOR, [DOOR2]: DOOR2_O, [DOOR2_O]: DOOR2 };
+const HARD_BLOCKS = [STONE, BRICK, GOLD, CRYSTAL, NIGHT];
+const AXES = ['x', 'y', 'z'];
+/** What using a special block does, by its `act`. */
+const BLOCK_ACTIONS = {
+  register: openRegister,
+  challenge: openChallenges,
+  portal: openPortal,
+  shrine: useShrine,
+};
+
+/** The first non-liquid block within `maxDistance` of the camera: { x, y, z, b block, n normal, t distance }. */
+export function raycastBlock(maxDistance) {
+  const origin = camera.getWorldPosition(new THREE.Vector3());
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  const cell = [Math.floor(origin.x), Math.floor(origin.y), Math.floor(origin.z)];
+  const stepSign = AXES.map((axis) => Math.sign(direction[axis]) || 1);
+  const distancePerCell = AXES.map((axis) => Math.abs(1 / (direction[axis] || 1e-9)));
+  const nextCrossing = AXES.map((axis, i) => {
+    const toBoundary = stepSign[i] > 0 ? cell[i] + 1 - origin[axis] : origin[axis] - cell[i];
+    return toBoundary * distancePerCell[i];
+  });
+  let normal = [0, 0, 0];
+  let distance = 0;
+  let insideWall = G.mode === 'spectator' && isSolid(...cell);
+  while (distance < maxDistance) {
+    const block = getBlock(cell[0], cell[1], cell[2]);
+    insideWall = insideWall && isSolid(...cell);
+    if (block && !insideWall && !BLOCKS[block]?.liquid) {
+      return { x: cell[0], y: cell[1], z: cell[2], b: block, n: normal, t: distance };
+    }
+    let axis;
+    if (nextCrossing[0] < nextCrossing[1]) {
+      axis = nextCrossing[0] < nextCrossing[2] ? 0 : 2;
+    } else {
+      axis = nextCrossing[1] < nextCrossing[2] ? 1 : 2;
+    }
+    distance = nextCrossing[axis];
+    nextCrossing[axis] += distancePerCell[axis];
+    normal = [0, 0, 0];
+    normal[axis] = -stepSign[axis];
+    cell[axis] += stepSign[axis];
+  }
+  return null;
+}
+
+/** The nearest creature under the crosshair within `maxDistance`: { m creature, t distance } or null. */
+export function aimCreature(maxDistance) {
+  const origin = camera.getWorldPosition(new THREE.Vector3());
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  let best = null;
+  let bestDistance = maxDistance;
+  for (const creature of E.mobs) {
+    const size = creature.t.s * creature.s;
+    const halfHeight = 0.75 * size;
+    const centre = creature.p.clone();
+    centre.y += halfHeight;
+    const along = centre.sub(origin).dot(direction);
+    if (along < 0 || along > bestDistance) {
+      continue;
+    }
+    const miss = origin.clone().addScaledVector(direction, along).sub(creature.p);
+    miss.y -= halfHeight;
+    if (Math.hypot(miss.x, miss.z) < 0.5 * size + 0.25 && Math.abs(miss.y) < halfHeight + 0.35) {
+      best = creature;
+      bestDistance = along;
+    }
+  }
+  return best && { m: best, t: bestDistance };
+}
+
+/** Left button: shoot, strike a creature, or (in creative) break a block. */
+export function hit() {
+  if (P.cool > 0) {
+    return;
+  }
+  const itemKey = P.bar[P.sel] || '';
+  const weapon = itemKey[0] === 'w' ? WEAPONS[itemKey.slice(2)] : null;
+  P.cool = weapon ? weapon.cd : 0.25;
+  S.swing = 1;
+  if (G.role === 'visitor') {
+    return;
+  }
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  if (weapon?.shot) {
+    const origin = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4 : 0.7);
+    const sentOrigin = origin.toArray().map((value) => +value.toFixed(1));
+    shoot(origin, direction, weapon.r, { dmg: weapon.dmg, fx: weapon.fx, col: weapon.col });
+    netSend({
+      k: 'shot',
+      p: sentOrigin,
+      v: direction.toArray().map((value) => +value.toFixed(2)),
+      s: weapon.r,
+      c: weapon.col,
+    });
+    tone(420, 0.1, 'triangle', 200);
+    return;
+  }
+  const reach = (weapon ? weapon.r : 3.5) + (S.third ? 4 : 0);
+  const aimed = aimCreature(reach);
+  const target = raycastBlock(reach + 1.5);
+  if (aimed && (!target || aimed.t < target.t + 0.3)) {
+    hitCreature(aimed.m, weapon ? weapon.dmg : 2, weapon?.fx, direction.clone().setY(0).normalize());
+    return;
+  }
+  if (!target || !canBuild()) {
+    return;
+  }
+  if (isInfinite()) {
+    breakBlockAt(target);
+  }
+}
+
+/** Remove the block a ray cast found (both halves of a door), with effects and survival loot. */
+export function breakBlockAt(target) {
+  const index = voxelIndex(target.x, target.y, target.z);
+  const block = W.vox[index];
+  const edits = [[index, 0]];
+  if (BLOCKS[block]?.door) {
+    for (const dy of [-1, 1]) {
+      if (BLOCKS[getBlock(target.x, target.y + dy, target.z)]?.door) {
+        edits.push([voxelIndex(target.x, target.y + dy, target.z), 0]);
+      }
+    }
+  }
+  setBlocks(edits);
+  burst(
+    new THREE.Vector3(target.x + 0.5, target.y + 0.3, target.z + 0.5),
+    [BLOCKS[block].c, BLOCKS[block].top || BLOCKS[block].c],
+    8,
+    2.5,
+  );
+  tone(150, 0.08, 'triangle', 80);
+  if (G.mode === 'survival') {
+    const heldSlot = P.sel;
+    // Any of the four door ids drops the plain door item.
+    gainItem('b:' + (BLOCKS[block].door ? DOOR : block), 1);
+    P.sel = heldSlot;
+    drawHud();
+  }
+  delete G.chests[index];
+}
+
+function toggleDoor(target) {
+  const edits = [];
+  for (const dy of [-1, 0, 1]) {
+    const block = getBlock(target.x, target.y + dy, target.z);
+    if (block === target.b) {
+      edits.push([voxelIndex(target.x, target.y + dy, target.z), DOOR_TOGGLE[block]]);
+    }
+  }
+  for (const [index, block] of edits) {
+    writeBlock(index, block);
+  }
+  netSend({ k: 'door', e: edits });
+  tone(300, 0.1, 'triangle', 220);
+}
+
+function toggleSuit(suitKey) {
+  if (P.armor === suitKey) {
+    wearSuit(null);
+    say('Suit off.');
+    return;
+  }
+  wearSuit(suitKey);
+  const suit = SUITS[suitKey];
+  const note = suit.note ? ' It has: ' + suit.note + '.' : '';
+  const powerHint = suit.pw ? ' Press G to use the power.' : '';
+  say(`You put on the ${suit.n}.${note}${powerHint}`);
+}
+
+function playerOverlapsCell(x, y, z) {
+  return (
+    x + 1 > P.p.x - 0.3 &&
+    x < P.p.x + 0.3 &&
+    z + 1 > P.p.z - 0.3 &&
+    z < P.p.z + 0.3 &&
+    y + 1 > P.p.y &&
+    y < P.p.y + 1.75
+  );
+}
+
+function placeBlock(itemKey, x, y, z) {
+  let block = +itemKey.slice(2);
+  if (!BLOCKS[block]) {
+    return;
+  }
+  const current = getBlock(x, y, z);
+  if (current && !BLOCKS[current].liquid) {
+    return;
+  }
+  if (G.mode !== 'spectator' && !BLOCKS[block].soft && playerOverlapsCell(x, y, z)) {
+    return;
+  }
+  if (!spendItem(itemKey)) {
+    return;
+  }
+  const edits = [[voxelIndex(x, y, z), block]];
+  if (block === DOOR) {
+    // Doors face the way the player is looking and fill the cell above when it is free.
+    block = Math.abs(Math.sin(P.yaw)) > 0.7 ? DOOR2 : DOOR;
+    edits[0][1] = block;
+    if (getBlock(x, y + 1, z) === 0) {
+      edits.push([voxelIndex(x, y + 1, z), block]);
+    }
+  }
+  setBlocks(edits);
+  tone(220, 0.06, 'triangle', 260);
+}
+
+/** Right button: open, wear, hatch or place. */
+export function use() {
+  S.swing = 1;
+  const target = raycastBlock(S.third ? 10 : 6);
+  const itemKey = P.bar[P.sel] || '';
+  const id = itemKey.slice(2);
+  if (target && BLOCKS[target.b]?.door) {
+    toggleDoor(target);
+    return;
+  }
+  if (G.role === 'visitor') {
+    say('Visitors can only open doors.');
+    return;
+  }
+  if (target && target.b === CHEST) {
+    openChest(target);
+    return;
+  }
+  const action = target && BLOCK_ACTIONS[BLOCKS[target.b]?.act];
+  if (action) {
+    action();
+    return;
+  }
+  if (target && BLOCKS[target.b]?.fruit) {
+    eatFruit(target.b);
+    // Picking the fruit is not building, but only builders may remove the block for everyone.
+    if (canBuild()) {
+      setBlocks([[voxelIndex(target.x, target.y, target.z), 0]]);
+    }
+    return;
+  }
+  if (itemKey[0] === 'b' && BLOCKS[+id]?.fruit && !keysDown.ShiftLeft) {
+    if (spendItem(itemKey)) {
+      eatFruit(+id);
+    }
+    return;
+  }
+  if (itemKey[0] === 'a') {
+    toggleSuit(id);
+    return;
+  }
+  if (!canBuild()) {
+    if (target && (itemKey[0] === 'b' || itemKey[0] === 'm')) {
+      say('Adventure mode only lets you open doors and chests.');
+    }
+    return;
+  }
+  if (!target) {
+    return;
+  }
+  const x = target.x + target.n[0];
+  const y = target.y + target.n[1];
+  const z = target.z + target.n[2];
+  if (!inWorld(x, y, z)) {
+    return;
+  }
+  if (itemKey[0] === 'm') {
+    if (NET.client) {
+      netSend({ k: 'egg', m: id, p: [x + 0.5, y, z + 0.5] });
+    } else {
+      spawnCreature(id, x + 0.5, y + 0.05, z + 0.5);
+    }
+    spendItem(itemKey);
+    return;
+  }
+  if (itemKey[0] === 'b') {
+    placeBlock(itemKey, x, y, z);
+  }
+}
+
+/** Survival mining progress: { i voxel index, t seconds held }. */
+let mining = null;
+
+/** Survival: holding the hit button on a block breaks it after a while (faster with an axe or hammer). */
+export function stepMining(dt, typing) {
+  const holding = buttonsDown[0] || keysDown.KeyQ;
+  if (typing || !canBuild() || G.mode !== 'survival' || !holding) {
+    mining = null;
+    return;
+  }
+  const target = raycastBlock(S.third ? 9 : 5);
+  if (!target) {
+    mining = null;
+    return;
+  }
+  const index = voxelIndex(target.x, target.y, target.z);
+  if (mining?.i !== index) {
+    mining = { i: index, t: 0 };
+  }
+  mining.t += dt;
+  S.swing = Math.max(S.swing, 0.5);
+  const hardness = HARD_BLOCKS.includes(target.b) ? 1 : 0.35;
+  const held = P.bar[P.sel];
+  const goodTool = held && held[0] === 'w' && /axe|hammer|hatchet|multitool/.test(held);
+  if (mining.t > hardness * (goodTool ? 0.35 : 1)) {
+    breakBlockAt(target);
+    mining = null;
+  }
+}
+
+/** Holding a button repeats its action: hits as fast as the cooldown allows, uses every 0.22 s. */
+export function stepHeldButtons(dt, typing) {
+  const holdingWeapon = (P.bar[P.sel] || '')[0] === 'w';
+  if (!typing && buttonsDown[0] && P.cool <= 0 && (isInfinite() || holdingWeapon)) {
+    hit();
+  }
+  if (!typing && buttonsDown[2]) {
+    buttonsDown.t -= dt;
+    if (buttonsDown.t < 0) {
+      buttonsDown.t = 0.22;
+      use();
+    }
+  }
+}

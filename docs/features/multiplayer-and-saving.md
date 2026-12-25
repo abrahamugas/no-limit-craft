@@ -1,0 +1,9 @@
+# Multiplayer and saving
+
+**Friends.** Menu, "Open this world to friends". Friends open the same page, choose Join a friend, and enter as members. The owner must share the page with them first.
+
+**Saving.** Worlds save in the player's own browser every 15 seconds and on leaving. They don't move between computers, and clearing the browser's data deletes them. In a friend's world, your browser remembers only your powers and starting place.
+
+**How it works.** `net/connection.js` joins the room, `net/sync.js` sends regular updates, `net/messages.js` handles messages, `session.js` saves and loads, and `core/storage.js` writes to the browser.
+
+**Limits.** Invented weapons and chest contents are not shared with friends.

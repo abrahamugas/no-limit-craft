@@ -1,0 +1,63 @@
+/*
+ * The heads-up display.
+ *
+ * What: the hotbar, the name of the held item, the health bar, the world info in the corner and the
+ *   red flash when hurt.
+ * How: drawHud() rebuilds the nine hotbar buttons from P.bar and is called whenever the inventory,
+ *   selection, mode or rank changes. updateHudEveryFrame() only touches the cheap, always-changing
+ *   bits (info text, health width, hurt flash).
+ * Exports: drawHud, updateHudEveryFrame.
+ * Careful: drawHud() does nothing while the menu is showing (G.on is false). Item counts are hidden in
+ *   creative mode and for weapons and suits. The health bar is only shown when the player can be hurt.
+ */
+import { $ } from '../core/utils.js';
+import { G, P, playerIsTarget } from '../core/state.js';
+import { otherPlayers } from '../net/link.js';
+import { itemName, isInfinite } from '../player/inventory.js';
+import { refreshHand } from '../player/hand.js';
+import { challengeStatus } from '../player/challenges.js';
+import { makeIcon } from './icons.js';
+
+function hotbarButton(slot) {
+  const button = document.createElement('button');
+  const itemKey = P.bar[slot];
+  button.setAttribute('aria-pressed', slot === P.sel);
+  button.setAttribute('aria-label', itemKey ? itemName(itemKey) : 'Empty slot ' + (slot + 1));
+  if (itemKey) {
+    button.append(makeIcon(itemKey));
+    if (!isInfinite() && itemKey[0] !== 'w' && itemKey[0] !== 'a') {
+      const count = document.createElement('span');
+      count.className = 'ct';
+      count.textContent = P.inv[itemKey] || 0;
+      button.append(count);
+    }
+  }
+  button.onclick = () => {
+    P.sel = slot;
+    drawHud();
+  };
+  return button;
+}
+
+export function drawHud() {
+  if (!G.on) {
+    return;
+  }
+  $('bar').replaceChildren(...Array.from({ length: 9 }, (unused, slot) => hotbarButton(slot)));
+  $('held').textContent = itemName(P.bar[P.sel]);
+  $('hp').hidden = !playerIsTarget();
+  $('cross').hidden = false;
+  refreshHand();
+}
+
+export function updateHudEveryFrame() {
+  const friends = otherPlayers().length;
+  const modeName = G.mode[0].toUpperCase() + G.mode.slice(1);
+  const playersLine = friends ? `\n${friends + 1} players` : '';
+  $('info').textContent = `${G.world?.name || 'World'}\n${modeName}, ${G.role}${playersLine}`;
+  $('hp').firstElementChild.style.width = P.hp * 5 + '%';
+  const goal = challengeStatus();
+  $('goal').hidden = !goal;
+  $('goal').textContent = goal;
+  $('hurt').style.opacity = Math.max(0, P.fx.red || 0) * 0.8;
+}

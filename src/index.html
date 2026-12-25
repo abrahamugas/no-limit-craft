@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>No Limit Craft</title>
+    <meta
+      name="claude:search"
+      content="No Limit Craft (formerly Wobblewild) is an original first-person block-building sandbox game for the browser. Build with over 2,000 blocks, spawn as many creatures as you like, and type plain-English commands. Earn powers at the PowerSchool, from power fruit and in six other dimensions, and find pink castles, giant camps and rare islands. Creative, survival, adventure and spectator modes, pixel and realistic graphics, and friends can join with ranks. Voxel sandbox, building game."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;800&display=swap"
+    />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/menu.css" />
+    <link rel="stylesheet" href="css/hud.css" />
+    <link rel="stylesheet" href="css/modal.css" />
+    <link rel="stylesheet" href="css/powers.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="menu">
+      <div>
+        <h1>No Limit Craft</h1>
+        <div class="tabs row">
+          <button data-tab="play" aria-pressed="true">Worlds</button><button data-tab="new">New world</button
+          ><button data-tab="join">Join a friend</button><button data-tab="set">Settings</button>
+        </div>
+        <section class="panel" id="t-play">
+          <div id="worlds"></div>
+          <button class="go" id="quick">Quick play</button>
+        </section>
+        <section class="panel form" id="t-new" hidden>
+          <label>World name<input id="wname" maxlength="24" value="My world" /></label>
+          <div>Land</div>
+          <div id="terr"></div>
+          <p id="terrnote" style="margin: 0"></p>
+          <label
+            >Game mode<select id="wmode">
+              <option value="creative">Creative: build anything</option>
+              <option value="survival">Survival: gather, craft, stay alive</option>
+              <option value="adventure">Adventure: only open doors and chests</option>
+              <option value="spectator">Spectator: a ghost that flies through everything</option>
+            </select></label
+          >
+          <button class="go" id="create">Create world</button>
+        </section>
+        <section class="panel form" id="t-join" hidden>
+          <label>Your name in the game<input id="nick" maxlength="16" /></label>
+          <div id="hosts"></div>
+        </section>
+        <section class="panel form" id="t-set" hidden><div class="sets form"></div></section>
+        <p class="row"><claude-share></claude-share></p>
+      </div>
+    </div>
+
+    <div id="hud" hidden>
+      <div id="hurt"></div>
+      <div id="cross"></div>
+      <div id="info"></div>
+      <div id="pow" hidden></div>
+      <div id="goal" hidden></div>
+      <div id="mark" class="mk" hidden><i></i><span></span></div>
+      <div id="warn" class="mk" hidden><i></i><span></span></div>
+      <div id="top" class="row">
+        <button id="b-cmd">Command</button><button id="b-inv">Items</button><button id="b-menu">Menu</button>
+      </div>
+      <div id="log" role="log"></div>
+      <form id="say" hidden>
+        <input
+          id="cmd"
+          autocomplete="off"
+          aria-label="Command"
+          placeholder="Try: have zombies move towards me"
+        /><button class="go">Do it</button>
+      </form>
+      <div id="touch">
+        <button data-h="KeyW" style="left: 74px; bottom: 226px">Go</button
+        ><button data-h="KeyA" style="left: 12px; bottom: 164px">Left</button
+        ><button data-h="KeyD" style="left: 136px; bottom: 164px">Right</button
+        ><button data-h="KeyS" style="left: 74px; bottom: 164px">Back</button>
+        <button data-h="Space" style="right: 12px; bottom: 164px">Jump</button
+        ><button data-h="ShiftLeft" style="right: 76px; bottom: 164px">Down</button
+        ><button data-a="hit" style="right: 12px; bottom: 226px">Hit</button
+        ><button data-a="use" style="right: 76px; bottom: 226px">Use</button
+        ><button data-a="pow" style="right: 12px; bottom: 288px">Power</button>
+      </div>
+      <div id="bot">
+        <div id="held"></div>
+        <div id="hp"><i></i></div>
+        <div id="bar"></div>
+      </div>
+    </div>
+
+    <div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

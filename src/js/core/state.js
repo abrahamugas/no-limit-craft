@@ -1,0 +1,128 @@
+/*
+ * Shared game state.
+ *
+ * What: the mutable objects that more than one module reads or changes.
+ * How: ES module imports cannot be reassigned by the importer, so every value that changes lives as a
+ *   field on one of these objects. Import the object and read or write its fields.
+ *     G    the running game: settings, mode, rank, time of day, weather, undo stack, chests.
+ *     P    the local player: position p, velocity v, view angles, health, suit, inventory, hotbar,
+ *          and fx, a set of countdown timers in seconds (safe, red, pw, freeze, ...).
+ *     W    the block world: voxels, edits since generation, seed, terrain, invented blocks.
+ *     E    entities: creatures (mobs), the next creature id, projectiles (shots).
+ *     S    view state: graphics mode, third person toggle, hand swing, the player's own body model.
+ *     NET  the multiplayer link: who we are, host or client, the room, other players.
+ *   The small query functions below answer questions that only need this state.
+ * Exports: DEFAULT_SETTINGS, G, P, W, E, S, NET, saveSettings, isNight, gravityScale, playerIsTarget.
+ * Careful: this module must not import anything that imports it back at load time; it sits at the bottom
+ *   of the import graph. Short field names (p, v, hp, ...) are shared with creatures and other players
+ *   so that physics and "nearest" helpers work on all of them.
+ */
+import { WORLD_X, WORLD_Y, WORLD_Z } from './constants.js';
+import { store, persist } from './storage.js';
+
+export const DEFAULT_SETTINGS = {
+  tickRoam: false, // the Tickler walks around and pranks creatures
+  tickSafe: true, // the Tickler cannot be hurt
+  mobsBite: true, // hostile creatures attack players
+  nightMobs: true, // hostile creatures appear at night outside creative mode
+  sound: true,
+  sens: 1, // mouse look speed
+  story: false, // realistic graphics instead of pixel graphics
+  castles: true, // pink castles exist
+};
+
+export const G = {
+  set: { ...DEFAULT_SETTINGS, ...store.set },
+  mode: 'creative',
+  role: 'operator',
+  owner: true, // true for the person who created (or hosts) the world
+  time: 0.3, // 0 to 1 around the clock; night is roughly 0.6 to 0.97
+  rain: 0,
+  g: 1, // gravity multiplier set by commands
+  undo: [], // stack of [[voxelIndex, previousBlock], ...] lists
+  roles: {}, // peer id -> rank name
+  allow: {}, // peer id (or "owner") -> may a member use commands
+  chests: {}, // voxelIndex -> [[itemKey, amount], ...]
+  world: null, // the saved-world record being played
+  on: false, // false while the start menu is showing
+};
+
+export const P = {
+  p: new THREE.Vector3(48, 30, 48),
+  v: new THREE.Vector3(),
+  yaw: 0,
+  pitch: 0,
+  hp: 20,
+  armor: null,
+  fly: false,
+  canFly: false,
+  fast: 1,
+  jump: 1,
+  big: 1,
+  cool: 0, // seconds until the next hit is allowed
+  inv: {}, // itemKey -> amount
+  bar: [], // nine hotbar slots of itemKeys
+  sel: 0, // selected hotbar slot
+  fx: {},
+  powers: [], // owned powers, see player/abilities.js
+  active: 0, // position of the power that Z, X and C use
+  played: 0, // seconds played in this world
+  start: null, // the kind of place chosen as start: castle, camp or school
+};
+
+export const W = {
+  vox: new Uint16Array(WORLD_X * WORLD_Y * WORLD_Z),
+  edits: new Map(), // voxelIndex -> blockId for everything changed since generation
+  seed: 1,
+  terrain: 'isles',
+  sites: [], // schools, castles, camps, islands, ... in this world (world/sites.js)
+  castles: true, // pink castles are generated
+  dimension: 'home', // which dimension is loaded (data/dimensions.js)
+  customs: [], // invented block descriptions, in id order
+  special: new Set(), // voxel indices of blocks that act on a timer (pie cannons)
+};
+
+export const E = {
+  mobs: [],
+  nextMobId: 1,
+  shots: [],
+};
+
+export const S = {
+  gfx: 0, // 0 pixel graphics, 1 storybook graphics
+  third: false, // third person camera
+  swing: 0, // hand swing animation, 1 down to 0
+  handKey: '', // what the held-item model was last built for
+  me: null, // the player's own body model (third person)
+  clock: 0, // seconds of animation time
+  target: null, // what the energy eye points at: { n, p, creature }
+  danger: null, // what the eye warns about: { n, p }
+};
+
+export const NET = {
+  me: 'me', // our peer id
+  client: false, // true when playing in someone else's world
+  hosting: false,
+  room: null,
+  lobby: null,
+  queue: [], // outgoing messages, sent one at a time by net/sync.js
+  hostId: null,
+  others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode }
+  unsubscribe: [],
+  waiting: false, // client is waiting for the host's first "init" message
+  retryTimer: undefined,
+  seenMobIds: null,
+};
+
+export function saveSettings() {
+  store.set = G.set;
+  persist();
+}
+
+export const isNight = () => G.time > 0.6 && G.time < 0.97;
+
+/** Gravity multiplier: the command setting, lowered in the dream world. */
+export const gravityScale = () => G.g * (W.terrain === 'dream' ? 0.45 : 1);
+
+/** True when creatures may attack the local player. */
+export const playerIsTarget = () => G.on && (G.mode === 'survival' || G.mode === 'adventure') && P.hp > 0;

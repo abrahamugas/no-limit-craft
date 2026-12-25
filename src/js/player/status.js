@@ -1,0 +1,126 @@
+/*
+ * The player's health, spawn point, game mode and flying.
+ *
+ * What: taking damage, going back to the start, switching mode, and the rules for flight.
+ * How: health is 0 to 20. Damage is reduced by the suit's `def`, then the player is safe for a moment
+ *   (P.fx.safe) and the screen flashes red (P.fx.red). At zero the player is healed and sent to spawn.
+ *   The spawn point is the first dry, non-icy column found spiralling out from the world's start.
+ * Exports: hurtPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
+ * Careful: damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
+ *   player flying only when going to spectator, or staying in creative while already flying.
+ */
+import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { clamp } from '../core/utils.js';
+import { G, P, W, playerIsTarget } from '../core/state.js';
+import { tone } from '../core/audio.js';
+import { WATER, LAVA, ICE } from '../data/blocks.js';
+import { SUITS } from '../data/suits.js';
+import { getBlock, topY, groundY } from '../world/voxels.js';
+import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
+import { collides } from '../entities/physics.js';
+import { hasPower } from './abilities.js';
+import { say } from '../ui/log.js';
+import { drawHud } from '../ui/hud.js';
+
+/** Player collision box: half-width and height in blocks. */
+export const PLAYER_HALF_WIDTH = 0.3;
+export const PLAYER_HEIGHT = 1.7;
+
+/** Lift the player straight up until they are no longer inside solid blocks. */
+export function unstickPlayer() {
+  let tries = 0;
+  while (collides(P.p, PLAYER_HALF_WIDTH, PLAYER_HEIGHT) && tries++ < WORLD_Y) {
+    P.p.y += 1;
+  }
+}
+
+/** [x, z, yaw] of the start: the place the player picked, or the world's own starting point. */
+function startPoint() {
+  const first = W.sites[0];
+  if (!first) {
+    return [52, 44, 0];
+  }
+  if (first.type === 'shrine') {
+    return [first.x, first.z - 8, 0];
+  }
+  const chosen = P.start && nearestSite(P.start, WORLD_MIDDLE, WORLD_MIDDLE);
+  if (chosen?.type === 'castle') {
+    // In front of the gate, which faces the middle of the world.
+    const side = chosen.x < WORLD_MIDDLE ? 1 : -1;
+    return [chosen.x + side * 36, chosen.z, (-side * Math.PI) / 2];
+  }
+  if (chosen) {
+    return [chosen.x, chosen.z - (chosen.type === 'camp' ? 9 : 22), 0];
+  }
+  return [first.x, first.z, 0];
+}
+
+export function goToSpawn() {
+  const [startX, startZ, startYaw] = startPoint();
+  let spawnX = startX;
+  let spawnZ = startZ;
+  for (let radius = 0; radius < 44; radius++) {
+    let found = false;
+    for (let step = 0; step < 16; step++) {
+      const x = clamp(Math.round(startX + Math.cos(step * 0.4) * radius), 2, WORLD_X - 3);
+      const z = clamp(Math.round(startZ + Math.sin(step * 0.4) * radius), 2, WORLD_Z - 3);
+      const y = topY(x, z);
+      const block = getBlock(x, y, z);
+      if (y > 0 && block !== WATER && block !== LAVA && block !== ICE) {
+        spawnX = x;
+        spawnZ = z;
+        found = true;
+        break;
+      }
+    }
+    if (found) {
+      break;
+    }
+  }
+  P.p.set(spawnX + 0.5, Math.max(1, groundY(spawnX, spawnZ)) + 0.1, spawnZ + 0.5);
+  P.v.set(0, 0, 0);
+  P.yaw = startYaw;
+  P.pitch = 0.05;
+}
+
+/** `cause` finishes the sentence "You were bonked by ...". */
+export function hurtPlayer(damage, cause) {
+  if (!playerIsTarget() || P.fx.safe > 0) {
+    return;
+  }
+  const blocked = SUITS[P.armor]?.def || 0;
+  P.hp -= damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1);
+  P.fx.safe = 0.45;
+  P.fx.red = 0.35;
+  tone(160, 0.2, 'sawtooth', 70);
+  if (P.hp <= 0) {
+    say(`You were bonked by ${cause}. Back to the start!`);
+    P.hp = 20;
+    goToSpawn();
+  }
+  drawHud();
+}
+
+export function setMode(mode) {
+  G.mode = mode;
+  P.fly = mode === 'spectator' || (mode === 'creative' && P.fly);
+  P.canFly = false;
+  if (mode !== 'spectator') {
+    unstickPlayer();
+  }
+  drawHud();
+}
+
+/** Creative mode, a "let me fly" command, a flying suit, or a flying power. */
+export const mayFly = () =>
+  G.mode === 'creative' || P.canFly || SUITS[P.armor]?.fly || P.fx.soar > 0 || hasPower('fly');
+
+export function toggleFly() {
+  if (G.mode === 'spectator') {
+    return;
+  }
+  if (mayFly()) {
+    P.fly = !P.fly;
+    P.v.y = 0;
+  }
+}

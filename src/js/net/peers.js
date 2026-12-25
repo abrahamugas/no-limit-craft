@@ -1,0 +1,97 @@
+/*
+ * Other players coming, going and moving.
+ *
+ * What: keeps NET.others, the list of friends in the room with their body models, up to date.
+ * How: every player publishes a small "presence" about nine times a second (net/sync.js):
+ *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak }. handlePeers() gets the room's full peer
+ *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
+ *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
+ *   left. The host gives each newcomer the rank "member".
+ * Exports: handlePeers.
+ * Careful: presence comes from other browsers, so it is validated: four finite numbers, a known suit,
+ *   a name cut to 16 characters. If the host leaves, clients are sent back to the menu. Spectators
+ *   are kept in the list but hidden.
+ */
+import { $, el } from '../core/utils.js';
+import { G, NET } from '../core/state.js';
+import { SUITS } from '../data/suits.js';
+import { removeModel, makeLabel } from '../entities/models.js';
+import { buildPersonModel } from '../entities/person-model.js';
+import { broadcastRoles } from '../ranks.js';
+import { say } from '../ui/log.js';
+import { showTab } from '../ui/menu.js';
+import { quitToMenu } from '../session.js';
+
+function removeDeparted(leftPeers) {
+  for (const peer of leftPeers) {
+    const other = NET.others.get(peer.peer);
+    if (other) {
+      removeModel(other.g);
+      NET.others.delete(peer.peer);
+      if (G.on) {
+        say(other.name + ' left.');
+      }
+    }
+    if (NET.client && peer.peer === NET.hostId && G.on) {
+      quitToMenu();
+      showTab('join');
+      $('hosts').replaceChildren(el('p', { textContent: 'Your friend closed the world.' }));
+    }
+  }
+}
+
+function addPlayer(peerId, name, suitKey, position) {
+  const model = buildPersonModel(suitKey ? SUITS[suitKey].col : '#74b8c9', SUITS[suitKey]);
+  const label = makeLabel(name);
+  label.position.y = 2.3;
+  model.add(label);
+  const other = {
+    id: peerId,
+    name,
+    a: suitKey,
+    g: model,
+    p: new THREE.Vector3(...position),
+    to: new THREE.Vector3(),
+    yaw: position[3],
+    w: 0,
+  };
+  NET.others.set(peerId, other);
+  if (NET.hosting && !G.roles[peerId]) {
+    G.roles[peerId] = 'member';
+    broadcastRoles();
+    say(name + ' joined as a member.');
+  }
+  return other;
+}
+
+export function handlePeers(change) {
+  removeDeparted(change.left);
+  for (const peer of change.peers) {
+    if (peer.sameTab || peer.kind === 'agent') {
+      continue;
+    }
+    const presence = peer.presence || {};
+    const valid = Array.isArray(presence.p) && presence.p.length === 4 && presence.p.every(Number.isFinite);
+    if (!valid) {
+      continue;
+    }
+    const position = presence.p;
+    let other = NET.others.get(peer.peer);
+    const name = String(presence.n || 'Someone').slice(0, 16);
+    const suitKey = SUITS[presence.a] ? presence.a : null;
+    if (other && (other.a !== suitKey || other.name !== name)) {
+      // Name or suit changed: throw the model away and build a new one below.
+      removeModel(other.g);
+      NET.others.delete(peer.peer);
+      other = null;
+    }
+    if (!other) {
+      other = addPlayer(peer.peer, name, suitKey, position);
+    }
+    other.to.set(position[0], position[1], position[2]);
+    other.yaw = position[3];
+    other.mode = presence.m;
+    other.cloaked = !!presence.h;
+    other.g.visible = presence.m !== 'spectator';
+  }
+}

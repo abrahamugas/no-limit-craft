@@ -1,0 +1,7 @@
+# Creatures
+
+**What it does.** There is no limit on how many you can spawn. Big groups arrive in batches so the game keeps moving, and the game waits when frames get slow. "stop spawning" cancels the rest. Groups follow orders: move, dance, fight, stay, follow.
+
+**How it works.** `entities/spawn-queue.js` spawns in batches of 60. `entities/crowd.js` gives the nearest 110 full bodies and draws the others as simple figures. `main.js` lets far creatures take turns thinking. `entities/creature-ai.js` moves them and `data/creatures.js` lists them.
+
+**Limits.** At most 3,000 creatures are saved with a world. How many run smoothly depends on the computer.

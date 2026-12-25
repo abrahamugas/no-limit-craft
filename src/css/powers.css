@@ -1,0 +1,184 @@
+/*
+ * Powers: the power panel, the energy eye, direction markers, power and place cards, and the chest on
+ * the E screen. --power is the colour of the power being shown.
+ */
+#pow {
+  position: absolute;
+  left: 12px;
+  top: 92px;
+  width: 176px;
+  display: grid;
+  gap: 4px;
+}
+#pow button {
+  min-height: 0;
+  padding: 5px 9px;
+  font-size: 14px;
+  text-align: left;
+  background: #14181ccc;
+  border-color: #ffffff2e;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#pow .pn {
+  border-color: var(--power);
+  justify-content: space-between;
+}
+#pow b {
+  font-size: 12px;
+  background: #ffffff26;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+#pow .mv i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #000a;
+}
+#pow small {
+  text-shadow: 0 1px 3px #000;
+}
+.xp {
+  height: 6px;
+  border-radius: 3px;
+  background: #000a;
+  overflow: hidden;
+}
+.xp i {
+  display: block;
+  height: 100%;
+  background: var(--power);
+}
+#eye {
+  width: 64px;
+  height: 40px;
+}
+#pow.danger #eye {
+  filter: drop-shadow(0 0 8px #38e0c8);
+  animation: eye 0.35s infinite alternate;
+}
+@keyframes eye {
+  to {
+    transform: scale(1.18);
+  }
+}
+body.touch #pow button {
+  min-height: 40px;
+}
+#goal {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #14181cd9;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  max-width: 44vw;
+  text-align: center;
+}
+.mk {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+.mk i {
+  width: 22px;
+  height: 22px;
+  background: #38e0c8;
+  clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
+}
+#warn i {
+  background: #ff5a3c;
+}
+#pcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.pc {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  align-content: start;
+  border-left: 8px solid var(--power, var(--mint));
+}
+.pc b {
+  font-size: 19px;
+}
+.pc small {
+  font-weight: 600;
+}
+.row.small button {
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 14px;
+}
+#mychest {
+  position: relative;
+  width: 220px;
+  height: 180px;
+  margin: 10px auto;
+  background: none;
+  border: 0;
+  perspective: 600px;
+}
+#mychest i {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  border: 7px solid #3f2915;
+  background: repeating-linear-gradient(#8f6236 0 15px, #7c532c 15px 18px);
+}
+#mychest .lid {
+  top: 22px;
+  height: 58px;
+  border-radius: 12px 12px 0 0;
+  transform-origin: 50% 0;
+  transition: transform 0.22s;
+}
+#mychest .box {
+  top: 74px;
+  height: 92px;
+  border-radius: 0 0 6px 6px;
+}
+#mychest .lock {
+  left: 95px;
+  right: 95px;
+  top: 62px;
+  height: 34px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(#d2d7dc, #7d858c);
+}
+#mychest.open .lid {
+  transform: rotateX(70deg) translateY(-26px);
+}
+
+/* Touch: messages go above the movement buttons, small, and never catch a tap. */
+body.touch #log {
+  bottom: 292px;
+  max-width: min(300px, 66vw);
+  max-height: 104px;
+  overflow: hidden;
+  align-content: end;
+  font-size: 13px;
+  pointer-events: none;
+}
+@media (max-width: 520px) {
+  #info {
+    top: 60px;
+  }
+  #pow {
+    top: 108px;
+  }
+}

@@ -1,0 +1,68 @@
+/*
+ * The help screen.
+ *
+ * What: a list of example commands the player can tap to try, and the controls.
+ * How: a plain dialog. Tapping an example closes the dialog and runs it through runCommand().
+ * Exports: openHelp.
+ * Careful: keep the examples working: each one is a real command that the parser must understand, so
+ *   they double as a checklist when changing the command modules.
+ */
+import { el } from '../core/utils.js';
+import { runCommand } from '../commands/run.js';
+import { showModal, closeModal, backButton } from './modal.js';
+
+const EXAMPLES = [
+  'have zombies move towards me',
+  'spawn 200 slimes',
+  'make all the zombies dance',
+  'cage the nearest spider',
+  'zombies fight skeletons',
+  'launch every creature',
+  'make the dragon giant',
+  'let the tickler roam',
+  'give me a max suit',
+  'make a green block called Zapper that launches me and glows',
+  'make a weapon called Thunder spoon that freezes',
+  'build a big castle',
+  'build a trap dungeon',
+  'turn the ground into gold',
+  'make it night',
+  'low gravity',
+  'teleport me home',
+  'make me headmaster',
+  'give me fire powers',
+  'take away my powers',
+  'travel to Skyreach',
+  'realistic graphics',
+  'undo',
+];
+
+const CONTROLS =
+  'WASD or arrow keys: move    Double-tap W and hold: sprint    Mouse: look    Space: jump\n' +
+  'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
+  'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
+  'T or Control twice: command    Tab: your last command, again for older ones\n' +
+  'E: your chest    I: ask the energy eye    Z, X, C: power moves    B: next power    G: suit power\n' +
+  'V: see yourself    1 to 9: pick a slot    Esc: menu';
+
+export function openHelp() {
+  const exampleButtons = EXAMPLES.map((example) =>
+    el('button', {
+      textContent: example,
+      onclick() {
+        closeModal();
+        runCommand(example);
+      },
+    }),
+  );
+  showModal(
+    el('div', { className: 'row' }, el('h2', { textContent: 'Things you can say' }), backButton()),
+    el('p', {
+      style: 'margin:0',
+      textContent: 'Press T, then type in your own words. Tap one to try it.',
+    }),
+    el('div', { className: 'row' }, ...exampleButtons),
+    el('h3', { textContent: 'Controls' }),
+    el('p', { style: 'margin:0;white-space:pre-line', textContent: CONTROLS }),
+  );
+}
