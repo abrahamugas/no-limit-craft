@@ -67,7 +67,7 @@ check('"melt my snow" puts everything back', (await state('hash()')) === flat, a
 for (const [text, name] of [
   ['spider', 'creature statue'],
   ['big tower', 'shape'],
-  ['hello pablo', 'word nobody designed'],
+  ['hello marco', 'word nobody designed'],
 ]) {
   await build(text);
   await key('KeyR');
