@@ -7,7 +7,8 @@
  *   that you can see yourself. The rest of the game asks P.form or player/body.js: movement for speed,
  *   size, flying and climbing, tools.js for hitting, status.js for health. When the shape's health runs out
  *   you are yourself again, with your own health untouched, and have to wait before the next change.
- *   Copying a player also lends you their powers (from: 'mimic' in P.powers) until you change back.
+ *   Copying a player also lends you their powers (from: 'mimic' in P.powers) until you change back. Only one
+ *   player can have each power, so that works for the headmaster, and for others when they copy the headmaster.
  *   Friends see the shape through presence field f, and learn each other's powers from field w.
  * Exports: canMimic, copyLooked, become, changeBack, breakForm, stepForm, findForm, runFormCommand,
  *   becomeNamed, lendablePowers.
@@ -31,6 +32,7 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 import { cleanPowers, findPower, gainXp, hasPower, returnPowers } from './abilities.js';
+import { takenBy } from './claims.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { aimCreature, aimPlayer, raycastBlock } from './tools.js';
 import { unstickPlayer } from './status.js';
@@ -58,7 +60,7 @@ export const lendablePowers = () =>
 /** Add the copied player's powers for as long as the shape lasts. */
 function borrowPowers(list) {
   for (const power of cleanPowers(list).slice(0, 16)) {
-    if (!isReserved(power.key) && !findPower(power)) {
+    if (!isReserved(power.key) && !findPower(power) && !takenBy(power)) {
       delete power.at;
       delete power.left;
       P.powers.push({ ...power, from: 'mimic' });

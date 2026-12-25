@@ -62,6 +62,7 @@ const spawn = (kind, x, z) => run(`window.__nlc.spawn('${kind}', ${x}, 61, ${z})
 await page.click('#quick');
 await page.click('#modal button:has-text("PowerSchool")');
 await say('creative mode');
+await say('make me operator');
 await arena();
 const register = () => page.evaluate(async () => (await import('/js/ui/power-register.js')).openRegister());
 await register();

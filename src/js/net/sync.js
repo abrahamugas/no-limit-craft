@@ -1,12 +1,13 @@
 /*
  * The multiplayer heartbeat.
  *
- * What: three timers that keep friends in step.
+ * What: four timers that keep friends in step.
  * How: startNetworkTimers() starts them once at boot; each does nothing while no room is open.
  *     every 75 ms   send the next queued message (so bursts of edits cannot flood the room),
  *     every 110 ms  publish where the local player is (presence),
  *     every 280 ms  the host sends creature positions: 36 per message, up to four messages each time.
  *                   With more than 144 creatures one full pass takes several rounds.
+ *     every 250 ms  tell each other who has which power, if that changed (player/claims.js).
  * Exports: startNetworkTimers.
  * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags, owner]; flag bit 32 means "angry"
  *   and owner is only there for guardians.
@@ -17,6 +18,7 @@ import { G, P, E, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
+import { stepClaims } from '../player/claims.js';
 import { nickname } from './link.js';
 
 const CREATURES_PER_MESSAGE = 36;
@@ -91,4 +93,5 @@ export function startNetworkTimers() {
   setInterval(sendNextQueuedMessage, 75);
   setInterval(publishPresence, 110);
   setInterval(broadcastCreatures, 280);
+  setInterval(stepClaims, 250);
 }

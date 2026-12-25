@@ -320,7 +320,7 @@ check(
   'a visitor cannot place blocks, even by sending the message directly',
   (await value(host, `m.vox()[${freeIndex}]`)) === 0,
 );
-check('a visitor cannot run commands by sending the message directly', (await count(host, 'pig')) === 0);
+check('a visitor cannot run commands by sending the message directly', await value(host, `!m.mobs().some((c) => c.k === 'pig' && !c.wild)`));
 
 // ---- promotion, and leaving ----
 await say(host, 'make sam operator');

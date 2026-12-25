@@ -63,7 +63,10 @@ await page.click('#quick');
 check('a new world asks where to start', /Where do you want to start/.test(await page.innerText('#modal')));
 await page.click('#modal button:has-text("PowerSchool")');
 await tick(20);
-check('quick play starts a world', await state('G.on && G.mode === "creative" && G.role === "operator"'));
+check(
+  'quick play starts a world, with its creator as headmaster',
+  await state('G.on && G.mode === "creative" && G.role === "headmaster"'),
+);
 check(
   'menu is hidden and the HUD is shown',
   (await page.isHidden('#menu')) && (await page.isVisible('#hud')),
@@ -199,8 +202,9 @@ await say('spawn 5 cows');
 check('a member with permission can use commands', (await count('cow')) === cows + 5, await lastSaid());
 await page.evaluate(() => delete window.__nlc.G.allow.me);
 
+await say('make me operator');
 await say('make me headmaster');
-check('headmaster rank can be taken by the creator', (await state('G.role')) === 'headmaster');
+check('the creator can always go back to headmaster', (await state('G.role')) === 'headmaster');
 await say('remove all mobs');
 await say('spawn 30 chickens');
 check('a headmaster may spawn more than twelve at once', (await count('chicken')) === 30);

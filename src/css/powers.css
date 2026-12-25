@@ -118,6 +118,11 @@ body.touch #pow button {
   align-content: start;
   border-left: 8px solid var(--power, var(--mint));
 }
+.pc:disabled {
+  opacity: 0.5;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
 .pc b {
   font-size: 19px;
 }

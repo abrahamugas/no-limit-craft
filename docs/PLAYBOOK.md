@@ -21,7 +21,8 @@ If the copies disagree, the newest handoff says which one is current.
 
 - **Look:** blocky and pixelated by default, with a realistic mode in Settings. Blocks and weapons look lifelike, not like plastic cartoons.
 - **Original:** names, creatures, suits and art are our own. Don't copy Minecraft or any other brand.
-- **Ranks,** highest to lowest: headmaster, operator, member, visitor. Visitors can only open doors. Members need permission to use commands.
+- **Ranks,** highest to lowest: headmaster, operator, member, visitor. Only the person who made the world can be headmaster, and only they choose operators. Visitors can only open doors. Members need permission to use commands.
+- **One player per power:** in each world no two operators, members or visitors can have the same power. The headmaster can have any. This also covers every power added later.
 - **Commands** work in plain words, like "have zombies move towards me".
 - **No setup:** the game runs in the browser. Players never install anything.
 - **Old worlds keep working.** Never renumber blocks or change the `wobblewild` save key. Add a conversion step if the save shape has to change.
@@ -77,7 +78,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 
 ## 4. Before updating the live game
 
-1. Run the tests: `npm test`, `npm run test:features`, `npm run test:gloomroot`, `npm run test:mimic` and `npm run test:multiplayer`. All must pass.
+1. Run the tests: `npm test`, `npm run test:features`, `npm run test:gloomroot`, `npm run test:mimic`, `npm run test:multiplayer` and `npm run test:owners`. All must pass.
 2. Play it for a few minutes in both graphics modes, and try the new feature.
 3. Open a world saved by the previous version and check that nothing is missing.
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.

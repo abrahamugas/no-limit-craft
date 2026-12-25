@@ -5,6 +5,7 @@
 - **Energy** starts at full power and brings shadow and the energy eye. A headmaster also gets Gloomroot.
 - **Every other power** starts at level 1 and grows with use.
 - **Gloomroot** is on the register only for a headmaster.
+- **Taken powers** are grey, with the name of who has them. See [One player per power](powers.md#one-player-per-power).
 - **Changing it** is allowed during the first 48 hours of play after the first choice. Time only counts while playing. The new power starts at its own first level. After that only a headmaster can change it.
 
 **Challenges.** Right-click the bell in the gym. Each one passed raises the active power by one level.

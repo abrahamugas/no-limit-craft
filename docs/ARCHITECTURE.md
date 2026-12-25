@@ -45,6 +45,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds       |
 | `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
 | `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling  |
+| `npm run test:owners` | A host and two friends: the headmaster rule and one player per power |
 | `npm run test:screenshots` | Pictures to look at                                                  |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
@@ -158,6 +159,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `abilities.js`     | Getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.                                                                                                                |
 | `block-effects.js` | Launch pads, bouncy clouds, fans, spinners, slime, freeze plates, healing tiles, hurtful blocks, tickle machines, disco floors, confetti bombs, teleporters and spawner blocks.                                |
 | `body.js`          | The size, suit and healing of the body the player has right now, their own or a shape.                                                                                                                         |
+| `claims.js` | One player per power: who has which power in this world. |
 | `challenges.js`    | Three timed tests at the school. Passing one raises your power by a level.                                                                                                                                     |
 | `eye.js`           | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
 | `form.js`          | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |

@@ -10,6 +10,7 @@
  * Careful: a world record is { id, name, terrain, mode, seed, role, time, edits: [[voxelIndex, blockId]],
  *   custom: [invented blocks], weapons: {invented weapons}, chests, inv, bar, armor, pos, mobs,
  *   size, start, powers, active, played, where, moss, gloom: [player ids a headmaster gave Gloomroot],
+ *   claims and revoked: who has which power (player/claims.js), ranked: 1 once the creator is headmaster,
  *   dims: { dimension: { edits, chests, pos, mobs, moss } } }.
  *   session.js writes it; keep the shape so old saves still load. localStorage can be missing or
  *   full, so both reading and writing are wrapped and persist() reports failure instead of throwing.

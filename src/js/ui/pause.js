@@ -5,7 +5,7 @@
  *   settings, help, and saving and quitting.
  * How: one dialog, rebuilt from scratch after every change. The rank drop-down for "You" is only
  *   usable by the world's creator; the drop-downs and the "Commands" button for friends are only
- *   usable by an operator or headmaster.
+ *   usable by an operator or headmaster, and offer only ranks that they may give.
  * Exports: openPause, initHudButtons.
  * Careful: mode buttons are disabled for players who are neither the creator nor allowed commands.
  *   The "Commands: allowed" button only appears for members, because other ranks do not need it.
@@ -16,7 +16,7 @@ import { RANK, MODES } from '../core/constants.js';
 import { G, NET } from '../core/state.js';
 import { otherPlayers } from '../net/link.js';
 import { hostWorld } from '../net/connection.js';
-import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
+import { canUseCommands, rankRefusal, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { setMode } from '../player/status.js';
 import { quitToMenu } from '../session.js';
 import { say } from './log.js';
@@ -27,8 +27,9 @@ import { buildSettings } from './settings.js';
 
 const RANKS_HIGH_TO_LOW = Object.keys(RANK).reverse();
 
-/** One row of the player list. `onChange` is null when the viewer may not change this rank. */
-function playerRow(name, role, onChange, extra) {
+/** One row of the player list. `mayBecome(rank)` says which other ranks the viewer may choose. */
+function playerRow(name, role, mayBecome, onChange, extra) {
+  const ranks = RANKS_HIGH_TO_LOW.filter((rank) => rank === role || mayBecome(rank));
   const select = el(
     'select',
     {
@@ -38,11 +39,9 @@ function playerRow(name, role, onChange, extra) {
         openPause();
       },
     },
-    ...RANKS_HIGH_TO_LOW.map((rank) =>
-      el('option', { value: rank, textContent: rank, selected: rank === role }),
-    ),
+    ...ranks.map((rank) => el('option', { value: rank, textContent: rank, selected: rank === role })),
   );
-  select.disabled = !onChange;
+  select.disabled = ranks.length < 2;
   return el('div', { className: 'pl' }, el('b', { textContent: name, style: 'flex:1' }), select, extra || '');
 }
 
@@ -60,8 +59,13 @@ function friendRow(friend) {
           },
         })
       : '';
-  const onChange = mayManage ? (rank) => say(setRank(friend.id, rank)) : null;
-  return playerRow(friend.name, role, onChange, commandsButton);
+  return playerRow(
+    friend.name,
+    role,
+    (rank) => !rankRefusal(G.role, role, rank),
+    (rank) => say(setRank(friend.id, rank)),
+    commandsButton,
+  );
 }
 
 function friendsSection() {
@@ -107,7 +111,7 @@ export function openPause() {
     ),
   );
   const players = el('div', { style: 'display:grid;gap:8px' });
-  players.append(playerRow('You', G.role, G.owner ? (rank) => setOwnRole(rank) : null));
+  players.append(playerRow('You', G.role, () => G.owner, setOwnRole));
   for (const friend of otherPlayers()) {
     players.append(friendRow(friend));
   }
@@ -126,7 +130,7 @@ export function openPause() {
     el('p', {
       style: 'margin:0',
       textContent:
-        'Headmaster can do anything. Operator can do almost anything. Members can build, and use commands if allowed. Visitors can only open doors.',
+        'Only the person who made the world can be headmaster, and only the headmaster chooses operators. Operators can do almost anything. Members can build, and use commands if allowed. Visitors can only open doors.',
     }),
     players,
     friendsSection(),

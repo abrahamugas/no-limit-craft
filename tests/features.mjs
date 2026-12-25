@@ -66,6 +66,7 @@ function PINNED() {
 await page.click('#quick');
 check('a new world asks where to start', (await page.locator('#modal .pc').count()) === 3);
 await page.click('#modal button:has-text("Pink castle")');
+await say('make me operator');
 await tick();
 check(
   'starting at the castle puts you at the castle',
