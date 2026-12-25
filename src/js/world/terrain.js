@@ -37,9 +37,10 @@ import {
 import { voxelIndex, inWorld, getBlock, topY } from './voxels.js';
 import { hash2, fractalNoise } from './noise.js';
 import { buildHut, buildTree } from './structures.js';
-import { shapeGround, siteAt } from './sites.js';
+import { schoolSite, shapeGround, siteAt, siteEdge } from './sites.js';
 import { lib } from './landmarks/shapes.js';
 import { buildSchool } from './landmarks/school.js';
+import { buildBigSchool } from './landmarks/big-school.js';
 import { buildCastle } from './landmarks/castle.js';
 import { buildCamp } from './landmarks/camp.js';
 import { buildIsland, islandSurface } from './landmarks/island.js';
@@ -61,7 +62,7 @@ const SURFACE = {
 
 const TREELESS = ['dunes', 'ember', 'tide', 'peaks', 'umbra'];
 const BUILDERS = {
-  school: buildSchool,
+  school: (put, site) => (site.pads ? buildBigSchool : buildSchool)(put, site),
   castle: buildCastle,
   camp: buildCamp,
   island: buildIsland,
@@ -82,9 +83,11 @@ function put(x, y, z, block) {
 
 /** Dream world: two layers of floating islands, with a guaranteed island under the spawn area. */
 function generateDreamColumn(x, z) {
-  // Landmarks float on a solid island of their own.
-  for (const site of W.sites) {
-    const inside = site.r + 3 - Math.hypot(x - site.x, z - site.z);
+  // Landmarks float on a solid island of their own. The big school reaches into the edges of its neighbours.
+  const school = schoolSite();
+  const sites = school && siteEdge(school, x, z) < 3 ? [school] : W.sites;
+  for (const site of sites) {
+    const inside = 3 - siteEdge(site, x, z);
     if (inside > 0) {
       const depth = 2 + Math.floor(inside * 0.35);
       for (let i = 0; i <= Math.min(depth, site.y); i++) {

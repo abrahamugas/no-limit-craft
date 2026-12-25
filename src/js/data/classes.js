@@ -1,0 +1,450 @@
+/*
+ * The classes at the PowerSchool and who teaches them.
+ *
+ * What: one record per class: the power it is about, its teacher, how the room looks and how the teacher fights.
+ * How: the order is the order of the classrooms, three on each storey (world/landmarks/big-school-plan.js).
+ *     key     a key of POWERS or BOOSTS, or "own" for powers that somebody typed
+ *     n       the name on the door          who     the teacher
+ *     hello   what the teacher says first   tip     one piece of advice for using the power
+ *     look    colours and clothes, see entities/teacher-model.js
+ *     room    blocks by name: accent wall and floor trim, rug, pool what the basins hold, art what stands around
+ *     fight   three attacks [name, style]; the styles are in player/duel-attacks.js
+ *   classFor(owned) finds the class for an owned power. classByWords() finds one from plain words.
+ * Exports: CLASSES, OWN_MOVE_SAYS, classFor, classByWords, classColors.
+ * Careful: only append classes, because the position decides the room. Teachers are made up for this game;
+ *   keep it that way. Block names are checked when a school is built, so a typo shows up in the first test.
+ */
+import { POWERS, BOOSTS } from './powers.js';
+
+export const CLASSES = [
+  {
+    key: 'fire',
+    n: 'Fire class',
+    who: 'Miss Cinderby',
+    hello: 'Come in, mind the sparks. What shall we set alight today?',
+    tip: 'Lay Burning ground first, then use Flame breath to push them back into it.',
+    look: {
+      skin: '#b9795a',
+      hair: '#3a1d14',
+      coat: '#b5432a',
+      legs: '#3b2622',
+      trim: '#ffb84d',
+      style: 'bun',
+    },
+    room: {
+      accent: 'Lava rock tiles',
+      rug: 'Crimson wool',
+      pool: 'Lava',
+      art: 'Sunstone cluster',
+    },
+    fight: [
+      ['Ember throw', 'bolt'],
+      ['Hot floor', 'ring'],
+      ['Flame roll', 'wave'],
+    ],
+  },
+  {
+    key: 'water',
+    n: 'Water class',
+    who: 'Mr Brookwhistle',
+    hello: 'Hello, hello! Dry socks are over there. You will need them.',
+    tip: 'Pull everybody together with Whirlpool, then send Tidal wave through the middle.',
+    look: {
+      skin: '#e9c3a0',
+      hair: '#c9cdd0',
+      coat: '#2f6f93',
+      legs: '#24404f',
+      trim: '#bfe8f5',
+      style: 'cap',
+    },
+    room: {
+      accent: 'Seastone tiles',
+      rug: 'Sky blue wool',
+      pool: 'Water',
+      art: 'Aquamarine cluster',
+    },
+    fight: [
+      ['Splash', 'bolt'],
+      ['Big wave', 'wave'],
+      ['Fresh water', 'heal'],
+    ],
+  },
+  {
+    key: 'earth',
+    n: 'Earth class',
+    who: 'Dame Cobblestow',
+    hello: 'Stand firm. The floor is your friend in this room.',
+    tip: 'Raise Stone wall when something charges at you, then answer with Rock spikes over the top.',
+    look: {
+      skin: '#8a5a3f',
+      hair: '#5b5148',
+      coat: '#7a5a34',
+      legs: '#40352a',
+      trim: '#d8c09a',
+      style: 'hat',
+    },
+    room: {
+      accent: 'Mudstone tiles',
+      rug: 'Tan wool',
+      pool: 'Rocky loam',
+      art: 'Mossy river stone',
+    },
+    fight: [
+      ['Rock toss', 'bolt'],
+      ['Ground crack', 'ring'],
+      ['Stone coat', 'shield'],
+    ],
+  },
+  {
+    key: 'wind',
+    n: 'Wind class',
+    who: 'Mr Galefinch',
+    hello: 'Hold on to your hat! Oh, you have none. Clever.',
+    tip: 'Updraft gets you out of any trouble. Throw Tornado while you float down.',
+    look: {
+      skin: '#f0cba8',
+      hair: '#d9b25f',
+      coat: '#8fb8a4',
+      legs: '#4d6b62',
+      trim: '#ffffff',
+      style: 'scarf',
+    },
+    room: {
+      accent: 'Alabaster tiles',
+      rug: 'Ivory wool',
+      pool: 'Cloud',
+      art: 'Moonstone cluster',
+    },
+    fight: [
+      ['Gust', 'bolt'],
+      ['Whirl', 'rush'],
+      ['Falling air', 'rain'],
+    ],
+  },
+  {
+    key: 'ice',
+    n: 'Ice class',
+    who: 'Miss Rimewick',
+    hello: 'Good. You are on time. Cold things never rush.',
+    tip: 'Deep freeze stops everybody close to you. Use it, step back, and lock the strongest one in Ice cage.',
+    look: {
+      skin: '#f3dccb',
+      hair: '#e4eef2',
+      coat: '#7fb4cc',
+      legs: '#4a6f86',
+      trim: '#ffffff',
+      style: 'bun',
+    },
+    room: {
+      accent: 'Moonstone tiles',
+      rug: 'Cyan wool',
+      pool: 'Ice',
+      art: 'Opal cluster',
+    },
+    fight: [
+      ['Icicle', 'bolt'],
+      ['Frost patch', 'ring'],
+      ['Hail', 'rain'],
+    ],
+  },
+  {
+    key: 'shadow',
+    n: 'Shadow class',
+    who: 'Professor Duskery',
+    hello: 'You found me. Most people walk past twice.',
+    tip: 'Shadow step behind them, then Shadow grab. It heals you while it holds.',
+    look: {
+      skin: '#6b4436',
+      hair: '#17131f',
+      coat: '#372a52',
+      legs: '#1e1830',
+      trim: '#9a7fd0',
+      style: 'hood',
+    },
+    room: {
+      accent: 'Duskstone tiles',
+      rug: 'Purple wool',
+      pool: 'Nightstone',
+      art: 'Amethyst cluster',
+    },
+    fight: [
+      ['Dark bolt', 'bolt'],
+      ['Out of nowhere', 'rush'],
+      ['Creeping dark', 'ring'],
+    ],
+  },
+  {
+    key: 'energy',
+    n: 'Energy class',
+    who: 'Dr Ampersby',
+    hello: 'Do not touch the shiny ones. Or the humming ones. Welcome!',
+    tip: 'Chain lightning needs a crowd. With the energy eye, press I to find anything and the eye slows danger down.',
+    look: {
+      skin: '#d9a27c',
+      hair: '#8fe0d2',
+      coat: '#e8ece9',
+      legs: '#33454a',
+      trim: '#38e0c8',
+      style: 'glasses',
+    },
+    room: {
+      accent: 'Turquoise tiles',
+      rug: 'Teal wool',
+      pool: 'Turquoise cluster',
+      art: 'Peridot cluster',
+    },
+    fight: [
+      ['Spark', 'bolt'],
+      ['Live wire', 'ring'],
+      ['Charge up', 'shield'],
+    ],
+  },
+  {
+    key: 'snowcrown',
+    n: 'Snowcrown class',
+    who: 'Lady Hollowfrost',
+    hello: 'A crown is heavy. Sit up straight and we shall see if you can carry one.',
+    tip: 'Freeze somebody from inside first, because every one you freeze makes you faster and stronger.',
+    look: {
+      skin: '#a9694c',
+      hair: '#f4f1ec',
+      coat: '#8f2f4c',
+      legs: '#4c2030',
+      trim: '#f7f1ea',
+      style: 'crown',
+    },
+    room: {
+      accent: 'Rosestone tiles',
+      rug: 'Crimson wool',
+      pool: 'Packed snow',
+      art: 'Rose quartz cluster',
+    },
+    fight: [
+      ['Snow lance', 'bolt'],
+      ['Crown drop', 'ring'],
+      ['White wave', 'wave'],
+    ],
+  },
+  {
+    key: 'gloomroot',
+    n: 'Gloomroot class',
+    who: 'Old Mossgrave',
+    hello: 'Hush. It is growing. Listen. There.',
+    tip: 'Hold C on a creature to root it, then press Z. Nobody dodges Bloomburst with moss on their boots.',
+    look: {
+      skin: '#c79a78',
+      hair: '#7d8450',
+      coat: '#59622f',
+      legs: '#363b22',
+      trim: '#ffb84a',
+      style: 'beard',
+    },
+    room: {
+      accent: 'Mosslime tiles',
+      rug: 'Forest wool',
+      pool: 'Thick moss',
+      art: 'Citrine cluster',
+    },
+    fight: [
+      ['Seed shot', 'bolt'],
+      ['Roots', 'ring'],
+      ['Deep breath', 'heal'],
+    ],
+  },
+  {
+    key: 'mimic',
+    n: 'Mimic class',
+    who: 'Mx Otherby',
+    hello: 'Was I a teapot when you came in? No? Good, good.',
+    tip: 'Pick the shape for the job: something small to hide, something big to fight. Punching uses the shape\u2019s own attack.',
+    look: {
+      skin: '#e2b08f',
+      hair: '#b48ad8',
+      coat: '#7a5a9c',
+      legs: '#c79a3c',
+      trim: '#f2d5ff',
+      style: 'mask',
+    },
+    room: {
+      accent: 'Amethyst tiles',
+      rug: 'Magenta wool',
+      pool: 'Rainbow',
+      art: 'Tourmaline cluster',
+    },
+    fight: [
+      ['Odd socks', 'bolt'],
+      ['Not a chair', 'rush'],
+      ['Mixed weather', 'rain'],
+    ],
+  },
+  {
+    key: 'fly',
+    n: 'Flying class',
+    who: 'Captain Plumewell',
+    hello: 'Wings on, chin up! The ceiling is only a suggestion.',
+    tip: 'Tap Space twice to take off. Barrel roll through danger and throw Feather dart as you pass.',
+    look: {
+      skin: '#f0c7a3',
+      hair: '#7c4a2a',
+      coat: '#6d5f94',
+      legs: '#d8cba8',
+      trim: '#dcd2f4',
+      style: 'goggles',
+    },
+    room: {
+      accent: 'Quartzite tiles',
+      rug: 'White wool',
+      pool: 'Cloud',
+      art: 'Silver leaves',
+    },
+    fight: [
+      ['Feather dart', 'bolt'],
+      ['Dive', 'rush'],
+      ['Feather fall', 'rain'],
+    ],
+  },
+  {
+    key: 'speed',
+    n: 'Speed class',
+    who: 'Coach Zipperton',
+    hello: 'You took four seconds to say hello. We can fix that.',
+    tip: 'Zip strike in, Dust ring while you are close, and Rewind if it goes wrong.',
+    look: {
+      skin: '#7a4d38',
+      hair: '#1d1a18',
+      coat: '#d3a62b',
+      legs: '#2b2c33',
+      trim: '#fff6c8',
+      style: 'band',
+    },
+    room: {
+      accent: 'Honeystone tiles',
+      rug: 'Yellow wool',
+      pool: 'Zoom tile',
+      art: 'Topaz cluster',
+    },
+    fight: [
+      ['Quick jab', 'rush'],
+      ['Dust devil', 'ring'],
+      ['Double jab', 'rush'],
+    ],
+  },
+  {
+    key: 'jump',
+    n: 'Jumping class',
+    who: 'Miss Springett',
+    hello: 'Boing! Sorry. It is a habit. Your turn.',
+    tip: 'Look up before Spring tower. Ground stomp hurts everybody around you, so land in the middle.',
+    look: {
+      skin: '#eab893',
+      hair: '#b4532e',
+      coat: '#d98a66',
+      legs: '#5d6f8c',
+      trim: '#ffe3cf',
+      style: 'pigtails',
+    },
+    room: {
+      accent: 'Coral stone tiles',
+      rug: 'Coral wool',
+      pool: 'Orange',
+      art: 'Rose gold trim',
+    },
+    fight: [
+      ['Bouncing ball', 'bolt'],
+      ['Big stomp', 'ring'],
+      ['Long hop', 'rush'],
+    ],
+  },
+  {
+    key: 'tough',
+    n: 'Toughness class',
+    who: 'Sergeant Ironbrook',
+    hello: 'Boots tied? Then we begin. Slowly, and with great force.',
+    tip: 'Call them over with Come here, then Shoulder charge. Second wind keeps you standing.',
+    look: {
+      skin: '#c98e6a',
+      hair: '#8c8f93',
+      coat: '#6e4a2c',
+      legs: '#3a3a38',
+      trim: '#e2c39a',
+      style: 'helmet',
+    },
+    room: {
+      accent: 'Ironstone tiles',
+      rug: 'Brown wool',
+      pool: 'Riveted iron',
+      art: 'Hammered copper',
+    },
+    fight: [
+      ['Charge', 'rush'],
+      ['Heavy step', 'ring'],
+      ['Iron skin', 'shield'],
+    ],
+  },
+  {
+    key: 'own',
+    n: 'Any word class',
+    who: 'Professor Quillabee',
+    hello: 'Ah, a new word! I collect them. Which one is yours?',
+    tip: 'Every word has its own four moves. Try all of them on the dummies before you judge a word.',
+    look: {
+      skin: '#5f3c2e',
+      hair: '#e8e2d4',
+      coat: '#3f5a52',
+      legs: '#6b4a34',
+      trim: '#e6c66a',
+      style: 'quill',
+    },
+    room: {
+      accent: 'Marble tiles',
+      rug: 'Green wool',
+      pool: 'Bookshelf',
+      art: 'Pure gold trim',
+    },
+    fight: [
+      ['Full stop', 'bolt'],
+      ['Long sentence', 'wave'],
+      ['Falling letters', 'rain'],
+    ],
+  },
+];
+
+/** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
+export const OWN_MOVE_SAYS = {
+  bloom: 'a wide blast that throws everything in front of you back',
+  raise: 'two stone guardians come out of the ground and do what you tell them',
+  moss: 'hold the key and moss grows over whatever you look at, creatures too',
+  overgrowth: 'a blast all around you, and moss holds the nearest creatures',
+  copy: 'you take the shape of the creature, block or player you look at',
+  shape: 'type anything and you turn into it',
+  revert: 'you are yourself again',
+  bunnies: 'everything around you is a harmless rabbit for a while',
+  snowbuild: 'say what you want and it is built out of snow',
+  corefrost: 'freezes one creature from the inside out',
+  realm: 'an ice castle in a storm that wears down everybody else inside it',
+  crownfall: 'a giant crown falls where you look and freezes what it hits',
+};
+
+export const classFor = (owned) =>
+  CLASSES.find(({ key }) => key === (owned.key === 'eye' ? 'energy' : owned.key));
+
+/** [colour, second colour] of a class. */
+export function classColors({ key, look }) {
+  const power = POWERS[key] || BOOSTS[key];
+  return power ? [power.c, power.c2] : [look.trim, '#ffffff'];
+}
+
+/** Find a class in words such as "the fire class", "Miss Cinderby" or "typed powers". */
+export function classByWords(text) {
+  const words = text.toLowerCase();
+  const surname = ({ who }) => who.toLowerCase().split(' ').at(-1);
+  return (
+    CLASSES.find((entry) => words.includes(surname(entry))) ||
+    CLASSES.find(
+      ({ key, n }) =>
+        key !== 'own' && new RegExp(`\\b(${key}|${n.toLowerCase().split(' ')[0]})\\b`).test(words),
+    ) ||
+    (/\b(any|typed?|own|words?|other)\b/.test(words) ? CLASSES.at(-1) : null) ||
+    null
+  );
+}

@@ -189,6 +189,9 @@ export const REALMHEART = defineSpecial('Realm heart', '#e0607f', {
   hide: 1,
 });
 
+/** Every storey of the PowerSchool has one: pick a class and go there. */
+export const CLASSBOARD = defineSpecial('Class board', '#37505a', { pat: 'chalkboard', act: 'classes' });
+
 buildLibrary((id, record) => {
   BLOCKS[id] = record;
 });

@@ -8,7 +8,7 @@
  *     P    the local player: position p, velocity v, view angles, health, suit, inventory, hotbar,
  *          and fx, a set of countdown timers in seconds (safe, red, pw, freeze, ...).
  *     W    the block world: voxels, edits since generation, seed, terrain, invented blocks.
- *     E    entities: creatures (mobs), the next creature id, projectiles (shots).
+ *     E    entities: creatures (mobs), the next creature id, projectiles (shots), teachers and your duel.
  *     S    view state: graphics mode, third person toggle, hand swing, the player's own body model.
  *     NET  the multiplayer link: who we are, host or client, the room, other players.
  *   The small query functions below answer questions that only need this state.
@@ -68,6 +68,7 @@ export const P = {
   powers: [], // owned powers, see player/abilities.js
   active: 0, // position of the power that Z, X and C use
   played: 0, // seconds played in this world
+  wins: {}, // battles won against teachers, by class key, see player/duel.js
   form: null, // the shape taken with Mimic, see player/form.js
   still: 0, // seconds without moving, counted while in another shape
   rush: [], // seconds left of each boost for freezing somebody, see player/frost-rush.js
@@ -82,6 +83,7 @@ export const W = {
   seed: 1,
   terrain: 'isles',
   sites: [], // schools, castles, camps, islands, ... in this world (world/sites.js)
+  rooms: [], // indoor spaces that are only drawn when you are near them (world/indoors.js)
   castles: true, // pink castles are generated
   dimension: 'home', // which dimension is loaded (data/dimensions.js)
   customs: [], // invented block descriptions, in id order
@@ -95,6 +97,8 @@ export const E = {
   mobs: [],
   nextMobId: 1,
   shots: [],
+  teachers: [], // one per class at the PowerSchool, see entities/teachers.js
+  duel: null, // the battle with a teacher that is going on, see player/duel.js
 };
 
 export const S = {

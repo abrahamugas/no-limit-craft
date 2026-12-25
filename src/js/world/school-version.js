@@ -1,0 +1,101 @@
+/*
+ * Which PowerSchool a world has.
+ *
+ * What: worlds from before teachers came have a small school. This gives them the big one, without touching
+ *   anything that players built.
+ * How: a world record has `school`, 1 for the small school and 2 for the big one; new worlds start with 2. The
+ *   first time an older world opens, chooseSchool() looks for changed blocks where the big school would stand:
+ *     nothing there         it gets the big school. Doors left open and picked fruit don't count.
+ *     somebody built there  it keeps the small school, and the player hears how to change that.
+ *   "make the powerschool bigger" calls growSchool(): every block that somebody placed stays exactly where it is,
+ *   and the holes somebody dug are put aside in world.schoolHoles, so that they don't cut the new building open.
+ *   shrinkSchool() brings the small school and the holes back.
+ * Exports: chooseSchool, growSchool, shrinkSchool.
+ * Careful: these change the saved record only. session.js loads the world again afterwards.
+ */
+import { BIG_WORLD } from '../core/constants.js';
+import { BLOCKS, CHEST } from '../data/blocks.js';
+import { SCHOOL_VERSION, sitesFor, siteEdge } from './sites.js';
+
+/** The land changes up to 12 blocks around a site, and trees reach a little further. */
+const AROUND = 15;
+const FRONT_DOOR = [192.5, 17.2, 206.5];
+
+const schoolOf = (version) => sitesFor(true, 'home', version).find((site) => site.type === 'school');
+const isInTheWay = (x, z, margin = AROUND) =>
+  [1, SCHOOL_VERSION].some((version) => siteEdge(schoolOf(version), x, z) < margin);
+
+/** Positions in a saved list count in big-world cells, because small worlds have no school. */
+function inSchoolArea(index) {
+  const side = BIG_WORLD[0];
+  return isInTheWay(index % side, Math.floor(index / side) % side);
+}
+
+/** Changes that nobody would miss: doors that were opened, and fruit that was picked from the school's trees. */
+function isUnimportant([index, block]) {
+  const side = BIG_WORLD[0];
+  const y = Math.floor(index / side / side);
+  const z = Math.floor(index / side) % side;
+  const small = schoolOf(1);
+  const atFruitTrees = !block && y === small.y + 3 && z === small.z - 19;
+  const atDoor = !!BLOCKS[block]?.door && z === small.z - 11 && index % side === small.x;
+  return atFruitTrees || atDoor;
+}
+
+/** Keep chests that hold something, and bring creatures and the player out of the walls. */
+function makeRoom(world) {
+  const edits = new Map(world.edits || []);
+  for (const [index, items] of Object.entries(world.chests || {})) {
+    if (inSchoolArea(+index) && items?.length && !edits.has(+index)) {
+      edits.set(+index, CHEST);
+    }
+  }
+  world.edits = [...edits];
+  const walled = (x, y, z) => y < 64 && siteEdge(schoolOf(world.school), x, z) < 1;
+  if (world.pos && walled(...world.pos)) {
+    world.pos = [...FRONT_DOOR];
+  }
+  for (const mob of world.mobs || []) {
+    if (walled(mob[1], mob[2], mob[3])) {
+      [mob[1], mob[2], mob[3]] = [FRONT_DOOR[0] - 12 + Math.random() * 24, FRONT_DOOR[1], FRONT_DOOR[2] - 5];
+    }
+  }
+}
+
+/** Decide once for an older world. Returns a message for the player, or an empty text. */
+export function chooseSchool(world) {
+  if (world.school || !world.size || world.size[0] < BIG_WORLD[0]) {
+    return '';
+  }
+  const near = (world.edits || []).filter(([index]) => inSchoolArea(index));
+  if (near.some((edit) => !isUnimportant(edit)) || world.moss?.c?.some(([index]) => inSchoolArea(index))) {
+    world.school = 1;
+    return 'There is a much bigger PowerSchool with teachers now. You built near yours, so it stayed as it is. Say: make the powerschool bigger';
+  }
+  world.edits = (world.edits || []).filter(([index]) => !inSchoolArea(index));
+  world.school = SCHOOL_VERSION;
+  makeRoom(world);
+  return 'The PowerSchool is much bigger now, and every class has a teacher. Go and say hello!';
+}
+
+export function growSchool(world) {
+  const holes = (world.edits || []).filter(([index, block]) => !block && inSchoolArea(index));
+  const aside = new Set(holes.map(([index]) => index));
+  world.schoolHoles = holes;
+  world.edits = (world.edits || []).filter(([index]) => !aside.has(index));
+  world.school = SCHOOL_VERSION;
+  makeRoom(world);
+}
+
+export function shrinkSchool(world) {
+  const edits = new Map(world.edits || []);
+  for (const [index, block] of world.schoolHoles || []) {
+    if (!edits.has(index)) {
+      edits.set(index, block);
+    }
+  }
+  delete world.schoolHoles;
+  world.edits = [...edits];
+  world.school = 1;
+  makeRoom(world);
+}

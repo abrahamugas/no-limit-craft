@@ -25,7 +25,7 @@ import { WEAPONS } from './data/weapons.js';
 import { SUITS } from './data/suits.js';
 import { CREATURES } from './data/creatures.js';
 import { getBlock, isSolid } from './world/voxels.js';
-import { rebuildDirtyChunks } from './world/chunks.js';
+import { rebuildDirtyChunks, updateRooms } from './world/chunks.js';
 import { loadWorld } from './world/loader.js';
 import { updateSky } from './world/sky.js';
 import { setGraphics } from './world/graphics.js';
@@ -46,6 +46,8 @@ import { bodyHeight, eyeHeight } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
 import { stepEye, worldSpeed } from './player/eye.js';
 import { stepChallenge } from './player/challenges.js';
+import { stepDuel } from './player/duel.js';
+import { stepTeachers } from './entities/teachers.js';
 import { stepGloomroot } from './player/gloomroot.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
@@ -69,6 +71,7 @@ import { initHudButtons } from './ui/pause.js';
 import { initMenu, showTab, drawTerrainChoices, MENU_SEED } from './ui/menu.js';
 import { saveWorld, playWorld, quitToMenu, travelTo, startAutosave } from './session.js';
 import { updateMarkers } from './ui/markers.js';
+import { updateDuelHud } from './ui/duel-hud.js';
 import { updatePowerHud } from './ui/power-hud.js';
 
 const MAX_NIGHT_MONSTERS = 10;
@@ -232,6 +235,7 @@ function placeGameCamera(dt) {
   camera.updateMatrixWorld();
   updateHudEveryFrame();
   updatePowerHud();
+  updateDuelHud();
   updateMarkers();
 }
 
@@ -251,6 +255,7 @@ function placeMenuCamera() {
 function step(dt) {
   const view = G.on ? P.p : camera.position;
   rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z);
+  updateRooms(view);
   refreshShapes();
   const paused = G.on && !$('modal').hidden && !NET.room;
   if (G.on && !paused) {
@@ -263,6 +268,7 @@ function step(dt) {
     stepAbilities(dt);
     stepForm(dt);
     stepChallenge(dt);
+    stepDuel(dt);
     stepGloomroot(dt);
     stepCasting(dt);
     stepTempBlocks(dt);
@@ -283,6 +289,7 @@ function step(dt) {
   }
   drawCreatures(dt, S.clock);
   animateFriends(dt);
+  stepTeachers(dt, S.clock);
   stepParticles(dt);
   stepBlooms(dt);
   stepLooks(dt);

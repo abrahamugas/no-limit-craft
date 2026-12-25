@@ -13,7 +13,7 @@
  */
 import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
-import { P, S, E, W } from '../core/state.js';
+import { G, P, S, E, W, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
 import { otherPlayers } from '../net/link.js';
 import { setGraphics } from '../world/graphics.js';
@@ -21,7 +21,10 @@ import { nearest } from '../entities/creatures.js';
 import { setMode, goToSpawn, unstickPlayer } from '../player/status.js';
 import { gainItem, itemName, wearSuit } from '../player/inventory.js';
 import { heal } from '../player/body.js';
+import { resizeSchool } from '../session.js';
 import { openHelp } from '../ui/help.js';
+import { classByWords } from '../data/classes.js';
+import { goToClass } from '../player/class-travel.js';
 import { findCreatureKey, findCount, findItem } from './parse.js';
 import { inventBlock, inventWeapon } from './invent.js';
 
@@ -116,6 +119,18 @@ export function runPlayerCommand(raw, text) {
   if (/\bme\b.*\b(jump|jumping)/.test(text)) {
     P.jump = 2;
     return 'Your jumps are huge now.';
+  }
+  if (/\bpower ?school\b/.test(text) && (match = text.match(/\b(big|bigger|larger|small|smaller)\b/))) {
+    if (NET.client || G.role !== 'headmaster') {
+      return 'Only the headmaster who made this world can change the school.';
+    }
+    return resizeSchool(/big|larger/.test(match[1]));
+  }
+  if (
+    /\b(class|classroom|teacher|lesson)\b/.test(text) &&
+    /\b(take|teleport|tp|go|bring|send)\b/.test(text)
+  ) {
+    return goToClass(classByWords(text));
   }
   if ((match = text.match(TELEPORT_TO_COORDINATES))) {
     P.p.set(

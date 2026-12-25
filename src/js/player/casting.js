@@ -16,12 +16,12 @@
  *   per tick, so keep ticks at 0.2 seconds or slower. stopCasting() must run when the player leaves a world.
  */
 import { clamp } from '../core/utils.js';
-import { P, E } from '../core/state.js';
+import { P } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { camera } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
 import { groundY } from '../world/voxels.js';
-import { hitCreatures } from '../entities/creatures.js';
+import { hitCreatures, targets } from '../entities/creatures.js';
 import { showLook } from '../entities/power-looks.js';
 import { gainXp } from './abilities.js';
 import { aimCreature, raycastBlock } from './tools.js';
@@ -40,7 +40,7 @@ const mine = (creature) => creature.owner && creature.owner === playerId();
 
 /** Living creatures around a point, nearest first, never your own guardians. */
 export const creaturesNear = (point, reach) =>
-  E.mobs
+  targets()
     .filter(
       (creature) => !mine(creature) && creature.p.distanceTo(point) < reach + creature.t.s * creature.s * 0.4,
     )

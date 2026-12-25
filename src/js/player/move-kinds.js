@@ -10,7 +10,7 @@
  *   goes through raiseBlocks() (world/temp-blocks.js) and disappears again. Adventure mode allows no
  *   building, so there a cage only holds and walls, bridges and towers say why they can't.
  */
-import { P, E } from '../core/state.js';
+import { P } from '../core/state.js';
 import { camera } from '../core/renderer.js';
 import { canBuild } from '../ranks.js';
 import { groundY, isSolid } from '../world/voxels.js';
@@ -165,7 +165,7 @@ export const KINDS = {
     }
     look('pull', creature.p, { s: 2.2, d: time });
     keepGoing(time, 0.6, () => {
-      if (!creature.gone && E.mobs.includes(creature)) {
+      if (!creature.gone) {
         hit([creature]);
         heal(0.7 * power);
       }
@@ -193,7 +193,7 @@ export const KINDS = {
       raiseBlocks(cells, move.block || 'ice', time);
     }
     look('ring', creature.p, { s: wide + 1 });
-    keepGoing(time, 2, () => !creature.gone && E.mobs.includes(creature) && hit([creature]));
+    keepGoing(time, 2, () => !creature.gone && hit([creature]));
   },
   zip({ hit, look, reach }) {
     const creature = creatureAhead(reach);

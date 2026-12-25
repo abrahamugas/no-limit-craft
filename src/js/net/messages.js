@@ -18,7 +18,8 @@
  *     mine { l: [[names, only for a while], ...] }   the powers I have (player/claims.js)
  *     rank { id, r }  /  allow { id, v }           change someone's rank or command permission
  *   From the host:
- *     init { s seed, t terrain, n name, m mode, z size, d dimension, c castles, w world id }
+ *     init { s seed, t terrain, n name, m mode, z size, d dimension, c castles, h school version,
+ *            w world id }
  *                                                  the world to load; sent again when everybody travels
  *     pw { a action, p power, l level }            a headmaster changed your powers
  *     own { l: [[power name, player id, nickname], ...] }   who has which power
@@ -104,6 +105,7 @@ export function sendWorldTo(peerId) {
     z: G.world.size || SMALL_WORLD,
     d: W.dimension,
     c: W.castles ? 1 : 0,
+    h: G.world.school || 1,
     w: G.world.id,
     n: G.world.name,
     m: G.mode === 'spectator' ? 'creative' : G.mode,
@@ -173,6 +175,7 @@ function handleHostMessage(message) {
       size,
       dimension: message.d,
       castles: message.c !== 0,
+      school: message.h === 2 ? 2 : 1,
     });
     if (!joining) {
       arrive();

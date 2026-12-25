@@ -7,6 +7,7 @@
  *     options.size       [side, height]; SMALL_WORLD when missing, because old saves have no size
  *     options.dimension  a key of DIMENSIONS; "home" when missing
  *     options.castles    false leaves the pink castles out
+ *     options.school     version of the PowerSchool; 1, the small one, when missing
  * Exports: loadWorld.
  * Careful: edits come from saved files, so indices and block ids are range-checked and bad entries are
  *   skipped silently. Unknown terrain names fall back to "isles". This does not touch creatures or the
@@ -21,7 +22,8 @@ import { dirtyChunks, isTimerBlock, markAllDirty } from './voxels.js';
 import { clearChunks } from './chunks.js';
 import { resetTiles } from './textures.js';
 import { addCustomBlock, clearCustomBlocks } from './custom-blocks.js';
-import { sitesFor } from './sites.js';
+import { schoolSite, sitesFor } from './sites.js';
+import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
 import { generate } from './terrain.js';
 
@@ -37,7 +39,8 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   }
   W.dimension = dimension;
   W.castles = options.castles !== false;
-  W.sites = sitesFor(size[0] > SMALL_WORLD[0], dimension);
+  W.sites = sitesFor(size[0] > SMALL_WORLD[0], dimension, options.school);
+  W.rooms = schoolSite() ? roomsOf(schoolSite()) : [];
   // Every dimension of a world has its own land.
   W.seed = isHome ? seed : (seed + 7919 * Object.keys(DIMENSIONS).indexOf(dimension)) | 0;
   W.terrain = isHome ? (TERRAINS[terrain] ? terrain : 'isles') : DIMENSIONS[dimension].terrain;
