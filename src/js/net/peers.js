@@ -23,6 +23,7 @@ import { buildPersonModel } from '../entities/person-model.js';
 import { buildFormBody } from '../entities/form-model.js';
 import { burst } from '../entities/particles.js';
 import { broadcastRoles } from '../ranks.js';
+import { dropLent } from '../player/claims.js';
 import { say } from '../ui/log.js';
 import { showTab } from '../ui/menu.js';
 import { quitToMenu } from '../session.js';
@@ -33,6 +34,9 @@ function removeDeparted(leftPeers) {
     if (other) {
       removeModel(other.g);
       NET.others.delete(peer.peer);
+      if (NET.hosting && other.uid) {
+        dropLent(other.uid);
+      }
       if (G.on) {
         say(other.name + ' left.');
       }

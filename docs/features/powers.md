@@ -46,6 +46,23 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 
 **Headmaster commands.** "give me fire powers", "give sam the power of dragons", "give everyone all powers", "set my fire power to level 5", "change my power to energy", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
 
+## One player per power
+
+In each world, no two operators, members or visitors can have the same power. Whoever gets it first keeps it. The headmaster can have any power, also one that a friend has.
+
+- This covers the PowerSchool, fruit, shrines, headmaster commands, Gloomroot, Mimic and the always-on boosts.
+- A power opens up when its player changes it or a headmaster takes it away. A fruit's power opens up when it wears off.
+- **Somebody leaves:** they keep their power for when they come back. The headmaster can open it up while they are away: "take away sam's fire power". Fruit powers open up at once.
+- **Older worlds where two friends have the same power:** the first one back keeps it. The other is told, and can choose again at the PowerSchool.
+- **Typed words** are the same power when the word is the same ("bubble" and "bubbles") or when all four moves are the same. Other words that only mean something similar are different powers.
+- **Energy** brings shadow and the energy eye only when nobody else has those.
+- **Mimic:** a friend who copies a player gets the looks, but not a power that another friend has. The headmaster gets all of them.
+- **"give everyone all powers"** gives each friend only what is still free, so the first friend gets most of them.
+
+`player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot is the exception, because the host carries it out.
+
+## The code
+
 **How it works.**
 
 - `data/powers.js` lists the powers. A move is a short recipe: `[name, kind, effect, block]`.

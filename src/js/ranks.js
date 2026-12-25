@@ -3,15 +3,17 @@
  *
  * What: answers "may this player do that?" and changes ranks.
  * How: ranks from highest to lowest are headmaster, operator, member, visitor (RANK in constants.js).
- *     headmaster  everything, including choosing other headmasters and Tickler settings.
- *     operator    commands, building, changing ranks below headmaster.
+ *     headmaster  everything, including choosing operators, powers and Tickler settings. Only the person who
+ *                 made the world can be headmaster.
+ *     operator    commands, building, making friends member or visitor.
  *     member      building; commands only when a headmaster or operator has allowed them.
  *     visitor     can only open doors.
- *   The world's creator starts as operator and can set their own rank to anything at any time.
+ *   The world's creator starts as headmaster and can set their own rank to anything at any time.
  *   The host keeps the truth in G.roles and G.allow and broadcasts it; a client asks the host.
- * Exports: canUseCommands, canBuild, setOwnRole, setRank, setCommandsAllowed, broadcastRoles.
+ * Exports: canUseCommands, canBuild, setOwnRole, setRank, rankRefusal, readRank,
+ *   setCommandsAllowed, broadcastRoles.
  * Careful: these checks protect the local player's own actions. Requests from other players are
- *   checked again by the host in net/messages.js; change both places together. The world's creator
+ *   checked again by the host in net/messages.js, with the same rankRefusal(). The world's creator
  *   can always change their own rank back, even as a visitor.
  */
 import { RANK } from './core/constants.js';
@@ -46,16 +48,36 @@ export function setOwnRole(role) {
   broadcastRoles();
 }
 
-/** Change another player's rank. Returns the message to show. */
-export function setRank(peerId, role) {
-  if (RANK[G.role] < 2) {
+/** The rank in a message from the host. Nobody but the creator is headmaster, whatever the message says. */
+export function readRank(role) {
+  if (role === 'headmaster') {
+    return 'operator';
+  }
+  return Object.hasOwn(RANK, role) ? role : null;
+}
+
+/** Why somebody with rank `by` can't change a friend from rank `from` to rank `to`, or an empty text. */
+export function rankRefusal(by, from, to) {
+  if (!Object.hasOwn(RANK, to)) {
+    return 'There is no such rank.';
+  }
+  if (to === 'headmaster' || from === 'headmaster') {
+    return 'Only the person who made this world can be headmaster.';
+  }
+  if (RANK[by] < 2) {
     return 'Only the headmaster or operator can change ranks.';
   }
-  if (role === 'headmaster' && G.role !== 'headmaster') {
-    return 'Only a headmaster can choose another headmaster.';
+  if (by !== 'headmaster' && (to === 'operator' || from === 'operator')) {
+    return 'Only the headmaster can choose who is an operator.';
   }
-  if (G.roles[peerId] === 'headmaster' && G.role !== 'headmaster') {
-    return 'You can\u2019t change a headmaster\u2019s rank.';
+  return '';
+}
+
+/** Change another player's rank. Returns the message to show. */
+export function setRank(peerId, role) {
+  const refusal = rankRefusal(G.role, G.roles[peerId] || 'member', role);
+  if (refusal) {
+    return refusal;
   }
   if (NET.client) {
     netSend({ k: 'rank', id: peerId, r: role });

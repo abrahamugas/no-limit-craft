@@ -5,6 +5,7 @@
  * How: a card for each of SCHOOL_POWERS (and RESERVED_POWERS for a headmaster) plus a text box. Typed words go
  *   through player/word-lookup.js, which answers with a power or says that it isn't a word. Choosing calls chooseSchoolPower() in
  *   player/abilities.js, which also holds the 48 hour rule.
+ *   A power that another player has is greyed out with their name (player/claims.js).
  * Exports: openRegister.
  */
 import { $, el } from '../core/utils.js';
@@ -16,7 +17,9 @@ import {
   schoolPower,
   mayChangeSchoolPower,
   chooseSchoolPower,
+  withEnergy,
 } from '../player/abilities.js';
+import { takenBy, takenMessage } from '../player/claims.js';
 import { lookUpPower } from '../player/word-lookup.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
@@ -30,13 +33,14 @@ function powerCard(key) {
   const power = POWERS[key];
   const names = powerInfo({ key }).moves.map((move) => move.n);
   const moves = `${names.slice(0, 3).join(', ')}. Level 10: ${names[3]}`;
-  const more = mayHavePower('gloomroot') ? 'shadow, Gloomroot' : 'shadow';
-  const extra = key === 'energy' ? `Starts at full power, with ${more} and the energy eye. ` : '';
+  const taken = takenBy({ key });
+  const comes = (other) => mayHavePower(other) && !takenBy({ key: other });
+  const extra = key === 'energy' ? `Starts at full power${withEnergy(comes)}. ` : '';
   return el(
     'button',
-    { className: 'pc', style: `--power:${power.c}`, onclick: () => choose({ key }) },
+    { className: 'pc', style: `--power:${power.c}`, disabled: !!taken, onclick: () => choose({ key }) },
     el('b', { textContent: power.n }),
-    el('small', { textContent: extra + moves }),
+    el('small', { textContent: taken ? `Taken by ${taken}` : extra + moves }),
   );
 }
 
@@ -89,7 +93,10 @@ export function openRegister() {
               return;
             }
             answer.textContent = message || '';
-            if (power) {
+            const taken = power && takenBy(power);
+            if (taken) {
+              answer.textContent = takenMessage(power, taken);
+            } else if (power) {
               choose(power);
             }
           },

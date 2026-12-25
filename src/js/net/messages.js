@@ -15,11 +15,14 @@
  *     raise {}                                     raise or call back my guardians
  *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
+ *     mine { l: [[names, only for a while], ...] }   the powers I have (player/claims.js)
  *     rank { id, r }  /  allow { id, v }           change someone's rank or command permission
  *   From the host:
  *     init { s seed, t terrain, n name, m mode, z size, d dimension, c castles, w world id }
  *                                                  the world to load; sent again when everybody travels
  *     pw { a action, p power, l level }            a headmaster changed your powers
+ *     own { l: [[power name, player id, nickname], ...] }   who has which power
+ *     lose { o power name, n who has it }          a power you can't keep
  *     ed { e edits }                               saved edits, in batches
  *     roles { r ranks, a allowed }                 everyone's rank and command permission
  *     env { t time, r rain, g gravity }            time of day, weather, gravity
@@ -55,7 +58,8 @@ import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
 import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, taskForPlayer } from '../player/gloomroot.js';
-import { broadcastRoles } from '../ranks.js';
+import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
+import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
 import { runWorldCommand } from '../commands/world-commands.js';
 import { say } from '../ui/log.js';
@@ -105,6 +109,7 @@ export function sendWorldTo(peerId) {
   for (let start = 0; start < edits.length; start += 250) {
     netSend({ k: 'ed', to: peerId, e: edits.slice(start, start + 250) });
   }
+  sendClaims(peerId);
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
@@ -182,8 +187,8 @@ function handleHostMessage(message) {
     const previousRole = G.role;
     G.roles = message.r && typeof message.r === 'object' ? message.r : {};
     G.allow = message.a || {};
-    const newRole = G.roles[NET.me];
-    if (RANK[newRole] !== undefined) {
+    const newRole = readRank(G.roles[NET.me]);
+    if (newRole) {
       G.role = newRole;
       if (previousRole !== newRole) {
         say('Your rank is now ' + newRole + '.');
@@ -202,6 +207,12 @@ function handleHostMessage(message) {
   }
   if (message.k === 'pw' && message.to === NET.me && ABILITY_ACTIONS.includes(message.a)) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
+  }
+  if (message.k === 'own') {
+    readClaims(message.l);
+  }
+  if (message.k === 'lose' && message.to === NET.me) {
+    losePower(message.o, String(message.n ?? '').slice(0, 16));
   }
   if (message.k === 'moss') {
     applyMossRows(message.e);
@@ -289,7 +300,7 @@ function handleGloomroot(from, message, role) {
     }
     return;
   }
-  const mayUse = role === 'headmaster' || (G.world.gloom || []).includes(uid);
+  const mayUse = (G.world.gloom || []).includes(uid) && !holderFor(uid, ['gloomroot']);
   if (!mayUse || sender.mode === 'spectator') {
     netSend({ k: 'tell', to: from, t: 'Ask a headmaster of this world for Gloomroot first.' });
     return;
@@ -366,18 +377,18 @@ function handleClientRequest(from, message, role) {
       : runWorldCommand(String(message.t), text, speaker);
     netSend({ k: 'tell', to: from, t: reply ?? 'I didn\u2019t understand that. Type help for ideas.' });
   }
-  const touchesHeadmaster = message.r === 'headmaster' || G.roles[message.id] === 'headmaster';
-  if (
-    message.k === 'rank' &&
-    isBoss &&
-    RANK[message.r] !== undefined &&
-    message.id !== NET.me &&
-    !(role !== 'headmaster' && touchesHeadmaster)
-  ) {
-    G.roles[message.id] = message.r;
-    broadcastRoles();
+  // Only players who are here, so never the host.
+  const aboutPlayer = NET.others.has(message.id);
+  if (message.k === 'rank' && aboutPlayer) {
+    const refusal = rankRefusal(role, G.roles[message.id] || 'member', message.r);
+    if (refusal) {
+      netSend({ k: 'tell', to: from, t: refusal });
+    } else {
+      G.roles[message.id] = message.r;
+      broadcastRoles();
+    }
   }
-  if (message.k === 'allow' && isBoss) {
+  if (message.k === 'allow' && isBoss && aboutPlayer) {
     G.allow[message.id] = !!message.v;
     broadcastRoles();
   }
@@ -392,6 +403,11 @@ export function handleMessage(from, message) {
     return;
   }
   if (message.to && message.to !== NET.me) {
+    return;
+  }
+  // Visitors have powers too.
+  if (message.k === 'mine' && NET.hosting && NET.others.has(from)) {
+    checkPowers(NET.others.get(from), message.l);
     return;
   }
   if (fromHost) {

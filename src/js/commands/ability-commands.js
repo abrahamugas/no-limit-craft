@@ -11,6 +11,7 @@
  *   player ids it was given to in G.world.gloom, because it carries out their moss and guardians. Taking
  *   it away also clears that player's moss and guardians.
  *   Words the game doesn't know are looked up first (player/word-lookup.js), so the answer comes a moment later.
+ *   Only one friend can have each power (player/claims.js). The host writes that down before it tells them.
  * Exports: isAbilityCommand, runAbilityCommand, applyAbilityChange.
  * Careful: always runs on the host, and only for a headmaster. Friends accept "pw" from the host only.
  *   These are tried before other commands, because "give me ice powers" would otherwise give Ice blocks.
@@ -36,11 +37,22 @@ import {
   setPowerLevel,
   hugeNews,
 } from '../player/abilities.js';
+import {
+  awayOwners,
+  claimFor,
+  holderFor,
+  powerNames,
+  revokeFrom,
+  sendClaims,
+  takenBy,
+  takenMessage,
+} from '../player/claims.js';
 import { lookUpPower } from '../player/word-lookup.js';
 import { clearMoss } from '../world/moss.js';
 import { dismissGuardians, tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 
+const ALL_POWERS = [...Object.keys(BOOSTS), ...RESERVED_POWERS, ...SCHOOL_POWERS];
 const TOPIC = /\b(powers?|abilit(y|ies)|energy eye)\b/;
 const VERB =
   /^(give|grant|teach|let|make|take|remove|delete|clear|strip|change|switch|set|get|i want|i need|max)\b/;
@@ -48,12 +60,12 @@ const NOT_THIS = /\b(block|weapon|school|suit|fruit)s?\b/;
 
 export const isAbilityCommand = (text) => TOPIC.test(text) && VERB.test(text) && !NOT_THIS.test(text);
 
-/** Who the sentence is about: a list of { id, name }. */
+/** Who the sentence is about: a list of { id, uid, name }, with away: true for somebody who left. */
 function findTargets(text, speaker) {
   if (/\b(everyone|everybody|all players|all the players)\b/.test(text)) {
     return [{ id: NET.me, name: 'You' }, ...otherPlayers()];
   }
-  const named = otherPlayers().find((player) => {
+  const named = [...otherPlayers(), ...awayOwners()].find((player) => {
     const name = player.name.toLowerCase().replace(/[^a-z0-9 ]/g, '.');
     return new RegExp('(^|\\W)' + name + "('s|s')?(\\W|$)").test(text);
   });
@@ -86,10 +98,14 @@ export function applyAbilityChange(change) {
     const gone = removePowers((owned) => !pureKey || owned === findPower(pureKey));
     say(gone ? 'A headmaster took your power away.' : 'You had no such power.');
   } else if (change.a === 'every') {
-    [...Object.keys(BOOSTS), ...RESERVED_POWERS, ...SCHOOL_POWERS].forEach((key) =>
-      grantPower({ key }, 'given', change.l || 1),
+    ALL_POWERS.forEach((key) => grantPower({ key }, 'given', change.l || 1));
+    say(
+      NET.client
+        ? 'You have every power that was still free now. B switches between them.'
+        : 'You have every power now. B switches between them.',
     );
-    say('You have every power now. B switches between them.');
+  } else if (power && ['give', 'change'].includes(change.a) && !findPower(power) && takenBy(power)) {
+    say(takenMessage(power, takenBy(power)));
   } else if (power && change.a === 'give') {
     const owned = grantPower(barePower(power), 'given', change.l || 1);
     const info = powerInfo(owned);
@@ -141,7 +157,8 @@ function rememberGloomroot(change, target) {
   const uid = target.id === NET.me ? playerId() : target.uid;
   const concerned = change.p?.key === 'gloomroot';
   const without = (G.world.gloom || []).filter((id) => id !== uid);
-  if (change.a === 'every' || (concerned && ['give', 'change'].includes(change.a))) {
+  const shared = change.a === 'every' && !holderFor(uid, ['gloomroot']);
+  if (shared || (concerned && ['give', 'change'].includes(change.a))) {
     G.world.gloom = uid ? [...without, uid] : without;
   } else if (change.a === 'take' && (concerned || !change.p)) {
     G.world.gloom = without;
@@ -175,16 +192,54 @@ export function runAbilityCommand(text, speaker) {
   return `Looking up \u201c${look}\u201d\u2026`;
 }
 
+/** Write down who has what now. Returns the claim that is in the way, or null. */
+function claimForTarget({ a, p }, { uid, name }) {
+  if (a === 'take') {
+    revokeFrom(uid, p);
+  }
+  if (a === 'give' || a === 'change') {
+    const names = powerNames(p);
+    const holder = holderFor(uid, names);
+    if (holder) {
+      return holder;
+    }
+    claimFor(uid, name, names, { w: 1 });
+  }
+  if (a === 'every') {
+    ALL_POWERS.map((key) => powerNames({ key }))
+      .filter((names) => !holderFor(uid, names))
+      .forEach((names) => claimFor(uid, name, names, { w: 1 }));
+  }
+  return null;
+}
+
 /** Do the change for everybody it is meant for. Returns the message to show. */
 function carryOut(change, targets) {
-  for (const target of targets) {
+  const away = targets.find((target) => target.away);
+  if (away && change.a !== 'take') {
+    return `${away.name} isn\u2019t here now. You can only take powers from somebody who is away.`;
+  }
+  const refused = [];
+  const done = targets.filter((target) => {
+    const holder = target.id !== NET.me && target.uid ? claimForTarget(change, target) : null;
+    if (holder) {
+      refused.push(
+        `${target.name || 'They'} can\u2019t have ${powerInfo(change.p).n}, because ${holder.n || 'somebody else'} has it and only one player can have each power.`,
+      );
+    }
+    return !holder;
+  });
+  // Friends check this list themselves, so it has to arrive first.
+  sendClaims();
+  for (const target of done) {
     rememberGloomroot(change, target);
     if (target.id === NET.me) {
       applyAbilityChange(change);
-    } else {
+    } else if (!target.away) {
       netSend({ k: 'pw', to: target.id, ...change });
     }
   }
-  const others = targets.filter((target) => target.id !== NET.me);
-  return others.length ? `Done for ${others.map((target) => target.name || 'them').join(', ')}.` : '';
+  const others = done.filter((target) => target.id !== NET.me);
+  const names = others.map((target) => target.name || 'them').join(', ');
+  return [others.length ? `Done for ${names}.` : '', ...refused].filter(Boolean).join(' ');
 }

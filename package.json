@@ -16,6 +16,7 @@
     "test:mimic": "node tests/mimic.mjs",
     "test:powers": "node tests/powers.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
+    "test:owners": "node tests/owners.mjs",
     "test:screenshots": "node tests/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\""
   }

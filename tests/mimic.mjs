@@ -57,6 +57,7 @@ const spawn = (kind, x, z) =>
 await page.click('#quick');
 await page.click('#modal button:has-text("PowerSchool")');
 await say('creative mode');
+await say('make me operator');
 await arena();
 await say('turn me into a cow');
 check(
