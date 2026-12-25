@@ -6,6 +6,8 @@
 
 **How it works.** `net/connection.js` joins the room, `net/sync.js` sends regular updates, `net/messages.js` handles messages, `session.js` saves and loads, and `core/storage.js` writes to the browser.
 
+Blocks raised by a power move are never saved ([Powers](powers.md)).
+
 Moss belongs to the browser that grew it, and is saved with the world ([Gloomroot](gloomroot.md)).
 
 **Limits.** Invented weapons and chest contents are not shared with friends.

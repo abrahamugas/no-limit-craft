@@ -12,11 +12,14 @@ import { rnd } from '../core/utils.js';
 import { P } from '../core/state.js';
 import { camera } from '../core/renderer.js';
 import { canBuild } from '../ranks.js';
+import { isSolid } from '../world/voxels.js';
 import { raiseBlocks } from '../world/temp-blocks.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
 import { creaturesNear, keepGoing, spotAhead } from './casting.js';
 import { appearBeside, columnCells, rollWave, standingY } from './move-kinds.js';
+
+const solidAt = ({ x, y, z }) => isSolid(Math.floor(x), Math.floor(y), Math.floor(z));
 
 /** Columns of blocks at random places around the player. */
 function raiseColumns(block, reach, count, tallest, seconds) {
@@ -106,7 +109,12 @@ export const HUGE_KINDS = {
       const ahead = camera.getWorldDirection(new THREE.Vector3());
       const from = P.p.clone();
       from.y += 1.3;
-      look('beam', from.clone().addScaledVector(ahead, 1), { v: ahead, s: reach, d: 0.4 });
+      // Draw it only as far as the first block, or most of it would be under the ground.
+      let length = 4;
+      while (length < reach && !solidAt(from.clone().addScaledVector(ahead, length))) {
+        length++;
+      }
+      look('ray', from.clone().addScaledVector(ahead, 2.2), { v: ahead, s: length - 2, d: 0.4 });
       hit(
         creaturesNear(from, reach).filter((creature) => {
           const way = creature.p.clone().sub(from);

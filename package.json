@@ -16,6 +16,7 @@
     "test:mimic": "node tests/mimic.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",
     "test:realm": "node tests/frost-realm.mjs",
+    "test:powers": "node tests/powers.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:screenshots": "node tests/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\""

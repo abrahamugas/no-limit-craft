@@ -6,7 +6,9 @@
  *   Things a guardian does itself are recognised by the rules in readPart(). Anything else becomes a
  *   "perform" job: the guardian works for a moment and then performForGuardian() runs the sentence as a
  *   world command from where it stands, and asks Claude when no command fits.
- * Exports: assignTask, performForGuardian.
+ *   Tasks are done where the guardian stands: digging and building start under its feet. Only fighting,
+ *   fetching, following and going somewhere make it walk.
+ * Exports: assignTask, performForGuardian, digCells.
  * Careful: host only. World commands still need permission (speaker.mayCommand), because members may not
  *   use commands until somebody allows it. Building and digging also need a mode that allows building.
  *   Guardians never attack players.
@@ -19,10 +21,12 @@ import { otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
 import { tellPlayer } from '../entities/guardians.js';
+import { say } from '../ui/log.js';
 import { findTarget } from '../player/eye.js';
 import { normalize, splitCommands, findCreatureKey, findCount, findBlock } from './parse.js';
 import { runWorldCommand } from './world-commands.js';
 import { askAI } from './ai.js';
+import { runCommand } from './run.js';
 
 const SEARCH = 28;
 const MOST_BLOCKS = 64;
@@ -49,14 +53,14 @@ function findCells(block, position, count) {
     .map(([, index]) => index);
 }
 
-/** A pit in front of the guardian, or a corridor when it says tunnel. */
-function digCells(text, guardian) {
+/** A pit right where the guardian stands, or a corridor starting there when it says tunnel. */
+export function digCells(text, guardian) {
   const tunnel = /\b(tunnel|corridor|cave|passage)\b/.test(text);
   const alongX = Math.abs(Math.sin(guardian.yaw)) > Math.abs(Math.cos(guardian.yaw));
   const forward = Math.sign(alongX ? Math.sin(guardian.yaw) : Math.cos(guardian.yaw)) || 1;
   const cells = [];
-  const [length, bottom, top] = tunnel ? [14, 0, 2] : [3, -4, 1];
-  for (let ahead = 2; ahead < 2 + length; ahead++) {
+  const [start, end, bottom, top] = tunnel ? [0, 14, 0, 2] : [-1, 2, -4, 1];
+  for (let ahead = start; ahead < end; ahead++) {
     for (let across = -1; across < 2; across++) {
       for (let dy = bottom; dy <= top; dy++) {
         const x = Math.floor(guardian.p.x) + (alongX ? ahead * forward : across);
@@ -160,9 +164,7 @@ function readPart(raw, text, guardian, speaker) {
       : { error: `There is no ${BLOCKS[block].n} close by.` };
   }
   if (/\b(dig|tunnel|excavate)\b/.test(text)) {
-    return mayChangeBlocks
-      ? { jobs: [{ do: 'dig', cells: digCells(text, guardian) }] }
-      : { error: 'Nobody can dig in adventure mode.' };
+    return mayChangeBlocks ? { jobs: [{ do: 'dig', text }] } : { error: 'Nobody can dig in adventure mode.' };
   }
   if (/^(come|return|back)\b|\b(come|get over) here\b/.test(text)) {
     return { jobs: [{ do: 'come' }] };
@@ -213,6 +215,8 @@ export function assignTask(guardians, raw, speaker) {
       guardian.jobs = jobs;
       guardian.order = null;
       guardian.progress = null;
+      guardian.tasked = true;
+      guardian.post = null;
       started++;
     }
   });
@@ -221,12 +225,17 @@ export function assignTask(guardians, raw, speaker) {
 
 /** The end of a "perform" job: run the sentence as a command from where the guardian stands. */
 export async function performForGuardian(guardian, { raw, text, speaker }) {
-  const message = runWorldCommand(raw, text, { ...speaker, p: guardian.p.clone(), yaw: guardian.yaw });
+  const here = { ...speaker, p: guardian.p.clone(), yaw: guardian.yaw, onTheSpot: true };
+  const message = runWorldCommand(raw, text, here);
   if (message) {
     tellPlayer(speaker.id, message);
     return;
   }
-  if (message === null && !(speaker.id === NET.me && (await askAI(raw)))) {
+  const runHere = (command) => {
+    const answer = runWorldCommand(command, normalize(command), here);
+    return answer ? say(answer) : runCommand(command, true);
+  };
+  if (message === null && !(speaker.id === NET.me && (await askAI(raw, here.p, runHere)))) {
     tellPlayer(
       speaker.id,
       'The Cairnroot doesn\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.',

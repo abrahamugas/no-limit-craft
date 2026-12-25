@@ -238,6 +238,25 @@ const LOOKS = {
       };
     },
   },
+  /** A thick beam that shoots outwards, for the huge ones. */
+  ray: {
+    count: 240,
+    cube({ s, d, ahead }) {
+      const start = Math.random() * s;
+      const loose = [rnd(-0.55, 0.55), rnd(-0.55, 0.55), rnd(-0.55, 0.55)];
+      return {
+        life: d,
+        size: rnd(0.25, 0.7),
+        at(age, out) {
+          out.copy(ahead).multiplyScalar(start + age * 5);
+          out.x += loose[0];
+          out.y += loose[1];
+          out.z += loose[2];
+          return 1 - age * 0.6;
+        },
+      };
+    },
+  },
   fountain: {
     count: 200,
     cube({ s, d }) {
@@ -308,7 +327,7 @@ export function showLook({ t, p, v = [0, 0, 1], s, d = 0.6, c, speed = 5 }, foll
   const side = new THREE.Vector3(flat.z, 0, -flat.x);
   const origin = new THREE.Vector3(...p);
   // Wide looks need more cubes to stay dense.
-  const count = Math.round(type.count * (s > 12 && t !== 'beam' ? 1.7 : 1));
+  const count = Math.round(type.count * (s > 12 && t !== 'beam' && t !== 'ray' ? 1.7 : 1));
   for (let i = 0; i < count; i++) {
     const cube = type.cube({ s, d, ahead, flat, side, speed: flat.lengthSq() ? speed : 0 });
     cubes[next] = {

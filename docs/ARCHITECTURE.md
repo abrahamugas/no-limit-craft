@@ -46,6 +46,8 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
 | `npm run test:snowcrown`   | Snow building, freezing, boosts, healing, Crownfall                  |
 | `npm run test:realm`       | The Frost Realm, its castle, who it holds, orders for the ice        |
+| `npm run test:mimic`       | Every kind of shape, what it can do, changing back, who may have it  |
+| `npm run test:powers`      | Every move of every power, typed words, raised blocks going away     |
 | `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling  |
 | `npm run test:screenshots` | Pictures to look at                                                  |
 
@@ -53,14 +55,14 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ## Where to make a change
 
-| To add                     | Change                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| A block                    | `data/block-library.js` for a material, `data/blocks.js` for a special one                  |
-| A weapon, suit or creature | The matching file in `data/`, plus art in `entities/`                                       |
-| A power or fruit           | `data/powers.js`, `data/blocks.js` (`FRUITS`), and `player/moves.js` for a new kind of move |
-| A dimension                | `data/dimensions.js` and its land in `world/terrain.js`                                     |
-| A place in the world       | `world/sites.js` and a builder in `world/landmarks/`                                        |
-| A command                  | The matching file in `commands/`, and an example in `ui/help.js`                            |
+| To add                     | Change                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A block                    | `data/block-library.js` for a material, `data/blocks.js` for a special one                                                 |
+| A weapon, suit or creature | The matching file in `data/`, plus art in `entities/`                                                                      |
+| A power or fruit           | `data/powers.js`, `data/blocks.js` (`FRUITS`), and for a new kind of move `data/move-kinds.js` with `player/move-kinds.js` |
+| A dimension                | `data/dimensions.js` and its land in `world/terrain.js`                                                                    |
+| A place in the world       | `world/sites.js` and a builder in `world/landmarks/`                                                                       |
+| A command                  | The matching file in `commands/`, and an example in `ui/help.js`                                                           |
 
 ## Every file
 
@@ -77,6 +79,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File           | What it does                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------- |
 | `audio.js`     | Short synthesised beeps; there are no audio files.                                                            |
+| `claude.js`    | Asks Claude for a JSON answer, on the game page only.                                                         |
 | `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                                          |
 | `identity.js`  | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
 | `renderer.js`  | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
@@ -93,10 +96,12 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `creatures.js`     | Every creature type and the words players may use for it in commands.                                                                     |
 | `dimensions.js`    | The other places a world has besides home. Each has a shrine that gives its own power.                                                    |
 | `forms.js`         | What Mimic can turn you into, and what each shape can do.                                                                                 |
+| `move-kinds.js`    | The numbers for every kind of power move, and the check that keeps unknown moves out.                                                     |
 | `powers.js`        | The special abilities a player can own, and everything needed to use and show them.                                                       |
 | `recipes.js`       | What can be crafted in survival mode, and what a new creative world starts with.                                                          |
 | `suits.js`         | Every suit the player can wear.                                                                                                           |
 | `terrains.js`      | The kinds of land a world can be made of.                                                                                                 |
+| `word-powers.js`   | What about 380 words mean as a power.                                                                                                     |
 | `weapons.js`       | Every built-in weapon.                                                                                                                    |
 
 ### `src/js/world/`: Blocks, land and sky
@@ -115,6 +120,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `sites.js`           | The fixed places in a big world: the PowerSchool, pink castles, camps and rare islands, plus the shrine in each dimension.                                        |
 | `sky.js`             | Everything in the scene that is not blocks or creatures, and how it changes with the time of day.                                                                 |
 | `structures.js`      | The starter hut and the trees that terrain generation and the "build a house" command place.                                                                      |
+| `temp-blocks.js`     | Blocks that power moves raise and that go away again.                                                                                                             |
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
 | `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
 | `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |
@@ -153,6 +159,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `person-model.js`    | Builds the blocky person shown for other players and for yourself in third person.                                                                                       |
 | `physics.js`         | Moves a body through the block world without entering solid blocks, and reports which block effects it is touching.                                                      |
 | `population.js`      | Scatters wild creatures around the player, keeps big worlds populated while exploring, moves the pink cats into the castles, and stages the creatures on the start menu. |
+| `power-looks.js`     | Draws power moves with flying cubes.                                                                                                                                     |
 | `projectiles.js`     | Everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.                                                                            |
 | `realm-look.js`      | The dome, rim and snowfall of a Frost Realm.                                                                                                                             |
 | `spawn-queue.js`     | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
@@ -165,6 +172,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `abilities.js`     | Getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.                                                                                                                |
 | `block-effects.js` | Launch pads, bouncy clouds, fans, spinners, slime, freeze plates, healing tiles, hurtful blocks, tickle machines, disco floors, confetti bombs, teleporters and spawner blocks.                                |
 | `body.js`          | The size, suit and healing of the body the player has right now, their own or a shape.                                                                                                                         |
+| `casting.js`       | Aiming, finding creatures and keeping a power move going.                                                                                                                                                      |
 | `challenges.js`    | Three timed tests at the school. Passing one raises your power by a level.                                                                                                                                     |
 | `eye.js`           | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
 | `form.js`          | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
@@ -172,16 +180,19 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `gloomroot.js`     | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
 | `hand.js`          | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
 | `ice-actions.js`   | What the ice of a Frost Realm does to creatures and players when it is told to.                                                                                                                                |
+| `huge-moves.js`    | What each kind of huge move does.                                                                                                                                                                              |
 | `input.js`         | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
 | `inventory.js`     | Names for items, adding and using up items, and wearing a suit.                                                                                                                                                |
+| `move-kinds.js`    | What each ordinary kind of power move does.                                                                                                                                                                    |
 | `movement.js`      | Turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions, then runs the things that happen "while playing": creature bites, slow healing, mining and button auto-repeat. |
-| `moves.js`         | Performs one of the three moves of the active power.                                                                                                                                                           |
+| `moves.js`         | Starts one of the four moves of the active power.                                                                                                                                                              |
 | `power-sources.js` | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
 | `powers.js`        | The special move of the suit the player is wearing.                                                                                                                                                            |
 | `snow-building.js` | Shows a snow design where you look, builds it layer by layer and melts it again.                                                                                                                               |
 | `snowcrown.js`     | The Snowcrown power: freezing on X, the Frost Realm on C, Crownfall, healing, and being the victim of them.                                                                                                    |
 | `status.js`        | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
 | `tools.js`         | Aiming (block and creature ray casts), hitting or breaking (left button, Q) and using, placing or opening (right button, R).                                                                                   |
+| `word-lookup.js`   | Turns a typed word into a power, or says that it's not a word.                                                                                                                                                 |
 
 ### `src/js/commands/`: Plain-word commands
 
@@ -233,7 +244,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `modal.js`            | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                            |
 | `pause.js`            | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                  |
 | `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                             |
-| `power-hud.js`        | Shows the active power with its level and three moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                         |
+| `power-hud.js`        | Shows the active power with its level and four moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                          |
 | `power-register.js`   | The front desk screen where you choose one power, or type any power you like.                                                                                                                                                                                                    |
 | `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                        |
 | `shape-box.js`        | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                              |
