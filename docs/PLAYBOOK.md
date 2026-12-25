@@ -82,6 +82,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 3. Open a world saved by the previous version and check that nothing is missing.
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.
 5. Publish to the existing page, then open it once to make sure it starts.
+6. Merge the finished work into `main` on GitHub and push it, every time. The owner runs `git pull` to get it, so `main` must always start.
 
 ## 5. Handoffs
 
