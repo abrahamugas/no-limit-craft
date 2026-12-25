@@ -4,11 +4,12 @@
  * What: raises them, brings them back, and carries out the tasks their owner types.
  * How: a guardian is a creature (key "cairnroot") with
  *     owner  the player id of whoever raised it (core/identity.js),
- *     jobs   a list of jobs, done one after the other: { do, ...details }.
+ *     jobs   a list of jobs, done one after the other: { do, ...details },
+ *     tasked true once it was given a task, and post, the place where it finished that.
  *   commands/guardian-tasks.js turns typed words into jobs. stepGuardian() runs the first job every frame:
  *   each function in JOBS fills in the plan (goal, speed, stop) that creature-ai.js then walks, and
- *   returns true when the job is finished. Without a job a guardian stays near its owner and fights
- *   angry creatures that come close. One that makes no progress sinks into the ground and rises near
+ *   returns true when the job is finished. A guardian without a task stays near its owner and fights
+ *   angry creatures that come close. After a task it waits where it finished, until X calls it back. One that makes no progress sinks into the ground and rises near
  *   its goal, so walls and water never stop a task.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
  * Exports: GUARDIANS, isGuardian, guardiansOf, raiseGuardians, dismissGuardians, stepGuardian, tellPlayer.
@@ -24,7 +25,7 @@ import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { setBlocks, placeWithUndo } from '../world/edits.js';
 import { gainItem } from '../player/inventory.js';
-import { performForGuardian } from '../commands/guardian-tasks.js';
+import { performForGuardian, digCells } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
 import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
@@ -32,6 +33,9 @@ import { trapCreature } from './moss-trap.js';
 
 export const GUARDIANS = 2;
 const STRIKE = 9;
+const TRAP_REACH = 40;
+/** A short wind-up, so that you see who does it. */
+const WIND_UP = 0.25;
 const EARTH_COLORS = ['#6f6a5e', '#5a3524', '#7f8f35'];
 
 export const isGuardian = (creature) => !!creature.t.owned;
@@ -81,6 +85,23 @@ function riseNear(guardian, goal, reach = 2.5) {
   return riseAt(guardian, goal.clone());
 }
 
+/** A guardian can end up inside what it built. It then rises on top, or beside it. */
+function getOutOfBlocks(guardian) {
+  if (guardian.gone) {
+    return;
+  }
+  const [x, y, z] = guardian.p.toArray().map((value) => Math.floor(value + 0.05));
+  if (!isSolid(x, y, z) && !isSolid(x, y + 1, z)) {
+    return;
+  }
+  for (let cy = y; cy < WORLD_Y; cy++) {
+    if (isSolid(x, cy - 1, z) && !isSolid(x, cy, z) && !isSolid(x, cy + 1, z)) {
+      riseAt(guardian, new THREE.Vector3(guardian.p.x, cy + 0.02, guardian.p.z));
+      return;
+    }
+  }
+}
+
 /** X: raise what is missing and bring the others back. Returns the message to show. */
 export function raiseGuardians(owner, position, yaw) {
   const before = guardiansOf(owner).length;
@@ -95,6 +116,8 @@ export function raiseGuardians(owner, position, yaw) {
     const x = position.x + Math.sin(yaw) * 3.5 + Math.cos(yaw) * 2.4 * side;
     const z = position.z + Math.cos(yaw) * 3.5 - Math.sin(yaw) * 2.4 * side;
     guardian.jobs = [];
+    guardian.tasked = false;
+    guardian.post = null;
     guardian.order = null;
     guardian.yaw = yaw + Math.PI;
     riseAt(guardian, standingSpot(x, position.y, z) || position.clone());
@@ -197,6 +220,18 @@ const JOBS = {
     return false;
   },
   come: (context) => !context.owner || walkTo(context, context.owner.p, 3, 1.9),
+  /** After a task: wait at the place where it was finished, and fight what gets angry there. */
+  wait(context) {
+    const { guardian } = context;
+    guardian.post = guardian.post || guardian.p.clone();
+    const threat = threatNear(context, guardian.post);
+    if (threat) {
+      strike(context, threat);
+    } else if (walkTo(context, guardian.post, 1)) {
+      context.plan.speed = 0;
+    }
+    return false;
+  },
   stay({ plan }) {
     plan.speed = 0;
     return false;
@@ -238,7 +273,9 @@ const JOBS = {
     if (!target || target.gone || target.trap) {
       return true;
     }
-    if (walkTo(context, target.p, 3.5)) {
+    // The moss reaches it from here, unless it is far away.
+    if (walkTo(context, target.p, TRAP_REACH)) {
+      context.plan.speed = 0;
       work(guardian);
       trapCreature(target, guardian.owner, players);
       return true;
@@ -310,21 +347,27 @@ const JOBS = {
   dig({ guardian, plan, dt }, job) {
     plan.speed = 0;
     work(guardian);
-    if (!forSeconds(job, dt, 1.5)) {
+    if (!forSeconds(job, dt, WIND_UP)) {
       return false;
     }
-    placeWithUndo(job.cells.map((index) => [index, 0]));
-    burst(guardian.p, EARTH_COLORS, 40, 6);
+    const spot = guardian.p.clone();
+    placeWithUndo(digCells(job.text, guardian).map((index) => [index, 0]));
+    burst(spot, EARTH_COLORS, 40, 6);
+    if (!isSolid(Math.floor(spot.x), Math.floor(spot.y - 0.5), Math.floor(spot.z))) {
+      riseNear(guardian, spot, 3.2);
+    }
     return true;
   },
   /** Anything the command bar can do: build, spawn, change the weather, ... */
   perform({ guardian, plan, dt }, job) {
     plan.speed = 0;
     work(guardian);
-    if (!forSeconds(job, dt, 0.9)) {
+    if (!forSeconds(job, dt, WIND_UP)) {
       return false;
     }
-    performForGuardian(guardian, job);
+    // Most tasks are done at once; asking Claude takes a moment.
+    performForGuardian(guardian, job).then(() => getOutOfBlocks(guardian));
+    getOutOfBlocks(guardian);
     return true;
   },
   dance({ guardian, plan, dt }, job) {
@@ -368,7 +411,7 @@ function helpWhenStuck(guardian, plan, dt) {
 /** One frame of a guardian's task. Fills in `plan` for creature-ai.js. */
 export function stepGuardian(guardian, dt, players, plan) {
   const jobs = (guardian.jobs = guardian.jobs || []);
-  const job = jobs[0] || { do: 'guard' };
+  const job = jobs[0] || { do: guardian.tasked ? 'wait' : 'guard' };
   const owner = players.find((player) => player.uid === guardian.owner);
   let done = JOBS[job.do]({ guardian, owner, players, plan, dt }, job);
   if (guardian.gone) {

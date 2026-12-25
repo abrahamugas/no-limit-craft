@@ -76,8 +76,11 @@ function boxesToEdits(boxes, originX, originY, originZ) {
   return edits;
 }
 
-/** Returns true when the wish was handled. */
-export async function askAI(text) {
+/**
+ * Returns true when the wish was handled. For a guardian's task, `spot` is where to build instead of ahead
+ * of the player, and `run` carries out the commands from there.
+ */
+export async function askAI(text, spot = null, run = (command) => runCommand(command, true)) {
   if (busy || !window.claude?.use) {
     return false;
   }
@@ -99,9 +102,9 @@ export async function askAI(text) {
     const reply = await sampler.json(buildPrompt(text));
     let didSomething = false;
     const speaker = actor();
-    const originX = Math.round(speaker.p.x + Math.sin(speaker.yaw) * 18);
-    const originZ = Math.round(speaker.p.z + Math.cos(speaker.yaw) * 18);
-    let originY = groundY(originX, originZ);
+    const originX = spot ? Math.floor(spot.x) : Math.round(speaker.p.x + Math.sin(speaker.yaw) * 18);
+    const originZ = spot ? Math.floor(spot.z) : Math.round(speaker.p.z + Math.cos(speaker.yaw) * 18);
+    let originY = spot ? Math.floor(spot.y + 0.1) : groundY(originX, originZ);
     if (originY < 1) {
       originY = Math.floor(speaker.p.y);
     }
@@ -118,7 +121,7 @@ export async function askAI(text) {
     for (const command of commands.slice(0, 4)) {
       if (typeof command === 'string') {
         didSomething = true;
-        await runCommand(command.slice(0, 160), true);
+        await run(command.slice(0, 160));
       }
     }
     if (didSomething && typeof reply.say === 'string') {

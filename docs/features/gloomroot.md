@@ -10,7 +10,9 @@
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
-**Guardians.** Punch one (left click or Q) to open the task box, type a task, and choose "This one does it" or "Both do it". Tasks they know:
+**Guardians.** Punch one (left click or Q) to open the task box, type a task, and choose "This one does it" or "Both do it". The guardian starts at once and works **where it stands**: it builds and digs under its own feet, makes creatures appear around itself, and its moss reaches creatures up to 40 blocks away. It only walks for fighting, fetching, following and going somewhere. Afterwards it waits where it finished, until the next task or until X calls it back.
+
+Tasks they know:
 
 - guard me, follow me, come here, stay here, patrol, dance, go away
 - attack the zombies, trap the nearest zombie, bring me the sheep
