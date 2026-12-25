@@ -47,6 +47,13 @@ import { showOwnForm, swingLimbs } from './entities/form-model.js';
 import { stepEye, worldSpeed } from './player/eye.js';
 import { stepChallenge } from './player/challenges.js';
 import { stepGloomroot } from './player/gloomroot.js';
+import { stepSnow } from './player/snow-building.js';
+import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
+import { stepRealms } from './world/frost-realm.js';
+import { drawRealms } from './entities/realm-look.js';
+import { stepCrownfalls } from './entities/crownfall.js';
+import { wearCrown } from './entities/crown.js';
+import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
 import { stepMoss } from './world/moss.js';
 import { stepLooks } from './entities/power-looks.js';
 import { stepCasting } from './player/casting.js';
@@ -164,6 +171,8 @@ function animateFriends(dt) {
       friend.body.draw({ p: friend.p, yaw: friend.yaw, speed, still: friend.still }, dt, S.clock);
       continue;
     }
+    wearCrown(friend.g, friend.crown > 0);
+    drawCore(friend.g, friend.frost > 0 ? 1.05 - friend.frost / CORE_SECONDS : 0);
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
     friend.w += distance * blend * 4;
@@ -176,6 +185,8 @@ function drawOwnBody(dt) {
   if (!S.me) {
     S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
   }
+  wearCrown(S.me, snowcrownLevel() > 0);
+  drawCore(S.me, P.fx.core > 0 ? 1.05 - P.fx.core / P.coreTime : 0);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
   const groundSpeed = Math.hypot(P.v.x, P.v.z);
@@ -255,6 +266,10 @@ function step(dt) {
     stepGloomroot(dt);
     stepCasting(dt);
     stepTempBlocks(dt);
+    stepSnow(dt);
+    stepSnowcrown(dt);
+    stepRealms(dt);
+    stepCrownfalls(dt);
     stepShots(dt * speed);
     if (!NET.client) {
       stepSpawnQueue(dt);
@@ -271,6 +286,7 @@ function step(dt) {
   stepParticles(dt);
   stepBlooms(dt);
   stepLooks(dt);
+  drawRealms(dt);
   if (G.on) {
     placeGameCamera(dt);
   } else {

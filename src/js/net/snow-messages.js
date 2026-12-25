@@ -1,0 +1,122 @@
+/*
+ * The messages of the Snowcrown power.
+ *
+ * What: what a friend's game may ask the host for, and what the host answers.
+ * How: from a client to the host:
+ *     core { i creature id } or { p peer id } or { l creature ids }   freeze from the inside out
+ *     realm {}                            open or close my Frost Realm
+ *     heart {}                            I used the heart of the realm I am in
+ *     ice { a action, l creature ids, p peer ids }   the ice of my realm does this (player/ice-actions.js)
+ *   from the host:
+ *     cored { to, n name, s seconds }     somebody froze you
+ *     iced { to, n name, a action, p }    the ice of somebody's realm did something to you
+ *     realms { r rows }                   the open realms, see world/frost-realm.js
+ *   from anyone: crownfall { p, s reach }, only the look of it.
+ * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
+ * Careful: a request only counts from somebody whose active power is Snowcrown (seen in their presence), when
+ *   nobody else in the world has claimed it (player/claims.js), who is not spectating, near enough, and not faster than the power allows. messages.js has already checked that
+ *   the sender is at least a member, and that answers come from the host.
+ */
+import { clamp } from '../core/utils.js';
+import { E, NET } from '../core/state.js';
+import { showCrownfall } from '../entities/crownfall.js';
+import { CORE_SECONDS } from '../entities/core-frost.js';
+import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
+import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '../player/snowcrown.js';
+import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
+import { holderFor, powerNames } from '../player/claims.js';
+import { netSend } from './link.js';
+
+export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice'];
+const FAR = 75;
+/** Shortest time between two requests of one friend, in milliseconds. */
+const PAUSE = { core: 1000, many: 20000, realm: 1500, ice: 700 };
+
+const isNumberList = (value) => Array.isArray(value) && value.every(Number.isFinite);
+
+/** Remembered on the friend's entry, so that it goes when they leave. */
+function tooSoon(sender, what) {
+  const now = performance.now();
+  sender.asked = sender.asked || {};
+  if (now - (sender.asked[what] ?? -1e9) < PAUSE[what]) {
+    return true;
+  }
+  sender.asked[what] = now;
+  return false;
+}
+
+const creaturesOf = (ids) => {
+  const wanted = new Set(isNumberList(ids) ? ids.slice(0, 40) : []);
+  return E.mobs.filter((creature) => wanted.has(creature.id));
+};
+
+export function handleSnowRequest(from, message) {
+  const sender = NET.others.get(from);
+  if (!sender?.uid) {
+    return;
+  }
+  // Anybody who is caught may use the heart.
+  if (message.k === 'heart') {
+    const realm = realmAt(sender.p);
+    if (realm) {
+      endRealmByHeart(sender.p);
+    }
+    return;
+  }
+  const mayUse =
+    sender.crown > 0 &&
+    sender.mode !== 'spectator' &&
+    !holderFor(sender.uid, powerNames({ key: 'snowcrown' }));
+  const who = { id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw };
+  const tell = (text) => netSend({ k: 'tell', to: from, t: text });
+  if (message.k === 'realm') {
+    // Closing always works, also after changing to another power or being knocked out.
+    if (realmOf(who.uid) || (mayUse && !tooSoon(sender, 'realm'))) {
+      tell(toggleRealm(who));
+    }
+    return;
+  }
+  if (!mayUse) {
+    return;
+  }
+  const near = (thing) => thing.p.distanceTo(who.p) < FAR;
+  if (message.k === 'core' && message.l) {
+    if (!tooSoon(sender, 'many')) {
+      freezeManyForPlayer(who, creaturesOf(message.l).filter(near));
+    }
+  } else if (message.k === 'core' && !tooSoon(sender, 'core')) {
+    const [creature] = creaturesOf([message.i]);
+    if (creature && near(creature)) {
+      freezeForPlayer(who, creature);
+    } else if (message.p === NET.me || (NET.others.has(message.p) && message.p !== from)) {
+      freezeFriend(who, message.p, sender.name);
+    }
+  }
+  if (message.k === 'ice' && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
+    const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
+    iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
+  }
+}
+
+export function handleSnowAnswer(message) {
+  if (message.k === 'realms') {
+    applyRealmRows(message.r);
+  }
+  if (message.to !== NET.me) {
+    return;
+  }
+  const name = String(message.n || 'Somebody').slice(0, 16);
+  if (message.k === 'cored' && Number.isFinite(message.s)) {
+    beFrozen(name, clamp(message.s, 1, CORE_SECONDS));
+  }
+  if (message.k === 'iced' && ICE_ACTIONS.includes(message.a)) {
+    const spot = isNumberList(message.p) && message.p.length === 3 ? new THREE.Vector3(...message.p) : null;
+    beIced(name, message.a, spot);
+  }
+}
+
+export function showFriendsCrownfall({ p, s }) {
+  if (isNumberList(p) && p.length === 3 && Number.isFinite(s)) {
+    showCrownfall(new THREE.Vector3(...p), clamp(s, 2, 14));
+  }
+}

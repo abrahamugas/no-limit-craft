@@ -27,6 +27,7 @@ import { DIMENSIONS } from './data/dimensions.js';
 import { loadWorld } from './world/loader.js';
 import { spawnCreature, clearCreatures } from './entities/creatures.js';
 import { clearLooks } from './entities/power-looks.js';
+import { clearCrownfalls } from './entities/crownfall.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
@@ -35,8 +36,10 @@ import { wearSuit } from './player/inventory.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
+import { editsWithoutRealms } from './world/frost-realm.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { dismissGuardians } from './entities/guardians.js';
+import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
@@ -73,6 +76,11 @@ function leavePlace() {
   stopChallenge();
   stopCasting();
   clearLooks();
+  clearCrownfalls();
+  forgetSnow();
+  P.caught = 0;
+  P.freed = 0;
+  P.fx.core = 0;
   S.target = null;
   S.danger = null;
   G.undo = [];
@@ -108,6 +116,7 @@ export function beginPlaying(world) {
     fx: {},
     form: null,
     still: 0,
+    rush: [],
     powers: cleanPowers(own.powers),
     active: own.active || 0,
     played: +own.played || 0,
@@ -270,7 +279,7 @@ export function saveWorld() {
     where: W.dimension,
   });
   Object.assign(placeOf(world, W.dimension), {
-    edits: withoutTempBlocks(),
+    edits: editsWithoutRealms(withoutTempBlocks()),
     chests: G.chests,
     moss: packMoss(),
     pos: P.p.toArray().map((value) => +value.toFixed(2)),

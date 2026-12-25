@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   toggle a door, open a chest, use a special block (register, bell, portal, shrine), eat a fruit, wear the held suit, hatch the held egg, place the held block.
+ *   put down a waiting snow design, toggle a door, open a chest, use a special block (register, bell, portal, shrine, realm heart), eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
@@ -52,6 +52,8 @@ import { openChallenges } from '../ui/challenge-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
 import { openTaskBox } from '../ui/task-box.js';
 import { bodyHalf, bodyHeight } from './body.js';
+import { placeSnow } from './snow-building.js';
+import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss } from './gloomroot.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -64,6 +66,7 @@ const BLOCK_ACTIONS = {
   challenge: openChallenges,
   portal: openPortal,
   shrine: useShrine,
+  realmheart: useRealmHeart,
 };
 
 /**
@@ -306,6 +309,9 @@ function placeBlock(itemKey, x, y, z) {
 /** Right button: open, wear, hatch or place. */
 export function use() {
   S.swing = 1;
+  if (placeSnow()) {
+    return;
+  }
   const target = raycastBlock(S.third ? 10 : 6);
   const itemKey = P.bar[P.sel] || '';
   const id = itemKey.slice(2);

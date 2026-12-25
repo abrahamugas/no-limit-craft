@@ -8,8 +8,8 @@
  *   the top level. Each use earns one point and each creature hit earns three, for five creatures at most.
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
- *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js and Mimic's in
- *   player/form.js.
+ *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js Mimic's in
+ *   player/form.js and Snowcrown's in player/snowcrown.js. In your own Frost Realm waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
@@ -21,11 +21,13 @@ import { camera } from '../core/renderer.js';
 import { MAX_LEVEL, powerInfo } from '../data/powers.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
+import { openSnowBox } from '../ui/snow-box.js';
 import { openShapeBox } from '../ui/shape-box.js';
 import { activePower, gainXp } from './abilities.js';
 import { isAiming } from './challenges.js';
 import { bloomburst, overgrowth, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
+import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
 import { KINDS } from './move-kinds.js';
 import { HUGE_KINDS } from './huge-moves.js';
 import { makeCast } from './casting.js';
@@ -47,6 +49,10 @@ const OWN_KINDS = {
     gainXp(owned, 2);
   },
   shape: () => openShapeBox(),
+  snowbuild: () => openSnowBox(),
+  corefrost: coreFrost,
+  realm: frostRealm,
+  crownfall,
   revert() {
     say(changeBack());
   },
@@ -102,7 +108,7 @@ export function useMove(slot) {
     }
     return;
   }
-  P.fx['move' + slot] = move.wait * (1.1 - owned.level * 0.05);
+  P.fx['move' + slot] = (move.wait * (1.1 - owned.level * 0.05)) / realmPower();
   if (slot === HUGE_SLOT) {
     tone(70, 0.9, 'sawtooth', 35);
     say(`${move.n}!`);

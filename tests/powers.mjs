@@ -129,7 +129,10 @@ const picture = () =>
     mobs: E.mobs.map((m) => [m.hp, m.k, m.p.toArray().map((v) => Math.round(v * 2)), m.order?.do, Object.keys(m.st).filter((s) => m.st[s] > 0)]),
     p: P.p.toArray().map((v) => Math.round(v)), v: P.v.toArray().map(Math.round), hp: Math.round(P.hp),
     fx: ['soar', 'surge', 'cloak', 'safe', 'glide'].filter((f) => P.fx[f] > 0.5) })`);
-for (const [powerKey, { n, moves }] of builtIn.filter(([k]) => !['gloomroot', 'mimic'].includes(k))) {
+// Gloomroot, Mimic and Snowcrown have tests of their own.
+for (const [powerKey, { n, moves }] of builtIn.filter(
+  ([k]) => !['gloomroot', 'mimic', 'snowcrown'].includes(k),
+)) {
   const silent = [];
   for (const [slot, code] of ['KeyZ', 'KeyX', 'KeyC', 'KeyH'].entries()) {
     await arena();

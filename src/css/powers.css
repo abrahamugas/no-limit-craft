@@ -45,6 +45,10 @@
 #pow .locked {
   opacity: 0.6;
 }
+#pow .left {
+  white-space: pre-line;
+  max-width: 250px;
+}
 #pow small {
   text-shadow: 0 1px 3px #000;
 }

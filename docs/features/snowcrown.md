@@ -1,0 +1,48 @@
+# Snowcrown
+
+**What it does.** A snow princess power that anyone can choose at the PowerSchool. It starts at level 1. Whoever has it as their active power wears a crown of frosted twigs and berries and a quilted berry-red cloak, and friends see that too. The name, looks, buildings and sounds are the game's own.
+
+| Key | Move               | Does                                                                                                   |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Z   | Build in snow      | Type anything, then right-click where you want it. It builds itself out of snow, layer by layer        |
+| X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out |
+| C   | Frost Realm        | A dome with an ice castle around you for 10 minutes. C again closes it                                 |
+| J   | Tell the ice       | Only inside your own realm: type an order and the ice does it                                          |
+| H   | Crownfall          | Level 10: a crown as wide as a house drops where you look, throws what it hits and freezes up to 20    |
+
+**Healing.** Whoever owns Snowcrown gets 1 health back every 2 seconds, everywhere.
+
+**Boosts.** Every freeze gives 2% more damage, 5% more speed and 10% higher jumps for one minute. They add up, and each has its own minute. At most 20 count at once.
+
+**Building in snow.** The game has its own designs for castle, igloo, snowman, throne, slide, crown and fountain, the shapes of the "build" command, and a statue of every creature. On the game page Claude designs anything else. Without Claude, such as in `npm run dev`, other words are written in big snow letters. "melt my snow" puts everything back that you built since you came into this place. The host can also say "undo".
+
+**Being frozen.** The freeze takes exactly the health that is there when it starts, so healing can save you: a healing tile gives more than the cold takes. In creative mode a player is only slowed.
+
+**The Frost Realm.**
+
+- Everybody inside except its owner (and the owner's guardians) can't get out, moves at half speed and loses health. A creature lasts about 40 seconds, and so does a player with full health.
+- Inside, the owner hits twice as hard, moves are ready twice as fast and X needs 5 seconds.
+- **Getting out:** right-click or break the glowing heart in the pavilion of the castle. That ends the realm for everybody. Whoever is knocked out is free, and the same realm can't hold them again.
+- It also ends when its owner is knocked out, leaves or travels. The next one can be opened after 60 seconds.
+- The castle only fills empty space. When it ends, everything is as before, and it is never saved.
+
+**Orders for the ice (J).**
+
+- Make something: "make a wall", "make a throne". It is built in front of you, only as far as the realm reaches, and stays until "melt my snow".
+- Do something to somebody: grab, freeze, crush, throw, bring, push, let go, dance, spin, shrink, grow, fight. "grab that zombie", "throw everyone", "freeze sam". Without a name it takes the one you look at, or the nearest.
+- "heal me", "shield me", "close the realm".
+- On the game page Claude turns other sentences into one of these.
+
+**How it works.**
+
+- `player/snowcrown.js` has X, C, H, the healing and what these do to you. `player/frost-rush.js` keeps the boosts.
+- `ui/snow-box.js` is the Z box. `commands/snow-designs.js` finds a design, `commands/snow-ai.js` asks Claude for one, and `player/snow-building.js` shows the preview, builds and melts.
+- `entities/core-frost.js` is the freeze: health per second and the ice that grows out of the middle.
+- `world/frost-realm.js` opens and closes realms, grows the castle and holds and drains creatures. `entities/realm-look.js` draws the dome.
+- `ui/ice-box.js` is the J box, `commands/ice-orders.js` understands orders and `player/ice-actions.js` carries them out.
+- `entities/crown.js` and `entities/crownfall.js` are the outfit and the huge move.
+- With friends, the host freezes creatures and runs realms, and checks each request (`net/snow-messages.js`). Every player's own game takes away that player's health.
+
+**Limits.** One snow design has at most 9,000 blocks and only one builds at a time. Realms can't overlap. A realm is 22 blocks in every direction. A friend's order can freeze one player at a time.
+
+**Tests.** `npm run test:snowcrown`, `npm run test:realm`, and a part of `npm run test:multiplayer`.

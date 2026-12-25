@@ -14,7 +14,7 @@
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians).
+ *        for guardians, 256 frozen from the inside).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -33,6 +33,8 @@ import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
+import { CORE_SLOW, stepCore } from './core-frost.js';
+import { REALM_SLOW } from '../world/frost-realm.js';
 
 const REPEATING_EFFECTS = ['launch', 'bounce', 'fan', 'spin', 'freeze', 'dance'];
 const TICKLER_PRANKS = ['tickle', 'tickle', 'spin', 'launch', 'dance', 'pie'];
@@ -187,7 +189,8 @@ const packFlags = (status) =>
   (status.dance > 0 ? 8 : 0) |
   (status.pie > 0 ? 16 : 0) |
   (status.work > 0 ? 64 : 0) |
-  (status.rise > 0 ? 128 : 0);
+  (status.rise > 0 ? 128 : 0) |
+  (status.core > 0 ? 256 : 0);
 
 /** players is the list from everyone() in net/link.js, worked out once per frame by the caller. */
 export function stepCreature(creature, dt, players) {
@@ -218,6 +221,10 @@ export function stepCreature(creature, dt, players) {
   }
   if (creature.order?.left && (creature.order.left -= dt) <= 0) {
     creature.order = null;
+  }
+
+  if (status.core > 0 && stepCore(creature, dt)) {
+    return;
   }
 
   if (creature.trap) {
@@ -256,7 +263,7 @@ export function stepCreature(creature, dt, players) {
     plan.goal = creature.gp;
     plan.speed *= 0.6;
   }
-  let speed = plan.speed;
+  let speed = plan.speed * (status.core > 0 ? CORE_SLOW : 1) * (status.realm > 0 ? REALM_SLOW : 1);
   const goal = plan.goal;
   if (status.freeze > 0 || status.tickle > 0 || status.dance > 0 || status.spin > 0) {
     speed = 0;

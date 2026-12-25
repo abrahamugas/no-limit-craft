@@ -33,6 +33,8 @@ import { hasPower } from './abilities.js';
 import { hurtPlayer, goToSpawn, mayFly } from './status.js';
 import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
 import { applyBlockEffects } from './block-effects.js';
+import { frostRush } from './frost-rush.js';
+import { frostSlow } from './snowcrown.js';
 import { stepMining, stepHeldButtons } from './tools.js';
 
 const WALK_SPEED = 4.7;
@@ -51,7 +53,8 @@ function takeBitesAndHeal(dt) {
       hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
     }
   }
-  if ((P.hp < 20 || P.form) && !(P.fx.red > -4)) {
+  // Snowcrown has its own healing (player/snowcrown.js), and nobody heals while cold takes their health.
+  if ((P.hp < 20 || P.form) && !(P.fx.red > -4) && !(P.fx.drained > 0) && !hasPower('snowcrown')) {
     heal(dt * 0.5);
   }
 }
@@ -87,6 +90,8 @@ export function stepPlayer(dt) {
     (flying ? 2 : 1) *
     P.fast *
     (P.form?.speed || 1) *
+    frostRush().speed *
+    frostSlow() *
     (hasPower('speed') || timers.surge > 0 ? 1.9 : 1) *
     (suit.sp || 1) *
     (touched.has('speed') ? 2.3 : 1);
@@ -131,7 +136,9 @@ export function stepPlayer(dt) {
       P.v.y =
         (P.form?.jump || 1) *
         8.6 *
-        Math.sqrt(P.jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1));
+        Math.sqrt(
+          P.jump * frostRush().jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1),
+        );
     }
   }
 

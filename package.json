@@ -14,6 +14,8 @@
     "test:features": "node tests/features.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs",
     "test:mimic": "node tests/mimic.mjs",
+    "test:snowcrown": "node tests/snowcrown.mjs",
+    "test:realm": "node tests/frost-realm.mjs",
     "test:powers": "node tests/powers.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:owners": "node tests/owners.mjs",

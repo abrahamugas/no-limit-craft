@@ -1,25 +1,27 @@
 # Controls
 
-| Key                      | Does                                                              |
-| ------------------------ | ----------------------------------------------------------------- |
-| W A S D or arrows        | Move                                                              |
-| W twice, hold the second | Sprint                                                            |
-| Space                    | Jump, or up while flying                                          |
-| Space twice, or F        | Start or stop flying                                              |
-| Shift                    | Down while flying, sprint on the ground                           |
-| Left click or Q          | Hit or break                                                      |
-| Right click or R         | Place, open, wear or eat                                          |
-| T, or Control twice      | Type a command                                                    |
-| Tab                      | Last command. Tab again goes further back, Shift+Tab goes forward |
-| E                        | Your chest. Click it to see your things                           |
-| I                        | Ask the energy eye, or open Items without the eye                 |
-| Z X C, and B             | Power moves, and next power                                       |
-| H                        | Your power's huge move, from level 10                             |
-| C held, with Gloomroot   | Grow moss on what you look at                                     |
-| Z, X, C, with Mimic      | Copy what you look at, type what to be, change back               |
-| Hit your own guardian    | Give it a task                                                    |
-| G                        | Suit power                                                        |
-| V, M or Esc, 1 to 9      | See yourself, menu, pick a slot                                   |
+| Key                                 | Does                                                              |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| W A S D or arrows                   | Move                                                              |
+| W twice, hold the second            | Sprint                                                            |
+| Space                               | Jump, or up while flying                                          |
+| Space twice, or F                   | Start or stop flying                                              |
+| Shift                               | Down while flying, sprint on the ground                           |
+| Left click or Q                     | Hit or break                                                      |
+| Right click or R                    | Place, open, wear or eat                                          |
+| T, or Control twice                 | Type a command                                                    |
+| Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
+| E                                   | Your chest. Click it to see your things                           |
+| I                                   | Ask the energy eye, or open Items without the eye                 |
+| Z X C, and B                        | Power moves, and next power                                       |
+| H                                   | Your power's huge move, from level 10                             |
+| C held, with Gloomroot              | Grow moss on what you look at                                     |
+| Z, X, C, with Mimic                 | Copy what you look at, type what to be, change back               |
+| Right click, after Z with Snowcrown | Build the waiting snow design                                     |
+| J, with Snowcrown                   | Tell the ice what to do, inside your own Frost Realm              |
+| Hit your own guardian               | Give it a task                                                    |
+| G                                   | Suit power                                                        |
+| V, M or Esc, 1 to 9                 | See yourself, menu, pick a slot                                   |
 
 On phones and tablets there are buttons for moving, Jump, Down, Hit, Use and Power. The power panel can be tapped.
 

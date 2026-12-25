@@ -5,7 +5,8 @@
  * How: health is 0 to 20. Damage is reduced by the suit's `def`, then the player is safe for a moment
  *   (P.fx.safe) and the screen flashes red (P.fx.red). At zero the player is healed and sent to spawn.
  *   The spawn point is the first dry, non-icy column found spiralling out from the world's start.
- * Exports: hurtPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
+ *   drainPlayer() is for harm that goes on for a while (Snowcrown): no armour, no flash, no safe moment.
+ * Exports: hurtPlayer, drainPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
  *   After a change of shape with Mimic the shape takes the damage (player/form.js).
  * Careful: damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
  *   player flying only when going to spectator, or staying in creative while already flying.
@@ -21,6 +22,7 @@ import { collides } from '../entities/physics.js';
 import { hasPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { breakForm } from './form.js';
+import { clearSnowcrown } from './snowcrown.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 
@@ -81,6 +83,20 @@ export function goToSpawn() {
   P.pitch = 0.05;
 }
 
+function checkKnockOut(cause) {
+  if (P.form?.hp <= 0) {
+    // The shape takes the freeze with it.
+    P.fx.core = 0;
+    breakForm(cause);
+  }
+  if (P.hp <= 0) {
+    say(`You were bonked by ${cause}. Back to the start!`);
+    P.hp = 20;
+    clearSnowcrown();
+    goToSpawn();
+  }
+}
+
 /** `cause` finishes the sentence "You were bonked by ...". */
 export function hurtPlayer(damage, cause) {
   if (!playerIsTarget() || P.fx.safe > 0) {
@@ -96,15 +112,19 @@ export function hurtPlayer(damage, cause) {
   P.fx.safe = 0.45;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
-  if (P.form?.hp <= 0) {
-    breakForm(cause);
-  }
-  if (P.hp <= 0) {
-    say(`You were bonked by ${cause}. Back to the start!`);
-    P.hp = 20;
-    goToSpawn();
-  }
+  checkKnockOut(cause);
   drawHud();
+}
+
+/** Take away a little health every frame. */
+export function drainPlayer(amount, cause) {
+  if (!playerIsTarget()) {
+    return;
+  }
+  const body = P.form || P;
+  body.hp -= amount;
+  P.fx.drained = 0.5;
+  checkKnockOut(cause);
 }
 
 export function setMode(mode) {

@@ -2,7 +2,7 @@
  * The power panel.
  *
  * What: shows the active power with its level and four moves, the powers that are always on, the time
- *   left on fruit powers, and the energy eye.
+ *   left on fruit powers and Snowcrown's boosts and realm, and the energy eye.
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
  *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons; a move
  *   with `hold` presses its key for as long as the finger stays down.
@@ -11,6 +11,9 @@
 import { $, el, makeCanvas } from '../core/utils.js';
 import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
+import { rushText } from '../player/frost-rush.js';
+import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
+import { openIceBox } from './ice-box.js';
 import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
@@ -110,6 +113,20 @@ export function drawPowerHud() {
       ...info.moves.map((move, slot) => moveButton(move, slot, owned.level)),
     );
   }
+  if (snowcrownLevel()) {
+    // Shown by updatePowerHud() while you stand in your own Frost Realm.
+    const button = el(
+      'button',
+      { className: 'mv ice', hidden: true },
+      el('b', { textContent: 'J' }),
+      'Tell the ice',
+    );
+    button.onpointerdown = (event) => {
+      event.preventDefault();
+      openIceBox();
+    };
+    content.push(button);
+  }
   if (P.form) {
     content.push(el('small', { className: 'form', textContent: `You look like: ${P.form.n}` }));
   }
@@ -131,7 +148,20 @@ export function updatePowerHud() {
     bar.style.width = Math.min(100, (waiting / (moves[slot].wait || 1)) * 100) + '%';
   });
   const fading = P.powers.filter((owned) => owned.left);
-  const text = fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`).join('  ');
+  const realm = ownRealm();
+  const ice = panel.querySelector('.ice');
+  if (ice) {
+    ice.hidden = !realm;
+  }
+  const minutes =
+    realm && `${Math.floor(realm.left / 60)}:${String(Math.floor(realm.left % 60)).padStart(2, '0')}`;
+  const text = [
+    ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
+    realm ? `Frost Realm: ${minutes}` : '',
+    rushText(),
+  ]
+    .filter(Boolean)
+    .join('\n');
   const left = panel.querySelector('.left');
   if (left.textContent !== text) {
     left.textContent = text;

@@ -9,6 +9,8 @@
  * Careful: this runs for clients too, driven only by what the host sends (position, yaw, size, flags),
  *   so it must not read status timers or anything else that only the host has.
  */
+import { CORE_SECONDS, drawCore } from './core-frost.js';
+
 export function drawCreature(creature, dt, clock) {
   const group = creature.g;
   const flags = creature.flags || 0;
@@ -48,6 +50,11 @@ export function drawCreature(creature, dt, clock) {
   if (frozen) {
     group.rotation.z = 0;
   }
+
+  const coldFor = flags & 256 ? (group.userData.cold || 0) + dt : 0;
+  group.userData.cold = coldFor;
+  const upright = look === 'biped' || look === 'tickler';
+  drawCore(group, coldFor / CORE_SECONDS, upright ? 0.5 : 0.7, upright ? 1.6 : 0.9);
 
   const groundSpeed = Math.hypot(creature.v.x, creature.v.z);
   group.userData.legs.forEach((limb, i) => {

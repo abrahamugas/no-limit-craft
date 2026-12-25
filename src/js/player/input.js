@@ -21,6 +21,7 @@ import { drawHud } from '../ui/hud.js';
 import { openCommandBar, openLastCommand, closeCommandBar, closeModal } from '../ui/modal.js';
 import { openChestOfThings } from '../ui/inventory-screen.js';
 import { openFinder } from '../ui/finder.js';
+import { openIceBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
 import { hit, use } from './tools.js';
 import { usePower } from './powers.js';
@@ -218,6 +219,10 @@ function onKeyDown(event) {
   if (code === 'KeyE') {
     event.preventDefault();
     openChestOfThings();
+  }
+  if (code === 'KeyJ') {
+    event.preventDefault();
+    openIceBox();
   }
   if (code === 'KeyI') {
     event.preventDefault();
