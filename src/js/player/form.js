@@ -24,6 +24,7 @@ import { isReserved } from '../data/powers.js';
 import { readForm, formAbilities, playerFormKey } from '../data/forms.js';
 import { otherPlayers } from '../net/link.js';
 import { collides } from '../entities/physics.js';
+import { touchesMe } from '../entities/bumping.js';
 import { burst } from '../entities/particles.js';
 import { hitCreature } from '../entities/creatures.js';
 import { findCreatureKey, findItem, hasWord } from '../commands/parse.js';
@@ -297,7 +298,7 @@ export function stepForm(dt) {
     return;
   }
   for (const creature of [...E.mobs]) {
-    if (creature.p.distanceTo(P.p) < 0.9 + 0.5 * creature.t.s * creature.s) {
+    if (touchesMe(creature)) {
       touchTimer = 1;
       hitCreature(creature, form.touch.dmg, form.touch.fx, creature.p.clone().sub(P.p).setY(0).normalize());
     }

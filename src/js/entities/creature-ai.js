@@ -8,7 +8,8 @@
  *        angry, otherwise wandering,
  *     3. turn towards the goal,
  *     4. react to touched blocks (launch pads, tickle machines, bombs, ...),
- *     5. apply velocity, gravity or hovering, and collide with the world,
+ *     5. apply velocity, gravity or hovering, and collide with the world and with players who changed
+ *        shape (entities/bumping.js),
  *     A creature held by a moss trap skips stages 2 to 5, and a guardian takes its goal from its task
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
@@ -27,6 +28,7 @@ import { netSend } from '../net/link.js';
 import { voxelIndex, groundY } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { moveAndSlide, blockAt, touchedEffects } from './physics.js';
+import { creatureBox, pushAway, shapesFor } from './bumping.js';
 import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
@@ -322,7 +324,12 @@ export function stepCreature(creature, dt, players) {
   const halfWidth = Math.min(0.45, 0.32 * type.s * creature.s);
   const upright = type.look === 'biped' || type.look === 'tickler';
   const height = Math.min(2.6, (upright ? 1.6 : 0.9) * type.s * creature.s);
-  moveAndSlide(creature, dt, halfWidth, height);
+  const shapes = shapesFor(creature);
+  const box = shapes.length ? creatureBox(creature) : null;
+  if (box) {
+    pushAway(creature, box, shapes);
+  }
+  moveAndSlide(creature, dt, halfWidth, height, shapes, box);
   // Jump over a one-block step when walking into it.
   if (creature.wall && creature.ground && (moveX || moveZ)) {
     creature.v.y = 8.4 * Math.sqrt(gravityScale());

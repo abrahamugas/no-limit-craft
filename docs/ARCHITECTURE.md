@@ -139,6 +139,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                 | What it does                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `bloom.js`           | The look and sound of Bloomburst.                                                                                                                                        |
+| `bumping.js`         | Makes a player who changed shape with Mimic solid to creatures and other players.                                                                                        |
 | `block-model.js`     | One textured block as a model, for the hand and for Mimic.                                                                                                               |
 | `creature-ai.js`     | Decides where a creature wants to go, applies the blocks it touches, and moves it.                                                                                       |
 | `creature-draw.js`   | Copies a creature's simulated state onto its model each frame and animates it.                                                                                           |

@@ -23,6 +23,8 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 
 **Hiding.** Creatures don't notice a block or weapon that stands still. A still block lines up with the blocks around it.
 
+**Solid.** Nobody can go through you while you have a shape, and you can't go through them. Creatures you walk into are pushed along, so a crowd can't lock you in. Other players stop you. Creatures and players can stand on you. Without a shape, everybody walks through each other as before.
+
 **Health.** A shape has its own health. When that runs out you are yourself again, with your own health as it was, and you can't change for 8 seconds.
 
 **Room.** You can't take a shape, or change back, where the new body doesn't fit.
@@ -36,6 +38,7 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 - `data/forms.js` describes every shape. It works most abilities out from the catalogues, so new creatures, blocks and weapons can be copied without extra work.
 - `player/form.js` has the keys, the words and the changing. `player/body.js` answers how big you are, which suit counts and whether you are hidden.
 - `entities/form-model.js` draws shapes, for you and for friends. `ui/shape-box.js` is the box.
+- `entities/bumping.js` makes shapes solid. Its boxes are as big as what is drawn. The smaller box for walls and doors stays in `player/body.js`. Each browser stops its own player and the host moves the creatures.
 - Friends see your shape through presence field `f`, and `w` lists the powers that somebody who copies you may use (`net/sync.js`, `net/peers.js`).
 - `RESERVED_POWERS` in `data/powers.js` lists the powers that are only for headmasters: Gloomroot and Mimic.
 

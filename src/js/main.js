@@ -34,6 +34,7 @@ import { stepParticles } from './entities/particles.js';
 import { spawnCreature, nearest } from './entities/creatures.js';
 import { drawCreatures } from './entities/crowd.js';
 import { stepSpawnQueue } from './entities/spawn-queue.js';
+import { refreshShapes } from './entities/bumping.js';
 import { stepCreature } from './entities/creature-ai.js';
 import { shoot, stepShots } from './entities/projectiles.js';
 import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities/population.js';
@@ -239,6 +240,7 @@ function placeMenuCamera() {
 function step(dt) {
   const view = G.on ? P.p : camera.position;
   rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z);
+  refreshShapes();
   const paused = G.on && !$('modal').hidden && !NET.room;
   if (G.on && !paused) {
     // A full day lasts ten minutes. Clients advance their own clock between the host's updates.

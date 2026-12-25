@@ -11,6 +11,7 @@
  *     4. vertical: flying follows Space (up) and Shift (down); otherwise gravity, swimming and jumping,
  *     5. block effects (player/block-effects.js),
  *     6. move: spectators pass through blocks, everyone else collides and slides,
+ *        and stops at players who changed shape (entities/bumping.js),
  *     7. keep the player inside the world, respawn after falling out,
  *     8. bites and healing (survival and adventure), mining, held buttons.
  * Exports: stepPlayer.
@@ -24,6 +25,7 @@ import { clamp } from '../core/utils.js';
 import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
+import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
 import { isAngry } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
@@ -44,7 +46,7 @@ function takeBitesAndHeal(dt) {
   for (const creature of isHidden() ? [] : E.mobs) {
     const obeying = creature.order && creature.order.do !== 'fight';
     const helpless = creature.flags & 13; // tickled, frozen or dancing
-    const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s);
+    const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
     if (isAngry(creature) && G.set.mobsBite && !obeying && !helpless && touching) {
       hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
     }
@@ -140,7 +142,7 @@ export function stepPlayer(dt) {
   if (spectating) {
     P.p.addScaledVector(P.v, dt);
   } else {
-    moveAndSlide(P, dt, bodyHalf(), bodyHeight());
+    moveAndSlide(P, dt, bodyHalf(), bodyHeight(), obstaclesForMe(), myBox());
     if (P.form?.climb && P.wall && !flying && (forward || strafe)) {
       P.v.y = 4;
     }

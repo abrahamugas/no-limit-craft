@@ -9,6 +9,10 @@
  *   It sets body.ground (landed this step) and body.wall (blocked sideways this step).
  *   Low blocks such as slabs and carpets collide only where their `box` is, and a body on the ground
  *   steps up half a block by itself.
+ *   `obstacles` are bodies that can't be walked through (entities/bumping.js), and `box` { half, height } is
+ *   how big this body is to them. They stop a body like a wall but never set body.wall, so nobody tries to
+ *   climb or jump over them. Whoever is inside one already can always leave, and is lifted onto it when
+ *   they stand high enough.
  * Exports: collides, moveAndSlide, blockAt, touchedEffects.
  * Careful: sub-steps are capped at 0.4 blocks so fast bodies cannot tunnel through a wall. The body is
  *   a box of half-width `halfWidth` and height `height` standing on p.
@@ -46,7 +50,38 @@ export function collides(position, halfWidth, height) {
   return false;
 }
 
-export function moveAndSlide(body, dt, halfWidth, height) {
+/** Would this body bump into an obstacle after moving `delta` along `axis`? Returns the obstacle or null. */
+function bumpedInto(obstacles, position, axis, delta, box) {
+  const reaches = (obstacle, shift) => {
+    const apart = (name) => Math.abs(position[name] - (axis === name ? shift : 0) - obstacle.p[name]);
+    const feet = position.y - (axis === 'y' ? shift : 0);
+    return (
+      apart('x') < box.half + obstacle.half &&
+      apart('z') < box.half + obstacle.half &&
+      feet < obstacle.p.y + obstacle.height &&
+      feet + box.height > obstacle.p.y
+    );
+  };
+  for (const obstacle of obstacles) {
+    if (!reaches(obstacle, 0)) {
+      continue;
+    }
+    const wasInside = reaches(obstacle, delta);
+    if (axis !== 'y') {
+      const closer = (obstacle.p[axis] - position[axis] + delta) * delta > 0;
+      if (!obstacle.low && (!wasInside || closer)) {
+        return obstacle;
+      }
+    } else if (delta > 0 ? !wasInside && !obstacle.lifts : standsOn(obstacle, position.y - delta)) {
+      return obstacle;
+    }
+  }
+  return null;
+}
+
+const standsOn = (obstacle, feet) => obstacle.low || feet >= obstacle.p.y + obstacle.height / 2;
+
+export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = null) {
   const position = body.p;
   const velocity = body.v;
   body.wall = false;
@@ -54,6 +89,18 @@ export function moveAndSlide(body, dt, halfWidth, height) {
   const steps = Math.max(1, Math.ceil((fastest * dt) / 0.4));
   const onGround = body.ground;
   body.ground = false;
+  const stepUp = (axis) => {
+    if (axis === 'y' || !onGround) {
+      return false;
+    }
+    position.y += STEP_UP;
+    if (collides(position, halfWidth, height)) {
+      position.y -= STEP_UP;
+      return false;
+    }
+    body.ground = true;
+    return true;
+  };
   for (let i = 0; i < steps; i++) {
     for (const axis of ['x', 'z', 'y']) {
       const delta = (velocity[axis] * dt) / steps;
@@ -61,15 +108,7 @@ export function moveAndSlide(body, dt, halfWidth, height) {
         continue;
       }
       position[axis] += delta;
-      if (collides(position, halfWidth, height)) {
-        if (axis !== 'y' && onGround) {
-          position.y += STEP_UP;
-          if (!collides(position, halfWidth, height)) {
-            body.ground = true;
-            continue;
-          }
-          position.y -= STEP_UP;
-        }
+      if (collides(position, halfWidth, height) && !stepUp(axis)) {
         position[axis] -= delta;
         if (axis === 'y') {
           if (delta < 0) {
@@ -79,6 +118,30 @@ export function moveAndSlide(body, dt, halfWidth, height) {
         } else {
           body.wall = true;
           velocity[axis] = 0;
+        }
+        continue;
+      }
+      const obstacle = obstacles.length && bumpedInto(obstacles, position, axis, delta, box);
+      if (obstacle) {
+        position[axis] -= delta;
+        if (axis !== 'y') {
+          // Go as close as possible. A gap would keep a shape out of reach of what it should push.
+          for (let part = delta / 2; Math.abs(part) > 0.005; part /= 2) {
+            position[axis] += part;
+            if (collides(position, halfWidth, height) || bumpedInto(obstacles, position, axis, part, box)) {
+              position[axis] -= part;
+            }
+          }
+        }
+        // Keep some speed sideways, so that pushing somebody along feels smooth.
+        velocity[axis] *= axis === 'y' ? 0 : 0.5;
+        if (axis === 'y' && delta < 0) {
+          body.ground = true;
+          const feet = position.y;
+          position.y = obstacle.p.y + obstacle.height;
+          if (collides(position, halfWidth, height)) {
+            position.y = feet;
+          }
         }
       }
     }

@@ -272,6 +272,94 @@ const bad = await page.evaluate(async () => {
 });
 check('odd shapes from other browsers are refused', bad.length === 0, bad);
 
+// ---- shapes are solid ----
+/** Send a creature through the player's place and say how far it got (it starts at z 206, you are at 200.5). */
+const walkThrough = (kind, setup = '') =>
+  page.evaluate(`(() => { ${HELPERS}
+    P.p.set(200.5, 61, 200.5); P.v.set(0, 0, 0); ${setup}
+    const m = window.__nlc.spawn('${kind}', 200.5, 61, 204); m.hp = 999; m.fast = 4;
+    let lowest = 300, highest = 0, overlap = 0;
+    for (let i = 0; i < 160; i++) {
+      m.wt = 9; m.gp = m.p.clone().setZ(190).setX(200.5); window.__nlc.step(0.05);
+      lowest = Math.min(lowest, m.p.z); highest = Math.max(highest, m.p.y);
+      overlap = Math.max(overlap, 1 - Math.hypot(m.p.x - P.p.x, m.p.z - P.p.z));
+    }
+    window.__mob = m; return { lowest, highest, overlap }; })()`);
+await arena();
+await say('creative mode');
+await say('change back');
+let walk = await walkThrough('cow');
+check('creatures still walk through somebody who is themselves', walk.lowest < 199, walk);
+for (const [shape, kind] of [
+  ['gold', 'cow'],
+  ['sword', 'fox'],
+  ['cow', 'zombie'],
+  ['golem', 'chicken'],
+  ['comet suit', 'pig'],
+]) {
+  await arena();
+  await say('turn me into a ' + shape);
+  walk = await walkThrough(kind);
+  check(`a ${kind} cannot walk through you as a ${shape}`, (await form()) && walk.lowest > 200.7, [
+    await form(),
+    walk,
+  ]);
+}
+await arena();
+await say('turn me into gold');
+await run(`const m = window.__nlc.spawn('cow', 200.5, 61, 204); m.order = { do: 'stay' }; window.__mob = m;`);
+await page.keyboard.down('KeyW');
+let closest = 9;
+for (let i = 0; i < 40; i++) {
+  await tick(1);
+  closest = Math.min(closest, await state('window.__mob.p.z - P.p.z'));
+}
+await page.keyboard.up('KeyW');
+check('walking into a creature pushes it along instead of going through it', closest > 0.8, closest);
+check('and it really moved', await state('window.__mob.p.z > 204.8'), await state('window.__mob.p.z'));
+await arena();
+await run(`for (let x = 199; x < 203; x++) for (let y = 61; y < 65; y++) W.vox[at(x, y, 205)] = 3;
+  const m = window.__nlc.spawn('cow', 200.5, 61, 204); m.order = { do: 'stay' }; window.__mob = m;`);
+await page.keyboard.down('KeyW');
+await tick(40);
+await page.keyboard.up('KeyW');
+check(
+  'a creature against a wall stops you',
+  await state('window.__mob.p.z - P.p.z > 0.8 && window.__mob.p.z < 205'),
+  await state('[window.__mob.p.z, P.p.z]'),
+);
+await arena();
+await run(
+  `const m = window.__nlc.spawn('chicken', 200.5, 65, 200.5); m.order = { do: 'stay' }; window.__mob = m;`,
+);
+await tick(40);
+check(
+  'a creature that falls on a block shape stands on it',
+  await state('Math.abs(window.__mob.p.y - 62) < 0.05'),
+  await state('window.__mob.p.toArray()'),
+);
+await arena();
+await run(
+  `for (let i = 0; i < 40; i++) window.__nlc.spawn('pig', 200.5 + (i % 7 - 3) * 0.4, 61, 200.5 + (i % 6 - 2.5) * 0.4).order = { do: 'stay' };`,
+);
+await page.keyboard.down('KeyW');
+await tick(60);
+await page.keyboard.up('KeyW');
+check('a crowd cannot lock you in', await state('P.p.z > 203'), await state('P.p.toArray()'));
+await say('survival mode');
+await arena();
+await say('turn me into a golem');
+await run(
+  `G.set.mobsBite = true; G.time = 0.75; const m = window.__nlc.spawn('zombie', 200.5, 61, 204); window.__hp = P.form.hp;`,
+);
+await tick(100);
+check('angry creatures can still reach a big shape', await state('P.form && P.form.hp < window.__hp'), [
+  await form(),
+  await state('P.form && P.form.hp'),
+]);
+await run('G.time = 0.2;');
+await arena();
+
 // ---- saving, and losing the power ----
 await say('turn me into a bee');
 await run('window.__nlc.saveWorld();');

@@ -264,6 +264,30 @@ check(
 );
 check('and never the rank', await value(friend, `m.G.role === 'member'`));
 check('the host still knows who it is', await value(host, `${seen()}.name === 'Sam'`));
+// Nobody walks through somebody who changed shape. Both stand on the floor, the friend 3 blocks ahead.
+const place = (player, z, yaw) =>
+  value(
+    player,
+    `(window.__nlc.G.g = 1, m.P.fly = false, m.P.fx = {}, m.P.p.set(200.5, 61, ${z}), m.P.v.set(0, 0, 0), m.P.yaw = ${yaw}, m.P.pitch = -0.1, 1)`,
+  );
+const walkInto = async (walker) => {
+  await floor(host);
+  await floor(friend);
+  await place(host, 200.5, 0);
+  await place(friend, 203.5, Math.PI);
+  await host.page.waitForTimeout(600);
+  await walker.page.keyboard.down('KeyW');
+  await walker.page.waitForTimeout(1800);
+  await walker.page.keyboard.up('KeyW');
+  return value(
+    walker,
+    `Math.abs(m.P.p.z - ${seen()}.p.z) * Math.sign((m.P.p.z - ${seen()}.p.z) * ${walker === host ? -1 : 1})`,
+  );
+};
+let gap = await walkInto(host);
+check('a player bumps into a friend who changed shape', gap > 0.5 && gap < 1.5, gap);
+gap = await walkInto(friend);
+check('and the friend bumps into them', gap > 0.5 && gap < 1.5, gap);
 await say(friend, 'change back');
 check(
   'changing back is seen too, and gives the powers back',
