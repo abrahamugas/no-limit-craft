@@ -28,7 +28,7 @@ import { voxelIndex, groundY } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { moveAndSlide, blockAt, touchedEffects } from './physics.js';
 import { burst } from './particles.js';
-import { applyEffect, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
+import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
 
@@ -47,7 +47,7 @@ function followOrder(creature, order, players, plan) {
     }
   }
   if (order.do === 'away') {
-    const from = who?.p || P.p;
+    const from = order.from || who?.p || P.p;
     plan.goal = creature.p.clone().multiplyScalar(2).sub(from);
     plan.speed *= 1.7;
     if (creature.p.distanceTo(from) > 26) {
@@ -206,6 +206,16 @@ export function stepCreature(creature, dt, players) {
   creature.wt -= dt;
   if (creature.mad > 0) {
     creature.mad -= dt;
+  }
+
+  if (creature.was && !(status.morph > 0)) {
+    changeKind(creature, creature.was);
+    creature.was = null;
+    burst(creature.p, ['#c08ae0', '#ffffff'], 14, 3);
+    return;
+  }
+  if (creature.order?.left && (creature.order.left -= dt) <= 0) {
+    creature.order = null;
   }
 
   if (creature.trap) {

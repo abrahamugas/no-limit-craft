@@ -3,7 +3,7 @@
  *
  * What: getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.
  * How: P.powers is a list of records:
- *     { key, level 1 to 10, xp, from, [n, base, c for typed powers], [at], [left], [ok] }
+ *     { key, level 1 to 10, xp, from, [n, c, m for typed powers], [at], [left], [ok] }
  *     from   'school', 'shrine', 'given' (by a headmaster), 'fruit' or 'mimic' (lent by a copied player
  *            until you change back, and never saved)
  *     at     for school powers: P.played when the first school power was chosen
@@ -14,7 +14,7 @@
  *   grantPower(), removePowers() and chooseSchoolPower() are the only ways the list changes.
  * Exports: CHANGE_WINDOW_HOURS, FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, schoolPower, mayChangeSchoolPower, chooseSchoolPower,
- *   changePower, cleanPowers, mayHavePower, dropForbiddenPowers, returnPowers,
+ *   changePower, cleanPowers, hugeNews, mayHavePower, dropForbiddenPowers, returnPowers,
  *   stepAbilities.
  * Careful: the list is saved with the world (or, in a friend's world, in this browser under that world's
  *   id), so cleanPowers() checks everything that is loaded. Only a headmaster may give, change or take
@@ -29,9 +29,11 @@ import {
   MAX_LEVEL,
   FULL_POWER,
   isReserved,
+  movesForOldPower,
   powerInfo,
   xpForNextLevel,
 } from '../data/powers.js';
+import { cleanMoves } from '../data/move-kinds.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { drawPowerHud } from '../ui/power-hud.js';
@@ -40,7 +42,8 @@ export const CHANGE_WINDOW_HOURS = 48;
 export const FRUIT_SECONDS = 60;
 const FRUIT_LEVEL = 3;
 
-const isBoost = (owned) => !!BOOSTS[owned.key];
+/** Powers without moves, which Z, X, C and H skip: only the energy eye. */
+const isBoost = (owned) => !!BOOSTS[owned.key] && !BOOSTS[owned.key].moves.length;
 const same = (a, b) => a.key === b.key && (a.key !== 'own' || a.n.toLowerCase() === b.n.toLowerCase());
 
 export const findPower = (power) => P.powers.find((owned) => same(owned, power));
@@ -105,7 +108,7 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
     activate(existing);
     return existing;
   }
-  const owned = { ...power, level: BOOSTS[power.key] ? 1 : level, xp: 0, from };
+  const owned = { ...power, level: isBoost(power) ? 1 : level, xp: 0, from };
   if (reserved) {
     owned.ok = 1;
   }
@@ -136,6 +139,9 @@ export function removePowers(test = () => true) {
   return before - P.powers.length;
 }
 
+/** Tell the player about the move that just opened. */
+export const hugeNews = (moves) => (moves[3] ? `Press H for your huge move: ${moves[3].n}!` : '');
+
 export function setPowerLevel(owned, level) {
   owned.level = clamp(Math.round(level), 1, MAX_LEVEL);
   owned.xp = 0;
@@ -149,7 +155,9 @@ export function levelUp(owned) {
   setPowerLevel(owned, owned.level + 1);
   burst(P.p, [powerInfo(owned).c, '#ffffff'], 50, 7);
   tone(420, 0.5, 'triangle', 1400);
-  say(`${powerInfo(owned).n} is now level ${owned.level}.`);
+  const { n, moves } = powerInfo(owned);
+  const huge = owned.level === MAX_LEVEL ? ` ${hugeNews(moves)}` : '';
+  say(`${n} is now level ${owned.level}.${huge}`);
   return true;
 }
 
@@ -202,8 +210,8 @@ export function chooseSchoolPower(power) {
   const owned = setSchoolPower(power);
   const { n } = powerInfo(owned);
   return power.key === 'energy'
-    ? `Energy is yours at full power, with shadow${hasPower('gloomroot') ? ', Gloomroot' : ''} and the energy eye. Press I to find things.`
-    : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it.`;
+    ? `Energy is yours at full power, with shadow${hasPower('gloomroot') ? ', Gloomroot' : ''} and the energy eye. Press I to find things. ${hugeNews(powerInfo(owned).moves)}`
+    : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it. At level ${MAX_LEVEL}, H does something huge.`;
 }
 
 /** A headmaster changes somebody's power: replaces the school power, or every power without one. */
@@ -256,11 +264,10 @@ export function cleanPowers(list) {
     };
     if (owned.key === 'own') {
       clean.n = String(owned.n).slice(0, 20);
-      clean.base = POWERS[owned.base] ? owned.base : 'energy';
-      if (isReserved(clean.base)) {
-        clean.base = 'earth';
-      }
-      clean.c = /^#[0-9a-f]{6}$/i.test(owned.c) ? owned.c : POWERS[clean.base].c;
+      const base = POWERS[owned.base] && !isReserved(owned.base) ? owned.base : 'energy';
+      clean.c = /^#[0-9a-f]{6}$/i.test(owned.c) ? owned.c : POWERS[base].c;
+      // Powers typed before every word had its own moves only know their base.
+      clean.m = cleanMoves(owned.m) || movesForOldPower(clean.n, base);
     }
     if (owned.ok) {
       clean.ok = 1;

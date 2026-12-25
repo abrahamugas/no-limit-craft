@@ -162,7 +162,7 @@ function onControlPressed() {
   }
 }
 
-const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC'];
+const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyH'];
 
 function onKeyDown(event) {
   if (!G.on) {

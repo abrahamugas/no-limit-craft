@@ -2,13 +2,14 @@
  * The PowerSchool register.
  *
  * What: the front desk screen where you choose one power, or type any power you like.
- * How: a card for each of SCHOOL_POWERS (and RESERVED_POWERS for a headmaster) plus a text box. Choosing calls chooseSchoolPower() in
+ * How: a card for each of SCHOOL_POWERS (and RESERVED_POWERS for a headmaster) plus a text box. Typed words go
+ *   through player/word-lookup.js, which answers with a power or says that it isn't a word. Choosing calls chooseSchoolPower() in
  *   player/abilities.js, which also holds the 48 hour rule.
  * Exports: openRegister.
  */
-import { el } from '../core/utils.js';
+import { $, el } from '../core/utils.js';
 import { P } from '../core/state.js';
-import { POWERS, SCHOOL_POWERS, RESERVED_POWERS, readPower, powerInfo } from '../data/powers.js';
+import { POWERS, SCHOOL_POWERS, RESERVED_POWERS, powerInfo } from '../data/powers.js';
 import {
   mayHavePower,
   CHANGE_WINDOW_HOURS,
@@ -16,6 +17,7 @@ import {
   mayChangeSchoolPower,
   chooseSchoolPower,
 } from '../player/abilities.js';
+import { lookUpPower } from '../player/word-lookup.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
@@ -26,7 +28,8 @@ function choose(power) {
 
 function powerCard(key) {
   const power = POWERS[key];
-  const moves = power.moves.map((move) => move.n).join(', ');
+  const names = powerInfo({ key }).moves.map((move) => move.n);
+  const moves = `${names.slice(0, 3).join(', ')}. Level 10: ${names[3]}`;
   const more = mayHavePower('gloomroot') ? 'shadow, Gloomroot' : 'shadow';
   const extra = key === 'energy' ? `Starts at full power, with ${more} and the energy eye. ` : '';
   return el(
@@ -54,11 +57,13 @@ export function openRegister() {
   const input = el('input', {
     id: 'own',
     maxLength: 24,
-    placeholder: 'or type any power',
-    'aria-label': 'Type any power',
+    placeholder: 'or type any word',
+    'aria-label': 'Type any word',
     autocomplete: 'off',
     style: 'flex:1 1 220px',
   });
+  const button = el('button', { className: 'go', textContent: 'Choose it' });
+  const answer = el('p', { id: 'ownsay', style: 'margin:0', role: 'status' });
   const content = [
     el('div', { className: 'row' }, el('h2', { textContent: 'PowerSchool' }), backButton()),
     el('p', { style: 'margin:0', textContent: statusLine() }),
@@ -70,17 +75,29 @@ export function openRegister() {
         'form',
         {
           className: 'row',
-          onsubmit(event) {
+          async onsubmit(event) {
             event.preventDefault();
-            const power = readPower(input.value, true);
+            if (button.disabled) {
+              return;
+            }
+            button.disabled = true;
+            answer.textContent = 'Looking that up\u2026';
+            const { power, message } = await lookUpPower(input.value);
+            button.disabled = false;
+            // The player may have walked away from the desk in the meantime.
+            if (!input.isConnected || $('modal').hidden) {
+              return;
+            }
+            answer.textContent = message || '';
             if (power) {
               choose(power);
             }
           },
         },
         input,
-        el('button', { className: 'go', textContent: 'Choose it' }),
+        button,
       ),
+      answer,
     );
   }
   showModal(...content);

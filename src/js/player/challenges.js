@@ -5,9 +5,9 @@
  * How: startChallenge(key) sets up the test and stepChallenge() runs it each frame:
  *     smash   land hits on straw dummies in the gym (counted in creatures.js through countHit),
  *     dash    touch glowing rings around the school grounds in order,
- *     aim     hit floating targets with your power bolts or any shot.
+ *     aim     hit floating targets with any shot. Each power move throws a spark while this runs.
  *   Rings and targets are drawn only for you and are not part of the world.
- * Exports: CHALLENGES, startChallenge, stepChallenge, stopChallenge, challengeStatus, countHit.
+ * Exports: CHALLENGES, startChallenge, stepChallenge, stopChallenge, challengeStatus, countHit, isAiming.
  * Careful: stopChallenge() must run when the player leaves the world, so that no rings stay behind.
  *   Dummies are real creatures that vanish after two minutes; a friend asks the host to spawn them.
  */
@@ -29,7 +29,7 @@ export const CHALLENGES = {
   dash: { n: 'Beacon dash', note: 'Run through 7 glowing rings around the school.', time: 50, goal: 7 },
   aim: {
     n: 'Target practice',
-    note: 'Hit 8 floating targets with your power (Z) or a bow.',
+    note: 'Hit 8 floating targets with your power (Z, X, C) or a bow.',
     time: 45,
     goal: 8,
   },
@@ -99,6 +99,9 @@ export function startChallenge(key) {
   tone(660, 0.3, 'triangle', 880);
   return CHALLENGES[key].note + ' Go!';
 }
+
+/** Target practice is running. player/moves.js then throws a spark for every move. */
+export const isAiming = () => running?.key === 'aim';
 
 export function stopChallenge() {
   running?.props.forEach(({ mesh }) => scene.remove(mesh));

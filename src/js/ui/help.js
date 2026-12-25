@@ -31,6 +31,7 @@ const EXAMPLES = [
   'teleport me home',
   'make me headmaster',
   'give me fire powers',
+  'give me dragon powers',
   'give me gloomroot powers',
   'clear my moss',
   'give me mimic powers',
@@ -47,7 +48,7 @@ const CONTROLS =
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
-  'E: your chest    I: ask the energy eye    Z, X, C: power moves    B: next power    G: suit power\n' +
+  'E: your chest    I: ask the energy eye    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'Gloomroot: hold C to grow moss, X raises your guardians, punch one to give it a task\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';

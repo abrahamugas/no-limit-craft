@@ -186,6 +186,11 @@ check(
   (await count('cow')) === cows && /until the headmaster or operator allows it/.test(await lastSaid()),
   await lastSaid(),
 );
+// A creature that happens to stand in the empty cell would be in the way.
+await page.evaluate(() => {
+  const { E, P } = window.__nlc;
+  E.mobs = E.mobs.filter((creature) => creature.p.distanceTo(P.p) > 4);
+});
 await page.keyboard.press('KeyR');
 await tick(5);
 check('a member can build', (await filledCells()) === cellsAsVisitor + 1);

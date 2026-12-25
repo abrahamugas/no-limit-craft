@@ -8,7 +8,7 @@
  *   (world/moss.js). The host or single player does it at once; a friend's game asks the host with a
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
- * Exports: stepGloomroot, bloomburst, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
+ * Exports: stepGloomroot, bloomburst, overgrowth, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
  *   growForPlayer, raiseForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
@@ -35,6 +35,7 @@ import { keysDown, isTyping } from './input.js';
 import { raycastBlock, aimCreature } from './tools.js';
 
 const REACH = 48;
+const OVERGROWTH_TRAPS = 12;
 const GROW_EVERY = 0.12;
 const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
 
@@ -178,6 +179,31 @@ export function sendTask(creatureId, text, both) {
 }
 
 // ---- Z: Bloomburst ----
+
+/** H: a blast in every direction, and moss closes around the nearest creatures. */
+export function overgrowth({ hit, look, reach, owned, flat }) {
+  const list = E.mobs
+    .filter((creature) => creature.owner !== playerId() && creature.p.distanceTo(P.p) < reach)
+    .sort((a, b) => a.p.distanceToSquared(P.p) - b.p.distanceToSquared(P.p));
+  const mouth = P.p.clone();
+  mouth.y += 1;
+  for (let i = 0; i < 4; i++) {
+    const way = flat.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (i * Math.PI) / 2);
+    showBloom(mouth, way, reach);
+  }
+  look('swell', P.p, { s: reach, d: 1.2 });
+  const caught = canBuild() ? list.slice(0, OVERGROWTH_TRAPS) : [];
+  for (const creature of caught) {
+    if (NET.client) {
+      netSend({ k: 'grow', c: creature.id });
+    } else {
+      growForPlayer(localWho(), { creature });
+    }
+  }
+  gainXp(owned, Math.min(5, caught.length) * 3);
+  hit(list.slice(OVERGROWTH_TRAPS), { fx: 'shove' });
+  say(caught.length ? `Moss holds ${caught.length} creatures.` : 'The moss found nobody to hold.');
+}
 
 /** Nothing solid between the two points. Moss lets the blast through. */
 function clearPath(from, to) {

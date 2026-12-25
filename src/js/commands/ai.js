@@ -3,8 +3,8 @@
  *
  * What: as a last resort a wish is sent to Claude, which answers with game commands to run and/or a
  *   list of boxes to build.
- * How: this only works where the page is given `window.claude.use('sample')` (the hosted game page);
- *   everywhere else askAI() returns false at once. The reply must be JSON
+ * How: core/claude.js does the asking, which only works on the hosted game page; everywhere else askAI()
+ *   returns false. The reply must be JSON
  *   { say, commands: [strings], build: [{ b block name, x, y, z, w, h, d }] }. Boxes are placed 18
  *   blocks ahead of the player; commands are run through runCommand() with the AI switched off so
  *   it cannot loop.
@@ -13,6 +13,7 @@
  *   20000 blocks and 4 commands are used, and building still needs canBuild(). The player's wish is
  *   passed as quoted data, not as instructions. Only one request runs at a time.
  */
+import { askForJson } from '../core/claude.js';
 import { clamp } from '../core/utils.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
@@ -81,22 +82,10 @@ export async function askAI(text) {
   if (busy || !window.claude?.use) {
     return false;
   }
-  let sampler = null;
-  try {
-    sampler = await Promise.race([
-      window.claude.use('sample'),
-      new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
-    ]);
-  } catch (error) {
-    // Not available in this view.
-  }
-  if (!sampler) {
-    return false;
-  }
   busy = true;
   say('Imagining\u2026');
   try {
-    const reply = await sampler.json(buildPrompt(text));
+    const { value: reply } = await askForJson(buildPrompt(text));
     let didSomething = false;
     const speaker = actor();
     const originX = Math.round(speaker.p.x + Math.sin(speaker.yaw) * 18);

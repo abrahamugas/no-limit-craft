@@ -6,6 +6,8 @@
  *   From a client to the host:
  *     hello                      "send me the world"
  *     hit { i id, d damage, f effect, v [x, z] }   I hit a creature
+ *     hits { d damage, f effect, l [[i id, x, z]] }   my power hit several creatures
+ *     rise { e indexes, b block name, s seconds }     raise blocks that go away again
  *     egg { m type, p [x, y, z], l }               spawn a creature (l: a training dummy that vanishes)
  *     bomb { p, d }                                my explosion, apply it to creatures
  *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
@@ -29,6 +31,7 @@
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
+ *     look { t type, p, v direction, s size, d seconds, c colours, f follows the sender }   a power move
  * Exports: handleMessage, sendWorldTo.
  * Careful: never trust a message. Every field is type-checked and clamped here, and what a sender may
  *   do depends on the rank the HOST has recorded for them, not on anything they claim. Visitors may
@@ -44,9 +47,11 @@ import { TERRAINS } from '../data/terrains.js';
 import { writeBlock } from '../world/voxels.js';
 import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
-import { spawnCreature, removeCreatures, hurtCreature } from '../entities/creatures.js';
+import { spawnCreature, removeCreatures, hurtCreature, changeKind } from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
 import { showBloom } from '../entities/bloom.js';
+import { LOOK_TYPES, showLook } from '../entities/power-looks.js';
+import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
 import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, taskForPlayer } from '../player/gloomroot.js';
@@ -124,6 +129,9 @@ function applyCreatureRows(message) {
     }
     if (!creature) {
       continue;
+    }
+    if (creature.k !== key) {
+      changeKind(creature, key);
     }
     creature.to = [x, y, z];
     creature.yaw = yaw;
@@ -212,8 +220,23 @@ function handleHostMessage(message) {
   }
 }
 
+const isColor = (value) => /^#[0-9a-f]{6}$/i.test(value);
+
+/** What a friend's power move looks like. */
+function showFriendsLook(from, { t, p, v, s, d, c, f, speed }) {
+  const points = [p, v].every((list) => isNumberList(list) && list.length === 3);
+  if (!points || !LOOK_TYPES.includes(t) || !isNumber(s) || !isNumber(d) || !Array.isArray(c)) {
+    return;
+  }
+  const look = { t, p, v, s: clamp(s, 0.5, 60), d: clamp(d, 0.2, 20), c: [c[0], c[1]] };
+  if (look.c.every(isColor)) {
+    look.speed = isNumber(speed) ? clamp(speed, 0, 20) : 5;
+    showLook(look, f ? NET.others.get(from) : null);
+  }
+}
+
 /** Anyone: block edits, doors, invented blocks and shots. */
-function handleSharedMessage(message, mayBuild, fromHost) {
+function handleSharedMessage(from, message, mayBuild, fromHost) {
   if (message.k === 'set' && mayBuild) {
     applyEdits(message.e);
   }
@@ -227,6 +250,9 @@ function handleSharedMessage(message, mayBuild, fromHost) {
     if (message.p.length === 3 && message.v.length === 3) {
       showBloom(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 20));
     }
+  }
+  if (message.k === 'look') {
+    showFriendsLook(from, message);
   }
   const isShot =
     message.k === 'shot' &&
@@ -297,6 +323,21 @@ function handleClientRequest(from, message, role) {
       hurtCreature(creature, damage, effect, direction, 1);
     }
   }
+  if (message.k === 'hits' && Array.isArray(message.l)) {
+    const byId = new Map(E.mobs.map((creature) => [creature.id, creature]));
+    const damage = clamp(+message.d || 0, 0, 25);
+    const effect = typeof message.f === 'string' ? message.f : null;
+    for (const row of message.l.slice(0, 40)) {
+      const creature = isNumberList(row) && row.length === 3 ? byId.get(row[0]) : null;
+      if (creature && !creature.gone && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
+        const direction = new THREE.Vector3(clamp(row[1], -1, 1), 0, clamp(row[2], -1, 1));
+        hurtCreature(creature, damage, effect, direction, 1);
+      }
+    }
+  }
+  if (message.k === 'rise' && G.mode !== 'adventure' && NET.others.get(from)) {
+    raiseForFriend(message, NET.others.get(from).p);
+  }
   if (['grow', 'unmoss', 'raise', 'task'].includes(message.k)) {
     handleGloomroot(from, message, role);
   }
@@ -356,7 +397,7 @@ export function handleMessage(from, message) {
   if (fromHost) {
     handleHostMessage(message);
   }
-  handleSharedMessage(message, mayBuild, fromHost);
+  handleSharedMessage(from, message, mayBuild, fromHost);
   if (!NET.hosting || !mayBuild) {
     return;
   }

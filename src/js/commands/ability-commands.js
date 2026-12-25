@@ -10,13 +10,22 @@
  *   Gloomroot the host keeps the
  *   player ids it was given to in G.world.gloom, because it carries out their moss and guardians. Taking
  *   it away also clears that player's moss and guardians.
+ *   Words the game doesn't know are looked up first (player/word-lookup.js), so the answer comes a moment later.
  * Exports: isAbilityCommand, runAbilityCommand, applyAbilityChange.
  * Careful: always runs on the host, and only for a headmaster. Friends accept "pw" from the host only.
  *   These are tried before other commands, because "give me ice powers" would otherwise give Ice blocks.
  */
 import { G, NET, P } from '../core/state.js';
 import { playerId } from '../core/identity.js';
-import { SCHOOL_POWERS, RESERVED_POWERS, BOOSTS, MAX_LEVEL, readPower, powerInfo } from '../data/powers.js';
+import {
+  SCHOOL_POWERS,
+  RESERVED_POWERS,
+  BOOSTS,
+  MAX_LEVEL,
+  readPower,
+  powerInfo,
+  titleCase,
+} from '../data/powers.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import {
   cleanPowers,
@@ -25,9 +34,11 @@ import {
   removePowers,
   changePower,
   setPowerLevel,
+  hugeNews,
 } from '../player/abilities.js';
+import { lookUpPower } from '../player/word-lookup.js';
 import { clearMoss } from '../world/moss.js';
-import { dismissGuardians } from '../entities/guardians.js';
+import { dismissGuardians, tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 
 const TOPIC = /\b(powers?|abilit(y|ies)|energy eye)\b/;
@@ -75,14 +86,16 @@ export function applyAbilityChange(change) {
     const gone = removePowers((owned) => !pureKey || owned === findPower(pureKey));
     say(gone ? 'A headmaster took your power away.' : 'You had no such power.');
   } else if (change.a === 'every') {
-    [...SCHOOL_POWERS, ...RESERVED_POWERS, ...Object.keys(BOOSTS)].forEach((key) =>
+    [...Object.keys(BOOSTS), ...RESERVED_POWERS, ...SCHOOL_POWERS].forEach((key) =>
       grantPower({ key }, 'given', change.l || 1),
     );
     say('You have every power now. B switches between them.');
   } else if (power && change.a === 'give') {
     const owned = grantPower(barePower(power), 'given', change.l || 1);
     const info = powerInfo(owned);
-    say(`You have the power of ${info.n}. ${info.moves.length ? 'Use Z, X and C.' : 'It is always on.'}`);
+    const keys = info.moves.length ? 'Use Z, X and C.' : 'It is always on.';
+    const huge = owned.level >= MAX_LEVEL ? hugeNews(info.moves) : '';
+    say(`You have the power of ${info.n}. ${keys} ${huge}`.trim());
   } else if (power && change.a === 'change') {
     changePower(barePower(power));
     say(`Your power is ${powerInfo(power).n} now.`);
@@ -95,18 +108,24 @@ export function applyAbilityChange(change) {
   }
 }
 
-const barePower = ({ key, n, base, c }) => (key === 'own' ? { key, n, base, c } : { key });
+const barePower = ({ key, n, c, m }) => (key === 'own' ? { key, n, c, m } : { key });
 
+/**
+ * What the sentence asks for: { a action, p power, l level }, plus look: the words, when they have to be
+ * looked up first. Taking away and setting a level only need the name of a typed power.
+ */
 function readChange(text, targets) {
   const words = powerWords(text, targets);
-  const power = readPower(words, true);
+  const found = readPower(words);
+  const power = found?.power || (found && { key: 'own', n: titleCase(found.unknown) });
+  const look = found?.unknown || found?.rough ? words : '';
   const wantedLevel = text.match(/\blevel (\d+)\b/);
   const level = /\b(max|full)\b/.test(text) ? MAX_LEVEL : wantedLevel ? +wantedLevel[1] : 0;
   if (/^(take|remove|delete|clear|strip)\b/.test(text)) {
     return { a: 'take', p: power };
   }
   if (/^(change|switch)\b/.test(text)) {
-    return power && { a: 'change', p: power };
+    return power && { a: 'change', p: power, look };
   }
   if (/^(set|max)\b/.test(text) && level) {
     return { a: 'level', p: power, l: level };
@@ -114,7 +133,7 @@ function readChange(text, targets) {
   if (/\b(all|every)\b/.test(text) && !power) {
     return { a: 'every', l: level };
   }
-  return power && { a: 'give', p: power, l: level };
+  return power && { a: 'give', p: power, l: level, look };
 }
 
 /** Remember who may use Gloomroot in this world, and clean up after somebody who lost it. */
@@ -143,6 +162,21 @@ export function runAbilityCommand(text, speaker) {
   if (!change) {
     return 'Say which power, like: give me fire powers';
   }
+  const { look, ...known } = change;
+  if (!look) {
+    return carryOut(known, targets);
+  }
+  lookUpPower(look).then(({ power, message }) => {
+    const answer = power ? carryOut({ ...known, p: power }, targets) : message;
+    if (answer) {
+      tellPlayer(speaker.id, answer);
+    }
+  });
+  return `Looking up \u201c${look}\u201d\u2026`;
+}
+
+/** Do the change for everybody it is meant for. Returns the message to show. */
+function carryOut(change, targets) {
   for (const target of targets) {
     rememberGloomroot(change, target);
     if (target.id === NET.me) {

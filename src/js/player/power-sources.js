@@ -32,7 +32,8 @@ export function eatFruit(blockId) {
     return;
   }
   const info = powerInfo(owned);
-  const how = info.moves.length ? 'Use Z, X and C.' : info.note[0].toUpperCase() + info.note.slice(1) + '.';
+  const note = info.note ? info.note[0].toUpperCase() + info.note.slice(1) + '.' : '';
+  const how = [note, info.moves.length ? 'Use Z, X and C.' : ''].filter(Boolean).join(' ');
   say(`Yum! The ${block.n} gives you ${info.n} for ${FRUIT_SECONDS} seconds. ${how}`);
 }
 

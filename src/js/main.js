@@ -47,6 +47,9 @@ import { stepEye, worldSpeed } from './player/eye.js';
 import { stepChallenge } from './player/challenges.js';
 import { stepGloomroot } from './player/gloomroot.js';
 import { stepMoss } from './world/moss.js';
+import { stepLooks } from './entities/power-looks.js';
+import { stepCasting } from './player/casting.js';
+import { stepTempBlocks } from './world/temp-blocks.js';
 import { stepBlooms } from './entities/bloom.js';
 import { initInput } from './player/input.js';
 import { runCommand } from './commands/run.js';
@@ -248,6 +251,8 @@ function step(dt) {
     stepForm(dt);
     stepChallenge(dt);
     stepGloomroot(dt);
+    stepCasting(dt);
+    stepTempBlocks(dt);
     stepShots(dt * speed);
     if (!NET.client) {
       stepSpawnQueue(dt);
@@ -263,6 +268,7 @@ function step(dt) {
   animateFriends(dt);
   stepParticles(dt);
   stepBlooms(dt);
+  stepLooks(dt);
   if (G.on) {
     placeGameCamera(dt);
   } else {

@@ -1,7 +1,7 @@
 /*
  * The power panel.
  *
- * What: shows the active power with its level and three moves, the powers that are always on, the time
+ * What: shows the active power with its level and four moves, the powers that are always on, the time
  *   left on fruit powers, and the energy eye.
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
  *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons; a move
@@ -15,10 +15,18 @@ import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
 
-const KEYS = ['Z', 'X', 'C'];
+const KEYS = ['Z', 'X', 'C', 'H'];
 
-function moveButton(move, slot) {
-  const button = el('button', { className: 'mv' }, el('b', { textContent: KEYS[slot] }), move.n, el('i'));
+function moveButton(move, slot, level) {
+  const locked = move.big && level < MAX_LEVEL;
+  const name = locked ? `${move.n} at level ${MAX_LEVEL}` : move.n;
+  const button = el(
+    'button',
+    { className: 'mv' + (move.big ? ' big' : '') + (locked ? ' locked' : '') },
+    el('b', { textContent: KEYS[slot] }),
+    name,
+    el('i'),
+  );
   button.onpointerdown = (event) => {
     event.preventDefault();
     if (!move.hold) {
@@ -89,7 +97,7 @@ export function drawPowerHud() {
   if (owned) {
     const info = powerInfo(owned);
     const progress = owned.level >= MAX_LEVEL ? 1 : owned.xp / xpForNextLevel(owned.level);
-    const several = P.powers.length - boosts.length > 1;
+    const several = P.powers.filter((other) => powerInfo(other).moves.length).length > 1;
     panel.style.setProperty('--power', info.c);
     content.push(
       el(
@@ -99,7 +107,7 @@ export function drawPowerHud() {
         several ? el('b', { textContent: 'B' }) : '',
       ),
       el('div', { className: 'xp' }, el('i', { style: `width:${progress * 100}%` })),
-      ...info.moves.map(moveButton),
+      ...info.moves.map((move, slot) => moveButton(move, slot, owned.level)),
     );
   }
   if (P.form) {

@@ -22,6 +22,7 @@ import { clearChunks } from './chunks.js';
 import { resetTiles } from './textures.js';
 import { addCustomBlock, clearCustomBlocks } from './custom-blocks.js';
 import { sitesFor } from './sites.js';
+import { clearTempBlocks } from './temp-blocks.js';
 import { generate } from './terrain.js';
 
 export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options = {}) {
@@ -44,6 +45,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   resetTiles();
   customs.forEach(addCustomBlock);
   generate();
+  clearTempBlocks();
   W.edits = new Map();
   W.special = new Set();
   W.moss = new Map();
