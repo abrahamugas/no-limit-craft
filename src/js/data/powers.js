@@ -112,6 +112,18 @@ export const POWERS = {
       ['Bunny burst', 'bunnies'],
     ],
   },
+  snowcrown: {
+    n: 'Snowcrown',
+    c: '#b8476b',
+    c2: '#f7f1ea',
+    alias: /^(snow ?crown|(snow|ice|winter|frost) ?(princess|queen))$/,
+    moves: [
+      ['Build in snow', 'snowbuild'],
+      ['Freeze from inside', 'corefrost'],
+      ['Frost Realm', 'realm'],
+      ['Crownfall', 'crownfall'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -193,7 +205,7 @@ export const RESERVED_POWERS = ['gloomroot', 'mimic'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */
-export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'energy'];
+export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'snowcrown', 'energy'];
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];

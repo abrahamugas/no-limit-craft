@@ -286,6 +286,100 @@ await say(host, 'change back');
 await say(host, "take away sam's mimic powers");
 await until(friend, `${powersOf} === ''`);
 
+// ---- Snowcrown between players ----
+const realms = 'window.__nlc.W.realms';
+const press = (game, code) =>
+  value(game, `(m.P.fx.move1 = m.P.fx.move2 = 0, 1)`).then(() => game.page.keyboard.press(code));
+await say(host, 'remove all mobs');
+await say(host, 'survival mode');
+await value(friend, `m.queue({ k: 'realm' })`);
+await friend.page.waitForTimeout(500);
+check('without Snowcrown the host opens no realm', await value(host, `${realms}.length === 0`));
+await say(host, 'give sam snowcrown powers');
+check(
+  'everybody sees who wears the crown',
+  await until(host, `${seen()}.crown > 0 && !!${seen()}.g.userData.crown`),
+);
+await value(host, '(m.P.p.set(206.5, 61, 200.5), m.P.v.set(0, 0, 0), 1)');
+await value(friend, '(m.P.p.set(200.5, 61, 200.5), m.P.v.set(0, 0, 0), 1)');
+await until(host, `Math.abs(${seen()}.p.x - 200.5) < 0.5 && Math.abs(${seen()}.p.z - 200.5) < 0.5`);
+await value(
+  host,
+  `(window.__nlc.spawn('cow', 200.5, 61, 211.5), window.__nlc.spawn('zombie', 195.5, 61, 200.5), 1)`,
+);
+const beforeRealm = await voxHash(host);
+await until(friend, 'm.mobs().length === 2');
+await press(friend, 'KeyC');
+check(
+  "the friend's realm stands in both games",
+  (await until(friend, `${realms}.length === 1 && ${realms}[0].uid === window.__nlc.store.player`)) &&
+    (await until(host, `${realms}.length === 1 && ${realms}[0].queue.length === 0`)),
+);
+check(
+  'with the same castle',
+  await until(
+    friend,
+    `m.vox().indexOf(m.vox().find((b) => /Realm heart/.test(window.__nlc.BLOCKS[b]?.n))) >= 0`,
+  ),
+);
+check(
+  'the host is caught in it and loses health',
+  await until(host, 'm.P.caught > 0 && m.P.hp < 19.5'),
+  await value(host, 'm.P.hp'),
+);
+check('the friend is not', await value(friend, 'm.P.caught === 0'));
+const orderIce = (text) =>
+  friend.page.evaluate(async (words) => {
+    window.__m.P.fx.ice = 0;
+    await (await import('/js/commands/ice-orders.js')).runIceOrder(words);
+  }, text);
+await orderIce('grab the zombie');
+check(
+  "the friend's ice grabs a creature",
+  await until(host, `m.mobs().find((c) => c.k === 'zombie')?.st.freeze > 0`),
+);
+await friend.page.waitForTimeout(900);
+await orderIce(`throw ${hostName}`);
+check(
+  'and throws the host',
+  await said(host, '/ice threw you/'),
+  await value(friend, 'window.__said.slice(-2).join(" | ")'),
+);
+await friend.page.waitForTimeout(1100);
+await orderIce(`freeze ${hostName}`);
+check(
+  'and freezes the host from the inside',
+  await until(host, 'm.P.fx.core > 0'),
+  await value(friend, 'window.__said.slice(-2).join(" | ")'),
+);
+check(
+  'the friend sees that and gets the boost',
+  (await until(friend, `${seen()}.frost > 0 && !!${seen()}.g.userData.ice`)) &&
+    (await value(friend, 'm.P.rush.length === 1')),
+);
+check('until the host is knocked out', await said(host, '/bonked by Sam/'));
+check('and is out of the realm', await until(host, 'm.P.caught === 0 && !(m.P.fx.core > 0)'));
+await value(friend, `m.queue({ k: 'core', i: 'x', l: [1e99, null], p: 'nobody' })`);
+await value(friend, `m.queue({ k: 'ice', a: 'constructor', l: m.mobs().map((c) => c.id) })`);
+await value(friend, `m.queue({ k: 'crownfall', p: [1, 'x'], s: 1e9 })`);
+await orderIce('close the realm');
+check(
+  'closing it puts everything back',
+  (await until(host, `${realms}.length === 0`)) && (await until(friend, `${realms}.length === 0`)),
+);
+await host.page.waitForTimeout(9000);
+check('in both games', (await voxHash(host)) === beforeRealm && (await voxHash(friend)) === beforeRealm, [
+  beforeRealm,
+  await voxHash(host),
+  await voxHash(friend),
+]);
+await say(host, "take away sam's snowcrown powers");
+check(
+  'the crown goes with the power',
+  await until(host, `!(${seen()}.crown > 0) && !${seen()}.g.userData.crown`),
+);
+await say(host, 'creative mode');
+
 // ---- everybody travels together ----
 await say(host, 'travel to frosthold');
 check(

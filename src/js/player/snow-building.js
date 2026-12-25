@@ -9,9 +9,10 @@
  *   built, places the next blocks ten times a second. A higher level builds faster.
  *   Every build is remembered as { index, before, after } for each block, so that melting and "undo" put
  *   back exactly what was there.
- * Exports: planSnow, placeSnow, stepSnow, forgetSnow, isMeltSnow, meltSnow.
+ *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm.
+ * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
- *   rank checks apply. Chests, doors, moss and blocks that do something are never replaced. What can be
+ *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
  */
 import { WORLD_X, WORLD_Z } from '../core/constants.js';
@@ -20,7 +21,9 @@ import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { BLOCKS, CHEST, BERRYSNOW, SNOWGLASS, SNOWLAMP } from '../data/blocks.js';
 import { canBuild } from '../ranks.js';
-import { voxelIndex, inWorld } from '../world/voxels.js';
+import { voxelIndex, inWorld, isSolid } from '../world/voxels.js';
+import { holdsSomebody } from '../world/frost-realm.js';
+import { everyone } from '../net/link.js';
 import { setBlocks, rememberForUndo } from '../world/edits.js';
 import { cubeGeometry } from '../entities/models.js';
 import { burst } from '../entities/particles.js';
@@ -67,8 +70,7 @@ function ghostOf(cells) {
     [0, 0, -1],
   ];
   const shown = cells.filter(
-    ([x, y, z, block]) =>
-      block && sides.some(([dx, dy, dz]) => !filled.has([x + dx, y + dy, z + dz].join())),
+    ([x, y, z, block]) => block && sides.some(([dx, dy, dz]) => !filled.has([x + dx, y + dy, z + dz].join())),
   );
   const mesh = new THREE.InstancedMesh(cubeGeometry, ghostMaterial, shown.length);
   const matrix = new THREE.Matrix4();
@@ -152,24 +154,34 @@ export function placeSnow() {
     say('Look at the ground or a wall, then right-click.');
     return true;
   }
+  if (!startBuild(plan, spot, () => true)) {
+    say('There is no room for it there.');
+    return true;
+  }
+  dropPlan();
+  return true;
+}
+
+/** Turn the design the way the player faces and begin. `mayFill(cell, index)` can leave cells out. */
+function startBuild(design, spot, mayFill) {
   const [forwardX, forwardZ] = facing();
   const cells = [];
   const record = [];
-  for (const [x, y, z, block] of plan.cells) {
+  for (const [x, y, z, block] of design.cells) {
     const cell = [spot[0] + x * forwardZ + z * forwardX, spot[1] + y, spot[2] - x * forwardX + z * forwardZ];
     const index = voxelIndex(...cell);
-    if (inWorld(...cell) && cell[1] > 0 && W.vox[index] !== block && !isProtected(index)) {
+    const free = inWorld(...cell) && cell[1] > 0 && W.vox[index] !== block && !isProtected(index);
+    if (free && mayFill(cell, index)) {
       cells.push([index, block]);
       record.push([index, W.vox[index], block]);
     }
   }
   if (!cells.length) {
-    say('There is no room for it there.');
-    return true;
+    return false;
   }
   const owned = activePower();
   job = {
-    name: plan.name,
+    name: design.name,
     cells,
     perStep: Math.max(6, Math.ceil(cells.length / (100 - owned.level * 6))),
     timer: 0,
@@ -180,10 +192,36 @@ export function placeSnow() {
     job.undo = record.map(([index, before]) => [index, before]);
     rememberForUndo(job.undo);
   }
-  dropPlan();
   S.swing = 1;
   tone(330, 0.5, 'sine', 660);
   return true;
+}
+
+/** Build in front of the player, only in free cells inside `realm`. Returns the message to show. */
+export function buildHere(design, realm) {
+  if (!canPlace()) {
+    return 'You can\u2019t build here.';
+  }
+  if (job) {
+    return 'The ice is still building. Wait until it is finished.';
+  }
+  const [forwardX, forwardZ] = facing();
+  const nearest = Math.min(...design.cells.map(([, , z]) => z));
+  const ahead = 4 - nearest;
+  const x = Math.floor(P.p.x) + forwardX * ahead;
+  const z = Math.floor(P.p.z) + forwardZ * ahead;
+  // Stand it on the ground there, unless that is much higher or lower than the player.
+  let y = Math.floor(P.p.y + 0.1);
+  for (let step = 0; step < 6 && isSolid(x, y, z); step++, y++);
+  for (let step = 0; step < 6 && !isSolid(x, y - 1, z); step++, y--);
+  const inside = (cell, index) =>
+    realm.p.distanceTo(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) < realm.r - 0.5 &&
+    !isSolid(...cell) &&
+    !W.moss.has(index);
+  if (!startBuild(design, [x, y, z], inside)) {
+    return 'There is no room for it there. Turn around and try again.';
+  }
+  return `${design.name}, coming up.`;
 }
 
 function stepJob(dt) {
@@ -197,9 +235,17 @@ function stepJob(dt) {
     return;
   }
   job.timer = STEP_SECONDS;
-  const batch = job.cells.splice(0, job.perStep);
+  const bodies = everyone();
+  const batch = job.cells.splice(0, job.perStep).filter(([index, block]) => {
+    const [x, y, z] = [
+      index % WORLD_X,
+      Math.floor(index / WORLD_X / WORLD_Z),
+      Math.floor(index / WORLD_X) % WORLD_Z,
+    ];
+    return !block || !holdsSomebody(x, y, z, bodies);
+  });
   setBlocks(batch, 1);
-  for (const [index] of batch.filter((cell, i) => i % Math.ceil(batch.length / 4) === 0)) {
+  for (const [index] of batch.filter((cell, i) => i % Math.ceil(batch.length / 4 || 1) === 0)) {
     const spot = new THREE.Vector3(
       (index % WORLD_X) + 0.5,
       Math.floor(index / WORLD_X / WORLD_Z) + 0.5,

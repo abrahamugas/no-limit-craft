@@ -9,6 +9,8 @@
  *       to network target position (clients only) }.
  *   st holds countdowns in seconds: tickle, spin, freeze, dance, fire, pie, hit, plus short guard
  *   timers (sh, hb, fb, tp, rest) that stop an effect repeating every frame.
+ *   st.core and coreRate: frozen from the inside, see entities/core-frost.js. st.realm: held in a Frost
+ *   Realm, whose id is in caught, see world/frost-realm.js.
  *   st.work and st.rise only drive a guardian's animation.
  *   trap is the number of the moss trap holding it (0 for none) and pin where it is held. owner is the
  *   player id of whoever raised a guardian (0 for others), see entities/guardians.js.
@@ -35,6 +37,7 @@ import { netSend } from '../net/link.js';
 import { removeModel } from './models.js';
 import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
+import { snowDamage } from '../player/snowcrown.js';
 
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
@@ -235,11 +238,12 @@ export function hitCreature(creature, damage, effect, direction) {
     return;
   }
   countHit(creature);
+  damage *= snowDamage();
   if (NET.client) {
     netSend({
       k: 'hit',
       i: creature.id,
-      d: damage,
+      d: +damage.toFixed(1),
       f: effect || 0,
       v: direction ? [+direction.x.toFixed(2), +direction.z.toFixed(2)] : 0,
     });
@@ -259,6 +263,7 @@ export function hitCreatures(list, damage, effect, directionFor) {
   if (!targets.length) {
     return;
   }
+  damage *= snowDamage();
   const rows = [];
   for (const creature of targets) {
     const direction = directionFor(creature);

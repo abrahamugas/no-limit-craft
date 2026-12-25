@@ -37,6 +37,8 @@ const EXAMPLES = [
   'give me mimic powers',
   'turn me into a dragon',
   'change back',
+  'give me snowcrown powers',
+  'melt my snow',
   'take away my powers',
   'travel to Skyreach',
   'realistic graphics',
@@ -51,6 +53,7 @@ const CONTROLS =
   'E: your chest    I: ask the energy eye    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'Gloomroot: hold C to grow moss, X raises your guardians, punch one to give it a task\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
+  'Snowcrown: Z lets you type what to build, then right-click. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 
 export function openHelp() {

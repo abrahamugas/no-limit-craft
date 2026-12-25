@@ -12,7 +12,18 @@ import { canAskForSnow } from '../commands/snow-ai.js';
 import { planSnow } from '../player/snow-building.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
-const IDEAS = ['castle', 'igloo', 'throne', 'slide', 'crown', 'snowman', 'fountain', 'dragon', 'tree', 'ship'];
+const IDEAS = [
+  'castle',
+  'igloo',
+  'throne',
+  'slide',
+  'crown',
+  'snowman',
+  'fountain',
+  'dragon',
+  'tree',
+  'ship',
+];
 
 export function openSnowBox() {
   const input = el('input', {

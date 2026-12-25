@@ -70,6 +70,9 @@ export const P = {
   played: 0, // seconds played in this world
   form: null, // the shape taken with Mimic, see player/form.js
   still: 0, // seconds without moving, counted while in another shape
+  rush: [], // seconds left of each boost for freezing somebody, see player/frost-rush.js
+  caught: 0, // id of the Frost Realm of somebody else that holds you, see player/snowcrown.js
+  freed: 0, // id of the realm that has knocked you out already
   start: null, // the kind of place chosen as start: castle, camp or school
 };
 
@@ -83,6 +86,7 @@ export const W = {
   dimension: 'home', // which dimension is loaded (data/dimensions.js)
   customs: [], // invented block descriptions, in id order
   moss: new Map(), // voxelIndex -> { o owner, b block before, t trap }, see world/moss.js
+  realms: [], // open Frost Realms, see world/frost-realm.js
   lastTrap: 0, // highest trap number in use
   special: new Set(), // voxel indices of blocks that act on a timer (pie cannons)
 };
@@ -112,7 +116,8 @@ export const NET = {
   lobby: null,
   queue: [], // outgoing messages, sent one at a time by net/sync.js
   hostId: null,
-  others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers }
+  others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
+  //   crown level of an active Snowcrown, frost seconds left of being frozen from inside }
   unsubscribe: [],
   waiting: false, // client is waiting for the host's first "init" message
   retryTimer: undefined,

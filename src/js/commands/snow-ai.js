@@ -2,7 +2,7 @@
  * Asking Claude to design something in snow, for the Snowcrown power.
  *
  * What: when the game has no design of its own for the typed words, Claude draws one out of boxes.
- * How: works only where the page is given `window.claude.use('sample')`, which is the hosted game page.
+ * How: core/claude.js does the asking, which works only on the hosted game page.
  *   The reply must be JSON { name, build: [{ b, x, y, z, w, h, d }] }, where b is one of the names in
  *   MATERIALS. Later boxes replace earlier ones.
  * Exports: askForSnow.
@@ -10,6 +10,7 @@
  *   The typed words are passed as quoted data, not as instructions. Returns null whenever anything is
  *   wrong, and the caller then builds what the game knows by itself.
  */
+import { askForJson } from '../core/claude.js';
 import { clamp } from '../core/utils.js';
 import { SNOW, PACKEDSNOW, SNOWBRICK, BERRYSNOW, SNOWGLASS, SNOWLAMP } from '../data/blocks.js';
 import { finishDesign, MAX_CELLS } from './snow-designs.js';
@@ -66,9 +67,9 @@ export async function askForSnow(text) {
   if (!canAskForSnow()) {
     return null;
   }
+  const answer = await Promise.race([askForJson(prompt(text)), after(WAIT_MS)]);
   try {
-    const sampler = await Promise.race([window.claude.use('sample'), after(4000)]);
-    return sampler ? readReply(await Promise.race([sampler.json(prompt(text)), after(WAIT_MS)])) : null;
+    return answer?.value ? readReply(answer.value) : null;
   } catch (error) {
     return null;
   }

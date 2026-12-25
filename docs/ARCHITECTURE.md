@@ -44,6 +44,8 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds        |
 | `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds       |
 | `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
+| `npm run test:snowcrown`   | Snow building, freezing, boosts, healing, Crownfall                  |
+| `npm run test:realm`       | The Frost Realm, its castle, who it holds, orders for the ice        |
 | `npm run test:multiplayer` | A host and a friend in two pages, with ranks, powers and travelling  |
 | `npm run test:screenshots` | Pictures to look at                                                  |
 
@@ -104,6 +106,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `chunks.js`          | Turns the voxel array into the triangle meshes that are drawn.                                                                                                    |
 | `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
+| `frost-realm.js`     | Opens and closes Frost Realms, grows their ice castle, and holds, slows and drains the creatures inside.                                                          |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
 | `moss.js`            | Remembers who grew each piece of Gloomroot moss and what was there before, and grows, breaks, clears, shares and saves it.                                        |
@@ -134,11 +137,14 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `bloom.js`           | The look and sound of Bloomburst.                                                                                                                                        |
 | `block-model.js`     | One textured block as a model, for the hand and for Mimic.                                                                                                               |
+| `core-frost.js`      | Freezing from the inside out: health per second, and the ice that grows out of the middle.                                                                               |
 | `creature-ai.js`     | Decides where a creature wants to go, applies the blocks it touches, and moves it.                                                                                       |
 | `creature-draw.js`   | Copies a creature's simulated state onto its model each frame and animates it.                                                                                           |
 | `creature-models.js` | Builds the box model for any creature type.                                                                                                                              |
 | `creatures.js`       | The list of live creatures (E.mobs) and everything that changes one from the outside.                                                                                    |
 | `crowd.js`           | Gives the creatures near the player a full, animated model and draws all others as simple figures, so that a world can hold thousands.                                   |
+| `crown.js`           | The crown and cloak worn by whoever uses Snowcrown.                                                                                                                      |
+| `crownfall.js`       | The look of Snowcrown's huge move, a giant crown that drops from the sky.                                                                                                |
 | `guardians.js`       | The two Cairnroots: raising them and carrying out their tasks.                                                                                                           |
 | `form-model.js`      | Builds and draws the shape of a player changed by Mimic.                                                                                                                 |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
@@ -148,6 +154,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `physics.js`         | Moves a body through the block world without entering solid blocks, and reports which block effects it is touching.                                                      |
 | `population.js`      | Scatters wild creatures around the player, keeps big worlds populated while exploring, moves the pink cats into the castles, and stages the creatures on the start menu. |
 | `projectiles.js`     | Everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.                                                                            |
+| `realm-look.js`      | The dome, rim and snowfall of a Frost Realm.                                                                                                                             |
 | `spawn-queue.js`     | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `weapon-art.js`      | The picture of every weapon, and the solid model made from that same picture.                                                                                            |
 
@@ -161,14 +168,18 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `challenges.js`    | Three timed tests at the school. Passing one raises your power by a level.                                                                                                                                     |
 | `eye.js`           | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
 | `form.js`          | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
+| `frost-rush.js`    | The one-minute boosts for freezing somebody.                                                                                                                                                                   |
 | `gloomroot.js`     | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
 | `hand.js`          | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
+| `ice-actions.js`   | What the ice of a Frost Realm does to creatures and players when it is told to.                                                                                                                                |
 | `input.js`         | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
 | `inventory.js`     | Names for items, adding and using up items, and wearing a suit.                                                                                                                                                |
 | `movement.js`      | Turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions, then runs the things that happen "while playing": creature bites, slow healing, mining and button auto-repeat. |
 | `moves.js`         | Performs one of the three moves of the active power.                                                                                                                                                           |
 | `power-sources.js` | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
 | `powers.js`        | The special move of the suit the player is wearing.                                                                                                                                                            |
+| `snow-building.js` | Shows a snow design where you look, builds it layer by layer and melts it again.                                                                                                                               |
+| `snowcrown.js`     | The Snowcrown power: freezing on X, the Frost Realm on C, Crownfall, healing, and being the victim of them.                                                                                                    |
 | `status.js`        | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
 | `tools.js`         | Aiming (block and creature ray casts), hitting or breaking (left button, Q) and using, placing or opening (right button, R).                                                                                   |
 
@@ -183,22 +194,26 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `builder.js`              | Turns "build a big castle", "make a rainbow" or "put a gold pyramid here" into blocks.                                                                                                           |
 | `creature-commands.js`    | Spawning ("spawn 5 zombies"), caging ("cage the nearest spider") and telling a group what to do ("have zombies move towards me", "make all the cows dance", "zombies fight skeletons").          |
 | `guardian-tasks.js`       | Turns what is typed in the task box into jobs for a guardian.                                                                                                                                    |
+| `ice-orders.js`           | Understands what is typed to the ice inside your own Frost Realm.                                                                                                                                |
 | `invent.js`               | "make a green block called Zapper that launches me" and "make a weapon called Zing that shoots fire" create a new block or weapon and put it in the player's hand.                               |
 | `parse.js`                | The small "understanders" that the command modules share: tidy the text, find a number, a creature type, a group of creatures, a block, an item, or a list of block effects in a sentence.       |
 | `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
 | `run.js`                  | The single entry point for everything typed into the command bar (or tapped in Help).                                                                                                            |
 | `sky-writing.js`          | In the dream world, a wish the game cannot build is spelled out in big rainbow letters.                                                                                                          |
+| `snow-ai.js`              | Asks Claude to design something in snow.                                                                                                                                                         |
+| `snow-designs.js`         | Turns typed words into a snow design: own designs, "build" shapes, creature statues or letters.                                                                                                  |
 | `world-commands.js`       | Undo, travelling between dimensions, Tickler settings, time of day, weather, gravity, spawning, turning blocks into other blocks, building, caging and ordering creatures.                       |
 
 ### `src/js/net/`: Playing with friends
 
-| File            | What it does                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| `connection.js` | Connects this browser to friends through the page's "room" service.                        |
-| `link.js`       | Queueing a message for friends, listing the other players, and describing "who is acting". |
-| `messages.js`   | Decides what to do with every message that arrives in the shared room.                     |
-| `peers.js`      | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
-| `sync.js`       | Three timers that keep friends in step.                                                    |
+| File               | What it does                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `connection.js`    | Connects this browser to friends through the page's "room" service.                        |
+| `link.js`          | Queueing a message for friends, listing the other players, and describing "who is acting". |
+| `messages.js`      | Decides what to do with every message that arrives in the shared room.                     |
+| `peers.js`         | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
+| `snow-messages.js` | The messages of the Snowcrown power, and the checks on them.                               |
+| `sync.js`          | Three timers that keep friends in step.                                                    |
 
 ### `src/js/ui/`: Screens and on-screen information
 
@@ -209,6 +224,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `finder.js`           | A box to type what you are looking for. The eye then shows where it is and how far away.                                                                                                                                                                                         |
 | `help.js`             | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                          |
 | `hud.js`              | The hotbar, the name of the held item, the health bar, the world info in the corner and the red flash when hurt.                                                                                                                                                                 |
+| `ice-box.js`          | The box for telling the ice what to do.                                                                                                                                                                                                                                          |
 | `icons.js`            | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                         |
 | `inventory-screen.js` | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival adds crafting, and players who may build and use commands get the "Invent a block" box. |
 | `log.js`              | Say() shows a short line of text to the player.                                                                                                                                                                                                                                  |
@@ -221,5 +237,6 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `power-register.js`   | The front desk screen where you choose one power, or type any power you like.                                                                                                                                                                                                    |
 | `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                        |
 | `shape-box.js`        | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                              |
+| `snow-box.js`         | The box for typing what to build in snow.                                                                                                                                                                                                                                        |
 | `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                |
 | `task-box.js`         | The box that opens when you punch your own guardian.                                                                                                                                                                                                                             |

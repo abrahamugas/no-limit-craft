@@ -9,10 +9,12 @@
  *   its own health, in stepSnowcrown().
  *     P.fx.core    seconds until the freeze from inside is over, P.coreRate the health it takes per second
  *     P.caught     id of somebody else's Frost Realm you can't leave, or 0
+ *     P.freed      the realm that knocked you out; it can't hold you a second time
  *     P.fx.realmRest   seconds until you can open the next realm
+ *   Whoever has the power heals 1 health every two seconds, everywhere.
  *   Inside your own realm you hit twice as hard, your moves are ready twice as fast and X works twice as fast.
  * Exports: coreFrost, frostRealm, crownfall, useRealmHeart, freezeForPlayer, freezeFriend, freezeManyForPlayer,
- *   beFrozen, stepSnowcrown, clearSnowcrown, frostSlow, realmPower, snowDamage, snowcrownLevel, CROWNFALL_LIMIT.
+ *   freezeMany, freezePlayer, ownRealm, beFrozen, stepSnowcrown, clearSnowcrown, frostSlow, realmPower, snowDamage, snowcrownLevel, CROWNFALL_LIMIT.
  * Careful: creative and spectating players lose no health. A healing tile gives back more than the freeze
  *   takes. Being knocked out frees you from both.
  */
@@ -20,19 +22,21 @@ import { G, P, E, W, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { netSend, actor, nickname } from '../net/link.js';
-import { hitCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { CORE_SECONDS, CORE_SLOW, freezeCore } from '../entities/core-frost.js';
 import { showCrownfall } from '../entities/crownfall.js';
 import { REALM_SLOW, realmOf, toggleRealm, endRealm, endRealmByHeart } from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
-import { activePower, gainXp } from './abilities.js';
+import { activePower, gainXp, hasPower } from './abilities.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
+import { heal } from './body.js';
 import { drainPlayer } from './status.js';
 import { aimCreature, aimPlayer, raycastBlock } from './tools.js';
 
 const REACH = 26;
 const REALM_REST = 60;
+/** Health per second that Snowcrown gives its owner, everywhere: 1 every two seconds. */
+const HEAL = 0.5;
 /** Health a player loses per second inside somebody else's realm. */
 const REALM_DRAIN = 0.5;
 /** At most this many creatures are frozen by one Crownfall. */
@@ -45,11 +49,14 @@ export const snowcrownLevel = () => {
   return owned?.key === 'snowcrown' ? owned.level : 0;
 };
 
-/** 2 inside your own Frost Realm, otherwise 1. */
-export function realmPower() {
+/** Your own Frost Realm while you stand in it, otherwise null. */
+export function ownRealm() {
   const own = W.realms.length ? realmOf(playerId()) : null;
-  return own && own.p.distanceTo(P.p) < own.r ? 2 : 1;
+  return own && own.p.distanceTo(P.p) < own.r ? own : null;
 }
+
+/** 2 inside your own Frost Realm, otherwise 1. */
+export const realmPower = () => (ownRealm() ? 2 : 1);
 
 /** What every hit of the player is multiplied by. */
 export const snowDamage = () => frostRush().damage * realmPower();
@@ -84,6 +91,35 @@ export function freezeFriend(who, peerId, name) {
   }
 }
 
+/** Freeze several creatures at once and get the boosts for them. Returns how many were frozen. */
+export function freezeMany(creatures) {
+  const alive = creatures.filter((creature) => !creature.gone).slice(0, CROWNFALL_LIMIT);
+  let frozen;
+  if (NET.client) {
+    const fresh = alive.filter((creature) => !(creature.flags & 256));
+    frozen = fresh.length;
+    if (frozen) {
+      netSend({ k: 'core', l: fresh.map((creature) => creature.id) });
+    }
+  } else {
+    frozen = freezeManyForPlayer(actor(), alive);
+  }
+  for (let i = 0; i < frozen; i++) {
+    addRush();
+  }
+  return frozen;
+}
+
+/** Freeze a friend, by their entry in NET.others. */
+export function freezePlayer(friend) {
+  if (NET.client) {
+    netSend({ k: 'core', p: friend.id });
+  } else {
+    freezeFriend(actor(), friend.id, nickname());
+  }
+  addRush();
+}
+
 /** Somebody froze you. */
 export function beFrozen(name, seconds) {
   if (G.mode === 'spectator' || P.fx.core > 0) {
@@ -103,7 +139,6 @@ export function beFrozen(name, seconds) {
 }
 
 function frozenOne(owned, position) {
-  addRush();
   gainXp(owned, 3);
   tone(1100, 0.5, 'sine', 240);
   burst(position, FLAKES, 18, 2);
@@ -117,16 +152,12 @@ export function coreFrost({ owned }) {
   const creature = near(aimCreature(reach));
   const friend = near(aimPlayer(reach));
   if (friend && (!creature || friend.t < creature.t)) {
-    if (friend.m.frosted) {
+    if (friend.m.frost > 0) {
       return 'They are already frozen.';
     }
-    if (NET.client) {
-      netSend({ k: 'core', p: friend.m.id });
-    } else {
-      freezeFriend(actor(), friend.m.id, nickname());
-    }
+    freezePlayer(friend.m);
     frozenOne(owned, friend.m.p);
-    return '';
+    return undefined;
   }
   if (!creature) {
     return 'Look at a creature or a player to freeze them.';
@@ -143,8 +174,9 @@ export function coreFrost({ owned }) {
   } else if (!freezeForPlayer(actor(), m)) {
     return 'That one can\u2019t be frozen now.';
   }
+  addRush();
   frozenOne(owned, m.p);
-  return '';
+  return undefined;
 }
 
 // ---- C: Frost Realm ----
@@ -160,7 +192,7 @@ export function frostRealm() {
   } else {
     say(toggleRealm(actor()));
   }
-  return '';
+  return undefined;
 }
 
 /** Right click on the heart of a realm: it ends for everybody. */
@@ -175,37 +207,19 @@ export function useRealmHeart() {
 
 // ---- the huge move: Crownfall ----
 
-export function crownfall({ move, power, owned, direction }) {
+export function crownfall({ owned, flat, reach, hit }) {
   const target = raycastBlock(60);
   const p = target
     ? new THREE.Vector3(target.x + 0.5, target.y + 1, target.z + 0.5)
-    : P.p.clone().addScaledVector(direction.clone().setY(0).normalize(), 14);
-  const { reach } = move;
+    : P.p.clone().addScaledVector(flat, 14);
   showCrownfall(p, reach, () => {
-    const hit = E.mobs
+    const near = E.mobs
       .filter((creature) => creature.owner !== playerId() && creature.p.distanceTo(p) < reach)
       .sort((a, b) => a.p.distanceTo(p) - b.p.distanceTo(p));
-    for (const creature of hit) {
-      hitCreature(creature, move.dmg * power, 'launch', creature.p.clone().sub(p).setY(0).normalize());
-    }
-    const alive = hit.filter((creature) => !creature.gone).slice(0, CROWNFALL_LIMIT);
-    let frozen = 0;
-    if (NET.client) {
-      const fresh = alive.filter((creature) => !(creature.flags & 256));
-      frozen = fresh.length;
-      if (frozen) {
-        netSend({ k: 'core', l: fresh.map((creature) => creature.id) });
-      }
-    } else {
-      frozen = freezeManyForPlayer(actor(), alive);
-    }
-    for (let i = 0; i < frozen; i++) {
-      addRush();
-    }
-    gainXp(owned, Math.min(5, hit.length) * 3);
+    hit(near, { from: p });
+    freezeMany(near);
   });
-  netSend({ k: 'crownfall', p: p.toArray().map((value) => +value.toFixed(1)), s: reach });
-  return '';
+  netSend({ k: 'crownfall', p: p.toArray().map((value) => +value.toFixed(1)), s: +reach.toFixed(1) });
 }
 
 // ---- every frame ----
@@ -215,7 +229,7 @@ function stepCaught(dt) {
   const mine = playerId();
   const realm = W.realms.find((candidate) => {
     const limit = candidate.id === P.caught ? candidate.r + 25 : candidate.r;
-    return candidate.uid !== mine && candidate.p.distanceTo(P.p) < limit;
+    return candidate.uid !== mine && candidate.id !== P.freed && candidate.p.distanceTo(P.p) < limit;
   });
   if (!realm || G.mode === 'spectator') {
     if (P.caught) {
@@ -246,6 +260,9 @@ let hadRealm = false;
 
 export function stepSnowcrown(dt) {
   stepRush(dt);
+  if (hasPower('snowcrown') && G.mode !== 'spectator') {
+    heal(HEAL * dt);
+  }
   if (P.fx.core > 0) {
     drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s cold`);
   }
@@ -260,6 +277,7 @@ export function stepSnowcrown(dt) {
 /** After being knocked out, or in another world: nothing holds you any more, and your own realm ends. */
 export function clearSnowcrown() {
   P.fx.core = 0;
+  P.freed = P.caught || P.freed;
   P.caught = 0;
   const own = realmOf(playerId());
   if (own) {

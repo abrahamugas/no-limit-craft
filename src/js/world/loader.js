@@ -49,6 +49,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   W.edits = new Map();
   W.special = new Set();
   W.moss = new Map();
+  W.realms = [];
   W.lastTrap = 0;
   for (const [index, block] of savedEdits || []) {
     if (index >= 0 && index < W.vox.length && (block === 0 || BLOCKS[block])) {

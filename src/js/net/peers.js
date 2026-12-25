@@ -5,7 +5,7 @@
  * How: every player publishes a small "presence" about nine times a second (net/sync.js):
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
- *   somebody who copies them may use }. handlePeers() gets the room's full peer
+ *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside }. handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -14,13 +14,15 @@
  *   a name cut to 16 characters. If the host leaves, clients are sent back to the menu. Spectators
  *   are kept in the list but hidden.
  */
-import { $, el } from '../core/utils.js';
+import { $, clamp, el } from '../core/utils.js';
 import { G, S, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
+import { MAX_LEVEL } from '../data/powers.js';
 import { readForm } from '../data/forms.js';
 import { removeModel, makeLabel } from '../entities/models.js';
 import { buildPersonModel } from '../entities/person-model.js';
 import { buildFormBody } from '../entities/form-model.js';
+import { CORE_SECONDS } from '../entities/core-frost.js';
 import { burst } from '../entities/particles.js';
 import { broadcastRoles } from '../ranks.js';
 import { say } from '../ui/log.js';
@@ -112,6 +114,8 @@ export function handlePeers(change) {
     other.uid = Number.isSafeInteger(presence.u) && presence.u > 0 ? presence.u : 0;
     other.powers = Array.isArray(presence.w) ? presence.w.slice(0, 16) : [];
     other.mode = presence.m;
+    other.crown = Number.isInteger(presence.s) ? clamp(presence.s, 0, MAX_LEVEL) : 0;
+    other.frost = Number.isFinite(presence.z) ? clamp(presence.z, 0, CORE_SECONDS) : 0;
     other.cloaked = !!presence.h;
     other.g.visible = presence.m !== 'spectator';
   }

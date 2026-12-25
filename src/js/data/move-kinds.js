@@ -115,6 +115,10 @@ export const MOVE_KINDS = {
   shape: { own: 1, wait: 1 },
   revert: { own: 1, wait: 0.5 },
   bunnies: { own: 1, big: 1, dmg: 0, reach: 20, fx: 'morph' },
+  snowbuild: { own: 1, wait: 1 },
+  corefrost: { own: 1, wait: 5 },
+  realm: { own: 1, wait: 3 },
+  crownfall: { own: 1, big: 1, dmg: 9, reach: 9, fx: 'launch' },
 };
 
 const BIG_WAIT = 60;

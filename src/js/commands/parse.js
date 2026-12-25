@@ -125,11 +125,12 @@ export function findCount(text, fallback = 1) {
 /**
  * The creatures a sentence is about, nearest to the speaker first, or null when it names none.
  * Guardians obey only their owner, and only when they are named.
+ * `pool` is the creatures to choose from, normally all of them.
  * The returned array carries `kind`, the creature type that was named (undefined for "all mobs").
  */
-export function selectCreatures(text, speaker) {
+export function selectCreatures(text, speaker, pool = E.mobs) {
   const kind = findCreatureKey(text);
-  let list = E.mobs.filter((creature) =>
+  let list = pool.filter((creature) =>
     kind
       ? creature.k === kind && (!creature.owner || creature.owner === speaker.uid)
       : creature.k !== 'tickler' && creature.k !== 'dummy' && !creature.owner,

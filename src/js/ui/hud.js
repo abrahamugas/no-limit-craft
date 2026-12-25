@@ -1,8 +1,8 @@
 /*
  * The heads-up display.
  *
- * What: the hotbar, the name of the held item, the health bar, the world info in the corner and the
- *   red flash when hurt.
+ * What: the hotbar, the name of the held item, the health bar, the world info in the corner, the
+ *   red flash when hurt and the frost around the screen (Snowcrown).
  * How: drawHud() rebuilds the nine hotbar buttons from P.bar and is called whenever the inventory,
  *   selection, mode or rank changes. updateHudEveryFrame() only touches the cheap, always-changing
  *   bits (info text, health width, hurt flash).
@@ -59,5 +59,6 @@ export function updateHudEveryFrame() {
   const goal = challengeStatus();
   $('goal').hidden = !goal;
   $('goal').textContent = goal;
+  $('frost').style.opacity = P.fx.core > 0 ? 1.1 - (P.fx.core / P.coreTime) * 0.6 : P.caught ? 0.35 : 0;
   $('hurt').style.opacity = Math.max(0, P.fx.red || 0) * 0.8;
 }

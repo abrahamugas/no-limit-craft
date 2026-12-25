@@ -9,8 +9,8 @@
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
  *        world commands (run here when we are the host, sent to the host when we are a client),
  *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
- *   "clear my moss" and Mimic's "turn me into a fox" come before the permission check too
- *   (player/gloomroot.js, player/form.js).
+ *   "clear my moss", "melt my snow" and Mimic's "turn me into a fox" come before the permission check too
+ *   (player/gloomroot.js, player/snow-building.js, player/form.js).
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
  *   visitor can always get back. A client gets its answer to a world command later as a "tell"
@@ -28,6 +28,7 @@ import { runWorldCommand } from './world-commands.js';
 import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
+import { isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { isClearMoss, clearOwnMoss } from '../player/gloomroot.js';
 
 const RANK_NAMES = '(visitor|member|operator|headmaster)';
@@ -84,6 +85,10 @@ export async function runCommand(raw, noAI) {
     if (answer) {
       say(answer);
     }
+    return;
+  }
+  if (isMeltSnow(whole) && G.role !== 'visitor') {
+    say(meltSnow());
     return;
   }
   // Using your own power in words needs no permission either.

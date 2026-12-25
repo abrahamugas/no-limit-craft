@@ -28,9 +28,11 @@
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
+ *   Snowcrown's messages are listed in net/snow-messages.js.
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
+ *     crownfall { p, s reach }   the look of Snowcrown's huge move
  *     look { t type, p, v direction, s size, d seconds, c colours, f follows the sender }   a power move
  * Exports: handleMessage, sendWorldTo.
  * Careful: never trust a message. Every field is type-checked and clamped here, and what a sender may
@@ -53,6 +55,7 @@ import { showBloom } from '../entities/bloom.js';
 import { LOOK_TYPES, showLook } from '../entities/power-looks.js';
 import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
+import { sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, taskForPlayer } from '../player/gloomroot.js';
 import { broadcastRoles } from '../ranks.js';
@@ -63,6 +66,7 @@ import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
+import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
 const isNumber = (value) => Number.isFinite(value);
@@ -105,6 +109,7 @@ export function sendWorldTo(peerId) {
   for (let start = 0; start < edits.length; start += 250) {
     netSend({ k: 'ed', to: peerId, e: edits.slice(start, start + 250) });
   }
+  sendRealms(peerId);
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
@@ -136,7 +141,7 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128);
+    creature.flags = flags & (31 | 64 | 128 | 256);
     creature.owner = owner || 0;
     creature.mad = flags & 32 ? 1 : 0;
   }
@@ -203,6 +208,7 @@ function handleHostMessage(message) {
   if (message.k === 'pw' && message.to === NET.me && ABILITY_ACTIONS.includes(message.a)) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
   }
+  handleSnowAnswer(message);
   if (message.k === 'moss') {
     applyMossRows(message.e);
   }
@@ -253,6 +259,9 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   }
   if (message.k === 'look') {
     showFriendsLook(from, message);
+  }
+  if (message.k === 'crownfall') {
+    showFriendsCrownfall(message);
   }
   const isShot =
     message.k === 'shot' &&
@@ -312,12 +321,15 @@ function handleGloomroot(from, message, role) {
   }
 }
 
+/** The hardest a friend can hit. Snowcrown's boosts and realm make its owner stronger. */
+const hardestHit = (from) => (NET.others.get(from)?.crown ? 70 : 25);
+
 /** Host: requests from a client who is at least a member. */
 function handleClientRequest(from, message, role) {
   if (message.k === 'hit') {
     const creature = E.mobs.find((candidate) => candidate.id === message.i);
     if (creature && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
-      const damage = clamp(+message.d || 0, 0, 25);
+      const damage = clamp(+message.d || 0, 0, hardestHit(from));
       const effect = typeof message.f === 'string' ? message.f : null;
       const direction = isNumberList(message.v) ? new THREE.Vector3(message.v[0], 0, message.v[1]) : null;
       hurtCreature(creature, damage, effect, direction, 1);
@@ -325,7 +337,7 @@ function handleClientRequest(from, message, role) {
   }
   if (message.k === 'hits' && Array.isArray(message.l)) {
     const byId = new Map(E.mobs.map((creature) => [creature.id, creature]));
-    const damage = clamp(+message.d || 0, 0, 25);
+    const damage = clamp(+message.d || 0, 0, hardestHit(from));
     const effect = typeof message.f === 'string' ? message.f : null;
     for (const row of message.l.slice(0, 40)) {
       const creature = isNumberList(row) && row.length === 3 ? byId.get(row[0]) : null;
@@ -337,6 +349,9 @@ function handleClientRequest(from, message, role) {
   }
   if (message.k === 'rise' && G.mode !== 'adventure' && NET.others.get(from)) {
     raiseForFriend(message, NET.others.get(from).p);
+  }
+  if (SNOW_REQUESTS.includes(message.k)) {
+    handleSnowRequest(from, message);
   }
   if (['grow', 'unmoss', 'raise', 'task'].includes(message.k)) {
     handleGloomroot(from, message, role);
