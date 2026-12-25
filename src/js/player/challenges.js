@@ -16,7 +16,7 @@ import { P, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
-import { groundY } from '../world/voxels.js';
+import { groundY, isSolid } from '../world/voxels.js';
 import { nearestSite } from '../world/sites.js';
 import { SCHOOL_GYM } from '../world/landmarks/school.js';
 import { burst } from '../entities/particles.js';
@@ -58,6 +58,19 @@ function addNextRing() {
   addProp(ringGeometry, x, Math.max(running.school.y + 1, groundY(x, z)) + 1.3, z);
 }
 
+/** No solid block between the player's eyes and a spot. */
+function canSee(spot) {
+  const eyes = P.p.clone().setY(P.p.y + 1.6);
+  const steps = Math.ceil(eyes.distanceTo(spot) * 4);
+  for (let i = 1; i < steps; i++) {
+    const p = eyes.clone().lerp(spot, i / steps);
+    if (isSolid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const SETUPS = {
   smash({ x, y, z }) {
     for (let i = 0; i < DUMMIES; i++) {
@@ -71,8 +84,19 @@ const SETUPS = {
   },
   dash: addNextRing,
   aim({ x, y, z }) {
+    P.p.set(x, groundY(x, z - 27) + 0.1, z - 27);
+    P.yaw = 0;
+    P.pitch = 0.35;
     for (let i = 0; i < CHALLENGES.aim.goal; i++) {
-      addProp(targetGeometry, x - 14 + i * 4, y + rnd(12, 17), z - 17 - rnd(0, 6));
+      const spot = new THREE.Vector3();
+      // A tree can stand in the way, so look for a place that the player can see, higher and higher.
+      for (let tries = 0; tries < 30; tries++) {
+        spot.set(x - 14 + i * 4, y + rnd(12, 17) + tries * 0.5, z - 17 - rnd(0, 6));
+        if (canSee(spot)) {
+          break;
+        }
+      }
+      addProp(targetGeometry, spot.x, spot.y, spot.z);
     }
   },
 };
@@ -88,11 +112,6 @@ export function startChallenge(key) {
   stopChallenge();
   running = { key, count: 0, left: CHALLENGES[key].time, props: [], school };
   SETUPS[key](school);
-  if (key === 'aim') {
-    P.p.set(school.x, groundY(school.x, school.z - 25) + 0.1, school.z - 27);
-    P.yaw = 0;
-    P.pitch = 0.35;
-  }
   if (key === 'dash') {
     P.p.set(school.x, groundY(school.x, school.z - 19) + 0.1, school.z - 19);
   }
