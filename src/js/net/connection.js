@@ -133,6 +133,7 @@ export function leaveWorld() {
   }
   NET.room = null;
   NET.queue = [];
+  NET.claims = {};
   NET.client = NET.hosting = NET.waiting = false;
   for (const other of NET.others.values()) {
     removeModel(other.g);

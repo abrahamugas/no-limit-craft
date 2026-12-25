@@ -29,6 +29,7 @@ const EXAMPLES = [
   'make it night',
   'low gravity',
   'teleport me home',
+  'make me operator',
   'make me headmaster',
   'give me fire powers',
   'give me dragon powers',

@@ -3,7 +3,7 @@
  *
  * What: the single entry point for everything typed into the command bar (or tapped in Help).
  * How: runCommand() goes through these steps:
- *     1. the world's creator may always change their own rank ("make me headmaster"),
+ *     1. the world's creator may always change their own rank ("make me headmaster"), and nobody else may,
  *     2. check that this player may use commands at all,
  *     3. split the text into parts ("spawn a cow then make it dance"),
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
@@ -44,7 +44,9 @@ function runRankCommand(text) {
   const findPlayer = (name) => otherPlayers().find((player) => player.name.toLowerCase() === name.trim());
   if ((match = text.match(OTHER_RANK))) {
     const player = findPlayer(match[1]);
-    return player ? setRank(player.id, match[2]) : null;
+    return player
+      ? setRank(player.id, match[2])
+      : `There is no \u201c${match[1]}\u201d here to give a rank to.`;
   }
   if ((match = text.match(/^(?:let|allow) (.+?) (?:to )?use commands?$/))) {
     const player = findPlayer(match[1]);
@@ -71,13 +73,19 @@ export async function runCommand(raw, noAI) {
   if (!whole) {
     return;
   }
-  if (G.owner) {
-    const ownRank = whole.match(OWN_RANK) || whole.match(OWN_RANK_SHORT);
-    if (ownRank) {
+  const ownRank = whole.match(OWN_RANK) || whole.match(OWN_RANK_SHORT);
+  if (ownRank) {
+    if (G.owner) {
       setOwnRole(ownRank[1]);
       say(`You are ${ownRank[1] === 'operator' ? 'an' : 'a'} ${ownRank[1]}. You can always switch back.`);
-      return;
+    } else {
+      say(
+        ownRank[1] === 'headmaster'
+          ? 'Only the person who made this world can be headmaster.'
+          : 'You can\u2019t change your own rank here. Ask the headmaster.',
+      );
     }
+    return;
   }
   // Taking back your own moss needs no permission: nobody else can do it.
   if (isClearMoss(whole) && G.role !== 'visitor') {

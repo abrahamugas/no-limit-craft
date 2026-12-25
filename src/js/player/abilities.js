@@ -14,8 +14,10 @@
  *   grantPower(), removePowers() and chooseSchoolPower() are the only ways the list changes.
  * Exports: CHANGE_WINDOW_HOURS, FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, schoolPower, mayChangeSchoolPower, chooseSchoolPower,
- *   changePower, cleanPowers, hugeNews, mayHavePower, dropForbiddenPowers, returnPowers,
+ *   changePower, cleanPowers, hugeNews, mayHavePower, withEnergy, dropForbiddenPowers, returnPowers,
  *   stepAbilities.
+ *   Only one player in a world can have each power (player/claims.js). grantPower() returns null for a power
+ *   that somebody else has.
  * Careful: the list is saved with the world (or, in a friend's world, in this browser under that world's
  *   id), so cleanPowers() checks everything that is loaded. Only a headmaster may give, change or take
  *   powers by command; that check is in commands/ability-commands.js.
@@ -36,6 +38,7 @@ import {
 import { cleanMoves } from '../data/move-kinds.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
+import { takenBy, takenMessage } from './claims.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 
 export const CHANGE_WINDOW_HOURS = 48;
@@ -76,7 +79,7 @@ export const mayHavePower = (key) => !isReserved(key) || G.role === 'headmaster'
 
 /**
  * Add a power. A power you already have only gets better, never worse. byHeadmaster: a headmaster's command
- * asked for it. Returns null when this player may not have it.
+ * asked for it. Returns null when this player may not have it, or when somebody else has it.
  */
 export function grantPower(power, from, level = 1, byHeadmaster = from === 'given') {
   const reserved = isReserved(power.key);
@@ -84,6 +87,9 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
     return null;
   }
   const existing = findPower(power);
+  if (!existing && takenBy(power)) {
+    return null;
+  }
   if (existing?.from === 'mimic') {
     // Until now it was only lent by the player you copied.
     existing.from = from;
@@ -188,14 +194,24 @@ function setSchoolPower(power, byHeadmaster) {
   // headmaster.
   const bundle = FULL_POWER.filter(mayHavePower);
   const keys = power.key === 'energy' ? bundle.map((key) => ({ key })) : [power];
-  const added = keys.map((entry) => {
-    const owned = grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1, byHeadmaster);
+  const added = keys
+    .map((entry) => grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1, byHeadmaster))
+    .filter(Boolean);
+  added.forEach((owned) => {
     owned.from = 'school';
     owned.at = at;
-    return owned;
   });
   activate(added[0]);
   return added[0];
+}
+
+/** What comes with energy, as words: ", with shadow and the energy eye". `test` says which ones do. */
+export function withEnergy(test) {
+  const names = FULL_POWER.filter((key) => key !== 'energy' && test(key)).map(
+    (key) => ({ shadow: 'shadow', eye: 'the energy eye' })[key] || powerInfo({ key }).n,
+  );
+  const last = names.pop();
+  return last ? `, with ${names.length ? names.join(', ') + ' and ' : ''}${last}` : '';
 }
 
 /** Sign the PowerSchool register. Returns the message to show. */
@@ -207,10 +223,14 @@ export function chooseSchoolPower(power) {
     const { n } = powerInfo(power);
     return `Only a headmaster can have ${n}. A headmaster can share it with: give sam ${n.toLowerCase()} powers`;
   }
+  const name = takenBy(power);
+  if (name) {
+    return takenMessage(power, name);
+  }
   const owned = setSchoolPower(power);
   const { n } = powerInfo(owned);
   return power.key === 'energy'
-    ? `Energy is yours at full power, with shadow${hasPower('gloomroot') ? ', Gloomroot' : ''} and the energy eye. Press I to find things. ${hugeNews(powerInfo(owned).moves)}`
+    ? `Energy is yours at full power${withEnergy(hasPower)}.${hasPower('eye') ? ' Press I to find things.' : ''} ${hugeNews(powerInfo(owned).moves)}`
     : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it. At level ${MAX_LEVEL}, H does something huge.`;
 }
 

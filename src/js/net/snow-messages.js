@@ -13,8 +13,8 @@
  *     realms { r rows }                   the open realms, see world/frost-realm.js
  *   from anyone: crownfall { p, s reach }, only the look of it.
  * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
- * Careful: a request only counts from somebody whose active power is Snowcrown (seen in their presence), who is
- *   not spectating, near enough, and not faster than the power allows. messages.js has already checked that
+ * Careful: a request only counts from somebody whose active power is Snowcrown (seen in their presence), when
+ *   nobody else in the world has claimed it (player/claims.js), who is not spectating, near enough, and not faster than the power allows. messages.js has already checked that
  *   the sender is at least a member, and that answers come from the host.
  */
 import { clamp } from '../core/utils.js';
@@ -24,6 +24,7 @@ import { CORE_SECONDS } from '../entities/core-frost.js';
 import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
 import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '../player/snowcrown.js';
 import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
+import { holderFor, powerNames } from '../player/claims.js';
 import { netSend } from './link.js';
 
 export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice'];
@@ -62,17 +63,20 @@ export function handleSnowRequest(from, message) {
     }
     return;
   }
+  const mayUse =
+    sender.crown > 0 &&
+    sender.mode !== 'spectator' &&
+    !holderFor(sender.uid, powerNames({ key: 'snowcrown' }));
   const who = { id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw };
   const tell = (text) => netSend({ k: 'tell', to: from, t: text });
   if (message.k === 'realm') {
     // Closing always works, also after changing to another power or being knocked out.
-    const mayOpen = sender.crown > 0 && sender.mode !== 'spectator' && !tooSoon(sender, 'realm');
-    if (realmOf(who.uid) || mayOpen) {
+    if (realmOf(who.uid) || (mayUse && !tooSoon(sender, 'realm'))) {
       tell(toggleRealm(who));
     }
     return;
   }
-  if (!(sender.crown > 0) || sender.mode === 'spectator') {
+  if (!mayUse) {
     return;
   }
   const near = (thing) => thing.p.distanceTo(who.p) < FAR;

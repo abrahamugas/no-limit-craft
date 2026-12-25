@@ -34,6 +34,7 @@ import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entitie
 import { goToSpawn, unstickPlayer } from './player/status.js';
 import { wearSuit } from './player/inventory.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
+import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
 import { packMoss, unpackMoss } from './world/moss.js';
@@ -97,6 +98,9 @@ export function beginPlaying(world) {
   G.g = 1;
   G.mode = world.mode;
   G.chests = placeOf(world, W.dimension).chests || {};
+  if (!world.visit) {
+    startClaims();
+  }
   G.roles = {};
   G.allow = {};
   Object.assign(P, {
@@ -137,7 +141,7 @@ export function beginPlaying(world) {
   drawHud();
   drawPowerHud();
   if (dropForbiddenPowers()) {
-    say('Gloomroot is only for headmasters now. Say: make me headmaster, then: give me gloomroot powers');
+    say('Gloomroot is only for the headmaster now, who can share it with one friend.');
   }
   if (own.start || position || !W.sites.length || W.dimension !== 'home') {
     lockPointer();
@@ -174,7 +178,12 @@ function populate(place) {
 /** Start playing one of the player's own saved worlds. */
 export function playWorld(world) {
   G.owner = true;
-  G.role = RANK[world.role] !== undefined ? world.role : 'operator';
+  G.role = Object.hasOwn(RANK, world.role ?? '') ? world.role : 'headmaster';
+  if (!world.ranked) {
+    // Creators used to start as operator and had to ask for headmaster.
+    G.role = G.role === 'operator' ? 'headmaster' : G.role;
+    world.ranked = 1;
+  }
   for (const key in WEAPONS) {
     if (WEAPONS[key].custom) {
       delete WEAPONS[key];
@@ -298,7 +307,7 @@ export function quitToMenu() {
   leaveWorld();
   G.on = false;
   G.owner = true;
-  G.role = 'operator';
+  G.role = 'headmaster';
   closeModal();
   document.exitPointerLock?.();
   leavePlace();

@@ -358,7 +358,8 @@ check(
   (await until(friend, `${seen()}.frost > 0 && !!${seen()}.g.userData.ice`)) &&
     (await value(friend, 'm.P.rush.length === 1')),
 );
-check('until the host is knocked out', await said(host, '/bonked by Sam/'));
+// The freeze and the realm drain the host together, so either can be the last bit.
+check('until the host is knocked out', await said(host, '/bonked by (Sam|a Frost Realm)/'));
 check('and is out of the realm', await until(host, 'm.P.caught === 0 && !(m.P.fx.core > 0)'));
 await value(friend, `m.queue({ k: 'core', i: 'x', l: [1e99, null], p: 'nobody' })`);
 await value(friend, `m.queue({ k: 'ice', a: 'constructor', l: m.mobs().map((c) => c.id) })`);
@@ -471,7 +472,10 @@ check(
   'a visitor cannot place blocks, even by sending the message directly',
   (await value(host, `m.vox()[${freeIndex}]`)) === 0,
 );
-check('a visitor cannot run commands by sending the message directly', (await count(host, 'pig')) === 0);
+check(
+  'a visitor cannot run commands by sending the message directly',
+  await value(host, `!m.mobs().some((c) => c.k === 'pig' && !c.wild)`),
+);
 
 // ---- promotion, and leaving ----
 await say(host, 'make sam operator');

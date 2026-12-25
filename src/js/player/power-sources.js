@@ -6,6 +6,7 @@
  *   time again. useShrine() gives the dimension's own power for good, at level 1.
  *   Gloomroot is only for headmasters: for others its fruit is just food and the shrine leaves it out.
  *   The PowerSchool register is in ui/power-register.js.
+ *   A power that another player has is refused (player/claims.js).
  * Exports: eatFruit, useShrine.
  */
 import { W } from '../core/state.js';
@@ -15,6 +16,7 @@ import { DIMENSIONS } from '../data/dimensions.js';
 import { powerInfo } from '../data/powers.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
+import { takenBy, takenMessage } from './claims.js';
 import { findPower, grantPower, mayHavePower, FRUIT_SECONDS } from './abilities.js';
 
 export function eatFruit(blockId) {
@@ -24,6 +26,13 @@ export function eatFruit(blockId) {
   const existing = findPower({ key: block.fruit });
   if (existing && !existing.left) {
     say(`Yum! You already have ${powerInfo(existing).n}, so the ${block.n} just tastes good.`);
+    return;
+  }
+  const name = takenBy({ key: block.fruit });
+  if (name) {
+    say(
+      `Yum! ${name} already has ${powerInfo({ key: block.fruit }).n} in this world, so the ${block.n} just tastes good.`,
+    );
     return;
   }
   const owned = grantPower({ key: block.fruit }, 'fruit');
@@ -54,6 +63,11 @@ export function useShrine() {
     say('You already carry this shrine\u2019s power.');
     return;
   }
-  const names = fresh.map((key) => powerInfo(grantPower({ key }, 'shrine')).n);
+  const free = fresh.filter((key) => !takenBy({ key }));
+  if (!free.length) {
+    say(takenMessage({ key: fresh[0] }, takenBy({ key: fresh[0] })));
+    return;
+  }
+  const names = free.map((key) => powerInfo(grantPower({ key }, 'shrine')).n);
   say(`The shrine gives you ${names.join(' and ')}. It is yours to keep. Use Z, X and C.`);
 }

@@ -35,7 +35,7 @@ export const DEFAULT_SETTINGS = {
 export const G = {
   set: { ...DEFAULT_SETTINGS, ...store.set },
   mode: 'creative',
-  role: 'operator',
+  role: 'headmaster',
   owner: true, // true for the person who created (or hosts) the world
   time: 0.3, // 0 to 1 around the clock; night is roughly 0.6 to 0.97
   rain: 0,
@@ -119,6 +119,7 @@ export const NET = {
   others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
   //   crown level of an active Snowcrown, frost seconds left of being frozen from inside }
   unsubscribe: [],
+  claims: {}, // client: who has which power, from the host (player/claims.js)
   waiting: false, // client is waiting for the host's first "init" message
   retryTimer: undefined,
   seenMobIds: null,

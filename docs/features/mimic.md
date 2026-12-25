@@ -19,7 +19,7 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 | Block    | Hard blocks have 40 health, others 20. Blocks with an effect pass it on to creatures that touch you, so a Freeze plate freezes them                                                                           |
 | Weapon   | It hits or shoots like that weapon                                                                                                                                                                            |
 | Suit     | Everything the suit does, with G for its power                                                                                                                                                                |
-| Player   | Their name, suit and powers (B switches to them). Never their rank, and never Gloomroot or Mimic                                                                                                              |
+| Player   | Their name, suit and the powers no other friend has (B switches to them). Never their rank, and never Gloomroot or Mimic                                                                                      |
 
 **Hiding.** Creatures don't notice a block or weapon that stands still. A still block lines up with the blocks around it.
 
