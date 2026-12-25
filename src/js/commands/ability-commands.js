@@ -6,11 +6,15 @@
  * How: isAbilityCommand() recognises the sentence. runAbilityCommand() works out who is meant (me, a
  *   friend's name or everyone) and what should happen, then calls applyAbilityChange() for the local
  *   player or sends friends a "pw" message that makes their game call it.
+ *   Gloomroot is for headmasters, and this is the only way for somebody else to get it. The host keeps the
+ *   player ids it was given to in G.world.gloom, because it carries out their moss and guardians. Taking
+ *   it away also clears that player's moss and guardians.
  * Exports: isAbilityCommand, runAbilityCommand, applyAbilityChange.
  * Careful: always runs on the host, and only for a headmaster. Friends accept "pw" from the host only.
  *   These are tried before other commands, because "give me ice powers" would otherwise give Ice blocks.
  */
-import { NET, P } from '../core/state.js';
+import { G, NET, P } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 import { SCHOOL_POWERS, BOOSTS, MAX_LEVEL, readPower, powerInfo } from '../data/powers.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import {
@@ -21,6 +25,8 @@ import {
   changePower,
   setPowerLevel,
 } from '../player/abilities.js';
+import { clearMoss } from '../world/moss.js';
+import { dismissGuardians } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 
 const TOPIC = /\b(powers?|abilit(y|ies)|energy eye)\b/;
@@ -68,7 +74,9 @@ export function applyAbilityChange(change) {
     const gone = removePowers((owned) => !pureKey || owned === findPower(pureKey));
     say(gone ? 'A headmaster took your power away.' : 'You had no such power.');
   } else if (change.a === 'every') {
-    [...SCHOOL_POWERS, ...Object.keys(BOOSTS)].forEach((key) => grantPower({ key }, 'given', change.l || 1));
+    [...SCHOOL_POWERS, 'gloomroot', ...Object.keys(BOOSTS)].forEach((key) =>
+      grantPower({ key }, 'given', change.l || 1),
+    );
     say('You have every power now. B switches between them.');
   } else if (power && change.a === 'give') {
     const owned = grantPower(barePower(power), 'given', change.l || 1);
@@ -108,6 +116,22 @@ function readChange(text, targets) {
   return power && { a: 'give', p: power, l: level };
 }
 
+/** Remember who may use Gloomroot in this world, and clean up after somebody who lost it. */
+function rememberGloomroot(change, target) {
+  const uid = target.id === NET.me ? playerId() : target.uid;
+  const concerned = change.p?.key === 'gloomroot';
+  const without = (G.world.gloom || []).filter((id) => id !== uid);
+  if (change.a === 'every' || (concerned && ['give', 'change'].includes(change.a))) {
+    G.world.gloom = uid ? [...without, uid] : without;
+  } else if (change.a === 'take' && (concerned || !change.p)) {
+    G.world.gloom = without;
+    if (uid) {
+      clearMoss(uid);
+      dismissGuardians(uid);
+    }
+  }
+}
+
 /** Returns the message to show, or null when the sentence names no power. */
 export function runAbilityCommand(text, speaker) {
   if (speaker.role !== 'headmaster') {
@@ -119,6 +143,7 @@ export function runAbilityCommand(text, speaker) {
     return 'Say which power, like: give me fire powers';
   }
   for (const target of targets) {
+    rememberGloomroot(change, target);
     if (target.id === NET.me) {
       applyAbilityChange(change);
     } else {

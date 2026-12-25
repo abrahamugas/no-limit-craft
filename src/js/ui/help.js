@@ -31,6 +31,8 @@ const EXAMPLES = [
   'teleport me home',
   'make me headmaster',
   'give me fire powers',
+  'give me gloomroot powers',
+  'clear my moss',
   'take away my powers',
   'travel to Skyreach',
   'realistic graphics',
@@ -43,6 +45,7 @@ const CONTROLS =
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    Z, X, C: power moves    B: next power    G: suit power\n' +
+  'Gloomroot: hold C to grow moss, X raises your guardians, punch one to give it a task\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 
 export function openHelp() {

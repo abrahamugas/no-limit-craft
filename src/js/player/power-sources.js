@@ -4,6 +4,7 @@
  * What: eating a power fruit and touching a dimension's shrine.
  * How: eatFruit() gives the fruit's power for FRUIT_SECONDS; eating another of the same kind starts the
  *   time again. useShrine() gives the dimension's own power for good, at level 1.
+ *   Gloomroot is only for headmasters: for others its fruit is just food and the shrine leaves it out.
  *   The PowerSchool register is in ui/power-register.js.
  * Exports: eatFruit, useShrine.
  */
@@ -13,7 +14,7 @@ import { BLOCKS } from '../data/blocks.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { powerInfo } from '../data/powers.js';
 import { say } from '../ui/log.js';
-import { findPower, grantPower, FRUIT_SECONDS } from './abilities.js';
+import { findPower, grantPower, mayHaveGloomroot, FRUIT_SECONDS } from './abilities.js';
 
 export function eatFruit(blockId) {
   const block = BLOCKS[blockId];
@@ -25,6 +26,10 @@ export function eatFruit(blockId) {
     return;
   }
   const owned = grantPower({ key: block.fruit }, 'fruit');
+  if (!owned) {
+    say(`The ${block.n} tastes of moss. Only a headmaster can have Gloomroot.`);
+    return;
+  }
   const info = powerInfo(owned);
   const how = info.moves.length ? 'Use Z, X and C.' : info.note[0].toUpperCase() + info.note.slice(1) + '.';
   say(`Yum! The ${block.n} gives you ${info.n} for ${FRUIT_SECONDS} seconds. ${how}`);
@@ -37,6 +42,9 @@ export function useShrine() {
     return;
   }
   const fresh = dimension.powers.filter((key) => {
+    if (key === 'gloomroot' && !mayHaveGloomroot()) {
+      return false;
+    }
     const existing = findPower({ key });
     return !existing || existing.left;
   });

@@ -37,6 +37,9 @@ export function wantsSpawn(text) {
 }
 
 export function spawnCreatures(text, kind, speaker) {
+  if (CREATURES[kind].owned) {
+    return `Only the Gloomroot power can raise a ${CREATURES[kind].n}. Press X when you have it.`;
+  }
   const origin = speaker.p.clone();
   const forwardX = Math.sin(speaker.yaw);
   const forwardZ = Math.cos(speaker.yaw);

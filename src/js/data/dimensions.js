@@ -54,7 +54,7 @@ export const DIMENSIONS = {
     terrain: 'umbra',
     powers: ['shadow', 'gloomroot'],
     words: /\b(umbra|shadow|dark(ness)?|gloom)\b/,
-    note: 'Always dusk, covered in Gloomroot. Its shrine gives shadow and Gloomroot.',
+    note: 'Always dusk, covered in Gloomroot. Its shrine gives shadow, and Gloomroot to a headmaster.',
     sky: ['#0d0a18', '#2c2440'],
   },
 };

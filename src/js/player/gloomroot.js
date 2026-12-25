@@ -1,0 +1,227 @@
+/*
+ * Using the Gloomroot power.
+ *
+ * What: C held down grows moss on whatever you look at, X raises the two guardians, Z is Bloomburst.
+ *   Also breaking your own moss, "clear my moss", and telling a guardian what to do.
+ * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
+ *   second. A creature in the way is trapped (entities/moss-trap.js); anything else is covered
+ *   (world/moss.js). The host or single player does it at once; a friend's game asks the host with a
+ *   message. The functions with a `who` do the work for any player and are also called by
+ *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
+ * Exports: stepGloomroot, bloomburst, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
+ *   growForPlayer, raiseForPlayer, taskForPlayer, localWho.
+ * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
+ *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
+ */
+import { clamp } from '../core/utils.js';
+import { G, P, S, W, E, NET } from '../core/state.js';
+import { playerId } from '../core/identity.js';
+import { tone } from '../core/audio.js';
+import { camera } from '../core/renderer.js';
+import { BLOCKS } from '../data/blocks.js';
+import { netSend, everyone, actor } from '../net/link.js';
+import { canBuild, canUseCommands } from '../ranks.js';
+import { voxelIndex, isSolid } from '../world/voxels.js';
+import { MAX_MOSS, growPatch, breakMoss, clearMoss } from '../world/moss.js';
+import { hitCreature } from '../entities/creatures.js';
+import { trapCreature } from '../entities/moss-trap.js';
+import { raiseGuardians, guardiansOf, tellPlayer } from '../entities/guardians.js';
+import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
+import { burst } from '../entities/particles.js';
+import { assignTask } from '../commands/guardian-tasks.js';
+import { say } from '../ui/log.js';
+import { activePower, gainXp } from './abilities.js';
+import { keysDown, isTyping } from './input.js';
+import { raycastBlock, aimCreature } from './tools.js';
+
+const REACH = 48;
+const GROW_EVERY = 0.12;
+const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
+
+let growTimer = 0;
+let xpTimer = 0;
+
+export const localWho = () => ({ ...actor(), mayCommand: canUseCommands() });
+
+// ---- C: moss ----
+
+/** Do it for any player. target is { creature } or { index }. */
+export function growForPlayer(who, target, radius) {
+  const players = everyone();
+  if (target.creature) {
+    return trapCreature(target.creature, who.uid, players);
+  }
+  if (W.moss.size >= MAX_MOSS) {
+    tellPlayer(who.id, 'This world can\u2019t hold more moss. Say: clear my moss');
+    return false;
+  }
+  return growPatch(who.uid, target.index, radius, players) > 0;
+}
+
+function growWhereLooking(owned) {
+  const block = raycastBlock(REACH, true);
+  const aimed = aimCreature(REACH);
+  const creature = aimed && (!block || aimed.t < block.t + 0.3) ? aimed.m : null;
+  const mine = creature?.owner === playerId();
+  if (creature && !mine) {
+    // On a friend's screen a trapped creature is only known by the moss around it; the host ignores repeats.
+    if (NET.client) {
+      netSend({ k: 'grow', c: creature.id });
+    } else if (growForPlayer(localWho(), { creature })) {
+      gainXp(owned, 3);
+    }
+    return;
+  }
+  if (!block) {
+    return;
+  }
+  const index = voxelIndex(block.x, block.y, block.z);
+  const radius = 1.2 + owned.level * 0.15;
+  if (NET.client) {
+    netSend({ k: 'grow', i: index, r: +radius.toFixed(2) });
+  } else if (!growForPlayer(localWho(), { index }, radius)) {
+    return;
+  }
+  burst(new THREE.Vector3(block.x + 0.5, block.y + 0.6, block.z + 0.5), MOSS_COLORS, 3, 2);
+  tone(190 + Math.random() * 60, 0.09, 'sine', 120);
+}
+
+export function stepGloomroot(dt) {
+  growTimer -= dt;
+  const owned = activePower();
+  if (!keysDown.KeyC || owned?.key !== 'gloomroot' || isTyping()) {
+    return;
+  }
+  if (G.mode === 'spectator' || G.role === 'visitor' || P.fx.freeze > 0) {
+    return;
+  }
+  if (!canBuild()) {
+    if (!(P.fx.mossNote > 0)) {
+      P.fx.mossNote = 3;
+      say('Moss can\u2019t grow in adventure mode.');
+    }
+    return;
+  }
+  S.swing = Math.max(S.swing, 0.4);
+  if (growTimer > 0) {
+    return;
+  }
+  growTimer = GROW_EVERY;
+  growWhereLooking(owned);
+  xpTimer += GROW_EVERY;
+  if (xpTimer > 1) {
+    xpTimer = 0;
+    gainXp(owned, 1);
+  }
+}
+
+/** The player tries to break moss at `target`. Returns true when it came off (or was asked for). */
+export function breakOwnMoss(target) {
+  const index = voxelIndex(target.x, target.y, target.z);
+  if (W.moss.get(index).o !== playerId()) {
+    if (!(P.fx.mossNote > 0)) {
+      P.fx.mossNote = 2;
+      say('Only the person who grew this moss can break it.');
+    }
+    return false;
+  }
+  if (NET.client) {
+    netSend({ k: 'unmoss', i: index });
+  } else {
+    breakMoss(index, playerId());
+  }
+  return true;
+}
+
+export const isClearMoss = (text) =>
+  /^(clear|remove|delete|undo|erase|take away|get rid of|clean)\b.*\b(moss|skulk|sculk|gloom ?root)$/.test(
+    text,
+  );
+
+/** "clear my moss". Returns the message to show, or an empty text when the host will answer. */
+export function clearOwnMoss(uid = playerId()) {
+  if (NET.client) {
+    netSend({ k: 'unmoss', all: 1 });
+    return '';
+  }
+  const count = clearMoss(uid);
+  return count ? `Your moss is gone. ${count} blocks are back as they were.` : 'You have no moss here.';
+}
+
+// ---- X: guardians ----
+
+export function raiseForPlayer(who) {
+  tellPlayer(who.id, raiseGuardians(who.uid, who.p, who.yaw));
+}
+
+export function raise() {
+  if (NET.client) {
+    netSend({ k: 'raise' });
+  } else {
+    raiseForPlayer(localWho());
+  }
+}
+
+export function taskForPlayer(who, creatureId, text, both) {
+  const own = guardiansOf(who.uid);
+  const told = both ? own : own.filter((guardian) => guardian.id === creatureId);
+  tellPlayer(who.id, assignTask(told, text, who));
+}
+
+/** What the task box sends. */
+export function sendTask(creatureId, text, both) {
+  if (NET.client) {
+    netSend({ k: 'task', i: creatureId, t: text.slice(0, 200), b: both ? 1 : 0 });
+  } else {
+    taskForPlayer(localWho(), creatureId, text, both);
+  }
+}
+
+// ---- Z: Bloomburst ----
+
+/** Nothing solid between the two points. Moss lets the blast through. */
+function clearPath(from, to) {
+  const direction = to.clone().sub(from);
+  const steps = Math.ceil(direction.length() / 0.3);
+  direction.divideScalar(steps || 1);
+  const point = from.clone();
+  for (let i = 0; i < steps; i++) {
+    const cell = point.toArray().map(Math.floor);
+    if (isSolid(...cell) && !W.moss.has(voxelIndex(...cell)) && !BLOCKS[W.vox[voxelIndex(...cell)]]?.box) {
+      return false;
+    }
+    point.add(direction);
+  }
+  return true;
+}
+
+export function bloomburst({ move, power, owned, direction }) {
+  const reach = move.reach + owned.level * 0.4;
+  const eye = P.p.clone();
+  eye.y += 1.4;
+  let hits = 0;
+  for (const creature of [...E.mobs]) {
+    const size = creature.t.s * creature.s;
+    const middle = creature.p.clone();
+    middle.y += 0.75 * size;
+    const towards = middle.clone().sub(eye);
+    const distance = towards.length();
+    const inFan = towards.normalize().dot(direction) > Math.cos(BLOOM_HALF_ANGLE);
+    const mine = creature.owner === playerId();
+    if (mine || !inFan || distance > reach + size * 0.5 || !clearPath(eye, middle)) {
+      continue;
+    }
+    const push = towards.setY(0).lengthSq() ? towards.normalize() : direction.clone().setY(0).normalize();
+    hitCreature(creature, clamp(move.dmg * power, 1, 25), 'shove', push);
+    hits++;
+  }
+  gainXp(owned, Math.min(5, hits) * 3);
+  const mouth = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4.6 : 0.8);
+  showBloom(mouth, direction, reach);
+  netSend({
+    k: 'bloom',
+    p: mouth.toArray().map((value) => +value.toFixed(1)),
+    v: direction.toArray().map((value) => +value.toFixed(2)),
+    s: +reach.toFixed(1),
+  });
+}

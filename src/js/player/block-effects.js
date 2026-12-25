@@ -39,7 +39,7 @@ function triggerBombsUnderPlayer() {
 }
 
 function spawnRandomCreatureBeside() {
-  const key = pick(Object.keys(CREATURES).filter((candidate) => candidate !== 'tickler'));
+  const key = pick(Object.keys(CREATURES).filter((key) => key !== 'tickler' && !CREATURES[key].owned));
   if (NET.client) {
     netSend({ k: 'egg', m: key, p: [P.p.x + 2, P.p.y + 1, P.p.z] });
   } else {

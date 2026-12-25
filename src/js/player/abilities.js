@@ -3,15 +3,17 @@
  *
  * What: getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.
  * How: P.powers is a list of records:
- *     { key, level 1 to 10, xp, from, [n, base, c for typed powers], [at], [left] }
+ *     { key, level 1 to 10, xp, from, [n, base, c for typed powers], [at], [left], [ok] }
  *     from   'school', 'shrine', 'given' (by a headmaster) or 'fruit'
  *     at     for school powers: P.played when the first school power was chosen
  *     left   for fruit powers: seconds until it wears off
+ *     ok     for Gloomroot: a headmaster took it or gave it. Only a headmaster can have this power or
+ *            share it by command, so grantPower() returns null for everybody else.
  *   P.active is the position of the power that Z, X and C use. P.played counts seconds of play.
  *   grantPower(), removePowers() and chooseSchoolPower() are the only ways the list changes.
  * Exports: CHANGE_WINDOW_HOURS, FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, schoolPower, mayChangeSchoolPower, chooseSchoolPower,
- *   changePower, cleanPowers, stepAbilities.
+ *   changePower, cleanPowers, mayHaveGloomroot, dropForbiddenPowers, stepAbilities.
  * Careful: the list is saved with the world (or, in a friend's world, in this browser under that world's
  *   id), so cleanPowers() checks everything that is loaded. Only a headmaster may give, change or take
  *   powers by command; that check is in commands/ability-commands.js.
@@ -56,8 +58,18 @@ export function cyclePower() {
   say(`${powerInfo(next).n} is ready. Level ${next.level}.`);
 }
 
-/** Add a power. A power you already have only gets better, never worse. */
-export function grantPower(power, from, level = 1) {
+/** Gloomroot belongs to headmasters. Others only get it when a headmaster gives it by command. */
+export const mayHaveGloomroot = () => G.role === 'headmaster';
+
+/**
+ * Add a power. A power you already have only gets better, never worse. byHeadmaster: a headmaster's command
+ * asked for it. Returns null when this player may not have it.
+ */
+export function grantPower(power, from, level = 1, byHeadmaster = from === 'given') {
+  const isGloomroot = power.key === 'gloomroot';
+  if (isGloomroot && !byHeadmaster && !mayHaveGloomroot()) {
+    return null;
+  }
   const existing = findPower(power);
   if (existing) {
     existing.level = Math.max(existing.level, level);
@@ -69,10 +81,16 @@ export function grantPower(power, from, level = 1) {
         delete existing.left;
       }
     }
+    if (isGloomroot) {
+      existing.ok = 1;
+    }
     activate(existing);
     return existing;
   }
   const owned = { ...power, level: BOOSTS[power.key] ? 1 : level, xp: 0, from };
+  if (isGloomroot) {
+    owned.ok = 1;
+  }
   if (from === 'fruit') {
     owned.left = FRUIT_SECONDS;
     owned.level = FRUIT_LEVEL;
@@ -137,13 +155,15 @@ export function mayChangeSchoolPower() {
   return !chosen || G.role === 'headmaster' || P.played - chosen.at < CHANGE_WINDOW_HOURS * 3600;
 }
 
-function setSchoolPower(power) {
+function setSchoolPower(power, byHeadmaster) {
   const at = schoolPower()?.at ?? P.played;
   removePowers((owned) => owned.from === 'school');
-  // Energy is the special one: it comes at full power and brings shadow, Gloomroot and the eye.
-  const keys = power.key === 'energy' ? FULL_POWER.map((key) => ({ key })) : [power];
+  // Energy is the special one: it comes at full power and brings shadow and the eye, and Gloomroot for a
+  // headmaster.
+  const bundle = FULL_POWER.filter((key) => key !== 'gloomroot' || mayHaveGloomroot());
+  const keys = power.key === 'energy' ? bundle.map((key) => ({ key })) : [power];
   const added = keys.map((entry) => {
-    const owned = grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1);
+    const owned = grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1, byHeadmaster);
     owned.from = 'school';
     owned.at = at;
     return owned;
@@ -157,10 +177,13 @@ export function chooseSchoolPower(power) {
   if (!mayChangeSchoolPower()) {
     return 'Your power is permanent now. Only a headmaster can change it.';
   }
+  if (power.key === 'gloomroot' && !mayHaveGloomroot()) {
+    return 'Only a headmaster can have Gloomroot. A headmaster can share it with: give sam gloomroot powers';
+  }
   const owned = setSchoolPower(power);
   const { n } = powerInfo(owned);
   return power.key === 'energy'
-    ? 'Energy is yours at full power, with shadow, Gloomroot and the energy eye. Press I to find things.'
+    ? `Energy is yours at full power, with shadow${hasPower('gloomroot') ? ', Gloomroot' : ''} and the energy eye. Press I to find things.`
     : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it.`;
 }
 
@@ -169,7 +192,17 @@ export function changePower(power) {
   if (!schoolPower()) {
     removePowers();
   }
-  setSchoolPower(power);
+  setSchoolPower(power, true);
+}
+
+/**
+ * After loading: worlds from before Gloomroot was for headmasters may hold it from school, a shrine or fruit.
+ * Returns true when it was taken out.
+ */
+export function dropForbiddenPowers() {
+  const forbidden = (owned) =>
+    owned.key === 'gloomroot' && !owned.ok && owned.from !== 'given' && !mayHaveGloomroot();
+  return P.powers.some(forbidden) && removePowers(forbidden) > 0;
 }
 
 /** Check a saved list. */
@@ -187,7 +220,13 @@ export function cleanPowers(list) {
     if (owned.key === 'own') {
       clean.n = String(owned.n).slice(0, 20);
       clean.base = POWERS[owned.base] ? owned.base : 'energy';
+      if (clean.base === 'gloomroot') {
+        clean.base = 'earth';
+      }
       clean.c = /^#[0-9a-f]{6}$/i.test(owned.c) ? owned.c : POWERS[clean.base].c;
+    }
+    if (owned.ok) {
+      clean.ok = 1;
     }
     if (clean.from === 'school') {
       clean.at = +owned.at || 0;

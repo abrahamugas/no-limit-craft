@@ -8,7 +8,10 @@
  *     ring    hits everything around you: dmg, fx effect, reach in blocks, heal health back per hit
  *     dash    rushes forwards, blink teleports forwards, soar flies for `time` seconds,
  *     shield  nothing hurts for `time` seconds, mend gives health back, cloak hides you from creatures,
- *     surge   fast and strong for `time` seconds, pull drags creatures towards you.
+ *     surge   fast and strong for `time` seconds,
+ *     bloom   a fan-shaped blast that pushes back, raise calls the two guardians,
+ *     moss    has `hold`: works for as long as the key is down (all three: player/gloomroot.js).
+ *   `alias` is other words for exactly this power.
  *   BOOSTS are always on while owned: flying, speed, jumping, toughness and the eye.
  *   A player's owned power is a record { key, level, xp, from, ... }, see player/abilities.js. A power that
  *   somebody typed has key "own" plus its own name n, colour c and the base power whose moves it uses.
@@ -66,7 +69,8 @@ export const POWERS = {
     n: 'Earth',
     c: '#9c7a4c',
     c2: '#d8c09a',
-    words: /\b(earth|rock|stone|ground|sand|metal|strength|strong|muscles?)\b/,
+    words:
+      /\b(earth|rock|stone|ground|sand|metal|strength|strong|muscles?|roots?|vines?|plants?|nature|poison)\b/,
     moves: [
       { n: 'Boulder', kind: 'bolt', wait: 0.9, dmg: 11, fx: null, speed: 24, size: 2.6 },
       { n: 'Quake', kind: 'ring', wait: 6, dmg: 9, fx: 'launch', reach: 7 },
@@ -86,13 +90,14 @@ export const POWERS = {
   },
   gloomroot: {
     n: 'Gloomroot',
-    c: '#1f8f8a',
-    c2: '#8df4dc',
-    words: /\b(gloom ?roots?|gloom|roots?|vines?|plants?|nature|poison)\b/,
+    c: '#a9b53c',
+    c2: '#ffb84a',
+    words: /\bgloom ?roots?\b/,
+    alias: /^(gloom|gloom ?roots?|moss|skulk|sculk|skull)$/,
     moves: [
-      { n: 'Root snare', kind: 'bolt', wait: 0.7, dmg: 5, fx: 'freeze', speed: 30 },
-      { n: 'Life drain', kind: 'ring', wait: 6, dmg: 6, fx: null, reach: 7, heal: 2 },
-      { n: 'Root pull', kind: 'pull', wait: 5, reach: 14 },
+      { n: 'Bloomburst', kind: 'bloom', wait: 6, dmg: 12, reach: 13 },
+      { n: 'Raise guardians', kind: 'raise', wait: 4 },
+      { n: 'Hold for moss', kind: 'moss', wait: 0, hold: true },
     ],
   },
   energy: {
@@ -121,10 +126,13 @@ export const BOOSTS = {
   },
 };
 
-/** The powers on the PowerSchool's register, in order. */
-export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'gloomroot', 'energy'];
+/**
+ * The powers on the PowerSchool's register, in order. Gloomroot is missing on purpose: only a headmaster
+ * can have it or give it.
+ */
+export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'energy'];
 
-/** Choosing energy gives all of these, at full power. */
+/** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];
 
 /** Points needed to go from this level to the next. */
@@ -157,12 +165,15 @@ export function readPower(text, exact) {
     .replace(/\s+/g, ' ')
     .trim();
   const all = { ...BOOSTS, ...POWERS };
-  const named = Object.keys(all).find((key) => words === key || words === all[key].n.toLowerCase());
+  const named = Object.keys(all).find(
+    (key) => words === key || words === all[key].n.toLowerCase() || all[key].alias?.test(words),
+  );
   if (named || !words) {
     return named ? { key: named } : null;
   }
   const boost = Object.keys(BOOSTS).find((key) => BOOSTS[key].words.test(words));
-  const base = Object.keys(POWERS).find((key) => POWERS[key].words.test(words));
+  // Gloomroot is never the base of an invented power, because everybody may invent powers.
+  const base = Object.keys(POWERS).find((key) => key !== 'gloomroot' && POWERS[key].words.test(words));
   if (!exact && (boost || base)) {
     return { key: boost || base };
   }

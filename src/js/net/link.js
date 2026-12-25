@@ -11,6 +11,7 @@
  */
 import { $ } from '../core/utils.js';
 import { G, P, NET, playerIsTarget } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 
 export function netSend(message) {
   if (NET.room) {
@@ -20,18 +21,26 @@ export function netSend(message) {
 
 export const otherPlayers = () => [...NET.others.values()];
 
-/** Every player as { id, p, target }; target says whether creatures may attack them. */
+/** Every player as { id, uid, p, target }; uid is the lasting player id (core/identity.js); target says whether creatures may attack them. */
 export function everyone() {
   const others = otherPlayers().map((other) => ({
     id: other.id,
+    uid: other.uid,
     p: other.p,
     target: !other.cloaked && (other.mode === 'survival' || other.mode === 'adventure'),
   }));
-  return [{ id: NET.me, p: P.p, target: playerIsTarget() && !(P.fx.cloak > 0) }, ...others];
+  return [{ id: NET.me, uid: playerId(), p: P.p, target: playerIsTarget() && !(P.fx.cloak > 0) }, ...others];
 }
 
 /** The local player as the "actor" of a world command: where they are, where they look, their rank. */
-export const actor = () => ({ id: NET.me, p: P.p, yaw: P.yaw, role: G.role, owner: G.owner });
+export const actor = () => ({
+  id: NET.me,
+  uid: playerId(),
+  p: P.p,
+  yaw: P.yaw,
+  role: G.role,
+  owner: G.owner,
+});
 
 /** Tell friends about the time of day, weather and gravity. */
 export const syncEnvironment = () => netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });

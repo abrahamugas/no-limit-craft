@@ -5,6 +5,7 @@
  * How: an edit list is [[voxelIndex, blockId], ...]. setBlocks() writes each change that is real,
  *   then sends them to friends in batches of 250. placeWithUndo() first records what was there so the
  *   "undo" command can put it back, and keeps the last 20 such records.
+ *   Moss from the Gloomroot power is left alone here: only its maker can break it (world/moss.js).
  * Exports: setBlocks, placeWithUndo, undoLast.
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
@@ -13,14 +14,16 @@ import { G, W } from '../core/state.js';
 import { netSend } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
 import { writeBlock } from './voxels.js';
+import { flushMoss } from './moss.js';
 
 const BATCH = 250;
 const UNDO_LIMIT = 20;
 
 export function setBlocks(edits, liftPlayer) {
   const applied = [];
+  flushMoss();
   for (const [index, block] of edits) {
-    if (W.vox[index] === block || !(index >= 0 && index < W.vox.length)) {
+    if (W.moss.has(index) || W.vox[index] === block || !(index >= 0 && index < W.vox.length)) {
       continue;
     }
     writeBlock(index, block);

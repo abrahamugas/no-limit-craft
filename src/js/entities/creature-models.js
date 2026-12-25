@@ -6,6 +6,8 @@
  *   shared body, then adds extras for particular creatures (a hat, horns, a shell, ...). Limbs that
  *   swing are pivot groups collected in group.userData.legs; entities/creature-draw.js animates them.
  *   Wings carry userData.w (-1 left, +1 right) and Tickler arms carry userData.arm.
+ *   A Cairnroot is a pile of stones on four root legs: each stone turns by itself (userData.stone) and two
+ *   loose stones circle it (userData.orbit).
  * Exports: buildCreatureModel.
  * Careful: the order of the limbs matters to the walk animation (bipeds: two legs then two arms;
  *   quads: four legs). Sizes are in blocks before the creature's own scale is applied. The model is
@@ -18,6 +20,7 @@ import { addPart } from './models.js';
 
 const WHITE = '#fff';
 const EYE_DARK = '#1c102a';
+const LIT = new THREE.MeshBasicMaterial({ color: '#f59a1c', toneMapped: false });
 
 /** Helpers bound to one model: part(), eyes() and leg(). */
 function makeTools(group, limbs) {
@@ -258,6 +261,67 @@ function buildTickler(key, body, accent, { part, eyes, leg }, group, limbs) {
   }
 }
 
+/** A cairn that walks: no arms and no face, only three small lights in the middle stone. */
+function buildCairn(key, stone, root, tools, group, limbs) {
+  const MOSS = '#7f8f35';
+  for (const [x, z] of [
+    [-0.34, -0.3],
+    [0.34, -0.3],
+    [-0.34, 0.3],
+    [0.34, 0.3],
+  ]) {
+    // A thick root that bends outwards and splits into toes.
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.42, z);
+    addPart(pivot, root, 0.17, 0.24, 0.17, x * 0.2, -0.08, z * 0.2);
+    addPart(pivot, root, 0.2, 0.2, 0.2, x * 0.55, -0.24, z * 0.55);
+    addPart(pivot, '#744a31', 0.1, 0.08, 0.26, x * 0.75, -0.38, z * 1.1);
+    addPart(pivot, '#744a31', 0.26, 0.08, 0.1, x * 1.15, -0.38, z * 0.75);
+    group.add(pivot);
+    limbs.push(pivot);
+  }
+  const layer = (order, y) => {
+    const pivot = new THREE.Group();
+    pivot.position.y = y;
+    pivot.userData.stone = order;
+    group.add(pivot);
+    limbs.push(pivot);
+    return pivot;
+  };
+  const bottom = layer(1, 0.55);
+  addPart(bottom, stone, 0.92, 0.3, 0.78, 0, 0, 0);
+  addPart(bottom, '#7d7768', 0.7, 0.1, 0.86, 0.04, 0.02, 0);
+  addPart(bottom, root, 0.98, 0.07, 0.2, 0, 0.06, 0.28);
+  addPart(bottom, MOSS, 0.4, 0.06, 0.3, -0.22, 0.17, 0.2);
+  const middle = layer(2, 0.88);
+  addPart(middle, '#8a8372', 0.7, 0.32, 0.62, 0.03, 0, 0);
+  addPart(middle, root, 0.09, 0.38, 0.68, -0.2, 0, 0);
+  for (const [x, y] of [
+    [0.02, -0.06],
+    [0.24, -0.06],
+    [0.13, 0.08],
+  ]) {
+    addPart(middle, '#ffb84a', 0.09, 0.09, 0.05, x, y, 0.32).material = LIT;
+  }
+  const top = layer(3, 1.18);
+  addPart(top, '#5f5b50', 0.54, 0.24, 0.5, -0.03, 0, 0);
+  addPart(top, MOSS, 0.6, 0.09, 0.56, -0.03, 0.15, 0);
+  addPart(top, '#a9b53c', 0.18, 0.09, 0.16, -0.18, 0.23, 0.1);
+  // A sprout that leans forward with a lit seed pod at its end.
+  addPart(top, root, 0.06, 0.3, 0.06, 0.08, 0.32, 0);
+  addPart(top, root, 0.06, 0.06, 0.24, 0.08, 0.46, 0.1);
+  addPart(top, '#ffb84a', 0.13, 0.16, 0.13, 0.08, 0.37, 0.22).material = LIT;
+  for (const side of [-1, 1]) {
+    const loose = new THREE.Group();
+    loose.userData.orbit = side;
+    addPart(loose, '#7d7768', 0.26, 0.24, 0.28, 0, 0, 0);
+    addPart(loose, root, 0.29, 0.06, 0.1, 0, 0.03, 0);
+    addPart(loose, MOSS, 0.16, 0.05, 0.16, 0, 0.14, 0);
+    group.add(loose);
+    limbs.push(loose);
+  }
+}
+
 export function buildCreatureModel(key) {
   const type = CREATURES[key];
   const group = new THREE.Group();
@@ -289,6 +353,9 @@ export function buildCreatureModel(key) {
   }
   if (type.look === 'tickler') {
     buildTickler(key, body, accent, tools, group, limbs);
+  }
+  if (type.look === 'cairn') {
+    buildCairn(key, body, accent, tools, group, limbs);
   }
   group.userData.legs = limbs;
   group.scale.setScalar(type.s);

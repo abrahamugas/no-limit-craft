@@ -10,6 +10,7 @@
  *   toggle a door, open a chest, use a special block (register, bell, portal, shrine), eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
+ *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
  * Exports: raycastBlock, aimCreature, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
@@ -33,6 +34,7 @@ import {
 } from '../data/blocks.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
+import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
 import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, getBlock, isSolid, writeBlock } from '../world/voxels.js';
@@ -48,6 +50,8 @@ import { eatFruit, useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
+import { openTaskBox } from '../ui/task-box.js';
+import { breakOwnMoss } from './gloomroot.js';
 import { keysDown, buttonsDown } from './input.js';
 
 const DOOR_TOGGLE = { [DOOR]: DOOR_O, [DOOR_O]: DOOR, [DOOR2]: DOOR2_O, [DOOR2_O]: DOOR2 };
@@ -61,8 +65,11 @@ const BLOCK_ACTIONS = {
   shrine: useShrine,
 };
 
-/** The first non-liquid block within `maxDistance` of the camera: { x, y, z, b block, n normal, t distance }. */
-export function raycastBlock(maxDistance) {
+/**
+ * The first non-liquid block within `maxDistance` of the camera: { x, y, z, b block, n normal, t distance }.
+ * With `hitLiquids` water and lava count too, unless the camera is under water.
+ */
+export function raycastBlock(maxDistance, hitLiquids) {
   const origin = camera.getWorldPosition(new THREE.Vector3());
   const direction = camera.getWorldDirection(new THREE.Vector3());
   const cell = [Math.floor(origin.x), Math.floor(origin.y), Math.floor(origin.z)];
@@ -74,11 +81,12 @@ export function raycastBlock(maxDistance) {
   });
   let normal = [0, 0, 0];
   let distance = 0;
+  const seesLiquids = hitLiquids && !BLOCKS[getBlock(...cell)]?.liquid;
   let insideWall = G.mode === 'spectator' && isSolid(...cell);
   while (distance < maxDistance) {
     const block = getBlock(cell[0], cell[1], cell[2]);
     insideWall = insideWall && isSolid(...cell);
-    if (block && !insideWall && !BLOCKS[block]?.liquid) {
+    if (block && !insideWall && (seesLiquids || !BLOCKS[block]?.liquid)) {
       return { x: cell[0], y: cell[1], z: cell[2], b: block, n: normal, t: distance };
     }
     let axis;
@@ -133,6 +141,11 @@ export function hit() {
   if (G.role === 'visitor') {
     return;
   }
+  const close = aimCreature(3.5 + (S.third ? 4 : 0));
+  if (close && close.m.owner === playerId()) {
+    openTaskBox(close.m);
+    return;
+  }
   const direction = camera.getWorldDirection(new THREE.Vector3());
   if (weapon?.shot) {
     const origin = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4 : 0.7);
@@ -167,6 +180,10 @@ export function hit() {
 export function breakBlockAt(target) {
   const index = voxelIndex(target.x, target.y, target.z);
   const block = W.vox[index];
+  const moss = W.moss.get(index);
+  if (moss && !breakOwnMoss(target)) {
+    return;
+  }
   const edits = [[index, 0]];
   if (BLOCKS[block]?.door) {
     for (const dy of [-1, 1]) {
@@ -175,7 +192,9 @@ export function breakBlockAt(target) {
       }
     }
   }
-  setBlocks(edits);
+  if (!moss) {
+    setBlocks(edits);
+  }
   burst(
     new THREE.Vector3(target.x + 0.5, target.y + 0.3, target.z + 0.5),
     [BLOCKS[block].c, BLOCKS[block].top || BLOCKS[block].c],
@@ -183,14 +202,16 @@ export function breakBlockAt(target) {
     2.5,
   );
   tone(150, 0.08, 'triangle', 80);
-  if (G.mode === 'survival') {
+  if (G.mode === 'survival' && !moss?.t) {
     const heldSlot = P.sel;
     // Any of the four door ids drops the plain door item.
     gainItem('b:' + (BLOCKS[block].door ? DOOR : block), 1);
     P.sel = heldSlot;
     drawHud();
   }
-  delete G.chests[index];
+  if (!moss) {
+    delete G.chests[index];
+  }
 }
 
 function toggleDoor(target) {

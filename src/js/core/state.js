@@ -80,6 +80,8 @@ export const W = {
   castles: true, // pink castles are generated
   dimension: 'home', // which dimension is loaded (data/dimensions.js)
   customs: [], // invented block descriptions, in id order
+  moss: new Map(), // voxelIndex -> { o owner, b block before, t trap }, see world/moss.js
+  lastTrap: 0, // highest trap number in use
   special: new Set(), // voxel indices of blocks that act on a timer (pie cannons)
 };
 

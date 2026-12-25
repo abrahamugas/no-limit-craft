@@ -4,7 +4,7 @@
  * What: copies a creature's simulated state onto its model each frame and animates it.
  * How: position and facing come from the record; the `flags` bits add the status animations (spinning,
  *   dancing sway, tickle wobble, squashed by a pie, frozen stiff). Blobs pulse, floaters bob, wings
- *   flap, Tickler arms wave and legs swing with the distance walked.
+ *   flap, a Cairnroot's stones turn and its loose stones circle and strike, Tickler arms wave and legs swing with the distance walked.
  * Exports: drawCreature.
  * Careful: this runs for clients too, driven only by what the host sends (position, yaw, size, flags),
  *   so it must not read status timers or anything else that only the host has.
@@ -32,6 +32,16 @@ export function drawCreature(creature, dt, clock) {
   const size = creature.t.s * creature.s;
   const pulse = look === 'blob' ? 1 + Math.sin(clock * 6 + creature.id) * 0.08 : 1;
   group.scale.set(size / pulse, size * pulse * (pied ? 0.8 : 1), size / pulse);
+  if (look === 'cairn') {
+    // Rise out of the ground once each time the host says so.
+    const data = group.userData;
+    data.rise = flags & 128 && !data.rose ? 1 : Math.max(0, (data.rise || 0) - dt * 1.4);
+    data.rose = flags & 128;
+    group.position.y -= data.rise * 1.7 * size;
+    // It walks with a heavy rocking of the whole pile.
+    group.rotation.z += Math.sin(creature.walk * 0.5) * 0.05;
+    data.strike = (data.strike || 0) + ((flags & 64 ? 1 : 0) - (data.strike || 0)) * Math.min(1, dt * 14);
+  }
   if (look === 'float') {
     group.position.y += Math.sin(clock * 2 + creature.id) * 0.15;
   }
@@ -41,7 +51,21 @@ export function drawCreature(creature, dt, clock) {
 
   const groundSpeed = Math.hypot(creature.v.x, creature.v.z);
   group.userData.legs.forEach((limb, i) => {
-    if (limb.userData.w) {
+    if (limb.userData.stone) {
+      // Each stone of the pile grinds round by itself, more while walking or dancing.
+      const swing = 0.06 + Math.min(0.3, groundSpeed * 0.06) + (dancing ? 0.9 : 0);
+      limb.rotation.y = Math.sin(clock * (dancing ? 5 : 1.1) + limb.userData.stone * 2.1) * swing;
+    } else if (limb.userData.orbit) {
+      const strike = group.userData.strike || 0;
+      const angle = frozen ? 0.6 : clock * 0.9 + strike * 2;
+      const side = limb.userData.orbit;
+      limb.position.set(
+        Math.cos(angle) * 0.78 * side * (1 - strike * 0.7),
+        0.85 + Math.sin(clock * 1.7 + side) * 0.08,
+        Math.sin(angle) * 0.78 * side * (1 - strike) + strike * 0.95,
+      );
+      limb.rotation.set(clock * 0.7 * side, clock * 0.5, 0);
+    } else if (limb.userData.w) {
       limb.rotation.z = Math.sin(clock * (creature.k === 'bee' ? 40 : 11)) * 0.6 * limb.userData.w;
     } else if (limb.userData.arm) {
       limb.rotation.x = Math.sin(clock * 10 + i * 2) * 0.5;

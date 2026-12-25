@@ -9,6 +9,7 @@
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
  *        world commands (run here when we are the host, sent to the host when we are a client),
  *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
+ *   "clear my moss" comes before the permission check too (player/gloomroot.js).
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
  *   visitor can always get back. A client gets its answer to a world command later as a "tell"
@@ -25,6 +26,7 @@ import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
 import { runWorldCommand } from './world-commands.js';
 import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
+import { isClearMoss, clearOwnMoss } from '../player/gloomroot.js';
 
 const RANK_NAMES = '(visitor|member|operator|headmaster)';
 const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
@@ -73,6 +75,14 @@ export async function runCommand(raw, noAI) {
       say(`You are ${ownRank[1] === 'operator' ? 'an' : 'a'} ${ownRank[1]}. You can always switch back.`);
       return;
     }
+  }
+  // Taking back your own moss needs no permission: nobody else can do it.
+  if (isClearMoss(whole) && G.role !== 'visitor') {
+    const answer = clearOwnMoss();
+    if (answer) {
+      say(answer);
+    }
+    return;
   }
   if (!canUseCommands()) {
     say(

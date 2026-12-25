@@ -153,6 +153,88 @@ check('the headmaster can give a friend a power', await until(friend, `${powersO
 await say(host, "take away sam's powers");
 check('and take it away again', await until(friend, `${powersOf} === ''`));
 
+// ---- Gloomroot between players ----
+// Nobody can stand still in a real-time test on hilly ground, so the friend sends what the keys would send.
+const floor = (game) =>
+  value(
+    game,
+    `(() => { for (let x = 190; x < 215; x++) for (let z = 190; z < 215; z++) for (let y = 60; y < 72; y++)
+      m.vox()[x + z * 384 + y * 384 * 384] = y === 60 ? 3 : 0; return 1; })()`,
+  );
+await floor(host);
+await floor(friend);
+await say(host, 'remove all mobs');
+await value(host, 'm.P.p.set(212.5, 61, 212.5) && 1');
+await value(friend, 'm.P.p.set(200.5, 61, 200.5) && 1');
+await until(
+  host,
+  `[...window.__nlc.NET.others.values()][0].p.distanceTo({ x: 200.5, y: 61, z: 200.5 }) < 1.5`,
+);
+const mossAt = (x, z) => `window.__nlc.W.moss.get(${index(x, 60, z)})`;
+await value(friend, `m.queue({ k: 'grow', i: ${index(200, 60, 205)}, r: 1.5 })`);
+await value(friend, `m.queue({ k: 'raise' })`);
+check(
+  'without Gloomroot the host refuses moss and guardians',
+  (await said(friend, '/Ask a headmaster of this world/')) &&
+    (await value(host, `!${mossAt(200, 205)} && !m.mobs().length`)),
+);
+await say(host, 'give sam gloomroot powers');
+check('a headmaster can share Gloomroot with a friend', await until(friend, `${powersOf} === 'gloomroot'`));
+await value(friend, `m.queue({ k: 'grow', i: ${index(200, 60, 205)}, r: 1.5 })`);
+check(
+  "the friend's moss grows for both",
+  (await until(host, `!!${mossAt(200, 205)}`)) && (await until(friend, `!!${mossAt(200, 205)}`)),
+);
+check(
+  'and belongs to the friend',
+  await value(friend, `${mossAt(200, 205)}.o === window.__nlc.store.player`),
+);
+const breakAs = (game, x, z) =>
+  game.page.evaluate(
+    async ([bx, bz]) => (await import('/js/player/gloomroot.js')).breakOwnMoss({ x: bx, y: 60, z: bz }),
+    [x, z],
+  );
+await breakAs(host, 200, 205);
+check('the host cannot break it', await value(host, `!!${mossAt(200, 205)}`));
+await breakAs(friend, 200, 205);
+check(
+  'the friend can',
+  (await until(host, `!${mossAt(200, 205)}`)) && (await until(friend, `!${mossAt(200, 205)}`)),
+);
+await host.page.evaluate(async () => {
+  const { growForPlayer, localWho } = await import('/js/player/gloomroot.js');
+  growForPlayer(localWho(), { index: 208 + 208 * 384 + 60 * 384 * 384 }, 1.5);
+});
+await until(friend, `!!${mossAt(208, 208)}`);
+await value(friend, `m.queue({ k: 'unmoss', i: ${index(208, 60, 208)} })`);
+await value(friend, `m.queue({ k: 'set', e: [[${index(208, 60, 208)}, 14]] })`);
+await value(friend, `m.queue({ k: 'unmoss', all: 1 })`);
+await said(friend, '/Your moss is gone/');
+check(
+  "a friend cannot break the host's moss, even by sending the message directly",
+  await value(
+    host,
+    `!!${mossAt(208, 208)} && /Gloomroot/.test(window.__nlc.BLOCKS[m.vox()[${index(208, 60, 208)}]].n)`,
+  ),
+);
+await value(friend, `m.queue({ k: 'raise' })`);
+const guards = `m.mobs().filter((c) => c.k === 'cairnroot')`;
+check(
+  'the friend raises two guardians of their own',
+  (await until(
+    friend,
+    `${guards}.length === 2 && ${guards}.every((c) => c.owner === window.__nlc.store.player)`,
+  )) && (await until(host, `${guards}.length === 2`)),
+);
+await value(friend, `m.queue({ k: 'task', i: ${guards}[0].id, t: 'dance', b: 1 })`);
+check('and gives them a task', await until(friend, `${guards}.some((c) => c.flags & 8)`));
+await say(host, "take away sam's gloomroot powers");
+check(
+  'taking the power away sends the guardians off',
+  (await until(friend, `${powersOf} === ''`)) && (await until(friend, `${guards}.length === 0`)),
+);
+await say(host, 'clear my moss');
+
 // ---- everybody travels together ----
 await say(host, 'travel to frosthold');
 check(

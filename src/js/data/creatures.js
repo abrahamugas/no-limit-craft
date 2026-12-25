@@ -3,8 +3,8 @@
  *
  * What: every creature type and the words players may use for it in commands.
  * How: CREATURE_TABLE rows are [name, health, speed, body colour, accent colour, size, look, temper,
- *   words]. They are expanded into records { k key, n, hp, sp, c, c2, s, look, hos, re }.
- *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler).
+ *   words]. They are expanded into records { k key, n, hp, sp, c, c2, s, look, hos, re, owned }.
+ *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler, cairn).
  *   hos: 0 passive, 1 hostile melee, 2 hostile ranged, 3 neutral (fights back when hit).
  *   re is a word-boundary regular expression built from the words column, with optional plural.
  * Exports: CREATURES, creatureKind.
@@ -66,12 +66,18 @@ const CREATURE_TABLE = {
   ],
   pinkcat: ['Rosepaw', 12, 2.2, '#f29ac0', '#ffe3ee', 0.7, 'quad', 0, 'pink cat|pink kitten|rosepaw'],
   dummy: ['Straw dummy', 30, 0, '#d1b56a', '#a8322f', 1, 'biped', 0, 'straw dummy|dummy|dummies|scarecrow'],
+  // Only the Gloomroot power raises these, see OWNED below.
+  cairnroot: ['Cairnroot', 120, 2.6, '#6f6a5e', '#5a3524', 2, 'cairn', 0, 'cairnroot|guardian|warden'],
 };
+
+/** Creatures that always belong to a player: no eggs, no spawning by command and never wild. */
+const OWNED = ['cairnroot'];
 
 export const CREATURES = {};
 for (const key in CREATURE_TABLE) {
   const [n, hp, sp, c, c2, s, look, hos, words] = CREATURE_TABLE[key];
-  CREATURES[key] = { k: key, n, hp, sp, c, c2, s, look, hos, re: new RegExp('\\b(' + words + ')(s|es)?\\b') };
+  const re = new RegExp('\\b(' + words + ')(s|es)?\\b');
+  CREATURES[key] = { k: key, n, hp, sp, c, c2, s, look, hos, re, owned: OWNED.includes(key) };
 }
 
 export const creatureKind = (type) => (type.hos === 3 ? 'neutral' : type.hos ? 'hostile' : 'passive');

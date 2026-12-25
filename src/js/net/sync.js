@@ -8,11 +8,13 @@
  *     every 280 ms  the host sends creature positions: 36 per message, up to four messages each time.
  *                   With more than 144 creatures one full pass takes several rounds.
  * Exports: startNetworkTimers.
- * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags]; flag bit 32 means "angry".
+ * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags, owner]; flag bit 32 means "angry"
+ *   and owner is only there for guardians.
  *   Chunks carry `o` (offset of the first row) and `l` (true on the last chunk) so clients can remove
  *   creatures that were not mentioned in a full pass. An empty world still sends one empty chunk.
  */
 import { G, P, E, NET } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 import { nickname } from './link.js';
 
 const CREATURES_PER_MESSAGE = 36;
@@ -38,6 +40,7 @@ function publishPresence() {
         a: P.armor,
         m: G.mode,
         h: P.fx.cloak > 0 ? 1 : 0,
+        u: playerId(),
       })
       .catch(() => {});
   }
@@ -60,6 +63,7 @@ function broadcastCreatures() {
     +creature.yaw.toFixed(1),
     +creature.s.toFixed(2),
     (creature.flags || 0) | (creature.mad > 0 ? 32 : 0),
+    ...(creature.owner ? [creature.owner] : []),
   ];
   let messages = 0;
   do {

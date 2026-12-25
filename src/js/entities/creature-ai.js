@@ -9,8 +9,11 @@
  *     3. turn towards the goal,
  *     4. react to touched blocks (launch pads, tickle machines, bombs, ...),
  *     5. apply velocity, gravity or hovering, and collide with the world,
+ *     A creature held by a moss trap skips stages 2 to 5, and a guardian takes its goal from its task
+ *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
- *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied).
+ *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
+ *        for guardians).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -27,6 +30,7 @@ import { moveAndSlide, blockAt, touchedEffects } from './physics.js';
 import { burst } from './particles.js';
 import { applyEffect, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
+import { stepGuardian } from './guardians.js';
 
 const REPEATING_EFFECTS = ['launch', 'bounce', 'fan', 'spin', 'freeze', 'dance'];
 const TICKLER_PRANKS = ['tickle', 'tickle', 'spin', 'launch', 'dance', 'pie'];
@@ -174,6 +178,15 @@ function reactToTouchedBlocks(creature, touched, dt) {
   }
 }
 
+const packFlags = (status) =>
+  (status.tickle > 0 ? 1 : 0) |
+  (status.spin > 0 ? 2 : 0) |
+  (status.freeze > 0 ? 4 : 0) |
+  (status.dance > 0 ? 8 : 0) |
+  (status.pie > 0 ? 16 : 0) |
+  (status.work > 0 ? 64 : 0) |
+  (status.rise > 0 ? 128 : 0);
+
 /** players is the list from everyone() in net/link.js, worked out once per frame by the caller. */
 export function stepCreature(creature, dt, players) {
   const status = creature.st;
@@ -195,16 +208,30 @@ export function stepCreature(creature, dt, players) {
     creature.mad -= dt;
   }
 
+  if (creature.trap) {
+    // Held by moss: it stands still, like a frozen creature, until its trap is opened.
+    creature.pin = creature.pin || creature.p.clone();
+    creature.p.copy(creature.pin);
+    creature.v.set(0, 0, 0);
+    creature.flags = packFlags(status) | 4;
+    return;
+  }
+
   const plan = { goal: null, speed: type.sp * (creature.fast || 1), stop: 0.6 };
   const order = creature.order;
   if (order) {
     followOrder(creature, order, players, plan);
+  } else if (creature.owner) {
+    stepGuardian(creature, dt, players, plan);
+    if (creature.gone) {
+      return;
+    }
   } else if (creature.k === 'tickler') {
     ticklerRoam(creature, plan);
   } else if (isAngry(creature) && G.set.mobsBite) {
     chasePlayers(creature, players, plan);
   }
-  if (!plan.goal && plan.speed && !order) {
+  if (!plan.goal && plan.speed && !order && !creature.owner) {
     // Wander: every few seconds pick a nearby point, or decide to stand still.
     if (creature.wt < 0) {
       creature.wt = rnd(2, 6);
@@ -294,10 +321,5 @@ export function stepCreature(creature, dt, players) {
     creature.p.set(creature.p.x, WORLD_Y - 2, creature.p.z);
   }
   creature.walk += Math.hypot(creature.v.x, creature.v.z) * dt * 5;
-  creature.flags =
-    (status.tickle > 0 ? 1 : 0) |
-    (status.spin > 0 ? 2 : 0) |
-    (status.freeze > 0 ? 4 : 0) |
-    (status.dance > 0 ? 8 : 0) |
-    (status.pie > 0 ? 16 : 0);
+  creature.flags = packFlags(status);
 }

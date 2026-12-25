@@ -4,12 +4,13 @@
  * What: loads everything the game remembers (settings, nickname, the list of worlds) and writes it back.
  * How: one JSON document in localStorage under STORAGE_KEY, shaped
  *   { set: settings, nick: string, worlds: [world, ...], history: [commands], visits: { world id:
- *   { powers, played } } for worlds of friends }. `store` is that document in memory; other
+ *   { powers, played } } for worlds of friends, player: this browser's number (core/identity.js) }. `store` is that document in memory; other
  *   modules change it and then call persist().
  * Exports: store, persist.
  * Careful: a world record is { id, name, terrain, mode, seed, role, time, edits: [[voxelIndex, blockId]],
  *   custom: [invented blocks], weapons: {invented weapons}, chests, inv, bar, armor, pos, mobs,
- *   size, start, powers, active, played, where, dims: { dimension: { edits, chests, pos, mobs } } }.
+ *   size, start, powers, active, played, where, moss, gloom: [player ids a headmaster gave Gloomroot],
+ *   dims: { dimension: { edits, chests, pos, mobs, moss } } }.
  *   session.js writes it; keep the shape so old saves still load. localStorage can be missing or
  *   full, so both reading and writing are wrapped and persist() reports failure instead of throwing.
  */

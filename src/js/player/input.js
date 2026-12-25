@@ -226,6 +226,8 @@ function onKeyDown(event) {
     openCommandBar();
   }
   if (code === 'KeyQ') {
+    // Punching a guardian opens a text box, which should not start with this letter.
+    event.preventDefault();
     hit();
   }
   if (code === 'KeyR') {

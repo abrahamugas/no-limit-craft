@@ -137,8 +137,8 @@ export const LANTERN = defineSpecial('Camp lantern', '#ffd890', {
   glow: 1,
   box: [0.32, 0, 0.32, 0.68, 0.6, 0.68],
 });
-export const GLOOMROOT = defineSpecial('Gloomroot', '#12333a', { pat: 'gloomroot' });
-export const GLOOMGLOW = defineSpecial('Glowing Gloomroot', '#1a7f86', { pat: 'gloomroot', glow: 1 });
+export const GLOOMROOT = defineSpecial('Gloomroot', '#74803a', { pat: 'gloomroot' });
+export const GLOOMGLOW = defineSpecial('Glowing Gloomroot', '#7f8a3c', { pat: 'gloomroot', glow: 1 });
 export const PINKSTONE = defineSpecial('Castle pinkstone', '#dfa0b4', { pat: 'brick' });
 export const PINKTRIM = defineSpecial('Castle trim', '#f4d3dc', { pat: 'carved' });
 export const PINKROOF = defineSpecial('Castle roof tiles', '#c0567f', { pat: 'shingle' });
@@ -167,7 +167,7 @@ export const FRUITS = [
   fruit('Stonefig', '#7d6448', 'earth'),
   fruit('Voltcherry', '#4fd0c8', 'energy'),
   fruit('Nightgrape', '#3a2a52', 'shadow'),
-  fruit('Mossapple', '#1f6a63', 'gloomroot'),
+  fruit('Mossapple', '#8d9a35', 'gloomroot'),
   fruit('Skyapple', '#e4d6f0', 'fly'),
   fruit('Zoomberry', '#e0b02e', 'speed'),
   fruit('Springpeach', '#eba07c', 'jump'),

@@ -8,6 +8,10 @@
  *     hit { i id, d damage, f effect, v [x, z] }   I hit a creature
  *     egg { m type, p [x, y, z], l }               spawn a creature (l: a training dummy that vanishes)
  *     bomb { p, d }                                my explosion, apply it to creatures
+ *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
+ *     unmoss { i index } or { all }                break my moss, or clear all of it
+ *     raise {}                                     raise or call back my guardians
+ *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
  *     rank { id, r }  /  allow { id, v }           change someone's rank or command permission
  *   From the host:
@@ -17,11 +21,14 @@
  *     ed { e edits }                               saved edits, in batches
  *     roles { r ranks, a allowed }                 everyone's rank and command permission
  *     env { t time, r rain, g gravity }            time of day, weather, gravity
+ *     moss { e rows }                              moss that grew or went (world/moss.js)
+ *     gift { b block, n amount }                   blocks a guardian collected for you
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
+ *     bloom { p, v, s reach }   the look of a Bloomburst
  * Exports: handleMessage, sendWorldTo.
  * Careful: never trust a message. Every field is type-checked and clamped here, and what a sender may
  *   do depends on the rank the HOST has recorded for them, not on anything they claim. Visitors may
@@ -39,6 +46,10 @@ import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
 import { spawnCreature, removeCreatures, hurtCreature } from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
+import { showBloom } from '../entities/bloom.js';
+import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
+import { gainItem } from '../player/inventory.js';
+import { growForPlayer, raiseForPlayer, taskForPlayer } from '../player/gloomroot.js';
 import { broadcastRoles } from '../ranks.js';
 import { normalize } from '../commands/parse.js';
 import { runWorldCommand } from '../commands/world-commands.js';
@@ -64,7 +75,7 @@ function applyEdits(edits, allowed) {
     const [index, block] = edit;
     const validIndex = Number.isInteger(index) && index >= 0 && index < W.vox.length;
     const validBlock = Number.isInteger(block) && (block === 0 || BLOCKS[block]);
-    if (validIndex && validBlock && (!allowed || allowed(index, block))) {
+    if (validIndex && validBlock && !W.moss.has(index) && (!allowed || allowed(index, block))) {
       writeBlock(index, block);
     }
   }
@@ -89,6 +100,8 @@ export function sendWorldTo(peerId) {
   for (let start = 0; start < edits.length; start += 250) {
     netSend({ k: 'ed', to: peerId, e: edits.slice(start, start + 250) });
   }
+  flushMoss();
+  sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
   broadcastRoles();
 }
@@ -103,7 +116,7 @@ function applyCreatureRows(message) {
     if (!Array.isArray(row) || !CREATURES[row[1]] || !row.slice(2).every(isNumber)) {
       continue;
     }
-    const [id, key, x, y, z, yaw, size, flags] = row;
+    const [id, key, x, y, z, yaw, size, flags, owner] = row;
     NET.seenMobIds?.add(id);
     let creature = byId.get(id);
     if (!creature) {
@@ -115,7 +128,8 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & 31;
+    creature.flags = flags & (31 | 64 | 128);
+    creature.owner = owner || 0;
     creature.mad = flags & 32 ? 1 : 0;
   }
   if (message.l && NET.seenMobIds) {
@@ -181,6 +195,12 @@ function handleHostMessage(message) {
   if (message.k === 'pw' && message.to === NET.me && ABILITY_ACTIONS.includes(message.a)) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
   }
+  if (message.k === 'moss') {
+    applyMossRows(message.e);
+  }
+  if (message.k === 'gift' && message.to === NET.me && BLOCKS[message.b]) {
+    gainItem('b:' + message.b, clamp(Math.round(+message.n) || 1, 1, 64));
+  }
   if (message.k === 'tell' && message.to === NET.me) {
     say(String(message.t).slice(0, 200));
   }
@@ -203,6 +223,11 @@ function handleSharedMessage(message, mayBuild, fromHost) {
   if (message.k === 'cust' && (mayBuild || fromHost) && message.d && message.d.n) {
     addCustomBlock(message.d);
   }
+  if (message.k === 'bloom' && isNumberList(message.p) && isNumberList(message.v) && isNumber(message.s)) {
+    if (message.p.length === 3 && message.v.length === 3) {
+      showBloom(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 20));
+    }
+  }
   const isShot =
     message.k === 'shot' &&
     Array.isArray(message.p) &&
@@ -219,18 +244,69 @@ function handleSharedMessage(message, mayBuild, fromHost) {
   }
 }
 
+/** Host: a client uses Gloomroot. Their moss is theirs for good; the rest needs the power. */
+function handleGloomroot(from, message, role) {
+  const sender = NET.others.get(from);
+  if (!sender?.uid) {
+    return;
+  }
+  const { uid } = sender;
+  if (message.k === 'unmoss') {
+    if (message.all) {
+      const count = clearMoss(uid);
+      const answer = count
+        ? `Your moss is gone. ${count} blocks are back as they were.`
+        : 'You have no moss here.';
+      netSend({ k: 'tell', to: from, t: answer });
+    } else {
+      breakMoss(message.i, uid);
+    }
+    return;
+  }
+  const mayUse = role === 'headmaster' || (G.world.gloom || []).includes(uid);
+  if (!mayUse || sender.mode === 'spectator') {
+    netSend({ k: 'tell', to: from, t: 'Ask a headmaster of this world for Gloomroot first.' });
+    return;
+  }
+  const mayCommand = RANK[role] >= 2 || !!G.allow[from];
+  const who = { id: from, uid, p: sender.p.clone(), yaw: sender.yaw, role, mayCommand };
+  if (message.k === 'grow' && G.mode !== 'adventure') {
+    const creature = E.mobs.find((candidate) => candidate.id === message.c);
+    if (creature && creature.p.distanceTo(who.p) < 60) {
+      growForPlayer(who, { creature });
+    } else if (Number.isInteger(message.i) && W.vox[message.i] && isNumber(message.r)) {
+      growForPlayer(who, { index: message.i }, clamp(message.r, 1, 3));
+    }
+  }
+  if (message.k === 'raise') {
+    raiseForPlayer(who);
+  }
+  if (message.k === 'task' && typeof message.t === 'string') {
+    taskForPlayer(who, message.i, message.t.slice(0, 200), !!message.b);
+  }
+}
+
 /** Host: requests from a client who is at least a member. */
 function handleClientRequest(from, message, role) {
   if (message.k === 'hit') {
     const creature = E.mobs.find((candidate) => candidate.id === message.i);
-    if (creature) {
+    if (creature && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
       const damage = clamp(+message.d || 0, 0, 25);
       const effect = typeof message.f === 'string' ? message.f : null;
       const direction = isNumberList(message.v) ? new THREE.Vector3(message.v[0], 0, message.v[1]) : null;
       hurtCreature(creature, damage, effect, direction, 1);
     }
   }
-  if (message.k === 'egg' && CREATURES[message.m] && isNumberList(message.p) && message.p.length === 3) {
+  if (['grow', 'unmoss', 'raise', 'task'].includes(message.k)) {
+    handleGloomroot(from, message, role);
+  }
+  if (
+    message.k === 'egg' &&
+    CREATURES[message.m] &&
+    !CREATURES[message.m].owned &&
+    isNumberList(message.p) &&
+    message.p.length === 3
+  ) {
     spawnCreature(message.m, ...message.p, message.l && message.m === 'dummy' ? { life: 120 } : {});
   }
   if (message.k === 'bomb' && isNumberList(message.p)) {
@@ -243,7 +319,7 @@ function handleClientRequest(from, message, role) {
       return;
     }
     const text = normalize(String(message.t).slice(0, 200));
-    const speaker = { id: from, p: sender.p, yaw: sender.yaw, role };
+    const speaker = { id: from, uid: sender.uid, p: sender.p, yaw: sender.yaw, role };
     const reply = isAbilityCommand(text)
       ? runAbilityCommand(text, speaker)
       : runWorldCommand(String(message.t), text, speaker);

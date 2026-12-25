@@ -518,12 +518,21 @@ export const RELIEF = {
     return put(t, 0.5, s * 0.55 - 0.25);
   },
   gloomroot(u, v, t) {
-    const strand = Math.abs(t.noise(u, v, 4, 3) - 0.5);
-    const c = t.cells(u, v, 5);
-    if (strand < 0.05) {
-      return put(t, 1, 0.1, t.block.glow ? '#8df4dc' : '#2f8d86');
+    // Shaggy moss hanging in tufts, woody root cords pressed into it, and lit seed pods where it glows.
+    const c = t.cells(u, v, 4);
+    if (t.block.glow && c.centre < 0.3 && c.id > 0.35) {
+      return put(t, 1 - c.centre, 0.35 - c.centre * 1.6, '#f5a93a');
     }
-    return put(t, 0.4 + grain(t, u, v), (c.id - 0.5) * 0.4 + grain(t, u, v) * 0.4);
+    const cord = Math.abs(t.noise(u, v, 3, 3) - 0.5);
+    if (cord < 0.045) {
+      return put(t, 0.95 - cord * 5, (0.03 - cord) * 5 + grain(t, u, v) * 0.4, '#6b3d29');
+    }
+    const hair = t.noise(u, (v + t.noise(u, v, 4, 5) * 0.12) % 1, 16, 7) - 0.5;
+    return put(
+      t,
+      0.35 + c.edge * 0.6 + hair * 0.7,
+      (c.id - 0.5) * 0.35 + hair * 0.5 - (c.edge < 0.08 ? 0.18 : 0),
+    );
   },
   books(u, v, t) {
     if (t.face) {

@@ -124,12 +124,15 @@ export function findCount(text, fallback = 1) {
 
 /**
  * The creatures a sentence is about, nearest to the speaker first, or null when it names none.
+ * Guardians obey only their owner, and only when they are named.
  * The returned array carries `kind`, the creature type that was named (undefined for "all mobs").
  */
 export function selectCreatures(text, speaker) {
   const kind = findCreatureKey(text);
   let list = E.mobs.filter((creature) =>
-    kind ? creature.k === kind : creature.k !== 'tickler' && creature.k !== 'dummy',
+    kind
+      ? creature.k === kind && (!creature.owner || creature.owner === speaker.uid)
+      : creature.k !== 'tickler' && creature.k !== 'dummy' && !creature.owner,
   );
   const namesEveryone =
     /\b(mobs?|creatures?|animals?|monsters?|everyone|everything|every ?body|them|they|all)\b/.test(text);
@@ -250,5 +253,5 @@ export function findItem(text) {
     return 'b:' + block;
   }
   const creature = findCreatureKey(text);
-  return creature ? 'm:' + creature : null;
+  return creature && !CREATURES[creature].owned ? 'm:' + creature : null;
 }

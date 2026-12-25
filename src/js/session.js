@@ -11,9 +11,10 @@
  *   and position: home's are fields of the record itself, the others are in record.dims[key].
  * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
- *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size]], pos as [x, y, z]. Old saves may
+ *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
  *   lack any field, so every read has a default. A client saves only its own powers, under the world's id
  *   in store.visits, because the world belongs to the host. At most MAX_SAVED_CREATURES are saved.
+ *   Guardians don't travel: they go when everybody leaves for another dimension and X raises them again.
  *   beginPlaying() is also used when joining a friend, with a minimal { name, mode } record.
  */
 import { $ } from './core/utils.js';
@@ -30,7 +31,9 @@ import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
 import { wearSuit } from './player/inventory.js';
-import { cleanPowers } from './player/abilities.js';
+import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
+import { packMoss, unpackMoss } from './world/moss.js';
+import { dismissGuardians } from './entities/guardians.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -117,6 +120,9 @@ export function beginPlaying(world) {
   S.handKey = '';
   drawHud();
   drawPowerHud();
+  if (dropForbiddenPowers()) {
+    say('Gloomroot is only for headmasters now. Say: make me headmaster, then: give me gloomroot powers');
+  }
   if (own.start || position || !W.sites.length || W.dimension !== 'home') {
     lockPointer();
   } else {
@@ -131,14 +137,15 @@ function loadPlace(world, dimension) {
     dimension,
     castles: G.set.castles,
   });
+  unpackMoss(place.moss);
   return place;
 }
 
 function populate(place) {
   if (place.mobs) {
-    for (const [key, x, y, z, size, wild] of place.mobs) {
+    for (const [key, x, y, z, size, wild, trap, owner] of place.mobs) {
       const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
-      spawnCreature(key, x, y, z, { s: size, wild, home });
+      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner });
     }
   } else {
     for (let i = 0; i < STARTING_WILD_CREATURES; i++) {
@@ -185,6 +192,7 @@ export function travelTo(dimension) {
   if (W.dimension === dimension) {
     return `You are already in ${n}.`;
   }
+  dismissGuardians();
   saveWorld();
   const place = loadPlace(G.world, dimension);
   G.world.where = dimension;
@@ -248,6 +256,7 @@ export function saveWorld() {
   Object.assign(placeOf(world, W.dimension), {
     edits: [...W.edits],
     chests: G.chests,
+    moss: packMoss(),
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: E.mobs
       .filter((creature) => !creature.life)
@@ -259,6 +268,7 @@ export function saveWorld() {
         +creature.p.z.toFixed(1),
         creature.s,
         creature.wild,
+        ...(creature.trap || creature.owner ? [creature.trap, creature.owner] : []),
       ]),
   });
   if (!persist() && !G.warned) {

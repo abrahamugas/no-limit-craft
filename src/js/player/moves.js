@@ -5,6 +5,7 @@
  * How: useMove(slot) looks up the move (data/powers.js), checks its waiting time (P.fx.move0 to move2) and
  *   runs the function for its kind. Everything grows with the power's level: damage, reach and time go up
  *   and waiting goes down. Each use earns one point and each creature hit earns three.
+ *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreature(), so this works for clients too. Blink stops in front
  *   of solid blocks. The host limits one hit to 25 damage.
@@ -20,6 +21,7 @@ import { hitCreature } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
+import { bloomburst, raise } from './gloomroot.js';
 import { PLAYER_HALF_WIDTH, PLAYER_HEIGHT } from './status.js';
 
 /** Level 1 is about three quarters of the listed numbers, level 10 double. */
@@ -102,15 +104,8 @@ const KINDS = {
     burst(P.p, [info.c, info.c2], 60, 6);
     say(`You are faster and can fly for ${Math.round(P.fx.surge)} seconds.`);
   },
-  pull({ move, info, owned }) {
-    const targets = creaturesWithin(move.reach + owned.level * 0.5);
-    for (const creature of targets) {
-      const towards = P.p.clone().sub(creature.p).setY(0).normalize();
-      hitCreature(creature, 1, null, towards.multiplyScalar(3));
-    }
-    gainXp(owned, Math.min(5, targets.length) * 2);
-    burst(P.p, [info.c, info.c2], 50, 8);
-  },
+  bloom: bloomburst,
+  raise,
 };
 
 export const moveReady = (slot) => !(P.fx['move' + slot] > 0);
@@ -126,6 +121,10 @@ export function useMove(slot) {
   }
   const info = powerInfo(owned);
   const move = info.moves[slot];
+  if (move.hold) {
+    // Works for as long as the key is down, see player/gloomroot.js.
+    return;
+  }
   P.fx['move' + slot] = move.wait * (1.1 - owned.level * 0.05);
   S.swing = 1;
   tone(240 + slot * 90, 0.25, 'triangle', 700 + slot * 150);

@@ -42,6 +42,9 @@ import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
 import { stepEye, worldSpeed } from './player/eye.js';
 import { stepChallenge } from './player/challenges.js';
+import { stepGloomroot } from './player/gloomroot.js';
+import { stepMoss } from './world/moss.js';
+import { stepBlooms } from './entities/bloom.js';
 import { initInput } from './player/input.js';
 import { runCommand } from './commands/run.js';
 import { everyone } from './net/link.js';
@@ -230,10 +233,12 @@ function step(dt) {
     stepPlayer(speed < 1 ? dt * 0.65 : dt);
     stepAbilities(dt);
     stepChallenge(dt);
+    stepGloomroot(dt);
     stepShots(dt * speed);
     if (!NET.client) {
       stepSpawnQueue(dt);
       simulateWorld(dt * speed);
+      stepMoss(dt);
     } else {
       followHostCreatures(dt);
     }
@@ -243,6 +248,7 @@ function step(dt) {
   drawCreatures(dt, S.clock);
   animateFriends(dt);
   stepParticles(dt);
+  stepBlooms(dt);
   if (G.on) {
     placeGameCamera(dt);
   } else {

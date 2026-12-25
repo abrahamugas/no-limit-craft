@@ -9,6 +9,9 @@
  *       to network target position (clients only) }.
  *   st holds countdowns in seconds: tickle, spin, freeze, dance, fire, pie, hit, plus short guard
  *   timers (sh, hb, fb, tp, rest) that stop an effect repeating every frame.
+ *   st.work and st.rise only drive a guardian's animation.
+ *   trap is the number of the moss trap holding it (0 for none) and pin where it is held. owner is the
+ *   player id of whoever raised a guardian (0 for others), see entities/guardians.js.
  *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands.
  *   There is no limit on how many creatures a world can have. Most of them have no model of their own
  *   (g is null): entities/crowd.js gives full models to the nearest ones and draws the rest cheaply.
@@ -23,6 +26,7 @@
  */
 import { rnd, pick } from '../core/utils.js';
 import { G, E, NET, isNight } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { CREATURES } from '../data/creatures.js';
 import { netSend } from '../net/link.js';
@@ -54,6 +58,8 @@ export function spawnCreature(key, x, y, z, options = {}) {
     wild: options.wild ? 1 : 0,
     home: options.home || null,
     life: options.life || 0,
+    trap: options.trap || 0,
+    owner: options.owner || 0,
   };
   E.mobs.push(creature);
   return creature;
@@ -90,7 +96,7 @@ export function removeCreatures(list, withConfetti) {
   E.mobs = E.mobs.filter((creature) => !creature.gone);
 }
 
-/** Apply a named effect (from a block, weapon or command). `direction` is used by launch only. */
+/** Apply a named effect (from a block, weapon or command). `direction` is used by launch and shove. */
 export function applyEffect(creature, effect, direction) {
   const status = creature.st;
   if (effect === 'tickle') {
@@ -106,6 +112,11 @@ export function applyEffect(creature, effect, direction) {
       creature.v.z += direction.z * 7;
     }
     floatWord(creature.p, 'wheee!');
+  }
+  if (effect === 'shove' && direction) {
+    creature.v.x += direction.x * 16;
+    creature.v.z += direction.z * 16;
+    creature.v.y = Math.max(creature.v.y, 7);
   }
   if (effect === 'fan') {
     creature.v.y = Math.max(creature.v.y, 6);
@@ -175,8 +186,11 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
   }
 }
 
-/** The local player hits a creature: applied here when we simulate, sent to the host when we do not. */
+/** The local player hits a creature (never their own guardian): applied here when we simulate, sent to the host when we do not. */
 export function hitCreature(creature, damage, effect, direction) {
+  if (creature.owner === playerId()) {
+    return;
+  }
   countHit(creature);
   if (NET.client) {
     netSend({

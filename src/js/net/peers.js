@@ -3,7 +3,8 @@
  *
  * What: keeps NET.others, the list of friends in the room with their body models, up to date.
  * How: every player publishes a small "presence" about nine times a second (net/sync.js):
- *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak }. handlePeers() gets the room's full peer
+ *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
+ *   u player id (core/identity.js) }. handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -90,6 +91,7 @@ export function handlePeers(change) {
     }
     other.to.set(position[0], position[1], position[2]);
     other.yaw = position[3];
+    other.uid = Number.isSafeInteger(presence.u) && presence.u > 0 ? presence.u : 0;
     other.mode = presence.m;
     other.cloaked = !!presence.h;
     other.g.visible = presence.m !== 'spectator';

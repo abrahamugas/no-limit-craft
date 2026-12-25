@@ -50,7 +50,10 @@ const CATALOGUE = {
   Traps: () => blockKeys((block) => block.trap),
   Weapons: () => Object.keys(WEAPONS).map((key) => 'w:' + key),
   Suits: () => Object.keys(SUITS).map((key) => 'a:' + key),
-  Creatures: () => Object.keys(CREATURES).map((key) => 'm:' + key),
+  Creatures: () =>
+    Object.keys(CREATURES)
+      .filter((key) => !CREATURES[key].owned)
+      .map((key) => 'm:' + key),
   'My blocks': () => blockKeys((block) => block.custom),
 };
 

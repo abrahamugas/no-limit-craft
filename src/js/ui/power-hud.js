@@ -4,7 +4,8 @@
  * What: shows the active power with its level and three moves, the powers that are always on, the time
  *   left on fruit powers, and the energy eye.
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
- *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons.
+ *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons; a move
+ *   with `hold` presses its key for as long as the finger stays down.
  * Exports: drawPowerHud, updatePowerHud.
  */
 import { $, el, makeCanvas } from '../core/utils.js';
@@ -12,6 +13,7 @@ import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
 import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
+import { keysDown } from '../player/input.js';
 
 const KEYS = ['Z', 'X', 'C'];
 
@@ -19,7 +21,22 @@ function moveButton(move, slot) {
   const button = el('button', { className: 'mv' }, el('b', { textContent: KEYS[slot] }), move.n, el('i'));
   button.onpointerdown = (event) => {
     event.preventDefault();
-    useMove(slot);
+    if (!move.hold) {
+      useMove(slot);
+      return;
+    }
+    // Listen on the window, because the panel is drawn again whenever the power grows.
+    const code = 'Key' + KEYS[slot];
+    keysDown[code] = 1;
+    const release = (up) => {
+      if (up.pointerId === event.pointerId) {
+        delete keysDown[code];
+        removeEventListener('pointerup', release);
+        removeEventListener('pointercancel', release);
+      }
+    };
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
   };
   return button;
 }
@@ -35,7 +52,7 @@ function drawEye() {
   context.quadraticCurveTo(32, -12, 62, 20);
   context.quadraticCurveTo(32, 52, 2, 20);
   context.fill();
-  context.strokeStyle = '#1f8f8a';
+  context.strokeStyle = '#8d9a35';
   context.lineWidth = 2;
   for (let i = 0; i < 14; i++) {
     const angle = (i / 14) * Math.PI * 2;
@@ -100,7 +117,7 @@ export function updatePowerHud() {
   const moves = activePower() ? powerInfo(activePower()).moves : [];
   panel.querySelectorAll('.mv > i').forEach((bar, slot) => {
     const waiting = Math.max(0, P.fx['move' + slot] || 0);
-    bar.style.width = Math.min(100, (waiting / moves[slot].wait) * 100) + '%';
+    bar.style.width = Math.min(100, (waiting / (moves[slot].wait || 1)) * 100) + '%';
   });
   const fading = P.powers.filter((owned) => owned.left);
   const text = fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`).join('  ');

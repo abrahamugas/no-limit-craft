@@ -20,7 +20,7 @@ import { CREATURES } from '../data/creatures.js';
 import { getBlock, groundY } from '../world/voxels.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 
-const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy'];
+const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot'];
 const WILD_NEARBY = 14;
 const NEARBY = 70;
 const FORGOTTEN = 130;
