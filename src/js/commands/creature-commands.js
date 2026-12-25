@@ -45,7 +45,8 @@ export function spawnCreatures(text, kind, speaker) {
   const forwardZ = Math.cos(speaker.yaw);
   const wanted = Math.max(1, findCount(text));
   const size = /giant|huge|big/.test(text) ? 2.2 : /tiny|baby|small|mini/.test(text) ? 0.45 : 1;
-  const ahead = 5 + Math.sqrt(wanted / 3);
+  // A guardian makes them appear around itself, a player a little further away.
+  const ahead = speaker.onTheSpot ? 0 : 5 + Math.sqrt(wanted / 3);
   queueSpawn(kind, wanted, origin.x + forwardX * ahead, origin.y, origin.z + forwardZ * ahead, size);
   const countText = kind === 'tickler' && wanted === 1 ? '' : wanted.toLocaleString('en-US') + ' ';
   const plural = wanted > 1 ? 's' : '';
