@@ -10,6 +10,7 @@
  *   so it must not read status timers or anything else that only the host has.
  */
 import { CORE_SECONDS, drawCore } from './core-frost.js';
+import { drawVines } from './vines.js';
 
 export function drawCreature(creature, dt, clock) {
   const group = creature.g;
@@ -54,7 +55,9 @@ export function drawCreature(creature, dt, clock) {
   const coldFor = flags & 256 ? (group.userData.cold || 0) + dt : 0;
   group.userData.cold = coldFor;
   const upright = look === 'biped' || look === 'tickler';
-  drawCore(group, coldFor / CORE_SECONDS, upright ? 0.5 : 0.7, upright ? 1.6 : 0.9);
+  const ivy = flags & 512;
+  drawCore(group, ivy ? 0 : coldFor / CORE_SECONDS, upright ? 0.5 : 0.7, upright ? 1.6 : 0.9);
+  drawVines(group, ivy ? 'ivy' : '', coldFor / 2, upright ? 0.45 : 0.75, upright ? 1.6 : 0.9);
 
   const groundSpeed = Math.hypot(creature.v.x, creature.v.z);
   group.userData.legs.forEach((limb, i) => {

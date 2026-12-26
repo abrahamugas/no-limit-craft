@@ -1,5 +1,5 @@
 /*
- * The box for typing what to build in snow (Snowcrown, Z).
+ * The box for typing what to build in snow (Snowcrown, Z) or grow out of plants (plant power, X).
  *
  * What: type anything, then right-click in the world to place it.
  * How: a plain dialog. planSnow() in player/snow-building.js finds a design for the words. A few ideas are
@@ -25,28 +25,47 @@ const IDEAS = [
   'ship',
 ];
 
-export function openSnowBox() {
+const PLANT_IDEAS = [
+  'giant flower',
+  'tree house',
+  'hedge maze',
+  'mushroom',
+  'fly trap',
+  'castle',
+  'throne',
+  'slide',
+  'dragon',
+  'bridge',
+];
+const TEXTS = {
+  snow: { title: 'Build it in snow', ask: 'What should the snow become?', letters: 'snow', ideas: IDEAS },
+  plants: { title: 'Grow it out of plants', ask: 'What should grow?', letters: 'leaf', ideas: PLANT_IDEAS },
+};
+
+/** matter is 'snow' or 'plants'. */
+export function openSnowBox(matter = 'snow') {
+  const { title, ask, letters, ideas } = TEXTS[matter];
   const input = el('input', {
     id: 'snow',
     maxLength: 80,
-    placeholder: 'What should the snow become?',
-    'aria-label': 'What should the snow become?',
+    placeholder: ask,
+    'aria-label': ask,
     autocomplete: 'off',
     style: 'flex:1 1 260px',
   });
   const choose = (text) => {
     if (text.trim()) {
       closeModal();
-      planSnow(text);
+      planSnow(text, matter);
     }
   };
   showModal(
-    el('div', { className: 'row' }, el('h2', { textContent: 'Build it in snow' }), backButton()),
+    el('div', { className: 'row' }, el('h2', { textContent: title }), backButton()),
     el('p', {
       style: 'margin:0',
       textContent: canAskForSnow()
         ? 'Type anything you can think of. Then right-click where you want it.'
-        : 'Type one of these, any creature in the game, or a word to write in snow letters. Then right-click where you want it.',
+        : `Type one of these, any creature in the game, or a word to write in ${letters} letters. Then right-click where you want it.`,
     }),
     el(
       'form',
@@ -63,7 +82,7 @@ export function openSnowBox() {
     el(
       'div',
       { className: 'row small' },
-      ...IDEAS.map((idea) => el('button', { textContent: idea, onclick: () => choose(idea) })),
+      ...ideas.map((idea) => el('button', { textContent: idea, onclick: () => choose(idea) })),
     ),
   );
   input.focus();

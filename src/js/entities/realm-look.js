@@ -1,5 +1,5 @@
 /*
- * The look of a Frost Realm.
+ * The look of a Frost Realm, and of a plant domain: the same dome in greens, with a wall of hedge and falling petals.
  *
  * What: the barrier around it: a wall of glowing ice blocks that thins out into a dusk-coloured dome, and slow
  *   snow around whoever is inside. The castle is real blocks, see world/frost-realm.js.
@@ -22,7 +22,27 @@ const FLAKES = 220;
 const SNOW_BOX = 44;
 const looks = new Map();
 const domeGeometry = new THREE.SphereGeometry(1, 96, 48);
-const DUSK = new THREE.Color('#8a5a48');
+const DUSK = { frost: new THREE.Color('#8a5a48'), garden: new THREE.Color('#6f8f4c') };
+/** Colours of the dome's shader: ground, top, curtains of light, and the barrier dark, light and joints. */
+const COLORS = {
+  frost: [
+    [0.62, 0.33, 0.24],
+    [0.2, 0.08, 0.2],
+    [0.5, 0.75, 0.68],
+    [0.42, 0.66, 0.66],
+    [0.8, 0.94, 0.92],
+    [0.25, 0.2, 0.12],
+  ],
+  garden: [
+    [0.5, 0.55, 0.22],
+    [0.1, 0.24, 0.14],
+    [0.75, 0.7, 0.35],
+    [0.12, 0.27, 0.08],
+    [0.32, 0.5, 0.17],
+    [-0.06, -0.12, -0.04],
+  ],
+};
+const FALLING = { frost: '#fff6ee', garden: '#e58fb0' };
 
 const snow = new THREE.InstancedMesh(cubeGeometry, new THREE.MeshBasicMaterial({ color: '#fff6ee' }), FLAKES);
 snow.frustumCulled = false;
@@ -36,18 +56,23 @@ function buildLook(realm) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { time: { value: 0 }, size: { value: realm.r }, eye: { value: new THREE.Vector3() } },
+      uniforms: {
+        tint: { value: COLORS[realm.kind].map((rgb) => new THREE.Vector3(...rgb)) },
+        time: { value: 0 },
+        size: { value: realm.r },
+        eye: { value: new THREE.Vector3() },
+      },
       vertexShader:
         'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // Dusk plum at the top, warm copper near the ground, with slow bands of light like frozen curtains.
       // Over that, the barrier: blocks of ice 2 wide, each its own shade, with light in the joints.
-      fragmentShader: `uniform float time;uniform float size;uniform vec3 eye;varying vec3 q;
+      fragmentShader: `uniform vec3 tint[6];uniform float time;uniform float size;uniform vec3 eye;varying vec3 q;
         float dice(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         void main(){
           float up=clamp(q.y,0.,1.);float turn=atan(q.x,q.z);
           float band=sin(turn*9.+sin(q.y*6.+time*.35)*1.6+time*.12)*.5+.5;
-          vec3 c=mix(vec3(.62,.33,.24),vec3(.2,.08,.2),smoothstep(0.,.7,up));
-          c+=vec3(.5,.75,.68)*pow(band,5.)*(1.-up)*.45;
+          vec3 c=mix(tint[0],tint[1],smoothstep(0.,.7,up));
+          c+=tint[2]*pow(band,5.)*(1.-up)*.45;
           float a=.5+.12*band*(1.-up);
           vec2 wall=vec2(turn*size,q.y*size)/2.;
           float shade=dice(floor(wall));
@@ -56,7 +81,7 @@ function buildLook(realm) {
           float joint=smoothstep(.44,.5,max(inBlock.x,inBlock.y))*near;
           float top=26.+10.*sin(turn*23.)+6.*dice(vec2(floor(wall.x),7.));
           float low=1.-smoothstep(top*.35,top,q.y*size);
-          vec3 ice=mix(vec3(.42,.66,.66),vec3(.8,.94,.92),shade)+joint*vec3(.25,.2,.12);
+          vec3 ice=mix(tint[3],tint[4],shade)+joint*tint[5];
           ice+=.18*pow(sin(wall.x*.09+wall.y*.2-time*.9)*.5+.5,8.);
           float strong=low*(.55+.3*near)+near*.25*(1.-low);
           gl_FragColor=vec4(mix(c,ice,clamp(strong+joint*.3,0.,1.)),clamp(a+strong*.42,0.,.93));}`,
@@ -113,6 +138,7 @@ export function drawRealms(dt) {
   const here = around();
   snow.visible = !!here;
   if (here) {
+    snow.material.color.set(FALLING[here.kind]);
     drawSnow(here, looks.get(here.id).age);
   }
 }
@@ -122,6 +148,6 @@ export function tintFog() {
   const here = around();
   const age = here ? looks.get(here.id)?.age || 0 : 0;
   if (age) {
-    scene.fog.color.lerp(DUSK, 0.75 * Math.min(1, age / OPEN_SECONDS));
+    scene.fog.color.lerp(DUSK[here.kind], 0.75 * Math.min(1, age / OPEN_SECONDS));
   }
 }

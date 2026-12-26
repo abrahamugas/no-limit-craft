@@ -157,15 +157,16 @@ export function updatePowerHud() {
   });
   const fading = P.powers.filter((owned) => owned.left);
   const realm = ownRealm();
+  const garden = ownRealm('garden');
   const ice = panel.querySelector('.ice');
   if (ice) {
     ice.hidden = !realm;
   }
-  const minutes =
-    realm && `${Math.floor(realm.left / 60)}:${String(Math.floor(realm.left % 60)).padStart(2, '0')}`;
+  const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const text = [
     ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
-    realm ? `Frost Realm: ${minutes}` : '',
+    realm ? `Frost Realm: ${minutes(realm)}` : '',
+    garden ? `Plant domain: ${minutes(garden)}` : '',
     rushText(),
     burstText(),
     rocketText(),

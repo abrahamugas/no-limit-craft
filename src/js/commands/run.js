@@ -9,7 +9,7 @@
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
  *        world commands (run here when we are the host, sent to the host when we are a client),
  *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
- *   "clear my moss", "melt my snow" and Mimic's "turn me into a fox" come before the permission check too
+ *   "clear my moss", "melt my snow", "clear my plants" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
@@ -29,7 +29,7 @@ import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
-import { isMeltSnow, meltSnow } from '../player/snow-building.js';
+import { isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import {
   isClearMoss,
   clearOwnMoss,
@@ -115,6 +115,10 @@ export async function runCommand(raw, noAI) {
   }
   if (isMeltSnow(whole) && G.role !== 'visitor') {
     say(meltSnow());
+    return;
+  }
+  if (isClearPlants(whole) && G.role !== 'visitor') {
+    say(meltSnow('plants'));
     return;
   }
   // Using your own power in words needs no permission either.

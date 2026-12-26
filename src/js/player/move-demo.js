@@ -86,6 +86,15 @@ const SHOWS = {
     ['dome', 'self', 6, 3],
     ['rain', 'self', 6, 3],
   ],
+  ivy: [
+    ['beam', 'hand', 8, 0.5],
+    ['orbit', 'ahead', 1.2, 2],
+  ],
+  medicine: [['swirl', 'self', 2, 2]],
+  garden: [
+    ['dome', 'self', 6, 3],
+    ['spikes', 'self', 6, 3],
+  ],
   crownfall: [['drop', 'ahead', 3, 1.2]],
 };
 

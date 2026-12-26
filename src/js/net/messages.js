@@ -38,7 +38,7 @@
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
- *   Snowcrown's messages are listed in net/snow-messages.js.
+ *   Snowcrown's messages are listed in net/snow-messages.js, those of the plant power in net/plant-messages.js.
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
@@ -82,6 +82,7 @@ import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../comm
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
+import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
@@ -159,7 +160,7 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128 | 256);
+    creature.flags = flags & (31 | 64 | 128 | 256 | 512);
     creature.owner = owner || 0;
     creature.mad = flags & 32 ? 1 : 0;
   }
@@ -228,6 +229,7 @@ function handleHostMessage(message) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
   }
   handleSnowAnswer(message);
+  handlePlantAnswer(message);
   if (message.to === NET.me) {
     handleStealOrder(message);
   }
@@ -400,6 +402,7 @@ function handleClientRequest(from, message, role) {
   if (message.k === 'rise' && G.mode !== 'adventure' && NET.others.get(from)) {
     raiseForFriend(message, NET.others.get(from).p);
   }
+  handlePlantRequest(from, message);
   if (SNOW_REQUESTS.includes(message.k)) {
     handleSnowRequest(from, message);
   }

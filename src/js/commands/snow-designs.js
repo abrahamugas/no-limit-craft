@@ -9,7 +9,7 @@
  *     own designs   functions in DESIGNS that call set(x, y, z, block) or box(...)
  *     blueprints    planBuild() from builder.js, with every block swapped for a kind of snow
  *     statues       the creature's own box model, sampled on a grid
- * Exports: findDesign, letterDesign, finishDesign, MAX_CELLS.
+ * Exports: makePen, findDesign, letterDesign, finishDesign, MAX_CELLS.
  * Careful: designs are original to this game. Don't add places or characters from films, shows or other
  *   games.
  */
@@ -39,7 +39,7 @@ export const MAX_CELLS = 9000;
 const STATUE_HEIGHT = 13;
 
 /** A pen that collects cells. Later blocks replace earlier ones. */
-function makePen() {
+export function makePen() {
   const cells = new Map();
   const set = (x, y, z, block) => {
     const cell = [Math.round(x), Math.round(y), Math.round(z), block];

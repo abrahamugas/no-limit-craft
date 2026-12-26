@@ -124,6 +124,18 @@ export const POWERS = {
       ['Crownfall', 'crownfall'],
     ],
   },
+  plant: {
+    n: 'Thornbloom',
+    c: '#5f9a3a',
+    c2: '#e58fb0',
+    alias: /^(thorn ?bloom|plants?|nature|poison ivy)$/,
+    moves: [
+      ['Poison ivy twist', 'ivy'],
+      ['Plant creation', 'plantbuild'],
+      ['Medicine twist', 'medicine'],
+      ['Plant domain', 'garden'],
+    ],
+  },
   rocketfists: {
     n: 'Rocket Fists',
     c: '#b2402e',
@@ -225,6 +237,7 @@ export const SCHOOL_POWERS = [
   'earth',
   'shadow',
   'snowcrown',
+  'plant',
   'rocketfists',
   'energy',
 ];
