@@ -46,6 +46,7 @@ const EXAMPLES = [
   'melt my snow',
   'give me plant powers',
   'clear my plants',
+  'give me rocket fists powers',
   'take away my powers',
   'take me to the fire class',
   'travel to Skyreach',
@@ -63,6 +64,7 @@ const CONTROLS =
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'Snowcrown: Z lets you type what to build, then right-click. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
   'Thornbloom: Z winds poison ivy around whoever you look at, X lets you type what to grow, C heals your friends and you, H at level 10 opens a garden whose plants fight for you\n' +
+  'Rocket Fists: Z, X and C load a rocket, left click or Q shoots it, 1 to 9 puts your fists down\n' +
   'PowerSchool: right-click a teacher to see moves, take a challenge, ask something or battle\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 

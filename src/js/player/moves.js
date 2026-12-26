@@ -9,8 +9,8 @@
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js Mimic's in
- *   player/form.js Snowcrown's in player/snowcrown.js and those of the plant power in
- *   player/plants.js. In your own Frost Realm waits are halved.
+ *   player/form.js, Snowcrown's in player/snowcrown.js, those of the plant power in player/plants.js
+ *   and those of Rocket Fists in player/rocket-fists.js. In your own Frost Realm waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
@@ -29,6 +29,7 @@ import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { bloomburst, overgrowth, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
+import { giantRocket, loadRocket } from './rocket-fists.js';
 import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
 import { medicine, plantDomain, poisonIvy } from './plants.js';
 import { KINDS } from './move-kinds.js';
@@ -61,6 +62,10 @@ const OWN_KINDS = {
   plantbuild: () => openSnowBox('plants'),
   medicine,
   garden: plantDomain,
+  loadquick: loadRocket,
+  loadmiddle: loadRocket,
+  loadheavy: loadRocket,
+  giantrocket: giantRocket,
   revert() {
     say(changeBack());
   },

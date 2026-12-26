@@ -33,6 +33,9 @@
   border-radius: 4px;
   padding: 0 6px;
 }
+#pow .mv.loaded {
+  outline: 2px solid var(--power);
+}
 #pow .mv i {
   position: absolute;
   inset: 0 auto 0 0;

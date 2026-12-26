@@ -6,6 +6,7 @@
 | [Mimic](mimic.md)                                     | Turning into creatures, blocks, items and players |
 | [Snowcrown](snowcrown.md)                             | Building in snow, freezing, the Frost Realm       |
 | [Thornbloom](thornbloom.md)                           | Poison ivy, growing things, healing, a domain     |
+| [Rocket Fists](rocket-fists.md)                       | Three rockets, holes, the giant rocket            |
 | [Gloomroot](gloomroot.md)                             | Moss, guardians, the blast, headmasters only      |
 | [PowerSchool](powerschool.md)                         | Choosing a power, the 48-hour rule, challenges    |
 | [Classes and teachers](teachers.md)                   | A teacher for every power, questions, battles     |

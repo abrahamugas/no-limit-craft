@@ -4,6 +4,7 @@
 
 - **Danger.** When an attack is about to hit you, everything within 30 blocks slows to a third of its speed and a red marker points at the danger. You keep moving, building and shooting at full speed, so you can step out of the way. It stays slow until the attack has landed or missed.
   - **Shots** by creatures and teachers, when they are about a second away.
+  - **Rockets** of [Rocket Fists](rocket-fists.md) that will come close enough to hurt you.
   - **Teachers in a battle,** from the moment they get an attack ready.
   - **Other players:** a hit, bursting golems, Snowcrown's freeze and the ice of a Frost Realm take 1.2 seconds to reach you. Get 2.5 blocks away in that time and they miss.
   - **Angry creatures** within about 5 blocks, for 1.8 seconds. The same creature counts again 4 seconds later.

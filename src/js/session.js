@@ -30,6 +30,7 @@ import { loadWorld } from './world/loader.js';
 import { spawnCreature, clearCreatures } from './entities/creatures.js';
 import { clearLooks } from './entities/power-looks.js';
 import { clearCrownfalls } from './entities/crownfall.js';
+import { clearRockets } from './entities/rockets.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
@@ -81,6 +82,8 @@ function placeOf(world, dimension) {
 function leavePlace() {
   clearCreatures();
   clearShots();
+  clearRockets();
+  P.fists = null;
   stopSpawning();
   stopChallenge();
   stopDuel();

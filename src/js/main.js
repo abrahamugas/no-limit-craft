@@ -57,6 +57,9 @@ import { stepSprouts } from './entities/garden-plants.js';
 import { drawVines } from './entities/vines.js';
 import { stepRealms } from './world/frost-realm.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
+import { stepRockets } from './entities/rockets.js';
+import { wearGauntlets } from './entities/gauntlets.js';
+import { rocketLevel, rocketSlot, stepRocketFists } from './player/rocket-fists.js';
 import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
 import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
@@ -182,6 +185,7 @@ function animateFriends(dt) {
       continue;
     }
     wearCrown(friend.g, friend.crown > 0);
+    wearGauntlets(friend.g, friend.rockets > 0 ? friend.fists : null);
     const wound = friend.frost > 0 && friend.ivy ? 'ivy' : friend.herbs ? 'herbs' : '';
     friend.vines = wound ? (friend.vines || 0) + dt : 0;
     drawVines(friend.g, wound, friend.vines);
@@ -199,6 +203,7 @@ function drawOwnBody(dt) {
     S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
   }
   wearCrown(S.me, snowcrownLevel() > 0);
+  wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
   const poisoned = P.fx.core > 0 && P.coreIvy;
   drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
@@ -291,6 +296,8 @@ function step(dt) {
     stepPlants(own);
     stepRealms(dt);
     stepCrownfalls(around);
+    stepRocketFists();
+    stepRockets(dt);
     stepShots(dt);
     if (!NET.client) {
       stepSpawnQueue(dt);

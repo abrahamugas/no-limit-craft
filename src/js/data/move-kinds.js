@@ -123,6 +123,11 @@ export const MOVE_KINDS = {
   medicine: { own: 1, wait: 9 },
   garden: { own: 1, big: 1, wait: 3 },
   crownfall: { own: 1, big: 1, dmg: 9, reach: 9, fx: 'launch' },
+  // load is the kind in ROCKET_TYPES. data/rockets.js has the numbers of the rockets themselves.
+  loadquick: { own: 1, wait: 0.3, load: 0 },
+  loadmiddle: { own: 1, wait: 0.3, load: 1 },
+  loadheavy: { own: 1, wait: 0.3, load: 2 },
+  giantrocket: { own: 1, big: 1 },
 };
 
 const BIG_WAIT = 60;
