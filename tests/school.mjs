@@ -799,6 +799,8 @@ parts.friends = async () => {
     'and the host is still battling',
     await until(host, '!!E.duel && !P.wins.fire && P.powers[0].level === 1'),
   );
+  // Nothing counts before the countdown is over.
+  await until(host, 'E.duel.countdown <= 0');
   await host.page.evaluate(async () => {
     const { hitFoe } = await import('/js/player/duel.js');
     hitFoe(9, 'rawspark', null, false);
