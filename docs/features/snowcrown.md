@@ -18,7 +18,7 @@
 
 **Being frozen.** The freeze takes exactly the health that is there when it starts, so healing can save you: a healing tile gives more than the cold takes. In creative mode a player is only slowed.
 
-**The Frost Realm.** It is 312 blocks from side to side, 50 times the ground of the first version, which was 44 blocks wide. That is most of a big world and all of a small one. A glowing wall of ice blocks, the barrier, stands at its edge and thins out into the dome.
+**The Frost Realm.** It is 312 blocks from side to side, 50 times the ground of the first version, which was 44 blocks wide. That is most of the middle of a world, where the school is. A glowing wall of ice blocks, the barrier, stands at its edge and thins out into the dome.
 
 - Everybody inside except its owner (and the owner's guardians) can't get out, moves at half speed and loses health. A creature lasts about 40 seconds, and so does a player with full health.
 - Inside, the owner hits twice as hard, moves are ready twice as fast and X needs 5 seconds.

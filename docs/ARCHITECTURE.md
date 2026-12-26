@@ -27,7 +27,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 
 ## Blocks and worlds
 
-- A world is a grid of block numbers. New worlds are 384 x 80 x 384. Worlds saved by older versions keep their old size, and have no school, castles or camps.
+- A world is a grid of block numbers. The middle of a new world is 384 x 80 x 384 and always in memory. The land goes on around it to 3840 x 3840, 100 times the ground, and is made in pieces of 16 x 16 when somebody comes near (`world/far-land.js`). See [the big world](features/big-world.md). The oldest worlds have a middle of 96 x 48 x 96 without school, castles or camps, and land around it to 960 x 960.
 - Only the seed and the player's changes are saved. The land is generated again on loading, so **changing terrain or landmark code changes the land in worlds that already exist**.
 - Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks and fruit from 256, the block library from 400. Never renumber.
 - Everything is saved in the browser under the key `wobblewild`. Never rename it, or players lose their worlds. A world saves home in its own fields and other dimensions in `dims`.
@@ -38,26 +38,28 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                      | What it checks                                                           |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)     |
-| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds            |
-| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds           |
-| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles         |
-| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it       |
-| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                      |
-| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend        |
-| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice            |
-| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain              |
-| `npm run test:steal`         | The ice stealing between players, also with lost messages                |
-| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone |
-| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye      |
-| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it      |
-| `npm run test:school`        | The big school, every class and teacher, battles, older worlds           |
-| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away         |
-| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling      |
-| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power     |
-| `npm run test:screenshots`   | Pictures to look at                                                      |
+| Command                      | What it checks                                                             |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)       |
+| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds              |
+| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out   |
+| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds             |
+| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles           |
+| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it         |
+| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains |
+| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                        |
+| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend          |
+| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice              |
+| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                |
+| `npm run test:steal`         | The ice stealing between players, also with lost messages                  |
+| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone   |
+| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye        |
+| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it        |
+| `npm run test:school`        | The big school, every class and teacher, battles, older worlds             |
+| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away           |
+| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling        |
+| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power       |
+| `npm run test:screenshots`   | Pictures to look at                                                        |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -124,8 +126,10 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `chunks.js`          | Turns the voxel array into the triangle meshes that are drawn.                                                                                                    |
 | `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
-| `frost-realm.js`     | Opens and closes Frost Realms, grows their ice castle, and holds, slows and drains the creatures inside.                                                          |
+| `far-land.js`        | Makes and keeps the land around the middle of a world in pieces, when somebody comes near.                                                                        |
+| `frost-realm.js`     | Opens and closes Frost Realms, plant domains and Gloom Domains, grows what stands in their middle, and holds, slows and drains the creatures inside.              |
 | `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |
+| `gloom-plan.js`      | What grows in the middle of a Gloom Domain: claw roots, standing stones and a glowing cairn.                                                                      |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
 | `indoors.js`         | Which storeys of the PowerSchool are drawn, and which way a big build goes so that it misses the school.                                                          |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
@@ -143,7 +147,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
 | `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
 | `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |
-| `voxels.js`          | Reads and writes single blocks in the world grid, and remembers which chunks need re-meshing.                                                                     |
+| `voxels.js`          | Reads and writes single blocks anywhere in the land, turns cell numbers into positions, and remembers which chunks need re-meshing.                               |
 
 ### `src/js/world/landmarks/`: The big buildings and islands
 
@@ -179,6 +183,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `guardians.js`       | The Cairnroots: raising them, calling them and carrying out their tasks.                                                                                                 |
 | `moss-golems.js`     | Lets Cairnroots climb out of patches of moss, one every 10 seconds, without a limit.                                                                                     |
 | `golem-herd.js`      | Draws all nearby Cairnroots together in a few draw calls.                                                                                                                |
+| `gloom-golems.js`    | The golems that rise next to enemies inside a Gloom Domain, and sending them away when it closes.                                                                        |
 | `form-model.js`      | Builds and draws the shape of a player changed by Mimic.                                                                                                                 |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
 | `moss-trap.js`       | Grows a cage of moss around a creature.                                                                                                                                  |
@@ -282,31 +287,31 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `src/js/ui/`: Screens and on-screen information
 
-| File                  | What it does                                                                                                                                                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `challenge-screen.js` | The screen in the PowerSchool gym where you pick a challenge.                                                                                                                                                                                                                    |
-| `chest.js`            | Shows what is in a chest, lets the player take items out and put the held item in.                                                                                                                                                                                               |
-| `duel-hud.js`         | The two health bars of a battle with a teacher.                                                                                                                                                                                                                                  |
-| `finder.js`           | A box to type what you are looking for. The eye then shows where it is and how far away.                                                                                                                                                                                         |
-| `help.js`             | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                          |
-| `hud.js`              | The hotbar, the name of the held item, the health bar, the world info in the corner and the red flash when hurt.                                                                                                                                                                 |
-| `ice-box.js`          | The box for telling the ice what to do.                                                                                                                                                                                                                                          |
-| `icons.js`            | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                         |
+| File                  | What it does                                                                                                                                                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `challenge-screen.js` | The screen in the PowerSchool gym where you pick a challenge.                                                                                                                                                                                                                                        |
+| `chest.js`            | Shows what is in a chest, lets the player take items out and put the held item in.                                                                                                                                                                                                                   |
+| `duel-hud.js`         | The two health bars of a battle with a teacher.                                                                                                                                                                                                                                                      |
+| `finder.js`           | A box to type what you are looking for. The eye then shows where it is and how far away.                                                                                                                                                                                                             |
+| `help.js`             | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                                              |
+| `hud.js`              | The hotbar, the name of the held item, the health bar, the world info in the corner and the red flash when hurt.                                                                                                                                                                                     |
+| `ice-box.js`          | The box for telling the ice what to do.                                                                                                                                                                                                                                                              |
+| `icons.js`            | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                                             |
 | `crafting-screen.js`  | The crafting table: nine spots, what they make, the materials and the list of shapes.                                                                                                                                                                                                                |
 | `inventory-screen.js` | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival says how to make a crafting table, and players who may build and use commands get the "Invent a block" box. |
-| `invite-screen.js`    | The "Invite friends" form of the start menu and the pause screen.                                                                                                                                                                                                                |
-| `keep-powers.js`      | A friend who has more than two powers, from before the limit, picks the two they keep.                                                                                                                                                                                           |
-| `log.js`              | Say() shows a short line of text to the player.                                                                                                                                                                                                                                  |
-| `markers.js`          | The pointers for what the energy eye is looking for and for danger it has noticed.                                                                                                                                                                                               |
-| `menu.js`             | What is shown before a world is entered: Worlds, New world, Join a friend, Settings, and the Invite friends button. Fetches the online copy before a world with invitations starts.                                                                                              |
-| `modal.js`            | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                            |
-| `pause.js`            | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                  |
-| `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                             |
-| `power-hud.js`        | Shows the active power with its level and four moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                          |
-| `power-register.js`   | The front desk screen where you choose your powers, or type any power you like.                                                                                                                                                                                                   |
-| `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                        |
-| `shape-box.js`        | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                              |
-| `snow-box.js`         | The box for typing what to build in snow.                                                                                                                                                                                                                                        |
-| `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                |
-| `task-box.js`         | The box that opens when you punch your own guardian.                                                                                                                                                                                                                             |
-| `teacher-screen.js`   | The screen of a teacher: moves, challenges, a battle and questions. Also the class board.                                                                                                                                                                                        |
+| `invite-screen.js`    | The "Invite friends" form of the start menu and the pause screen.                                                                                                                                                                                                                                    |
+| `keep-powers.js`      | A friend who has more than two powers, from before the limit, picks the two they keep.                                                                                                                                                                                                               |
+| `log.js`              | Say() shows a short line of text to the player.                                                                                                                                                                                                                                                      |
+| `markers.js`          | The pointers for what the energy eye is looking for and for danger it has noticed.                                                                                                                                                                                                                   |
+| `menu.js`             | What is shown before a world is entered: Worlds, New world, Join a friend, Settings, and the Invite friends button. Fetches the online copy before a world with invitations starts.                                                                                                                  |
+| `modal.js`            | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                                                |
+| `pause.js`            | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                                      |
+| `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                                                 |
+| `power-hud.js`        | Shows the active power with its level and four moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                                              |
+| `power-register.js`   | The front desk screen where you choose your powers, or type any power you like.                                                                                                                                                                                                                      |
+| `settings.js`         | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                                            |
+| `shape-box.js`        | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                                                  |
+| `snow-box.js`         | The box for typing what to build in snow.                                                                                                                                                                                                                                                            |
+| `start-picker.js`     | The first time you enter a big world you pick a pink castle, a giant camp or the PowerSchool as your starting place. You also come back there after being bonked.                                                                                                                                    |
+| `task-box.js`         | The box that opens when you punch your own guardian.                                                                                                                                                                                                                                                 |
+| `teacher-screen.js`   | The screen of a teacher: moves, challenges, a battle and questions. Also the class board.                                                                                                                                                                                                            |

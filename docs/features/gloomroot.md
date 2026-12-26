@@ -7,7 +7,7 @@
 | Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature is trapped in moss and does not change                                                   |
 | X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                  |
 | Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
-| H      | Overgrowth, the huge move at level 10: moss spreads around you and traps every creature nearby                                                                                                  |
+| H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again                                                                                                          |
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
@@ -16,6 +16,17 @@
 - It stays one every 10 seconds, however many patches you have. Each time a patch is picked at random.
 - It goes on wherever you are in the same dimension, as long as you are in the world. The golem comes to you.
 - The ground may go up and down two blocks within the patch, and a wall one block in and out. Ceilings and moss around a trapped creature don't count.
+
+**The Gloom Domain.** A dome of moss, 624 blocks from side to side: twice as wide as the Frost Realm. Roots as thick as trees and standing stones grow where you opened it.
+
+- **Nobody gets out.** Everybody inside is caught, except you and your golems. There is no heart to break and no time limit. Teleporting away brings them back to the wall. Only you can let them go, with H. It also ends when you leave the world or travel to another dimension, but not when you are knocked out.
+- **Golems hunt them.** Every 2.5 seconds another Cairnroot climbs out of the ground next to each of the ten nearest enemies, up to four per enemy. Enemies are players who can be hurt, and hostile or angry creatures. These golems hit players too, for 3 damage. They go away with the domain and are not saved.
+- **The moss drains them.** Everybody caught moves at half speed and loses health all the time, peaceful animals too. You get 0.25 health a second for each one inside, counting at most eight.
+- A player who is knocked out starts again at their starting place and is still caught, but the moss leaves them alone for 15 seconds. To get away they can leave the world.
+- The next domain is ready a minute after closing one. Two domains or realms can't overlap. The [energy eye](energy-eye.md) warns before it catches somebody.
+- It replaced Overgrowth, the huge move before it.
+
+It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/gloom-plan.js`, its golems in `entities/gloom-golems.js` and its look in `entities/realm-look.js`.
 
 **Say it with T.** This needs no permission for commands, and the task box has a button for each.
 
@@ -26,7 +37,7 @@
 | start growing golems | They climb out again                                             |
 | send my golems away  | All your golems leave, and no more climb out until you say start |
 
-**Very strong.** A golem hits for 40, which knocks out most creatures in one or two blows. It never attacks players; only the burst hurts them. Nothing hurts it except the Sparkstone pickaxe, which breaks one in five hits: no other weapon, power, bomb, frost or other golem. Its owner can send it away or let it burst, and the headmaster can still say "remove all mobs". Moss can trap it.
+**Very strong.** A golem hits for 40, which knocks out most creatures in one or two blows. It never attacks players, except inside a Gloom Domain; otherwise only the burst hurts them. Nothing hurts it except the Sparkstone pickaxe, which breaks one in five hits: no other weapon, power, bomb, frost or other golem. Its owner can send it away or let it burst, and the headmaster can still say "remove all mobs". Moss can trap it.
 
 **Hold X: the burst.** Hold X for 2 seconds and every golem you have bursts, also those in traps and those out of the moss. The power panel counts down, and letting go in time keeps them. The press itself still raises two, which burst along with the others. "burst my golems" does the same.
 
