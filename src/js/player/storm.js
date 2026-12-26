@@ -14,7 +14,8 @@
  *     P.fx.rooted   above 0 while the energy eye holds you down with roots
  *   The serpent feels heat (data/heat.js), so it does not find somebody who looks like a cold thing.
  *   Mimic and the energy eye make you immune to the fear. A tornado can't lift a player who is a solid block, nor
- *   one with the energy eye, who sees it coming and holds on.
+ *   one with the energy eye, who sees it coming and holds on. Lightning goes through seeComing() (player/eye.js),
+ *   so whoever has the eye can dodge it.
  * Exports: RIDE, STORM_STATES, BOLT_DAMAGE, stormtwist, serpent, dread, stormeye, endRide, rideVelocity, rideHit,
  *   rideUse, rideText, stepStorm, clearStorm, stormLevel, stormState, twistForPlayer, zapForPlayer, dreadForPlayer,
  *   beZapped, beScared, cantBeLifted, isFullCloud, DREAD_REACH.
@@ -40,6 +41,8 @@ import { say } from '../ui/log.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
 import { creaturesNear, spotAhead } from './casting.js';
 import { DREAD_SECONDS, shake } from './dread.js';
+import { seeComing } from './eye.js';
+import { sharedSpeedAt, speedAt } from './slow-time.js';
 import { drainPlayer, hurtPlayer, unstickPlayer } from './status.js';
 import { raycastBlock } from './tools.js';
 
@@ -73,7 +76,6 @@ const SPARKS = ['#ffffff', '#9fd4ff', '#6f7dff'];
 /** What the last Z and the cloud use to hurt creatures inside their tornadoes. */
 let twistHit = null;
 let cloudHit = null;
-let twistTimer = 0;
 let seen = new Set();
 let wasInside = false;
 
@@ -136,15 +138,15 @@ export function stormtwist({ flat, hit }) {
 }
 
 /** Creatures inside your tornadoes lose health, and you learn from it. */
-function hurtInTornadoes(dt) {
-  twistTimer -= dt;
-  if (twistTimer > 0) {
-    return;
-  }
-  twistTimer = 0.6;
+function hurtInTornadoes(dt, speedOf) {
   for (const tornado of W.tornadoes) {
     const hit = tornado.big ? cloudHit : twistHit;
-    if (tornado.uid === playerId() && hit) {
+    if (tornado.uid !== playerId() || !hit) {
+      continue;
+    }
+    tornado.bite = (tornado.bite || 0) - dt * speedOf(tornado.p);
+    if (tornado.bite <= 0) {
+      tornado.bite = 0.6;
       const inside = creaturesNear(tornado.p, tornado.r * 3).filter((creature) =>
         insideOf(tornado, creature.p),
       );
@@ -517,8 +519,10 @@ export function beZapped(name) {
   if (P.storm?.kind === RIDE.cloud) {
     return;
   }
-  burst(P.p, SPARKS, 20, 5);
-  hurtPlayer(BOLT_DAMAGE, `${name}\u2019s lightning`);
+  seeComing(name, () => {
+    burst(P.p, SPARKS, 20, 5);
+    hurtPlayer(BOLT_DAMAGE, `${name}\u2019s lightning`);
+  });
 }
 
 // ---- tornadoes and you ----
@@ -526,7 +530,8 @@ export function beZapped(name) {
 /** With the energy eye you see a tornado coming, and roots hold you to the ground until it has passed. */
 function holdOn(coming) {
   const [tornado] = coming;
-  S.danger = { p: tornado.p, n: 'Tornado!' };
+  // Something that is about to hurt you matters more (player/eye.js).
+  S.danger = S.danger || { p: tornado.p, n: 'Tornado!' };
   if (!seen.has(tornado.id)) {
     seen.add(tornado.id);
     if (!(P.fx.rooted > 0)) {
@@ -576,12 +581,14 @@ function stepWind(dt) {
   }
 }
 
-/** Every frame, before the player moves. worldDt runs slower while the energy eye slows the world down. */
-export function stepStorm(dt, worldDt = dt) {
-  stepTornadoes(worldDt, cantBeLifted);
-  hurtInTornadoes(worldDt);
-  stepRide(dt);
-  stepWind(worldDt);
+/** Every frame, before the player moves. `own` is the player's own time, slower near somebody else's energy eye. */
+export function stepStorm(dt, own = dt) {
+  // The host moves tornadoes for everybody, so its private slow motion doesn't count.
+  const speedOf = NET.client ? speedAt : sharedSpeedAt;
+  stepTornadoes(dt, cantBeLifted, speedOf);
+  hurtInTornadoes(dt, speedOf);
+  stepRide(own);
+  stepWind(own);
 }
 
 /** After being knocked out, or in another place. */

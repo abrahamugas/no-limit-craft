@@ -199,6 +199,31 @@ check(
 await stand(host, 200.5, 245.5);
 check('but it takes somebody else', await until(host, 'P.p.y > 63', 8000));
 
+// ---- lightning and slow motion ----
+await clean();
+await stand(host, 230.5, 240.5);
+await stand(alex, 200.5, 220.5);
+const zapAlex = () => send(sam, { k: 'zap', p: [200.5, 61, 220.5] });
+await zapAlex();
+check('the energy eye sees lightning coming', await until(alex, "S.danger?.n === 'Sam!'", 4000));
+await run(alex, 'P.p.x += 4;');
+await pause(1700);
+check('and stepping aside dodges it', (await value(alex, 'P.hp')) === 20, await value(alex, 'P.hp'));
+await stand(alex, 200.5, 220.5);
+await zapAlex();
+check('standing still does not', await until(alex, 'P.hp < 16', 4000), await value(alex, 'P.hp'));
+await stand(alex, 200.5, 220.5);
+await send(sam, { k: 'twist', p: [195.5, 61, 200], v: [1, 0], b: 1 });
+await until(host, 'W.tornadoes.length > 0');
+await zapAlex();
+await until(host, `NET.others.get('${alexId}').slows`, 4000);
+const clocks = () => value(host, '[W.tornadoes[0].left, G.time * 600]');
+const before = await clocks();
+await pause(500);
+const after = await clocks();
+const pace = (before[0] - after[0]) / (after[1] - before[1]);
+check('its slow motion slows tornadoes down', pace > 0.1 && pace < 0.6, pace);
+
 for (const [name, game] of Object.entries({ host, sam, alex })) {
   check(`no errors for ${name}`, !game.errors.length, game.errors);
 }

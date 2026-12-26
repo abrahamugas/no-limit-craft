@@ -71,7 +71,7 @@ import { sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer } from '../player/gloomroot.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
-import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
+import { checkPowers, holderFor, losePower, ownsPower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
 import { runWorldCommand } from '../commands/world-commands.js';
 import { say } from '../ui/log.js';
@@ -311,8 +311,10 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
     message.p.length === 3 &&
     message.v.length === 3;
   if (isShot) {
+    const friend = NET.others.get(from);
     shoot(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 60), {
       ghost: 1,
+      free: !!friend && ownsPower(friend, 'eye'),
       dmg: 0,
       col: /^#[0-9a-f]{6}$/i.test(message.c) ? message.c : '#ffffff',
     });

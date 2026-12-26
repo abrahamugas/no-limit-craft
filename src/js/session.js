@@ -50,6 +50,7 @@ import { stopCasting } from './player/casting.js';
 import { cleanWins, stopDuel } from './player/duel.js';
 import { clearStorm } from './player/storm.js';
 import { clearTornadoes } from './world/tornadoes.js';
+import { clearDanger } from './player/eye.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -95,7 +96,7 @@ function leavePlace() {
   P.freed = 0;
   P.fx.core = 0;
   S.target = null;
-  S.danger = null;
+  clearDanger();
   G.undo = [];
 }
 

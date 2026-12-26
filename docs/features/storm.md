@@ -25,14 +25,16 @@ X or H again ends the ride early. You can only start one in your own shape, not 
 
 **Who is protected.**
 
-| Has                          | Tornadoes                                  | Serpent          | Fear    |
-| ---------------------------- | ------------------------------------------ | ---------------- | ------- |
-| Mimic, in your own shape     | Suck you up                                | Finds you        | Immune  |
-| Mimic, as a solid block      | You stay where you are                     | Doesn't find you | Immune  |
-| Mimic, as another cold thing | Suck you up                                | Doesn't find you | Immune  |
-| Energy eye                   | You see it coming, and roots hold you down | Finds you        | Immune  |
-| Creative mode                | Suck you up, but take no health            | Takes no health  | Works   |
-| Spectator mode               | Nothing                                    | Nothing          | Nothing |
+| Has                          | Tornadoes                                  | Serpent                      | Fear    |
+| ---------------------------- | ------------------------------------------ | ---------------------------- | ------- |
+| Mimic, in your own shape     | Suck you up                                | Finds you                    | Immune  |
+| Mimic, as a solid block      | You stay where you are                     | Doesn't find you             | Immune  |
+| Mimic, as another cold thing | Suck you up                                | Doesn't find you             | Immune  |
+| Energy eye                   | You see it coming, and roots hold you down | Finds you, but you can dodge | Immune  |
+| Creative mode                | Suck you up, but take no health            | Takes no health              | Works   |
+| Spectator mode               | Nothing                                    | Nothing                      | Nothing |
+
+With the energy eye, lightning and the serpent's bite take 1.2 seconds to land in slow motion, so you can step out of the way. Tornadoes within 30 blocks of somebody's slow motion run at a third of their speed too, and so does whoever rides there without the eye.
 
 Owning Mimic or the energy eye is enough; it need not be the active power.
 

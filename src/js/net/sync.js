@@ -21,6 +21,7 @@ import { lendablePowers } from '../player/form.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stormLevel, stormState } from '../player/storm.js';
 import { stepClaims } from '../player/claims.js';
+import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
 
@@ -53,6 +54,7 @@ function publishPresence() {
         s: snowcrownLevel(),
         q: [stormLevel(), stormState()],
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
+        e: isSlowing() ? 1 : 0,
       })
       .catch(() => {});
   }

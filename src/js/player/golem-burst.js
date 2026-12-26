@@ -26,6 +26,7 @@ import { burst, floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
+import { seeComing } from './eye.js';
 
 export const BURST_HOLD = 2;
 const BURST_REACH = 7;
@@ -125,8 +126,10 @@ function strike(peerId, damage, cause) {
 }
 
 export function beStruck(damage, cause) {
-  burst(P.p, THORN_COLORS, 14, 4);
-  hurtPlayer(damage, cause);
+  seeComing(cause, () => {
+    burst(P.p, THORN_COLORS, 14, 4);
+    hurtPlayer(damage, cause);
+  });
 }
 
 /** Host: who is { id, uid, p, name }. damage is that of their weapon. */

@@ -183,12 +183,16 @@ function catchOne(tornado, name, p) {
   floatWord(p, 'whoosh!');
 }
 
-/** Every frame, for everybody. holdsOn(player, tornado) says who the wind can't carry off. */
-export function stepTornadoes(dt, holdsOn) {
+/**
+ * Every frame, for everybody. holdsOn(player) says who the wind can't carry off, and speedOf(point) how fast time
+ * goes there, because an energy eye may slow it down.
+ */
+export function stepTornadoes(frame, holdsOn, speedOf) {
   if (!W.tornadoes.length) {
     return;
   }
   for (const tornado of W.tornadoes) {
+    const dt = frame * speedOf(tornado.p);
     tornado.age += dt;
     tornado.left -= dt;
     tornado.turn += dt * (9 - tornado.r * 0.45);
