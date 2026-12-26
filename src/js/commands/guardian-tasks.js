@@ -32,7 +32,7 @@ import { normalize, splitCommands, findCreatureKey, findCount, findBlock, findIt
 import { runWorldCommand } from './world-commands.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
-import { WANTS_SPARKSTONE, SPARK_PLACE } from '../world/sparkstone.js';
+import { spellSparkstone, wantsSparkstone, SPARK_PLACE } from '../world/sparkstone.js';
 import { askAI } from './ai.js';
 import { runCommand } from './run.js';
 
@@ -147,11 +147,11 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
             'That task is a command, and you can\u2019t use commands until the headmaster or operator allows it.',
         };
 
-  if (WANTS_SPARKSTONE.test(text)) {
+  if (wantsSparkstone(text)) {
     if (STOP.test(text)) {
       return { jobs: [{ do: 'stay' }] };
     }
-    return readSparkstone(text, speaker, team, shared);
+    return readSparkstone(spellSparkstone(text), speaker, team, shared);
   }
   // Building and making come first, so that "build a trap dungeon" is not read as "trap".
   if (/^(build|make|create|put|place|spawn|summon|turn|change|replace|undo)\b/.test(text)) {

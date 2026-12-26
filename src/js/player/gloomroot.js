@@ -34,7 +34,7 @@ import {
   guardiansOf,
   tellPlayer,
 } from '../entities/guardians.js';
-import { WANTS_SPARKSTONE } from '../world/sparkstone.js';
+import { wantsSparkstone } from '../world/sparkstone.js';
 import { setMossGolems } from '../entities/moss-golems.js';
 import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
 import { burst } from '../entities/particles.js';
@@ -262,7 +262,7 @@ export function taskForAll(raw) {
   }
   // Only golems can get Sparkstone, so there is no need to name them.
   const text = raw.toLowerCase();
-  const fetches = WANTS_SPARKSTONE.test(text) && !/pick ?axe/.test(text) && FETCH_OR_STOP.test(text);
+  const fetches = wantsSparkstone(text) && !/pick ?axe/.test(text) && FETCH_OR_STOP.test(text);
   return fetches && guardiansOf(playerId()).length ? raw : null;
 }
 
