@@ -113,7 +113,7 @@ export function stepPlayer(dt) {
   if (timers.rooted > 0) {
     speed *= 0.3;
   }
-  if (timers.freeze > 0 || timers.dread > 0) {
+  if (P.gold || timers.freeze > 0 || timers.dread > 0) {
     speed = 0;
   }
   const inputLength = Math.hypot(forward, strafe) || 1;
@@ -129,7 +129,7 @@ export function stepPlayer(dt) {
   P.v.z += (wantedZ - P.v.z) * grip;
 
   const inLiquid = BLOCKS[blockAt(P.p, 0.5)]?.liquid;
-  const goUp = !typing && keysDown.Space && !(timers.dread > 0 || timers.rooted > 0);
+  const goUp = !typing && keysDown.Space && !(P.gold || timers.dread > 0 || timers.rooted > 0);
   const goDown = !typing && (keysDown.ShiftLeft || keysDown.ShiftRight);
   if (flying) {
     const wantedY = ((goUp ? 1 : 0) - (goDown ? 1 : 0)) * 9;

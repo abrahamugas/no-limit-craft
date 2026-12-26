@@ -11,6 +11,7 @@
   - **A Frost Realm, Plant Domain or Gloom Domain** warns before it catches you. They reach 156 blocks, the Gloom Domain 312, so you only get out if you were near its edge or are fast.
   - **Tornadoes** of [Stormcaller](storm.md): you see them early, and roots hold you to the ground until they have passed.
 - **With Future Sight** of [Singularity](singularity.md) you jump behind the attacker and time slows down in the same moment.
+- **Against [Alchemy](alchemy.md)** it warns of fists out of the ground and of the golden circle.
 - **On and off.** J, or the button under the eye in the power panel, turns it on or off. It stays that way until you press J again, without a time limit or a waiting time, and is saved with the world. It starts on. While it is off, attacks hit you like everybody else, nothing slows down for your friends, and no roots hold you in a tornado. Slow motion that is going on ends at once. I still finds things, Stormcaller still can't scare you, and somebody else's slow motion still doesn't touch you. In your own Frost Realm J is for [orders to the ice](snowcrown.md), so press Shift+J there.
 - **With friends.** Everybody within 30 blocks of you is slowed down too, and gets a message that says why. Somebody further away notices nothing, and neither does anyone else who has the eye. Slow motion in a battle with a teacher is only yours.
 - **Finding.** Press I and type what you want: a place, a player, a chest, a creature, a block, fruit or a portal. A marker shows the direction and distance until you choose "Stop looking".

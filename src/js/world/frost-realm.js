@@ -360,7 +360,7 @@ function stepCaught(realm, dt) {
       }
       creature.gp = null;
     }
-    if (drains && !(creature.k === 'tickler' && G.set.tickSafe) && !creature.owner) {
+    if (drains && !(creature.k === 'tickler' && G.set.tickSafe) && !creature.owner && !creature.gold) {
       creature.hp -= creature.t.hp * CREATURE_DRAIN * dt;
       if (creature.hp <= 0) {
         burst(creature.p, FLAKES, 30, 4);

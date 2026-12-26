@@ -4,11 +4,11 @@
  * What: worlds from before teachers came have a small school. This gives them the big one, without touching
  *   anything that players built.
  * How: a world record has `school`, 1 for the small school, 2 for the big one and 3 for the big one
- *   with a basement, 4 the one with a class under the entrance hall as well; new worlds start with 4. The
+ *   with a basement, 4 the one with a class under the entrance hall as well, 5 the one with a class beside that; new worlds start with 5. The
  *   first time an older world opens, chooseSchool() looks for changed blocks where the big school would stand:
  *     nothing there         it gets the big school. Doors left open and picked fruit don't count.
  *     somebody built there  it keeps the small school, and the player hears how to change that.
- *   Version 3 adds a basement and version 4 a class in it. A world with version 2 or 3 gets what it misses the same way:
+ *   Version 3 adds a basement and versions 4 and 5 a class in it each. A world with version 2, 3 or 4 gets what it misses the same way:
  *   by itself, unless somebody dug or built down there.
  *   "make the powerschool bigger" calls growSchool(): every block that somebody placed stays exactly where it is,
  *   and the holes somebody dug are put aside in world.schoolHoles, so that they don't cut the new building open.
@@ -18,7 +18,7 @@
  */
 import { BIG_WORLD } from '../core/constants.js';
 import { BLOCKS, CHEST } from '../data/blocks.js';
-import { MAIN, STOREY, VAULT, WING } from './landmarks/big-school-plan.js';
+import { CIRCLE, MAIN, STOREY, VAULT, WING } from './landmarks/big-school-plan.js';
 import { SCHOOL_VERSION, sitesFor, siteEdge } from './sites.js';
 
 /** The land changes up to 12 blocks around a site, and trees reach a little further. */
@@ -72,8 +72,14 @@ function makeRoom(world) {
   }
 }
 
-/** The basement and one block around it, which is where version 3 differs from version 2. Version 4 differs from 3 in the wing. */
-const PARTS = { 2: [MAIN, WING], 3: [[VAULT.x0 - 1, 0, VAULT.x1 + 1, WING[3] + 1]] };
+/** Where the newest school differs from an older one, always in the basement: all of it, or rooms in the wing. */
+const roomInWing = ({ x0, x1 }) => [x0 - 1, 0, x1 + 1, WING[3] + 1];
+const PARTS = {
+  2: [MAIN, WING],
+  3: [roomInWing(VAULT), roomInWing(CIRCLE)],
+  4: [roomInWing(CIRCLE)],
+};
+const lacksCellarPart = (world) => Object.hasOwn(PARTS, world.school);
 const cellarTest = (version) => {
   const { x: left, y: ground, z: front } = schoolOf(SCHOOL_VERSION);
   const parts = PARTS[version];
@@ -93,7 +99,7 @@ function newPartTest(version) {
   return (index) => inPart(index % side, Math.floor(index / side / side), Math.floor(index / side) % side);
 }
 
-/** From version 2 or 3: only the basement changes, so everything above it is left alone. */
+/** From version 2, 3 or 4: only the basement changes, so everything above it is left alone. */
 function addCellar(world) {
   const inCellar = cellarTest(world.school);
   const isNewPart = newPartTest(world.school);
@@ -114,24 +120,36 @@ function addCellar(world) {
 
 function chooseCellar(world) {
   const isNewPart = newPartTest(world.school);
-  const hadCellar = world.school === 3;
+  /** What is new: [when it was added, what a world where somebody dug there can have]. */
+  const [added, possible] = {
+    2: [
+      'The PowerSchool has a basement now, with five new classes. Take the stairs down, or use a class board.',
+      'a basement with five new classes',
+    ],
+    3: [
+      'The PowerSchool has two new classes in the basement: Singularity and Alchemy.',
+      'two new classes in the basement',
+    ],
+    4: [
+      'The PowerSchool has a new class: Alchemy, in the basement at the foot of the stairs.',
+      'a new class in the basement',
+    ],
+  }[world.school];
   const used = [...(world.edits || []), ...(world.moss?.c || [])].some(([index]) => isNewPart(index));
   if (!used) {
     addCellar(world);
-    return hadCellar
-      ? 'The PowerSchool has a new class: Singularity, in the basement under the entrance hall.'
-      : 'The PowerSchool has a basement now, with four new classes. Take the stairs down, or use a class board.';
+    return added;
   }
   if (world.schoolAsked === SCHOOL_VERSION) {
     return '';
   }
   world.schoolAsked = SCHOOL_VERSION;
-  return `The PowerSchool can have ${hadCellar ? 'a new class in the basement' : 'a basement with four new classes'}. You built down there, so nothing changed. Say: make the powerschool bigger`;
+  return `The PowerSchool can have ${possible}. You built down there, so nothing changed. Say: make the powerschool bigger`;
 }
 
 /** Decide once for an older world. Returns a message for the player, or an empty text. */
 export function chooseSchool(world) {
-  if (world.school === 2 || world.school === 3) {
+  if (lacksCellarPart(world)) {
     return chooseCellar(world);
   }
   if (world.school || !world.size || world.size[0] < BIG_WORLD[0]) {
@@ -149,7 +167,7 @@ export function chooseSchool(world) {
 }
 
 export function growSchool(world) {
-  if (world.school === 2 || world.school === 3) {
+  if (lacksCellarPart(world)) {
     addCellar(world);
     return;
   }

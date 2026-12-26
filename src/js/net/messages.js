@@ -39,9 +39,10 @@
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
  *   Snowcrown's messages are listed in net/snow-messages.js, the storm's in net/storm-messages.js and those of
- *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js.
+ *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
+ *   alchemy in net/alchemy-messages.js.
  *   From anyone:
- *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
+ *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
  *     rocket { t kind, p, v direction }   somebody shot a rocket with Rocket Fists
@@ -99,6 +100,15 @@ import {
   handleSingularityAnswer,
   handleSingularityRequest,
 } from './singularity-messages.js';
+import {
+  ALCHEMY_REQUESTS,
+  handleAlchemyAnswer,
+  handleAlchemyRequest,
+  showFriendsCircle,
+  showFriendsFists,
+} from './alchemy-messages.js';
+import { GOLD_FLAG } from '../entities/gold.js';
+import { noteBroken } from '../world/broken.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
@@ -182,7 +192,7 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128 | 256 | 512);
+    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | GOLD_FLAG);
     creature.owner = owner || 0;
     creature.mad = flags & 32 ? 1 : 0;
   }
@@ -210,7 +220,7 @@ function handleHostMessage(message) {
       grown: message.g === 1,
       dimension: message.d,
       castles: message.c !== 0,
-      school: [2, 3, 4].includes(message.h) ? message.h : 1,
+      school: [2, 3, 4, 5].includes(message.h) ? message.h : 1,
     });
     if (!joining) {
       arrive();
@@ -260,6 +270,7 @@ function handleHostMessage(message) {
   handleStormAnswer(message);
   handlePlantAnswer(message);
   handleSingularityAnswer(message);
+  handleAlchemyAnswer(message);
   if (message.to === NET.me) {
     handleStealOrder(message);
   }
@@ -310,10 +321,18 @@ function showFriendsLook(from, { t, p, v, s, d, c, f, speed }) {
   }
 }
 
+/** For blocks that a friend broke, see world/broken.js. */
+const noteAndAllow = (index, block) => {
+  if (!block) {
+    noteBroken(index, readCell(index));
+  }
+  return true;
+};
+
 /** Anyone: block edits, doors, invented blocks and shots. */
 function handleSharedMessage(from, message, mayBuild, fromHost) {
   if (message.k === 'set' && mayBuild) {
-    applyEdits(message.e);
+    applyEdits(message.e, message.b ? noteAndAllow : null);
   }
   if (message.k === 'door') {
     applyEdits(message.e, (index, block) => BLOCKS[readCell(index)]?.door && BLOCKS[block]?.door);
@@ -330,6 +349,12 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
         true,
       );
     }
+  }
+  if (message.k === 'circle') {
+    showFriendsCircle(message);
+  }
+  if (message.k === 'fists') {
+    showFriendsFists(message);
   }
   if (message.k === 'look') {
     showFriendsLook(from, message);
@@ -451,6 +476,9 @@ function handleClientRequest(from, message, role) {
   }
   if (SINGULARITY_REQUESTS.includes(message.k)) {
     handleSingularityRequest(from, message, role);
+  }
+  if (ALCHEMY_REQUESTS.includes(message.k)) {
+    handleAlchemyRequest(from, message, role);
   }
   if (STORM_REQUESTS.includes(message.k)) {
     handleStormRequest(from, message);

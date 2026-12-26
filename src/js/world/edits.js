@@ -6,6 +6,7 @@
  *   then sends them to friends in batches of 250. placeWithUndo() first records what was there so the
  *   "undo" command can put it back, and keeps the last 20 such records.
  *   Moss from the Gloomroot power is left alone here: only its maker can break it (world/moss.js).
+ *   With `broken` the blocks were hit or blown up: everybody notes them in world/broken.js, for the mending circle.
  *   rememberForUndo() adds a record for something that is placed bit by bit (player/snow-building.js).
  * Exports: setBlocks, placeWithUndo, rememberForUndo, undoLast.
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
@@ -16,22 +17,26 @@ import { netSend } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
 import { writeBlock, isCell, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
+import { noteBroken } from './broken.js';
 
 const BATCH = 250;
 const UNDO_LIMIT = 20;
 
-export function setBlocks(edits, liftPlayer) {
+export function setBlocks(edits, liftPlayer, broken) {
   const applied = [];
   flushMoss();
   for (const [index, block] of edits) {
     if (!isCell(index) || W.moss.has(index) || readCell(index) === block) {
       continue;
     }
+    if (broken && !block) {
+      noteBroken(index, readCell(index));
+    }
     writeBlock(index, block);
     applied.push([index, block]);
   }
   for (let start = 0; start < applied.length; start += BATCH) {
-    netSend({ k: 'set', e: applied.slice(start, start + BATCH) });
+    netSend({ k: 'set', e: applied.slice(start, start + BATCH), ...(broken ? { b: 1 } : {}) });
   }
   if (liftPlayer) {
     unstickPlayer();

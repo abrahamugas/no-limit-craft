@@ -11,7 +11,7 @@
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
  *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
  *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
- *   player/singularity.js. In your own Frost Realm
+ *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
  *   waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
@@ -31,6 +31,8 @@ import { activePower, gainXp } from './abilities.js';
 import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
+import { goldenCircle, groundFist, mendingCircle } from './alchemy.js';
+import { isGolden } from './golden.js';
 import { bloomburst, gloomDomain, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
@@ -84,6 +86,11 @@ const OWN_KINDS = {
     openDemonBox();
     return '';
   },
+  alchemake: () => openSnowBox('alchemy'),
+  // Looked up when used, like those of the plant power.
+  groundfist: (cast) => groundFist(cast),
+  mendcircle: (cast) => mendingCircle(cast),
+  goldcircle: (cast) => goldenCircle(cast),
   revert() {
     say(changeBack());
   },
@@ -115,6 +122,7 @@ export function useMove(slot) {
     !moveReady(slot) ||
     G.mode === 'spectator' ||
     G.role === 'visitor' ||
+    isGolden() ||
     P.fx.freeze > 0 ||
     P.fx.dread > 0
   ) {

@@ -14,9 +14,13 @@ import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { buildCreatureModel } from './creature-models.js';
 import { cubeGeometry, makeRounded, removeModel } from './models.js';
+import { GOLD_COLORS, GOLD_FLAG } from './gold.js';
 
 const KEY = 'cairnroot';
 const ROOM = 128;
+/** What the colours of a golem are multiplied with: nothing, or gold for a statue. */
+const plain = new THREE.Color('#ffffff');
+const golden = new THREE.Color(GOLD_COLORS[1]).convertSRGBToLinear().multiplyScalar(2.4);
 const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 /** Rounder than a cube, but with far fewer corners than one single creature gets. */
 const roundedParts = makeRounded(8, 6);
@@ -124,8 +128,14 @@ export function drawHerd(creatures) {
       }
       shape.count = herd.length;
       shape.visible = herd.length > 0;
-      herd.forEach(({ g }, i) => shape.setMatrixAt(i, g.userData.legs[position].matrixWorld));
+      herd.forEach(({ g, flags }, i) => {
+        shape.setMatrixAt(i, g.userData.legs[position].matrixWorld);
+        shape.setColorAt(i, flags & GOLD_FLAG ? golden : plain);
+      });
       shape.instanceMatrix.needsUpdate = true;
+      if (shape.instanceColor) {
+        shape.instanceColor.needsUpdate = true;
+      }
     }
   });
 }

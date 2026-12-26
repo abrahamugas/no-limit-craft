@@ -136,6 +136,10 @@ export const MOVE_KINDS = {
   marks: { own: 1, wait: 3 },
   foresight: { own: 1, wait: 120 },
   demon: { own: 1, big: 1 },
+  alchemake: { own: 1, wait: 1 },
+  groundfist: { own: 1, wait: 2.5, dmg: 11, reach: 34, fx: 'launch' },
+  mendcircle: { own: 1, wait: 12, reach: 8, time: 5 },
+  goldcircle: { own: 1, big: 1, reach: 24 },
 };
 
 const BIG_WAIT = 60;

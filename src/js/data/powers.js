@@ -172,6 +172,18 @@ export const POWERS = {
       ['Demon', 'demon'],
     ],
   },
+  alchemy: {
+    n: 'Alchemy',
+    c: '#e0a83a',
+    c2: '#fff0b8',
+    alias: /^(alchemy|alchemist|alchemists|transmutation)$/,
+    moves: [
+      ['Circle of making', 'alchemake'],
+      ['Ground fists', 'groundfist'],
+      ['Mending circle', 'mendcircle'],
+      ['Golden circle', 'goldcircle'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -249,7 +261,7 @@ export const BOOSTS = {
 };
 
 /** Only a headmaster can have these or give them, by command. Everybody else is refused. */
-export const RESERVED_POWERS = ['gloomroot', 'mimic', 'singularity'];
+export const RESERVED_POWERS = ['gloomroot', 'mimic', 'singularity', 'alchemy'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */

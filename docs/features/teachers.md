@@ -11,7 +11,7 @@
 | Top      | Super jump, Miss Springett   | Toughness, Sergeant Ironbrook | Typed powers, Professor Quillabee |
 | Basement | Thornbloom, Madam Fernhollow | Stormcaller, Mr Thunderley    | Rocket Fists, Dr Fusewright       |
 
-Under the entrance hall, across the corridor from the other three in the basement, is Singularity with Professor Vantwell.
+Under the entrance hall, across the corridor from the other three in the basement, is Singularity with Professor Vantwell. Next to it, at the foot of the stairs on the right, is Alchemy with Master Quillon.
 
 A class board on every storey takes you to any class. So does a command: "take me to the fire class".
 

@@ -7,7 +7,7 @@
  *   -z, towards spawn. SIDE_ROOMS furnishes the rooms left and right of the hall, two per storey.
  *   A site with `cellar` also gets a basement with three more classrooms, built just like the other storeys.
  *   One with `vault` has a class more in the wing of the basement (vaultClass), instead of the hall and the
- *   trophy room there.
+ *   trophy room there, and one with `circle` another one instead of the boiler room (circleClass).
  *   Teachers are not blocks; entities/teachers.js puts them in the rooms. World version 1 keeps the small
  *   school in school.js.
  * Exports: buildBigSchool.
@@ -47,6 +47,8 @@ import {
   CELLAR,
   VAULT,
   VAULT_CLASS,
+  CIRCLE,
+  CIRCLE_CLASS,
   classCount,
   storeyFloor,
   storeyOfClass,
@@ -326,7 +328,7 @@ function vaultClass(b, entry, { wall, plaster, trim, pillar }) {
     return edge < 1 || edge === 2 ? accent : lib('Navy concrete');
   });
   b.disc(middle, y, centre, 9, (x, z) => (Math.hypot(x, z) > 7.6 ? brass : lib(entry.room.rug)));
-  // The rest of the hall is closed off. The boiler room keeps its door to the stairs.
+  // The rest of the hall is closed off. What is on the other side keeps its door to the stairs.
   b.box(x0 - 1, y + 1, z0, x0 - 1, y + 8, z1, side);
   b.box(x1 + 1, y + 1, z0, x1 + 1, y + 8, z1, side);
   b.box(x0 - 1, y + 1, WING[3], x1 + 1, y + 8, WING[3], (x, high) => {
@@ -390,6 +392,87 @@ function vaultClass(b, entry, { wall, plaster, trim, pillar }) {
   b.set(middle, y + 8, 23, LAMP);
 }
 
+/**
+ * The class at the foot of the stairs, next to the vault: a workshop with a big circle of gold in the floor, and along
+ * the walls pairs of things to turn into each other.
+ */
+function circleClass(b, entry, { wall, plaster, trim, pillar }) {
+  const y = storeyFloor(CELLAR);
+  const { x0, x1, z0, z1, x: middle, z: centre } = CIRCLE;
+  const accent = lib(entry.room.accent);
+  const gold = lib(entry.room.pool);
+  const bench = lib('Walnut panel');
+  const side = (_, high) => (high === y + 7 ? trim : high < y + 3 ? wall : plaster);
+
+  b.box(x0, y, z0, x1, y, z1, (x, _, z) => {
+    const edge = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+    return edge < 1 ? accent : lib('Raw duskstone');
+  });
+  // Two rings, a square standing on its corner between them, and a cross of dots inside.
+  b.disc(middle, y, centre, 9, (x, z) => {
+    const far = Math.hypot(x, z);
+    const isLine =
+      Math.abs(far - 8.5) < 0.6 || Math.abs(Math.abs(x) + Math.abs(z) - 8) < 0.5 || Math.abs(far - 3) < 0.5;
+    const isDot = (x === 0 || z === 0) && Math.abs(far - 5.5) < 0.6;
+    return isLine || isDot || far < 0.5 ? gold : lib(entry.room.rug);
+  });
+
+  b.box(x0 - 1, y + 1, z0, x0 - 1, y + 8, z1, side);
+  b.box(x0 - 1, y + 1, WING[3], x1 + 1, y + 8, WING[3], (x, high) => {
+    const out = Math.abs(x - middle);
+    if (out < 3 && high < y + 6) {
+      return 0;
+    }
+    return out < 5 ? accent : side(x, high);
+  });
+
+  // The teacher's end.
+  b.box(middle - 7, y + 2, z0, middle + 7, y + 6, z0, (x, high) =>
+    Math.abs(x - middle) === 7 || high === y + 2 || high === y + 6 ? bench : CHALKBOARD,
+  );
+  b.box(x0, y + 1, z0, x0 + 3, y + 5, z0, BOOKSHELF);
+  b.box(x1 - 3, y + 1, z0, x1, y + 5, z0, BOOKSHELF);
+
+  // Something, and what it became, on benches along both walls.
+  const pairs = [
+    [lib('Raw granite'), lib('Iron ingot stack')],
+    [lib('Oakheart log'), lib('Oakheart crate')],
+    [lib('Raw duskstone'), lib('Copper ingot stack')],
+    [GLASS, CRYSTAL],
+  ];
+  for (const x of [x0, x1]) {
+    pairs.forEach(([before, after], i) => {
+      const z = 4 + i * 5;
+      b.box(x, y + 1, z, x, y + 1, z + 2, bench);
+      b.set(x, y + 2, z, before);
+      b.set(x, y + 2, z + 2, after);
+    });
+  }
+  for (const x of [x0, x1]) {
+    b.box(x, y + 1, z1, x, y + 7, z1, pillar);
+  }
+
+  // Lamps around the circle, hanging from a ring of brass.
+  for (let i = 0; i < 56; i++) {
+    const angle = (i / 56) * Math.PI * 2;
+    b.set(middle + Math.round(Math.cos(angle) * 8), y + 8, centre + Math.round(Math.sin(angle) * 8), accent);
+  }
+  for (const [dx, dz] of [
+    [-8, 0],
+    [8, 0],
+    [0, -8],
+    [0, 8],
+    [0, 0],
+  ]) {
+    b.set(middle + dx, y + 8, centre + dz, LAMP);
+  }
+  for (const x of [x0 + 2, x1 - 2]) {
+    for (const z of [3, 23]) {
+      b.set(x, y + 8, z, LAMP);
+    }
+  }
+}
+
 /** The class board, where you pick a class to go to. */
 function classBoard(b, y, z) {
   b.box(-6, y + 1, z, -4, y + 1, z, lib('Walnut panel'));
@@ -400,11 +483,13 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
   const y = storeyFloor(storey);
   const [near, far, z0, z1] = SIDE_ROOM;
   const isVault = site.vault && storey === CELLAR;
+  const isCircle = site.circle && storey === CELLAR;
   for (const side of [-1, 1]) {
+    const isClass = side > 0 ? isVault : isCircle;
     for (const z of [5, 14]) {
-      b.set(side * 34, y + 8, z, LAMP);
+      b.set(side * (isCircle && side < 0 ? 36 : 34), y + 8, z, LAMP);
     }
-    if (isVault && side > 0) {
+    if (isClass) {
       continue;
     }
     const x0 = side * near;
@@ -426,10 +511,14 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
   }
   // Out of the stairs to the corridor.
   for (const side of [-1, 1]) {
-    b.box(Math.min(side * 30, side * 40), y + 1, WING[3], Math.max(side * 30, side * 40), y + 7, WING[3], 0);
+    const from = side * (isCircle && side < 0 ? 36 : 30);
+    b.box(Math.min(from, side * 40), y + 1, WING[3], Math.max(from, side * 40), y + 7, WING[3], 0);
   }
   if (isVault) {
     vaultClass(b, CLASSES[VAULT_CLASS], { wall, plaster, trim, pillar });
+    if (isCircle) {
+      circleClass(b, CLASSES[CIRCLE_CLASS], { wall, plaster, trim, pillar });
+    }
     classBoard(b, y, WING[3] + 1);
     return;
   }
@@ -513,7 +602,7 @@ export function buildBigSchool(put, site) {
     }
     wingStorey(put, site, b, storey, blocks);
   }
-  // The one after these is part of the wing.
+  // The ones after these are part of the wing.
   CLASSES.slice(0, Math.min(VAULT_CLASS, classCount(site))).forEach((entry, index) =>
     classroom(b, entry, index, blocks),
   );

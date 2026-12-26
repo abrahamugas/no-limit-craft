@@ -513,6 +513,32 @@ export const CLASSES = [
       ['Yesterday\u2019s step', 'rush'],
     ],
   },
+  {
+    key: 'alchemy',
+    n: 'Alchemy class',
+    who: 'Master Quillon',
+    hello: 'Mind the chalk lines, please. Now then: what have you brought, and what would you like it to be?',
+    tip: 'Fight where the ground is hard. Your fists are made of whatever you stand on, and so are your castles.',
+    look: {
+      skin: '#6f4a38',
+      hair: '#efe6d6',
+      coat: '#7a2f2a',
+      legs: '#2f2620',
+      trim: '#e0a83a',
+      style: 'chalk',
+    },
+    room: {
+      accent: 'Brass plate',
+      rug: 'Ivory plaster',
+      pool: 'Pure gold trim',
+      art: 'Iron ingot stack',
+    },
+    fight: [
+      ['Flying cobble', 'bolt'],
+      ['Chalk circle', 'ring'],
+      ['Pebble storm', 'rain'],
+    ],
+  },
 ];
 
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
@@ -546,6 +572,10 @@ export const OWN_MOVE_SAYS = {
   marks: 'name a spot, and later send anybody there, yourself too',
   foresight: 'for a minute every hit misses, and you stand behind whoever tried',
   demon: 'somebody gets every good effect until they are knocked out, and their hits give every bad one',
+  alchemake: 'type anything, and it rises out of a glowing circle, made of the ground around it',
+  groundfist: 'slap the ground, and giant fists and spikes of it shoot up under whoever you look at',
+  mendcircle: 'a circle that heals everybody in it and puts broken blocks back',
+  goldcircle: 'a huge circle spreads, and everybody in it is a gold statue until somebody breaks them free',
 };
 
 export const classFor = (owned) =>

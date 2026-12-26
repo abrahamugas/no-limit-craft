@@ -10,11 +10,12 @@
  *     4. react to touched blocks (launch pads, tickle machines, bombs, ...),
  *     5. apply velocity, gravity or hovering, and collide with the world and with players who changed
  *        shape (entities/bumping.js),
+ *     A gold statue (entities/gold.js) skips everything and only falls.
  *     A creature held by a moss trap skips stages 2 to 5, and a guardian takes its goal from its task
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy).
+ *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 a gold statue).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -34,6 +35,7 @@ import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
 import { CORE_SLOW, stepCore } from './core-frost.js';
+import { GOLD_FLAG } from './gold.js';
 import { REALM_SLOW } from '../world/frost-realm.js';
 
 const REPEATING_EFFECTS = ['launch', 'bounce', 'fan', 'spin', 'freeze', 'dance'];
@@ -199,12 +201,30 @@ const packFlags = (status, ivy) =>
   (status.core > 0 ? 256 : 0) |
   (status.core > 0 && ivy ? 512 : 0);
 
+/** Gold stands where it is, or falls down. Its other states wait until it is free. */
+function stepStatue(creature, dt) {
+  creature.st.chip = Math.max(0, (creature.st.chip || 0) - dt);
+  creature.v.x = 0;
+  creature.v.z = 0;
+  creature.v.y -= 24 * gravityScale() * dt;
+  const size = creature.t.s * creature.s;
+  moveAndSlide(creature, dt, Math.min(0.45, 0.32 * size), Math.min(2.6, 1.2 * size), [], null);
+  if (creature.p.y < -6) {
+    creature.p.y = WORLD_Y - 2;
+  }
+  creature.flags = GOLD_FLAG | 4;
+}
+
 /** players is the list from everyone() in net/link.js, worked out once per frame by the caller. */
 export function stepCreature(creature, dt, players) {
   const status = creature.st;
   const type = creature.t;
   const hovers = type.look === 'fly' || type.look === 'float';
 
+  if (creature.gold > 0) {
+    stepStatue(creature, dt);
+    return;
+  }
   for (const name in status) {
     if (status[name] > 0) {
       status[name] -= dt;

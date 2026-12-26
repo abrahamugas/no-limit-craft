@@ -1,5 +1,6 @@
 /*
- * Asking Claude to design something in snow, for the Snowcrown power, or in plants, for the plant power.
+ * Asking Claude to design something in snow, for the Snowcrown power, in plants, for the plant power, or out of the
+ * ground, for alchemy.
  *
  * What: when the game has no design of its own for the typed words, Claude draws one out of boxes.
  * How: core/claude.js does the asking, which works only on the hosted game page.
@@ -38,6 +39,13 @@ const STYLES = {
     materials: PLANT_MATERIALS,
     says: 'leaves (green hedge), vines (brown, for trunks, beams and edges), petals (pink), sunpetals (golden), window (see-through dew), glowbud (warm light), air (carves)',
     name: 'Your plant idea',
+  },
+  // The blocks stand for "walls" and "trimmings" here: player/alchemy-ground.js puts blocks of the ground there.
+  alchemy: {
+    what: 'thing made out of earth and stone',
+    materials: { stone: SNOWBRICK, trim: BERRYSNOW, air: 0 },
+    says: 'stone (for nearly everything), trim (another kind of stone, for eyes, edges and patterns), air (carves, for windows and doors)',
+    name: 'Your idea',
   },
 };
 const WAIT_MS = 45000;
@@ -79,7 +87,7 @@ function readReply(reply, style) {
 /** Can this page ask Claude at all? */
 export const canAskForSnow = () => !!window.claude?.use;
 
-/** matter is 'snow' or 'plants'. */
+/** matter is 'snow', 'plants' or 'alchemy'. */
 export async function askForSnow(text, matter = 'snow') {
   if (!canAskForSnow()) {
     return null;

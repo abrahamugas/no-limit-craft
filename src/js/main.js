@@ -59,6 +59,11 @@ import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
 import { stepStorm } from './player/storm.js';
 import { drawStorms } from './entities/storm-look.js';
 import { stepPlants } from './player/plants.js';
+import { stepAlchemy } from './player/alchemy.js';
+import { stepGolden } from './player/golden.js';
+import { stepCircles } from './entities/circles.js';
+import { stepFists } from './entities/ground-fists.js';
+import { drawGold } from './entities/gold.js';
 import { stepSprouts } from './entities/garden-plants.js';
 import { drawVines } from './entities/vines.js';
 import { stepRealms } from './world/frost-realm.js';
@@ -187,6 +192,7 @@ function animateFriends(dt) {
       const speed = (distance * blend) / (dt || 1);
       friend.still = distance > 0.03 ? 0 : friend.still + dt;
       friend.body.draw({ p: friend.p, yaw: friend.yaw, speed, still: friend.still }, dt, clockAround);
+      drawGold(friend.g, friend.gold);
       continue;
     }
     wearCrown(friend.g, friend.crown > 0);
@@ -196,6 +202,7 @@ function animateFriends(dt) {
     drawVines(friend.g, wound, friend.vines);
     drawCore(friend.g, friend.frost > 0 && !friend.ivy ? 1.05 - friend.frost / CORE_SECONDS : 0);
     drawEffects(friend.g, isDemon(friend.uid), friend.effects, clockAround);
+    drawGold(friend.g, friend.gold);
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
     friend.w += distance * blend * 4;
@@ -214,6 +221,7 @@ function drawOwnBody(dt) {
   drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
   drawEffects(S.me, isDemon(playerId()), Object.keys(P.effects), S.clock);
+  drawGold(S.me, !!P.gold);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
   const groundSpeed = P.storm ? 0 : Math.hypot(P.v.x, P.v.z);
@@ -292,6 +300,7 @@ function step(dt) {
     const own = dt * ownSpeed();
     const around = dt * speedAt(P.p);
     stepStorm(dt, own);
+    stepGolden(dt);
     stepPlayer(own);
     stepEffects(own);
     stepAbilities(own);
@@ -304,6 +313,7 @@ function step(dt) {
     stepSnow(own);
     stepSnowcrown(own);
     stepPlants(own);
+    stepAlchemy(dt);
     stepRealms(dt);
     stepCrownfalls(own, around);
     stepRocketFists();
@@ -330,6 +340,8 @@ function step(dt) {
   stepRootbursts(ownSeen);
   stepLooks(ownSeen, seen);
   stepSprouts(seen);
+  stepCircles(seen);
+  stepFists(seen);
   drawRealms(dt);
   drawStorms(seen);
   drawMarks(S.clock);

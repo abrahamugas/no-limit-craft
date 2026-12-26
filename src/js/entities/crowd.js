@@ -17,6 +17,7 @@ import { cubeGeometry, removeModel } from './models.js';
 import { buildCreatureModel } from './creature-models.js';
 import { herdModel, drawHerd } from './golem-herd.js';
 import { drawCreature } from './creature-draw.js';
+import { GOLD_COLORS, GOLD_FLAG } from './gold.js';
 
 const FULL_MODELS = 110;
 const FULL_DISTANCE = 70;
@@ -76,7 +77,10 @@ function addBox(index, creature, hex, width, height, depth, y, forward) {
   );
   scale.set(width * size, height * size, depth * size);
   figures.setMatrixAt(index, matrix.compose(position, turn, scale));
-  figures.setColorAt(index, color.set(hex).convertSRGBToLinear());
+  figures.setColorAt(
+    index,
+    color.set(creature.flags & GOLD_FLAG ? GOLD_COLORS[1] : hex).convertSRGBToLinear(),
+  );
 }
 
 export function drawCreatures(dt, clock) {

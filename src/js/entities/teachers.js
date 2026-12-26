@@ -17,6 +17,7 @@ import { camera } from '../core/renderer.js';
 import { CLASSES, classColors } from '../data/classes.js';
 import {
   CELLAR,
+  CIRCLE_CLASS,
   VAULT_CLASS,
   classCount,
   classSpot,
@@ -153,6 +154,9 @@ export function placeInWords(index) {
   const sides = ['on the right', 'in the middle', 'on the left'];
   if (index === VAULT_CLASS) {
     return 'in the basement, under the entrance hall';
+  }
+  if (index === CIRCLE_CLASS) {
+    return 'in the basement, at the foot of the stairs on the right';
   }
   const storey = storeyOfClass(index);
   return `${storey === CELLAR ? 'in the basement' : `on the ${floors[storey]}`}, ${sides[index % 3]}`;

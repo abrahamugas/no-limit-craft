@@ -38,29 +38,30 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                      | What it checks                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)         |
-| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds                |
-| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out     |
-| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds               |
-| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles             |
-| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it           |
-| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains   |
-| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                          |
-| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend            |
-| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                |
-| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                  |
-| `npm run test:steal`         | The ice stealing between players, also with lost messages                    |
-| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone     |
-| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye          |
-| `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends |
-| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it          |
-| `npm run test:school`        | The big school, every class and teacher, battles, older worlds               |
-| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away             |
-| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling          |
-| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power         |
-| `npm run test:screenshots`   | Pictures to look at                                                          |
+| Command                      | What it checks                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)             |
+| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds                    |
+| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out         |
+| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds                   |
+| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles                 |
+| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it               |
+| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains       |
+| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                              |
+| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                |
+| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                    |
+| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                      |
+| `npm run test:steal`         | The ice stealing between players, also with lost messages                        |
+| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone         |
+| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye              |
+| `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends     |
+| `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends |
+| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it              |
+| `npm run test:school`        | The big school, every class and teacher, battles, older worlds                   |
+| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                 |
+| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling              |
+| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power             |
+| `npm run test:screenshots`   | Pictures to look at                                                              |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -145,6 +146,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `sky.js`             | Everything in the scene that is not blocks or creatures, and how it changes with the time of day.                                                                 |
 | `structures.js`      | The starter hut and the trees that terrain generation and the "build a house" command place.                                                                      |
 | `craters.js`         | Holes from explosions, and what they leave whole.                                                                                                                 |
+| `broken.js`          | What was broken lately, for the mending circle of Alchemy.                                                                                                        |
 | `temp-blocks.js`     | Blocks that power moves raise and that go away again.                                                                                                             |
 | `tornadoes.js`       | Moves the tornadoes of the storm power and what they carry. They never change a block.                                                                            |
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
@@ -157,7 +159,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                 | What it does                                                                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `camp.js`            | A big campsite: tents, a main campfire with log seats, cabins, a watchtower, a pond with a dock and canoe, picnic tables, an archery range, a climbing wall, hammocks and supply chests.                                 |
-| `big-school.js`      | Builds the big PowerSchool: three classrooms on each of five storeys and in a basement, one more under the entrance hall, corridors, stairs, the hall, the gym and shared rooms.                                         |
+| `big-school.js`      | Builds the big PowerSchool: three classrooms on each of five storeys and in a basement, two more in the front wing, corridors, stairs, the hall, the gym and shared rooms.                                               |
 | `big-school-plan.js` | Every size and place in the big PowerSchool, as numbers.                                                                                                                                                                 |
 | `castle.js`          | A giant pink castle with peaked towers, a courtyard with blossom trees and a fountain, and a great hall with a throne. Pink cats live here (see entities/population.js).                                                 |
 | `island.js`          | Three giant islands with terrain found nowhere else. prism striped cliffs with tall glowing crystal spires, bloom giant flowers and mushrooms over blossom hills, hollow black sand, Gloomroot and hanging stone arches. |
@@ -202,6 +204,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `spawn-queue.js`      | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `storm-look.js`       | Tornadoes, the lightning serpent, the cloud, lightning, roots and trembling.                                                                                             |
 | `singularity-look.js` | Demon horns, the cubes around a player under a potion, and your marked spots.                                                                                            |
+| `circles.js`          | The glowing circles of Alchemy, draped over the ground.                                                                                                                  |
+| `ground-fists.js`     | Fists and spikes out of the ground.                                                                                                                                      |
+| `gold.js`             | Creatures as gold statues, and how gold looks on any body.                                                                                                               |
 | `teacher-model.js`    | Builds a teacher and the sign of a classroom.                                                                                                                            |
 | `teachers.js`         | The teachers: one in every classroom, with a sign over the door.                                                                                                         |
 | `weapon-art.js`       | The picture of every weapon, and the solid model made from that same picture.                                                                                            |
@@ -246,6 +251,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `status.js`           | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
 | `storm.js`            | The Stormcaller power: tornado, serpent, fear and eye of the storm, and being the victim of them.                                                                                                              |
 | `singularity.js`      | The Singularity power: potions, marks and Demons for any player.                                                                                                                                               |
+| `alchemy.js`          | The Alchemy power: fists, the mending circle, the golden circle, and real items.                                                                                                                               |
+| `alchemy-ground.js`   | Which blocks of the ground a made thing is paid with.                                                                                                                                                          |
+| `golden.js`           | Being a gold statue yourself, and getting free.                                                                                                                                                                |
 | `effects.js`          | The effects the local player is under, and what they change.                                                                                                                                                   |
 | `potion-lookup.js`    | Asks Claude what an unknown potion does.                                                                                                                                                                       |
 | `future-sight.js`     | Dodges every hit for a minute and puts you behind the attacker.                                                                                                                                                |
@@ -293,6 +301,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `steal-messages.js`       | The rules for the ice that steals, and how a thing changes hands safely.                                    |
 | `storm-messages.js`       | The messages of the storm power, and the checks on them.                                                    |
 | `singularity-messages.js` | The messages of Singularity, and the checks on them.                                                        |
+| `alchemy-messages.js`     | The messages of Alchemy, and the checks on them.                                                            |
 | `sync.js`                 | Three timers that keep friends in step.                                                                     |
 
 ### `src/js/ui/`: Screens and on-screen information
