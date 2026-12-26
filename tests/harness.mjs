@@ -7,6 +7,7 @@
  *   outside requests (fonts) are dropped. Math.random and Date.now are replaced by seeded, repeatable
  *   versions, and requestAnimationFrame and setInterval are silenced so that only explicit step(dt)
  *   calls move time. window.__said records every message the game shows the player.
+ *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub uses it for suites without pictures.
  * Exports: ROOT, serve, openGame.
  * Careful: headless WebGL is software rendered and slow, which is why tests never wait for frames.
  */
@@ -49,6 +50,17 @@ export function serve(folder) {
       });
     });
   });
+}
+
+/** Runs in the page before any game code: everything works as always, but nothing is painted. */
+function noPainting() {
+  for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+      if (kind?.prototype[name]) {
+        kind.prototype[name] = () => {};
+      }
+    }
+  }
 }
 
 /** Runs in the page before any game code. `realTime` leaves the frame loop and timers running. */
@@ -122,6 +134,9 @@ export async function openGame(
     return route.abort();
   });
   await page.addInitScript(deterministicPage, realTime);
+  if (process.env.NLC_PAINT === 'no') {
+    await page.addInitScript(noPainting);
+  }
   if (beforeLoad) {
     await beforeLoad(page);
   }

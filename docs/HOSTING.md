@@ -2,14 +2,14 @@
 
 The same game runs in two places, and both get every update:
 
-|                                | Claude page                                  | Own address                                                             |
-| ------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
-| Address                        | The private game page                        | `play.nolimitcraft.workers.dev`                                         |
-| Who can open it                | People the owner shared the page with        | Anybody                                                                 |
-| Runs on                        | Claude's page services                       | Cloudflare, free plan                                                   |
-| Friends come in by             | [An invitation by name](features/invites.md) | [A short link, or the public list](features/links-and-public-worlds.md) |
-| Commands the game doesn't know | Ask Claude                                   | Not available, and the game says so                                     |
-| Changing it                    | Publish to the page                          | Every push to `main` publishes, once the repository is connected        |
+|                                | Claude page                                  | Own address                                                                  |
+| ------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------- |
+| Address                        | The private game page                        | `play.nolimitcraft.workers.dev`                                              |
+| Who can open it                | People the owner shared the page with        | Anybody                                                                      |
+| Runs on                        | Claude's page services                       | Cloudflare, free plan                                                        |
+| Friends come in by             | [An invitation by name](features/invites.md) | [A short link, or the public list](features/links-and-public-worlds.md)      |
+| Commands the game doesn't know | Ask Claude                                   | Not available, and the game says so                                          |
+| Changing it                    | Publish to the page                          | Every push to `main` that passes the tests, once the repository is connected |
 
 A world made at one address isn't at the other. It moves [as a file](features/world-files.md).
 
@@ -32,9 +32,17 @@ A world made at one address isn't at the other. It moves [as a file](features/wo
 **Set up once,** by whoever owns the Cloudflare account:
 
 1. In the Cloudflare dashboard choose the account's `workers.dev` name: `nolimitcraft`.
-2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. Cloudflare publishes the repository's default branch, so that has to be `main` (GitHub, Settings, Default branch). For a Worker that exists already it is under Settings, Build, Git branch.
+2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. The production branch has to be `release`, not `main` (while creating it, or afterwards under Settings, Build, Branch control).
 
-After that every push to `main` publishes by itself. Without that connection, `npm run deploy` does it from a computer that is signed in to Cloudflare.
+After that every push to `main` that passes the tests publishes by itself. `npm run deploy` publishes from a computer that is signed in to Cloudflare, without that check.
+
+**Tests first, then release.** `.github/workflows/release.yml` runs every suite in `tests/` on GitHub at each push to `main`. Only if all pass does the branch `release` move to that commit, and Cloudflare publishes `release`. So:
+
+- `main` is the newest work, `release` is what players have. Never push to `release` by hand.
+- A suite that fails gets one second try, because a few checks depend on timing. The run then shows a warning. If it fails twice, players keep the version before; the Actions page of the repository says which check it was. Fix it on `main`, or use Re-run failed jobs there.
+- One run at a time: while one is going, only the newest push waits for its turn. Pushes that change only documents are skipped.
+- A new file in `tests/` is picked up by itself. Name helpers that are not suites in the workflow.
+- The Claude page is not part of this. It is still published by hand (`docs/PLAYBOOK.md`, section 4).
 
 Players who are in a world stay in: their game connects again by itself, and blocks placed meanwhile are sent afterwards.
 

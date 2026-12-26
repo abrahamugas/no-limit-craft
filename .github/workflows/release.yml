@@ -10,10 +10,16 @@ name: Test and release
 on:
   push:
     branches: [main, claude/project-thread-gau61t]
+    # A version that only changes documents has nothing to test or release.
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run at a time. While it runs, only the newest push waits, so a busy day still releases.
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
   suites:
@@ -46,6 +52,9 @@ jobs:
       - name: Test
         env:
           SUITE: ${{ matrix.suite }}
+          # Without a graphics card painting takes most of the time, and slow frames make friends' games drift
+          # apart. Only the suites that take pictures paint.
+          NLC_PAINT: ${{ contains(fromJson('["smoke", "crafting", "rocket-fists", "owners", "server"]'), matrix.suite) && 'yes' || 'no' }}
         run: |
           # multiplayer.mjs wants to know which build the host and the friend play.
           run() { if [ "$SUITE" = multiplayer ]; then node tests/multiplayer.mjs src src; else node "tests/$SUITE.mjs"; fi; }
@@ -57,7 +66,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency: release
     steps:
       - uses: actions/checkout@v7
         with:
