@@ -15,7 +15,7 @@
 import { G, P, W, E } from '../core/state.js';
 import { camera } from '../core/renderer.js';
 import { CLASSES, classColors } from '../data/classes.js';
-import { classSpot, ROOM_Z } from '../world/landmarks/big-school-plan.js';
+import { CELLAR, classCount, classSpot, ROOM_Z, storeyOfClass } from '../world/landmarks/big-school-plan.js';
 import { schoolSite } from '../world/sites.js';
 import { swingLimbs } from './form-model.js';
 import { removeModel } from './models.js';
@@ -50,7 +50,7 @@ function makeRoster() {
   const school = G.on ? schoolSite() : null;
   E.teachers = !school
     ? []
-    : CLASSES.map((entry, index) => {
+    : CLASSES.slice(0, classCount(school)).map((entry, index) => {
         const spot = classSpot(school, index);
         const { x, y, z } = spot.teacher;
         return {
@@ -138,5 +138,6 @@ export function placeInWords(index) {
   const floors = ['ground floor', 'first floor', 'second floor', 'third floor', 'top floor'];
   // The corridor runs along x, and x grows to the left when you come in through the front door.
   const sides = ['on the right', 'in the middle', 'on the left'];
-  return `on the ${floors[Math.floor(index / 3)]}, ${sides[index % 3]}`;
+  const storey = storeyOfClass(index);
+  return `${storey === CELLAR ? 'in the basement' : `on the ${floors[storey]}`}, ${sides[index % 3]}`;
 }

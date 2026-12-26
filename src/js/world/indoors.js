@@ -17,7 +17,7 @@
  */
 import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { W } from '../core/state.js';
-import { STOREY, STOREYS } from './landmarks/big-school-plan.js';
+import { STOREY, fromGroup, groupFor, storeysOf } from './landmarks/big-school-plan.js';
 import { schoolSite, siteEdge } from './sites.js';
 
 const PEEK = 16;
@@ -75,25 +75,21 @@ export function shownGroups({ x, y, z }) {
   if (!school) {
     return shown;
   }
+  const storeys = storeysOf(school);
+  const show = (storey, inWing) => storeys.includes(storey) && shown.add(groupFor(storey, inWing));
   const inside = groupOf(W.rooms, Math.floor(x), Math.floor(y), Math.floor(z));
-  const showStorey = (storey) => {
-    if (storey >= 0 && storey < STOREYS) {
-      shown.add(storey);
-      shown.add(STOREYS + storey);
-    }
-  };
   if (inside >= 0) {
-    const storey = inside % STOREYS;
-    showStorey(storey);
-    if (inside >= STOREYS) {
-      for (const other of [storey - 1, storey + 1]) {
-        if (other >= 0 && other < STOREYS) {
-          shown.add(STOREYS + other);
-        }
-      }
+    const { storey, inWing } = fromGroup(inside);
+    show(storey, false);
+    show(storey, true);
+    if (inWing) {
+      show(storey - 1, true);
+      show(storey + 1, true);
     }
   } else if (siteEdge(school, x, z) < PEEK) {
-    showStorey(Math.max(0, Math.floor((y - school.y) / STOREY)));
+    const storey = Math.max(0, Math.floor((y - school.y) / STOREY));
+    show(storey, false);
+    show(storey, true);
   }
   return shown;
 }

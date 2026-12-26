@@ -8,11 +8,13 @@
 - **Taken powers** are grey, with the name of who has them. See [One player per power](powers.md#one-player-per-power).
 - **Changing it** is allowed during the first 48 hours of play after the first choice. Time only counts while playing. The new power starts at its own first level. After that only a headmaster can change it.
 
-**The building.** Five storeys with three big classrooms on each, one for every power, and a wing in front with the entrance hall, the front desk, the gym, shared rooms and two staircases. [Every class has its own teacher](teachers.md).
+**The building.** Five storeys and a basement with three big classrooms on each, one for every power, and a wing in front with the entrance hall, the front desk, the gym, shared rooms and two staircases. [Every class has its own teacher](teachers.md).
 
-It has about 53 times the floor space of the first school. Both were measured the same way: count every block of floor indoors that has two free blocks above it. That gives 797 for the first school and 42,464 for this one.
+It has about 64 times the floor space of the first school. Both were measured the same way: count every block of floor indoors that has two free blocks above it. That gives 797 for the first school and 50,958 for this one, of which 8,494 are in the basement.
 
 **Older worlds.** The first time a world with the small school opens, it gets the big one. If somebody built where the big school would stand, the small one stays. The headmaster can then say "make the powerschool bigger": everything that was placed stays where it is, also inside the new walls, and holes that were dug are put aside. "Make the powerschool smaller" brings it all back. Both need friends to be disconnected.
+
+The basement came later. A world with the big school gets it by itself, unless somebody dug or built under the school. Then nothing changes until the headmaster says "make the powerschool bigger".
 
 **Challenges.** Right-click the bell in the gym, or ask a teacher. Each one passed raises the active power by one level.
 
@@ -25,6 +27,6 @@ It has about 53 times the floor space of the first school. Both were measured th
 
 In Target practice every move also throws a spark that can hit a target.
 
-**How it works.** A world has a school version: 1 is the small school (`world/landmarks/school.js`), 2 the big one (`world/landmarks/big-school.js`, with every size in `big-school-plan.js`). `world/school-version.js` decides which one an older world gets. Only the storeys near you are drawn (`world/indoors.js`), so the big building stays fast. `ui/power-register.js` is the desk, `chooseSchoolPower()` in `player/abilities.js` holds the rules, and `player/challenges.js` runs the tests. The original request and answers are kept in the project's shared files.
+**How it works.** A world has a school version: 1 is the small school (`world/landmarks/school.js`), 2 the big one (`world/landmarks/big-school.js`, with every size in `big-school-plan.js`), 3 the same with a basement. `world/school-version.js` decides which one an older world gets. Only the storeys near you are drawn (`world/indoors.js`), so the big building stays fast. `ui/power-register.js` is the desk, `chooseSchoolPower()` in `player/abilities.js` holds the rules, and `player/challenges.js` runs the tests. The original request and answers are kept in the project's shared files.
 
 **Limits.** Small worlds from before the PowerSchool have none. Changing a number in `big-school-plan.js` changes everybody's school, so make a new version instead. Several players can run challenges at once, but each sees only their own rings and targets.

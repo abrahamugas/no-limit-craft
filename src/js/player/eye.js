@@ -2,20 +2,23 @@
  * The energy eye.
  *
  * What: warns of danger in slow motion, and points the way to anything you ask it to find.
- * How: stepEye() runs every frame, at normal speed. For players who own the "eye" boost it looks for danger:
- *     an attack by another player, which seeComing() holds back for a moment,
- *     a shot that is about to hit, by a creature, by a teacher, or by a friend if it is marked `threat`,
- *     a teacher getting ready to attack (duelDanger in player/duel.js),
- *     an angry creature closing in. The same creature counts again after a few seconds.
- *   Any of these starts SLOW_SECONDS of slow motion: player/slow-time.js slows down everything but the player,
- *   also for friends. Things hang nearly still, so an attack only hits or misses when the 10 seconds are over. One
- *   attack does this once; one that was first seen in the last moments, or is new, starts it again. S.danger points
- *   at the danger, and goes when the attack has hit or missed.
+ * How: no attack may hurt the owner of the "eye" boost before it had slow motion of its own. Whatever is about to
+ *   hurt the local player asks here first, in the game of the one who is hit:
+ *     foresee(key, news)      something that touches them, a shot or a creature. Returns whether it may hit now. The
+ *                             first time it may not: slow motion starts, and it hits after that if it still touches.
+ *     seeComing(by, land, area)   something that would hit at once, like another player's move or an explosion. It
+ *                             lands shortly after slow motion, unless the player got away.
+ *   stepEye() runs every frame, at normal speed. It collects those, and also what it can see early: shots and rockets
+ *   half a second away and a teacher getting ready to attack (duelDanger in player/duel.js). Anything new starts
+ *   SLOW_SECONDS of slow motion: player/slow-time.js slows down everything but the player, also for friends.
+ *   `marked` are the attacks that this slow motion is for. When it ends they are `ready` and may hit, until the player
+ *   gets out of their way: then they need slow motion again. An attack first seen in the last moments gets its own.
+ *   S.danger points at the danger. An angry creature close by only gets this marker; its bite gets slow motion.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
  *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, seeComing, clearDanger, slowText, findTarget.
- * Careful: anything new that lets a player hurt another at once must go through seeComing() in the game of the one
- *   who is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
+ * Exports: stepEye, foresee, seeComing, isComing, clearDanger, slowText, findTarget.
+ * Careful: anything new that can hurt a player must go through foresee() or seeComing() in the game of the one who
+ *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
  */
 import { WORLD_X, WORLD_Z } from '../core/constants.js';
@@ -35,12 +38,13 @@ import { setOwnSlow } from './slow-time.js';
 
 /** How long everything else stays slow, counted from when danger is seen. */
 const SLOW_SECONDS = 10;
-/** A creature that came close doesn't count again until this long after its slow motion. */
-const REST_SECONDS = 4;
+/** Angry creatures this close get a marker. */
 const CLOSE = 5.5;
-/** The marker stays this long after the last sign of an attack, and for a creature that comes close. */
+/** The marker stays this long after the last sign of an attack. */
 const LINGER = 0.3;
-const CREATURE_LINGER = 1.8;
+/** Shots are seen this many seconds before they arrive, if they pass this close. */
+const AHEAD_SECONDS = 0.5;
+const NEAR_MISS = 1.3;
 /** Danger first seen with less slow motion left than this gets slow motion of its own afterwards. */
 const TOO_LATE = 3;
 /** An attack that would hit at once comes this long after slow motion, and misses if you are this far from where you stood. */
@@ -51,38 +55,74 @@ let slowLeft = 0;
 let markerLeft = 0;
 /** This slow motion is only in the player's own game. */
 let alone = false;
-/** Seconds of play, to compare with when something was noticed. */
-let clock = 0;
-/** Attacks and creatures that had their slow motion -> when that began. */
-let noticed = new WeakMap();
-/** Attacks on their way: { left, start, p, name, land } */
+/** Attacks that this slow motion is for, and those that had theirs: key -> danger (see findDangers). */
+let marked = new Map();
+let ready = new Map();
+/** What wanted to hit since the last frame, as dangers. */
+let contacts = [];
+/** Attacks on their way: { left, p, name, land, isHit, key } */
 let coming = [];
+/** Shots that were seen from afar once. After that only touching counts. */
+let seenShots = new WeakSet();
 
 /** Forget all danger, when leaving a place. */
 export function clearDanger() {
   slowLeft = 0;
   markerLeft = 0;
-  noticed = new WeakMap();
+  marked = new Map();
+  ready = new Map();
+  contacts = [];
   coming = [];
+  seenShots = new WeakSet();
   S.danger = null;
   setOwnSlow(false);
 }
 
+const canSee = () => hasPower('eye') && G.on && G.mode !== 'spectator';
+
 /**
- * An attack by another player that would hit the local player at once. `by` is their name, or what it is.
- * Without the eye it lands now. With it, time slows down and the attack lands after that, if you are still where you were.
+ * Something touches the local player and is about to hurt them. May it do so now?
+ * `key` is the shot or creature. news: { p its place, n its name, alone if it is only in the player's own game,
+ * stays() whether it is still about to hit }.
  */
-export function seeComing(by, land) {
-  if (!hasPower('eye') || !G.on || G.mode === 'spectator') {
+export function foresee(key, news) {
+  if (!canSee()) {
+    return true;
+  }
+  if (ready.has(key)) {
+    ready.delete(key);
+    return true;
+  }
+  contacts.push({ key, ...news });
+  return false;
+}
+
+/**
+ * An attack that would hit the local player at once. `by` is the name of the player, or what it is.
+ * Without the eye it lands now. With it, time slows down and the attack lands after that, if it still hits.
+ * area (optional): p where it is, isHit() whether the player is still in it, and key, a rocket or an id that may
+ * have had its slow motion already. Without isHit it misses anybody who left the place where they stood.
+ */
+export function seeComing(by, land, { p, isHit, key } = {}) {
+  if (!canSee() || (key && ready.has(key))) {
+    ready.delete(key);
     land();
     return;
   }
   const attacker = otherPlayers().find((friend) => friend.name === by);
-  if (!coming.length) {
-    tone(700, 0.5, 'sine', 220);
-  }
-  coming.push({ left: COMING_SECONDS, start: P.p.clone(), p: attacker?.p || P.p.clone(), name: by, land });
+  const start = P.p.clone();
+  coming.push({
+    left: COMING_SECONDS,
+    p: p || attacker?.p || start,
+    name: by,
+    land,
+    isHit: isHit || (() => P.p.distanceTo(start) < DODGE_DISTANCE),
+    key,
+  });
 }
+
+/** Is the attack with this key still on its way? */
+export const isComing = (key) => coming.some((attack) => attack.key === key);
 
 function stepComing(dt) {
   // They wait for the end of slow motion, like everything else.
@@ -91,96 +131,149 @@ function stepComing(dt) {
   }
   const due = [];
   coming = coming.filter((attack) => {
-    attack.left -= dt;
+    // One that is new has to wait for its slow motion first.
+    attack.left -= ready.has(attack) ? dt : 0;
     if (attack.left <= 0) {
       due.push(attack);
     }
     return attack.left > 0;
   });
   for (const attack of due) {
-    if (P.p.distanceTo(attack.start) >= DODGE_DISTANCE) {
-      floatWord(P.p, 'dodged!');
-    } else {
+    if (attack.isHit()) {
       attack.land();
+    } else {
+      floatWord(P.p, 'dodged!');
     }
   }
 }
 
-/** Shots and rockets that will pass close to the player within a second. A rocket only has to explode near them. */
+/** How close a shot will pass to the player, and in how many seconds. A rocket only has to explode near them. */
+function courseOf(shot) {
+  const gap = P.p.clone().sub(shot.p);
+  gap.y += 1;
+  const speed = shot.v.length() || 1;
+  const along = Math.max(0, gap.dot(shot.v) / speed);
+  return {
+    miss: Math.sqrt(Math.max(0, gap.lengthSq() - along * along)),
+    seconds: along / speed,
+    near: ROCKETS[shot.type]?.reach ?? NEAR_MISS,
+  };
+}
+
+/** Shots and rockets that are about to arrive. */
 function incomingShots() {
-  const chest = P.p.clone();
-  chest.y += 1;
-  const rockets = playerIsTarget() ? E.rockets : [];
-  return [...E.shots, ...rockets].filter((shot) => {
-    if (!(shot.threat || shot.onPlayer || shot.mob) || (shot.mob && !playerIsTarget())) {
-      return false;
-    }
-    const gap = chest.clone().sub(shot.p);
-    const speed = shot.v.length() || 1;
-    const along = gap.dot(shot.v) / speed;
-    const miss = Math.sqrt(Math.max(0, gap.lengthSq() - along * along));
-    return along > 0 && along / speed < 1 && miss < (ROCKETS[shot.type]?.reach ?? 2);
+  const shots = E.shots.filter((shot) => shot.onPlayer || ((shot.mob || shot.threat) && playerIsTarget()));
+  const rockets = playerIsTarget() ? E.rockets.filter((rocket) => rocket.threat) : [];
+  return [...shots, ...rockets].filter((shot) => {
+    const { miss, seconds, near } = courseOf(shot);
+    return !seenShots.has(shot) && seconds > 0 && seconds < AHEAD_SECONDS && miss < near;
   });
 }
 
-/** Not noticed lately, or never. */
-const isRested = (key) => clock - (noticed.get(key) ?? -Infinity) > SLOW_SECONDS + REST_SECONDS;
+const shotDanger = (shot) => ({
+  key: shot,
+  p: shot.p,
+  n: 'Incoming!',
+  alone: !!shot.onPlayer,
+  stays: () => {
+    const { miss, near } = courseOf(shot);
+    return miss < near + 0.2 && (E.shots.includes(shot) || E.rockets.includes(shot));
+  },
+});
 
-/** Angry creatures close by that were not noticed lately. */
-function closingCreatures() {
-  if (!playerIsTarget() || !G.set.mobsBite) {
-    return [];
-  }
-  return E.mobs.filter((creature) => {
-    const obeying = creature.order && creature.order.do !== 'fight';
-    return creature.p.distanceTo(P.p) < CLOSE && isRested(creature) && isAngry(creature) && !obeying;
-  });
-}
-
-/** What is about to hit, as { p, n, seconds the marker stays, alone: only in the player's own game, keys }, or null. */
-function findDanger() {
-  if (coming.length) {
-    const [{ p, name }] = coming;
-    return { p, n: `${name}!`, seconds: LINGER, keys: coming };
-  }
-  const shots = incomingShots();
-  if (shots.length) {
-    const alone = shots.every((shot) => shot.onPlayer);
-    return { p: shots[0].p, n: 'Incoming!', seconds: LINGER, alone, keys: shots };
-  }
+/**
+ * Everything that is about to hit, most important first, as { key, p, n, alone: only in the player's own game,
+ * stays() whether it is still about to hit }.
+ */
+function findDangers() {
+  const dangers = coming.map((attack) => ({
+    key: attack,
+    p: attack.p,
+    n: `${attack.name}!`,
+    stays: () => coming.includes(attack),
+  }));
+  dangers.push(...contacts);
+  contacts = [];
+  dangers.push(...incomingShots().map(shotDanger));
   const attack = duelDanger();
   if (attack) {
-    return { p: E.duel.foe.p, n: `${attack.name}!`, seconds: LINGER, alone: true, keys: [attack.key] };
+    dangers.push({
+      key: attack.key,
+      p: E.duel.foe.p,
+      n: `${attack.name}!`,
+      alone: true,
+      stays: () => duelDanger()?.key === attack.key,
+    });
   }
-  const creatures = closingCreatures();
-  if (creatures.length) {
-    const closest = nearest(P.p, creatures);
-    return { p: closest.p, n: closest.t.n, seconds: CREATURE_LINGER, keys: creatures };
+  return dangers;
+}
+
+/** The closest angry creature nearby, as something for the marker. */
+function angryNeighbour() {
+  if (!playerIsTarget() || !G.set.mobsBite) {
+    return null;
   }
-  return null;
+  const closest = nearest(
+    P.p,
+    E.mobs.filter((creature) => creature.p.distanceTo(P.p) < CLOSE && canBite(creature)),
+  );
+  return closest && { p: closest.p, n: closest.t.n };
+}
+
+/** Is this creature in the mood and able to bite players? */
+export function canBite(creature) {
+  const obeying = creature.order && creature.order.do !== 'fight';
+  const helpless = creature.flags & 13; // tickled, frozen or dancing
+  return isAngry(creature) && G.set.mobsBite && !obeying && !helpless;
 }
 
 export function stepEye(dt) {
-  clock += dt;
+  if (!canSee()) {
+    if (slowLeft || S.danger || coming.length || ready.size) {
+      // The eye is gone: what was held back lands now.
+      const late = coming;
+      clearDanger();
+      if (G.on && G.mode !== 'spectator') {
+        late.filter((attack) => attack.isHit()).forEach((attack) => attack.land());
+      }
+    }
+    setOwnSlow(false);
+    return;
+  }
+  if (slowLeft > 0) {
+    slowLeft = Math.max(0, slowLeft - dt);
+    if (!slowLeft) {
+      marked.forEach((danger, key) => ready.set(key, danger));
+      marked = new Map();
+    }
+  }
+  if (!slowLeft) {
+    ready.forEach((danger, key) => danger.stays() || ready.delete(key));
+  }
   stepComing(dt);
-  const sees = hasPower('eye') && G.mode !== 'spectator';
-  slowLeft = sees ? Math.max(0, slowLeft - dt) : 0;
+  const dangers = findDangers();
+  const fresh = dangers.filter(({ key }) => !marked.has(key) && !ready.has(key));
+  const isShared = fresh.some((danger) => !danger.alone);
+  // Danger for everybody also takes over from slow motion that was only the player's own.
+  if (fresh.length && (!slowLeft || (alone && isShared))) {
+    slowLeft = SLOW_SECONDS;
+    alone = !isShared;
+    tone(700, 0.5, 'sine', 220);
+  }
+  if (slowLeft > TOO_LATE) {
+    fresh.forEach((danger) => {
+      marked.set(danger.key, danger);
+      if (danger.key.v) {
+        seenShots.add(danger.key);
+      }
+    });
+  }
   markerLeft -= dt;
-  const danger = sees ? findDanger() : null;
-  if (danger) {
-    const isNew = danger.keys.some(isRested);
-    // Danger for everybody also takes over from slow motion that was only the player's own.
-    if (isNew && (!slowLeft || (alone && !danger.alone))) {
-      slowLeft = SLOW_SECONDS;
-      alone = !!danger.alone;
-      tone(700, 0.5, 'sine', 220);
-    }
-    if (slowLeft > TOO_LATE) {
-      danger.keys.filter(isRested).forEach((key) => noticed.set(key, clock));
-    }
-    markerLeft = danger.seconds;
-    S.danger = { p: danger.p, n: danger.n };
-  } else if (markerLeft <= 0 || !sees) {
+  const shown = dangers[0] || [...marked.values()].find((danger) => danger.stays()) || angryNeighbour();
+  if (shown) {
+    markerLeft = LINGER;
+    S.danger = { p: shown.p, n: shown.n };
+  } else if (markerLeft <= 0) {
     S.danger = null;
   }
   setOwnSlow(slowLeft > 0, alone);

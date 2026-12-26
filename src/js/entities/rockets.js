@@ -4,7 +4,7 @@
  * What: everything you see of Rocket Fists in the air, for your own rockets and those of friends.
  * How: launchRocket() adds a record to E.rockets:
  *     { type, p position, v direction and speed, left seconds, age, m model, by peer id of who shot it,
- *       onBlast(type, p) what the explosion does in this game,
+ *       onBlast(type, p, rocket) what the explosion does in this game,
  *       ghost, threat and free as for shots (projectiles.js): a friend's, able to hurt you, and not slowed by an energy eye }
  *   stepRockets() moves them in steps of at most 0.35 blocks. A rocket explodes on a block, a
  *   creature, a player or when its time is up.
@@ -227,7 +227,7 @@ function explodeRocket(rocket) {
   // Step back out of the block it flew into.
   p.addScaledVector(rocket.v.clone().normalize(), -0.4);
   showExplosion(p, reach);
-  rocket.onBlast(type, p);
+  rocket.onBlast(type, p, rocket);
 }
 
 function smokeTrail(rocket, dt) {

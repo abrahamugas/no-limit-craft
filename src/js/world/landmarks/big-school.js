@@ -5,6 +5,7 @@
  *   data/classes.js), an entrance hall with the register, a gym with the challenge bell, and shared rooms.
  * How: buildBigSchool() draws it around the front door, with the sizes from big-school-plan.js. The front faces
  *   -z, towards spawn. SIDE_ROOMS furnishes the rooms left and right of the hall, two per storey.
+ *   A site with `cellar` also gets a basement with three more classrooms, built just like the other storeys.
  *   Teachers are not blocks; entities/teachers.js puts them in the rooms. World version 1 keeps the small
  *   school in school.js.
  * Exports: buildBigSchool.
@@ -41,7 +42,11 @@ import {
   SIDE_ROOM,
   GYM,
   REGISTER_SPOT,
+  CELLAR,
+  classCount,
   storeyFloor,
+  storeyOfClass,
+  storeysOf,
 } from './big-school-plan.js';
 
 const TOP = STOREYS * STOREY;
@@ -102,7 +107,7 @@ function stairs(b, side, storey, { step, slab, rail }) {
 }
 
 function classroom(b, entry, index, { wall, plaster, trim }) {
-  const storey = Math.floor(index / 3);
+  const storey = storeyOfClass(index);
   const middle = CLASS_X[index % 3];
   const y = storeyFloor(storey);
   const [z0, z1] = ROOM_Z;
@@ -276,6 +281,27 @@ const SIDE_ROOMS = [
     b.box(-7, 1, 18, 7, 1, 18, lib('Walnut panel'));
     b.set(-6, 2, 18, LAMP);
   },
+  // Basement: boiler room and trophy room. These two stay last, see wingStorey().
+  function boilerRoom(b) {
+    b.box(-8, 0, 0, 8, 0, 19, lib('Gray concrete'));
+    for (const x of [-5, 0, 5]) {
+      b.box(x - 1, 1, 14, x + 1, 4, 16, lib('Copper plate'));
+      b.box(x, 5, 15, x, 7, 15, lib('Steel tiles'));
+      b.set(x, 2, 13, LAMP);
+    }
+    b.box(-7, 7, 15, 7, 7, 15, lib('Copper plate'));
+    b.box(-7, 1, 4, -4, 2, 6, lib('Oakheart crate'));
+  },
+  function trophyRoom(b) {
+    b.box(-8, 0, 0, 8, 0, 19, lib('Walnut parquet'));
+    for (const z of [4, 9, 14]) {
+      for (const x of [-5, 0, 5]) {
+        b.set(x, 1, z, lib('Marble pillar'));
+        b.set(x, 2, z, lib(x ? 'Brass plate' : 'Pure gold trim'));
+      }
+    }
+    b.box(-7, 1, 19, 7, 4, 19, BOOKSHELF);
+  },
 ];
 
 function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
@@ -293,7 +319,8 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
     b.box(low, y + 1, z1 + 1, high, y + 8, z1 + 1, (x, dy) =>
       Math.abs(x - side * 20) < 2 && dy < y + 5 ? 0 : dy === y + 7 ? trim : plaster,
     );
-    SIDE_ROOMS[storey * 2 + (side > 0 ? 1 : 0)](brush(put, site.x + side * 20, site.y + y, site.z + z0));
+    // Counted from the end for the basement, which is storey -1.
+    SIDE_ROOMS.at(storey * 2 + (side > 0 ? 1 : 0))(brush(put, site.x + side * 20, site.y + y, site.z + z0));
     for (const z of [5, 14]) {
       b.set(side * 20, y + 8, z, LAMP);
       b.set(side * 34, y + 8, z, LAMP);
@@ -318,6 +345,19 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
   b.box(-6, y + 2, 21, -4, y + 3, 21, CLASSBOARD);
 }
 
+/** Dig out the basement: walls without windows, a floor, and a ceiling under the ground floor. */
+function cellar(b, { wall, trim, pillar }, floor, ceiling) {
+  const y = storeyFloor(CELLAR);
+  for (const [x0, z0, x1, z1] of [MAIN, WING]) {
+    b.room(x0, y + 1, z0, x1, -1, z1, (x, high, z) => {
+      const along = x === x0 || x === x1 ? z - z0 : x - x0;
+      return high === y + STOREY - 1 ? trim : along % 11 === 0 ? pillar : wall;
+    });
+    b.box(x0, y, z0, x1, y, z1, floor);
+    b.box(x0 + 1, -1, z0 + 1, x1 - 1, -1, z1 - 1, ceiling);
+  }
+}
+
 export function buildBigSchool(put, site) {
   const b = brush(put, site.x, site.y, site.z);
   const blocks = {
@@ -337,6 +377,9 @@ export function buildBigSchool(put, site) {
   b.box(-2, 0, -22, 2, 0, -1, GRAVELPATH);
   outerWalls(b, MAIN, blocks);
   outerWalls(b, WING, blocks);
+  if (site.cellar) {
+    cellar(b, blocks, floor, ceiling);
+  }
   for (let storey = 0; storey <= STOREYS; storey++) {
     const y = storeyFloor(storey);
     // The ends of the floors stay hidden behind the walls.
@@ -353,7 +396,8 @@ export function buildBigSchool(put, site) {
   roofOver(b, [WING[0], WING[1], WING[2], MAIN[1] + 8], TOP + 1, roof, blocks.trim, false);
 
   // Classrooms along the corridor.
-  for (let storey = 0; storey < STOREYS; storey++) {
+  const storeys = storeysOf(site);
+  for (const storey of storeys) {
     const y = storeyFloor(storey);
     for (const x of CLASS_WALLS) {
       b.box(x, y + 1, ROOM_Z[0] - 1, x, y + 8, ROOM_Z[1], (_, high) =>
@@ -365,8 +409,8 @@ export function buildBigSchool(put, site) {
     }
     wingStorey(put, site, b, storey, blocks);
   }
-  CLASSES.forEach((entry, index) => classroom(b, entry, index, blocks));
-  for (let storey = 0; storey < STOREYS; storey++) {
+  CLASSES.slice(0, classCount(site)).forEach((entry, index) => classroom(b, entry, index, blocks));
+  for (const storey of storeys) {
     stairs(b, -1, storey, blocks);
     stairs(b, 1, storey, blocks);
   }

@@ -137,7 +137,9 @@ export function sendWorldTo(peerId) {
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
   // They may have been here before this world was loaded, which starts the list of ranks anew.
-  G.roles[peerId] ||= newcomerRank(peerId);
+  if (NET.others.has(peerId)) {
+    G.roles[peerId] ||= newcomerRank(peerId);
+  }
   broadcastRoles();
 }
 
@@ -193,7 +195,7 @@ function handleHostMessage(message) {
       size,
       dimension: message.d,
       castles: message.c !== 0,
-      school: message.h === 2 ? 2 : 1,
+      school: [2, 3].includes(message.h) ? message.h : 1,
     });
     if (!joining) {
       arrive();
