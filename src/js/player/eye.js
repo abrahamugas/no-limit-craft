@@ -7,11 +7,13 @@
  *     a shot that is about to hit, by a creature, by a teacher, or by a friend if it is marked `threat`,
  *     a teacher getting ready to attack (duelDanger in player/duel.js),
  *     an angry creature closing in. The same creature counts again after a few seconds.
- *   As long as there is any, player/slow-time.js slows down everything but the player, also for friends, and
- *   S.danger points at it.
+ *   Any of these starts SLOW_SECONDS of slow motion: player/slow-time.js slows down everything but the player,
+ *   also for friends. Things hang nearly still, so an attack only hits or misses when the 10 seconds are over. One
+ *   attack does this once; one that was first seen in the last moments, or is new, starts it again. S.danger points
+ *   at the danger, and goes when the attack has hit or missed.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
  *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, seeComing, clearDanger, findTarget.
+ * Exports: stepEye, seeComing, clearDanger, slowText, findTarget.
  * Careful: anything new that lets a player hurt another at once must go through seeComing() in the game of the one
  *   who is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
@@ -31,19 +33,27 @@ import { hasPower } from './abilities.js';
 import { duelDanger } from './duel.js';
 import { setOwnSlow } from './slow-time.js';
 
-/** Slow motion for a creature that comes close, and how long that creature then doesn't count. */
-const SLOW_SECONDS = 1.8;
+/** How long everything else stays slow, counted from when danger is seen. */
+const SLOW_SECONDS = 10;
+/** A creature that came close doesn't count again until this long after its slow motion. */
 const REST_SECONDS = 4;
 const CLOSE = 5.5;
-/** Slow motion goes on this long after the last sign of danger. */
+/** The marker stays this long after the last sign of an attack, and for a creature that comes close. */
 const LINGER = 0.3;
-/** An attack that would hit at once takes this long, and misses if you are this far from where you stood. */
-const COMING_SECONDS = 1.2;
+const CREATURE_LINGER = 1.8;
+/** Danger first seen with less slow motion left than this gets slow motion of its own afterwards. */
+const TOO_LATE = 3;
+/** An attack that would hit at once comes this long after slow motion, and misses if you are this far from where you stood. */
+const COMING_SECONDS = 0.3;
 const DODGE_DISTANCE = 2.5;
 
 let slowLeft = 0;
-/** Seconds of play, to compare with when a creature was last noticed. */
+let markerLeft = 0;
+/** This slow motion is only in the player's own game. */
+let alone = false;
+/** Seconds of play, to compare with when something was noticed. */
 let clock = 0;
+/** Attacks and creatures that had their slow motion -> when that began. */
 let noticed = new WeakMap();
 /** Attacks on their way: { left, start, p, name, land } */
 let coming = [];
@@ -51,6 +61,7 @@ let coming = [];
 /** Forget all danger, when leaving a place. */
 export function clearDanger() {
   slowLeft = 0;
+  markerLeft = 0;
   noticed = new WeakMap();
   coming = [];
   S.danger = null;
@@ -59,7 +70,7 @@ export function clearDanger() {
 
 /**
  * An attack by another player that would hit the local player at once. `by` is their name, or what it is.
- * Without the eye it lands now. With it, time slows down and the attack only lands if you stay where you are.
+ * Without the eye it lands now. With it, time slows down and the attack lands after that, if you are still where you were.
  */
 export function seeComing(by, land) {
   if (!hasPower('eye') || !G.on || G.mode === 'spectator') {
@@ -74,6 +85,10 @@ export function seeComing(by, land) {
 }
 
 function stepComing(dt) {
+  // They wait for the end of slow motion, like everything else.
+  if (slowLeft > 0) {
+    return;
+  }
   const due = [];
   coming = coming.filter((attack) => {
     attack.left -= dt;
@@ -91,12 +106,12 @@ function stepComing(dt) {
   }
 }
 
-/** A shot or rocket that will pass close to the player within a second. A rocket only has to explode near them. */
-function incomingShot() {
+/** Shots and rockets that will pass close to the player within a second. A rocket only has to explode near them. */
+function incomingShots() {
   const chest = P.p.clone();
   chest.y += 1;
   const rockets = playerIsTarget() ? E.rockets : [];
-  return [...E.shots, ...rockets].find((shot) => {
+  return [...E.shots, ...rockets].filter((shot) => {
     if (!(shot.threat || shot.onPlayer || shot.mob) || (shot.mob && !playerIsTarget())) {
       return false;
     }
@@ -108,6 +123,9 @@ function incomingShot() {
   });
 }
 
+/** Not noticed lately, or never. */
+const isRested = (key) => clock - (noticed.get(key) ?? -Infinity) > SLOW_SECONDS + REST_SECONDS;
+
 /** Angry creatures close by that were not noticed lately. */
 function closingCreatures() {
   if (!playerIsTarget() || !G.set.mobsBite) {
@@ -115,55 +133,61 @@ function closingCreatures() {
   }
   return E.mobs.filter((creature) => {
     const obeying = creature.order && creature.order.do !== 'fight';
-    const rested = clock - (noticed.get(creature) ?? -Infinity) > SLOW_SECONDS + REST_SECONDS;
-    return creature.p.distanceTo(P.p) < CLOSE && rested && isAngry(creature) && !obeying;
+    return creature.p.distanceTo(P.p) < CLOSE && isRested(creature) && isAngry(creature) && !obeying;
   });
 }
 
-/** What is about to hit, as { p, n, seconds of slow motion, alone: only in the player's own game }, or null. */
+/** What is about to hit, as { p, n, seconds the marker stays, alone: only in the player's own game, keys }, or null. */
 function findDanger() {
   if (coming.length) {
     const [{ p, name }] = coming;
-    return { p, n: `${name}!`, seconds: LINGER };
+    return { p, n: `${name}!`, seconds: LINGER, keys: coming };
   }
-  const shot = incomingShot();
-  if (shot) {
-    return { p: shot.p, n: 'Incoming!', seconds: LINGER, alone: !!shot.onPlayer };
+  const shots = incomingShots();
+  if (shots.length) {
+    const alone = shots.every((shot) => shot.onPlayer);
+    return { p: shots[0].p, n: 'Incoming!', seconds: LINGER, alone, keys: shots };
   }
   const attack = duelDanger();
   if (attack) {
-    return { p: E.duel.foe.p, n: `${attack}!`, seconds: LINGER, alone: true };
+    return { p: E.duel.foe.p, n: `${attack.name}!`, seconds: LINGER, alone: true, keys: [attack.key] };
   }
   const creatures = closingCreatures();
   if (creatures.length) {
-    creatures.forEach((creature) => noticed.set(creature, clock));
     const closest = nearest(P.p, creatures);
-    return { p: closest.p, n: closest.t.n, seconds: SLOW_SECONDS };
+    return { p: closest.p, n: closest.t.n, seconds: CREATURE_LINGER, keys: creatures };
   }
   return null;
 }
 
-let alone = false;
-
 export function stepEye(dt) {
   clock += dt;
   stepComing(dt);
-  const danger = hasPower('eye') && G.mode !== 'spectator' ? findDanger() : null;
+  const sees = hasPower('eye') && G.mode !== 'spectator';
+  slowLeft = sees ? Math.max(0, slowLeft - dt) : 0;
+  markerLeft -= dt;
+  const danger = sees ? findDanger() : null;
   if (danger) {
-    if (!slowLeft) {
+    const isNew = danger.keys.some(isRested);
+    // Danger for everybody also takes over from slow motion that was only the player's own.
+    if (isNew && (!slowLeft || (alone && !danger.alone))) {
+      slowLeft = SLOW_SECONDS;
+      alone = !!danger.alone;
       tone(700, 0.5, 'sine', 220);
     }
-    alone = !!danger.alone && (alone || !slowLeft);
-    slowLeft = Math.max(slowLeft, danger.seconds);
-    S.danger = { p: danger.p, n: danger.n };
-  } else {
-    slowLeft = hasPower('eye') ? Math.max(0, slowLeft - dt) : 0;
-    if (!slowLeft) {
-      S.danger = null;
+    if (slowLeft > TOO_LATE) {
+      danger.keys.filter(isRested).forEach((key) => noticed.set(key, clock));
     }
+    markerLeft = danger.seconds;
+    S.danger = { p: danger.p, n: danger.n };
+  } else if (markerLeft <= 0 || !sees) {
+    S.danger = null;
   }
   setOwnSlow(slowLeft > 0, alone);
 }
+
+/** A line for the power panel, or an empty text. */
+export const slowText = () => (slowLeft > 0 ? `Slow motion: ${Math.ceil(slowLeft)} s` : '');
 
 const PLACES = [
   [/\bschool\b/, 'school'],

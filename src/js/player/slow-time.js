@@ -10,7 +10,7 @@
  *     every player    their own body, power moves and waiting times (ownSpeed), and all shots (shotSpeed)
  *   stepSlowTime() works out once per frame who is slowing time, so that speedAt() is cheap.
  *   A battle with a teacher only exists in one player's game. Its slow motion is private: setOwnSlow(true, true).
- * Exports: setOwnSlow, isSlowing, stepSlowTime, speedAt, sharedSpeedAt, ownSpeed,
+ * Exports: setOwnSlow, isSlowing, stepSlowTime, speedAt, sharedSpeedAt, ownSpeed, isHeld,
  *   shotSpeed.
  * Careful: a friend's slow motion only counts if they really have the eye (ownsPower in player/claims.js).
  *   Network timers are never slowed.
@@ -20,7 +20,8 @@ import { say } from '../ui/log.js';
 import { hasPower } from './abilities.js';
 import { ownsPower } from './claims.js';
 
-const SLOW_FACTOR = 0.3;
+/** A thousand times slower: things hang nearly still. */
+const SLOW_FACTOR = 0.001;
 /** How far from the eye's owner time slows down, in blocks. */
 const SLOW_REACH = 30;
 const NEWS_SECONDS = 30;
@@ -35,6 +36,9 @@ export function setOwnSlow(slow, isPrivate = false) {
   own = slow;
   ownPrivate = isPrivate;
 }
+
+/** Is this point held nearly still while the local player is not? Then nothing there can touch them. */
+export const isHeld = (point) => speedAt(point) < ownSpeed();
 
 /** What friends are told: the local player is slowing down the world they share. */
 export const isSlowing = () => own && !ownPrivate;

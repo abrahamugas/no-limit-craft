@@ -37,7 +37,7 @@ const scale = new THREE.Vector3();
 const color = new THREE.Color();
 let nextBurst = 0;
 
-export function showBloom(origin, direction, reach) {
+export function showBloom(origin, direction, reach, theirs = false) {
   const yaw = Math.atan2(direction.x, direction.z);
   const rise = Math.max(-0.7, Math.min(0.7, direction.y));
   for (let i = 0; i < PETALS; i++) {
@@ -52,6 +52,7 @@ export function showBloom(origin, direction, reach) {
       dy: rise + rnd(-0.12, 0.16),
       dz: Math.cos(angle),
       reach: reach * rnd(0.45, 1),
+      theirs,
       spin: rnd(-9, 9),
       size: rnd(0.16, 0.42),
     });
@@ -66,14 +67,15 @@ export function showBloom(origin, direction, reach) {
   tone(640, 0.3, 'sine', 240);
 }
 
-export function stepBlooms(dt) {
+/** own and around: how much time went by for the player, and for what is around them. */
+export function stepBlooms(own, around) {
   if (!mesh.visible) {
     return;
   }
   let alive = false;
   petals.forEach((petal, slot) => {
     if (petal.life > 0) {
-      petal.life -= dt;
+      petal.life -= petal.theirs ? around : own;
       alive = true;
     }
     const age = 1 - Math.max(0, petal.life) / SECONDS;

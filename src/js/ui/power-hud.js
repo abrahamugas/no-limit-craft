@@ -13,6 +13,7 @@ import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
+import { slowText } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { openIceBox } from './ice-box.js';
@@ -167,6 +168,7 @@ export function updatePowerHud() {
     ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
+    slowText(),
     rushText(),
     burstText(),
     rocketText(),

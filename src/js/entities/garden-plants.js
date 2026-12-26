@@ -19,6 +19,7 @@ import { scene } from '../core/renderer.js';
 import { netSend, everyone } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { beBitten } from '../player/plants.js';
+import { sharedSpeedAt } from '../player/slow-time.js';
 import { hurtCreature, isAngry } from './creatures.js';
 import { addPart, removeModel } from './models.js';
 import { burst } from './particles.js';
@@ -185,7 +186,7 @@ function bite({ realm, victim, isPlayer, spot }, ownerName) {
 /** Host, every frame. `realms` are the open plant domains and nameOf(uid) the nickname of an owner. */
 export function stepGardenFight(realms, dt, nameOf) {
   for (const next of [...bites]) {
-    next.left -= dt;
+    next.left -= dt * sharedSpeedAt(next.spot);
     if (next.left <= 0) {
       bites = bites.filter((other) => other !== next);
       if (realms.includes(next.realm)) {

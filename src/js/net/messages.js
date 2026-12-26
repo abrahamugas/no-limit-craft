@@ -276,7 +276,7 @@ function showFriendsLook(from, { t, p, v, s, d, c, f, speed }) {
   const look = { t, p, v, s: clamp(s, 0.5, 60), d: clamp(d, 0.2, 20), c: [c[0], c[1]] };
   if (look.c.every(isColor)) {
     look.speed = isNumber(speed) ? clamp(speed, 0, 20) : 5;
-    showLook(look, f ? NET.others.get(from) : null);
+    showLook(look, f ? NET.others.get(from) : null, true);
   }
 }
 
@@ -293,7 +293,12 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   }
   if (message.k === 'bloom' && isNumberList(message.p) && isNumberList(message.v) && isNumber(message.s)) {
     if (message.p.length === 3 && message.v.length === 3) {
-      showBloom(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 20));
+      showBloom(
+        new THREE.Vector3(...message.p),
+        new THREE.Vector3(...message.v),
+        clamp(message.s, 1, 20),
+        true,
+      );
     }
   }
   if (message.k === 'look') {
