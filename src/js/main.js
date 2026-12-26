@@ -53,6 +53,9 @@ import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
 import { stepRealms } from './world/frost-realm.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
+import { stepRockets } from './entities/rockets.js';
+import { wearGauntlets } from './entities/gauntlets.js';
+import { rocketLevel, rocketSlot, stepRocketFists } from './player/rocket-fists.js';
 import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
 import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
@@ -178,6 +181,7 @@ function animateFriends(dt) {
       continue;
     }
     wearCrown(friend.g, friend.crown > 0);
+    wearGauntlets(friend.g, friend.rockets > 0 ? friend.fists : null);
     drawCore(friend.g, friend.frost > 0 ? 1.05 - friend.frost / CORE_SECONDS : 0);
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
@@ -192,6 +196,7 @@ function drawOwnBody(dt) {
     S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
   }
   wearCrown(S.me, snowcrownLevel() > 0);
+  wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
   drawCore(S.me, P.fx.core > 0 ? 1.05 - P.fx.core / P.coreTime : 0);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
@@ -279,6 +284,8 @@ function step(dt) {
     stepSnowcrown(dt);
     stepRealms(dt);
     stepCrownfalls(dt);
+    stepRocketFists();
+    stepRockets(dt * speed);
     stepShots(dt * speed);
     if (!NET.client) {
       stepSpawnQueue(dt);

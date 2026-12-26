@@ -124,6 +124,18 @@ export const POWERS = {
       ['Crownfall', 'crownfall'],
     ],
   },
+  rocketfists: {
+    n: 'Rocket Fists',
+    c: '#b2402e',
+    c2: '#ffc95a',
+    alias: /^(rocket|missile) ?(fists?|hands?|punch(es)?|gloves?|gauntlets?)$/,
+    moves: [
+      ['Quick rocket', 'loadquick'],
+      ['Grenade rocket', 'loadmiddle'],
+      ['Heavy rocket', 'loadheavy'],
+      ['Giant rocket', 'giantrocket'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -205,7 +217,17 @@ export const RESERVED_POWERS = ['gloomroot', 'mimic'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */
-export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'snowcrown', 'energy'];
+export const SCHOOL_POWERS = [
+  'fire',
+  'wind',
+  'ice',
+  'water',
+  'earth',
+  'shadow',
+  'snowcrown',
+  'rocketfists',
+  'energy',
+];
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];

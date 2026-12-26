@@ -16,6 +16,7 @@
     "test:mimic": "node tests/mimic.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",
     "test:realm": "node tests/frost-realm.mjs",
+    "test:rockets": "node tests/rocket-fists.mjs && node tests/rocket-friends.mjs",
     "test:school": "node tests/school.mjs",
     "test:steal": "node tests/ice-steal.mjs",
     "test:powers": "node tests/powers.mjs",

@@ -8,7 +8,7 @@
  *   stepShots() moves each shot in sub-steps of at most 0.35 blocks, checks creatures and blocks, and on
  *   impact bursts, and for "boom" shots explodes. explode() pushes and hurts the local player and,
  *   on the machine that simulates creatures, launches every creature in range.
- * Exports: shoot, stepShots, clearShots, explode.
+ * Exports: shoot, stepShots, clearShots, explode, creatureHitBy.
  * Careful: explosions are announced over the network by the caller with two different messages:
  *   "bomb" from a client asks the host to apply it to creatures, "boom" from the host only shows it.
  *   Shots with the fan effect (bubbles) fall slowly.
@@ -73,8 +73,9 @@ const touchesPlayer = (shot) =>
 
 const shotHitsPlayer = (shot) => playerIsTarget() && touchesPlayer(shot);
 
-function creatureHitBy(shot) {
-  for (const creature of targets()) {
+/** The creature that a point (shot.p) touches, or null. */
+export function creatureHitBy(shot, list = targets()) {
+  for (const creature of list) {
     const size = creature.t.s * creature.s;
     const radius = 0.55 * size + 0.25;
     const centreY = creature.p.y + 0.8 * size;

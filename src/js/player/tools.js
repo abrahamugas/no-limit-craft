@@ -11,6 +11,7 @@
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js).
+ *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
  * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
@@ -61,6 +62,7 @@ import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss } from './gloomroot.js';
 import { strikePlayer } from './golem-burst.js';
+import { rocketSlot, shootRocket } from './rocket-fists.js';
 import { keysDown, buttonsDown } from './input.js';
 
 const DOOR_TOGGLE = { [DOOR]: DOOR_O, [DOOR_O]: DOOR, [DOOR2]: DOOR2_O, [DOOR2_O]: DOOR2 };
@@ -173,6 +175,10 @@ export function hit() {
   P.cool = weapon ? weapon.cd : 0.25;
   S.swing = 1;
   if (G.role === 'visitor') {
+    return;
+  }
+  if (rocketSlot() >= 0) {
+    shootRocket();
     return;
   }
   const close = aimCreature(3.5 + (S.third ? 4 : 0));
@@ -422,7 +428,7 @@ let mining = null;
 /** Survival: holding the hit button on a block breaks it after a while (faster with an axe or hammer). */
 export function stepMining(dt, typing) {
   const holding = buttonsDown[0] || keysDown.KeyQ;
-  if (typing || !canBuild() || G.mode !== 'survival' || !holding) {
+  if (typing || rocketSlot() >= 0 || !canBuild() || G.mode !== 'survival' || !holding) {
     mining = null;
     return;
   }
@@ -448,7 +454,7 @@ export function stepMining(dt, typing) {
 
 /** Holding a button repeats its action: hits as fast as the cooldown allows, uses every 0.22 s. */
 export function stepHeldButtons(dt, typing) {
-  const holdingWeapon = !!P.form?.weapon || (P.bar[P.sel] || '')[0] === 'w';
+  const holdingWeapon = !!P.form?.weapon || rocketSlot() >= 0 || (P.bar[P.sel] || '')[0] === 'w';
   if (!typing && buttonsDown[0] && P.cool <= 0 && (isInfinite() || holdingWeapon)) {
     hit();
   }
