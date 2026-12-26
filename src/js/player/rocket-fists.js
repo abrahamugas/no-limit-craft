@@ -32,6 +32,7 @@ import { eyeHeight } from './body.js';
 import { creaturesNear, makeCast } from './casting.js';
 import { countMove } from './challenges.js';
 import { noteUse } from './duel.js';
+import { seeComing } from './eye.js';
 import { hurtPlayer } from './status.js';
 import { holderFor, ownsPower, powerNames } from './claims.js';
 import { aimCreature, raycastBlock } from './tools.js';
@@ -140,18 +141,21 @@ export function giantRocket(cast) {
 
 // ---- players ----
 
-/** Somebody else's rocket exploded in this game. */
-function hurtMe(shooter, power, type, p) {
-  const { reach, hurt } = ROCKETS[type];
-  const middle = P.p.clone();
-  middle.y += 0.85;
-  if (!playerIsTarget() || middle.distanceTo(p) > reach + 0.4) {
+/** Somebody else's rocket exploded in this game. The energy eye leaves time to get out of its reach. */
+function hurtMe(shooter, power, rocket, p) {
+  const { reach, hurt } = ROCKETS[rocket.type];
+  const middle = () => P.p.clone().setY(P.p.y + 0.85);
+  const isHit = () => playerIsTarget() && middle().distanceTo(p) <= reach + 0.4;
+  if (!isHit()) {
     return;
   }
-  const away = middle.sub(p).setY(0).normalize();
-  P.v.addScaledVector(away, 5 + reach * 0.6);
-  P.v.y = Math.max(P.v.y, 5 + reach * 0.4);
-  hurtPlayer(hurt * power, `${shooter}\u2019s rocket`);
+  const land = () => {
+    const away = middle().sub(p).setY(0).normalize();
+    P.v.addScaledVector(away, 5 + reach * 0.6);
+    P.v.y = Math.max(P.v.y, 5 + reach * 0.4);
+    hurtPlayer(hurt * power, `${shooter}\u2019s rocket`);
+  };
+  seeComing(shooter, land, { p, isHit, key: rocket });
 }
 
 /** Does this friend (an entry of NET.others) have the power, and is the last rocket of this kind long enough ago? */
@@ -194,7 +198,7 @@ export function friendsRocket(from, { t, p, v }) {
     by: from,
     threat: power > 0,
     free: ownsPower(friend, 'eye'),
-    onBlast: (type, spot) => power && hurtMe(name, power, type, spot),
+    onBlast: (type, spot, rocket) => power && hurtMe(name, power, rocket, spot.clone()),
   });
 }
 

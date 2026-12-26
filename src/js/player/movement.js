@@ -26,10 +26,10 @@ import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
 import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
-import { isAngry } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasPower } from './abilities.js';
+import { canBite, foresee } from './eye.js';
 import { isHeld } from './slow-time.js';
 import { hurtPlayer, goToSpawn, mayFly } from './status.js';
 import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
@@ -48,10 +48,12 @@ function takeBitesAndHeal(dt) {
     return;
   }
   for (const creature of isHidden() ? [] : E.mobs) {
-    const obeying = creature.order && creature.order.do !== 'fight';
-    const helpless = creature.flags & 13; // tickled, frozen or dancing
-    const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
-    if (isAngry(creature) && G.set.mobsBite && !obeying && !helpless && touching && !isHeld(creature.p)) {
+    const isClose = () => creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
+    if (!canBite(creature) || !isClose() || isHeld(creature.p) || P.fx.safe > 0) {
+      continue;
+    }
+    // Every bite is one the energy eye sees coming.
+    if (foresee(creature, { p: creature.p, n: creature.t.n, stays: () => !creature.gone && isClose() })) {
       hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
     }
   }

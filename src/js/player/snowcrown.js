@@ -40,7 +40,7 @@ import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
 import { hitFoe } from './duel.js';
-import { seeComing } from './eye.js';
+import { isComing, seeComing } from './eye.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
 import { heal } from './body.js';
 import { drainPlayer } from './status.js';
@@ -258,6 +258,15 @@ export function crownfall({ owned, flat, reach, hit }) {
 
 // ---- every frame ----
 
+function beCaught(realm, kind) {
+  P.caught = realm.id;
+  const steps = Math.round(realm.p.distanceTo(P.p));
+  say(
+    `You are caught in a ${kind.n}! ${kind.warning} Right-click the glowing heart in the ${kind.home} to break it. The ${kind.home} is ${steps} blocks away.`,
+  );
+  tone(110, 1.2, 'triangle', 520);
+}
+
 /** Somebody else's realm: you can't walk out, and it wears you down. */
 function stepCaught(dt) {
   const mine = playerId();
@@ -274,12 +283,15 @@ function stepCaught(dt) {
   }
   const kind = REALM_KINDS[realm.kind];
   if (P.caught !== realm.id) {
-    P.caught = realm.id;
-    const steps = Math.round(realm.p.distanceTo(P.p));
-    say(
-      `You are caught in a ${kind.n}! ${kind.warning} Right-click the glowing heart in the ${kind.home} to break it. The ${kind.home} is ${steps} blocks away.`,
-    );
-    tone(110, 1.2, 'triangle', 520);
+    // Being caught goes on until the realm ends, so the energy eye has to warn before it begins.
+    const key = `realm ${realm.id}`;
+    if (!isComing(key)) {
+      const isHit = () => W.realms.some(({ id }) => id === realm.id) && realm.p.distanceTo(P.p) < realm.r;
+      seeComing(kind.n, () => beCaught(realm, kind), { p: realm.p, isHit, key });
+    }
+  }
+  if (P.caught !== realm.id) {
+    return;
   }
   const away = P.p.clone().sub(realm.p);
   const distance = away.length();

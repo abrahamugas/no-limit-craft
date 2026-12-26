@@ -22,7 +22,8 @@ import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { hurtPlayer } from '../player/status.js';
 import { hitFoe } from '../player/duel.js';
-import { shotSpeed } from '../player/slow-time.js';
+import { foresee, seeComing } from '../player/eye.js';
+import { ownSpeed, shotSpeed } from '../player/slow-time.js';
 import { burst, CONFETTI } from './particles.js';
 import { hurtCreature, hitCreature, targets } from './creatures.js';
 
@@ -47,16 +48,23 @@ export function clearShots() {
   E.shots = [];
 }
 
-/** A confetti explosion of radius `radius`. */
-export function explode(centre, radius, damage) {
+/** A confetti explosion of radius `radius`. `mine` if the player shot it, so that the energy eye needs no warning. */
+export function explode(centre, radius, damage, mine = false) {
   burst(centre, CONFETTI, 40, 8);
   tone(90, 0.35, 'sawtooth', 40);
-  const playerDistance = P.p.distanceTo(centre);
-  if (playerDistance < radius + 1) {
+  const isHit = () => P.p.distanceTo(centre) < radius + 1;
+  const land = () => {
     const push = P.p.clone().sub(centre).normalize();
     P.v.add(push.multiplyScalar(9));
     P.v.y = 9;
     hurtPlayer(damage * 0.4, 'a confetti bomb');
+  };
+  if (isHit()) {
+    if (mine) {
+      land();
+    } else {
+      seeComing('Explosion', land, { p: centre.clone(), isHit });
+    }
   }
   if (E.duel && E.duel.foe.p.distanceTo(centre) < radius) {
     hitFoe(damage, 'launch', null, false);
@@ -74,7 +82,16 @@ export function explode(centre, radius, damage) {
 const touchesPlayer = (shot) =>
   Math.hypot(shot.p.x - P.p.x, shot.p.z - P.p.z) < 0.6 && shot.p.y > P.p.y && shot.p.y < P.p.y + 1.9;
 
-const shotHitsPlayer = (shot) => playerIsTarget() && touchesPlayer(shot);
+/** May this shot hurt the player now? One that hangs still in slow motion can't, and the energy eye sees every other. */
+const mayHit = (shot) =>
+  touchesPlayer(shot) &&
+  shotSpeed(shot) >= ownSpeed() &&
+  foresee(shot, {
+    p: shot.p,
+    n: 'Incoming!',
+    alone: !!shot.onPlayer,
+    stays: () => E.shots.includes(shot) && touchesPlayer(shot),
+  });
 
 /** The creature that a point (shot.p) touches, or null. */
 export function creatureHitBy(shot, list = targets()) {
@@ -100,7 +117,7 @@ function finishShot(shot) {
     } else {
       netSend({ k: 'boom', p: roundedArray(shot.p) });
     }
-    explode(shot.p, 4.5, shot.dmg);
+    explode(shot.p, 4.5, shot.dmg, true);
   }
   scene.remove(shot.m);
   shot.m.material.dispose();
@@ -119,12 +136,12 @@ export function stepShots(frameTime) {
       shot.p.addScaledVector(shot.v, dt / steps);
       if (shot.onPlayer) {
         // Thrown by a teacher in a battle, which has health of its own.
-        if (touchesPlayer(shot)) {
+        if (mayHit(shot)) {
           shot.onPlayer();
           done = true;
         }
       } else if (shot.mob) {
-        if (shotHitsPlayer(shot)) {
+        if (playerIsTarget() && mayHit(shot)) {
           hurtPlayer(shot.dmg, shot.by || 'a flying thing');
           done = true;
         }

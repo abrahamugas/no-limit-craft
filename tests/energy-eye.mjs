@@ -47,7 +47,7 @@ if (part !== 'friends') {
    window.isSlow = async () => (await use('player/slow-time.js')).speedAt(P.p) < 1;
    window.shootAt = async (options) => {
      const { shoot } = await use('entities/projectiles.js');
-     const from = P.p.clone(); from.x += 12; from.y += 1.6;
+     const from = P.p.clone(); from.x += 6.5; from.y += 1.6;
      shoot(from, new THREE.Vector3(-1, 0.1, 0), 15, { dmg: 3, col: '#ffffff', ...options });
      return E.shots.at(-1);
    };`,
@@ -107,7 +107,7 @@ if (part !== 'friends') {
    const { showCrownfall } = await use('entities/crownfall.js');
    const all = async (withShot) => {
      rest();
-     if (withShot) { const shot = await shootAt({ mob: 1 }); shot.v.multiplyScalar(0.1); shot.p.x = P.p.x + 1.4; }
+     if (withShot) { const shot = await shootAt({ mob: 1 }); shot.v.multiplyScalar(0.3); shot.p.x = P.p.x + 1.4; }
      tick(3);
      P.fly = false; P.canFly = false; P.cool = 1; P.fx.test = 1; S.swing = 1;
      let landed = 0;
@@ -194,24 +194,132 @@ if (part !== 'friends') {
   );
   check('being frozen or hit by ice can be dodged too', cold.core === 0 && cold.hp === 20, cold);
 
-  const creature = await run(
+  // Every hit of these goes on while the player stands still, so each one needs its own slow motion.
+  const each = await run(
     solo,
-    `rest(); rest();
-   const beast = spawn('dragon', P.p.x + 4, P.p.y, P.p.z);
-   beast.mad = 60;
-   tick(2);
-   const first = await isSlow();
-   tick(515);
-   const later = await isSlow();
-   const bitten = P.hp;
-   spawn('dragon', P.p.x - 4, P.p.y, P.p.z).mad = 60;
-   tick(2);
-   return { first, later, other: await isSlow() };`,
+    `const { speedAt } = await use('player/slow-time.js');
+   /** Play for a while and count hits, and those that came without slow motion just before. */
+   const watch = (seconds, every) => {
+     let hits = 0, missed = 0, starts = 0, last = -99, was = false;
+     for (let i = 0; i < seconds / 0.03; i++) {
+       every(i);
+       P.hp = 20;
+       step(0.03);
+       const slow = speedAt(P.p) < 1;
+       if (slow && !was) starts++;
+       was = slow;
+       if (P.hp < 19) { hits++; if (slow || (i - last) * 0.03 > 1) missed++; }
+       if (slow) last = i;
+     }
+     return { hits, missed, starts };
+   };
+   const thrower = (away, i) => {
+     const creature = spawn('skeleton', 0, 0, 0);
+     return () => {
+       creature.p.set(P.p.x + Math.cos(i * 2) * away, P.p.y, P.p.z + Math.sin(i * 2) * away);
+       creature.v.set(0, 0, 0);
+       creature.hp = 99; creature.mad = 99;
+     };
+   };
+   rest(); rest();
+   const one = thrower(9, 0);
+   const balls = watch(70, one);
+   rest();
+   const three = [0, 1, 2].map((i) => thrower(9, i));
+   const many = watch(100, () => three.forEach((move) => move()));
+   rest();
+   const near = thrower(1.1, 0);
+   const contact = watch(70, near);
+   rest();
+   // Away as soon as time slows down, and never hit.
+   const chaser = [0, 1, 2].map((i) => thrower(9, i));
+   let was = false;
+   const dodging = watch(100, () => {
+     chaser.forEach((move) => move());
+     const slow = speedAt(P.p) < 1;
+     // Across the way of all three.
+     if (slow && !was) { P.p.x += 0.4; P.p.z += 3; }
+     was = slow;
+   });
+   rest();
+   return { balls, many, contact, dodging };`,
+  );
+  check('every ball a creature throws is seen', each.balls.hits > 3 && !each.balls.missed, each);
+  check('also when several throw at once', each.many.hits > 4 && !each.many.missed, each);
+  check(
+    'every bite is seen, from the same creature too',
+    each.contact.hits > 4 && !each.contact.missed,
+    each,
+  );
+  check('whoever steps aside is never hit', each.dodging.starts > 4 && each.dodging.hits === 0, each);
+
+  const into = await run(
+    solo,
+    `rest();
+   const shot = await shootAt({ mob: 1 });
+   while (!(await isSlow())) tick();
+   P.p.set(shot.p.x, shot.p.y - 1, shot.p.z);
+   tick(60);
+   const inside = P.hp;
+   P.p.z += 4;
+   tick(500);
+   return { inside, after: P.hp };`,
   );
   check(
-    'an angry creature is noticed once, and another one again',
-    creature.first && !creature.later && creature.other,
-    creature,
+    'a ball that hangs in the air is harmless to walk into',
+    into.inside === 20 && into.after === 20,
+    into,
+  );
+
+  const pops = await run(
+    solo,
+    `const { explode } = await use('entities/projectiles.js');
+   const boom = async (away) => {
+     rest();
+     explode(P.p.clone(), 4, 5);
+     tick(3);
+     const slow = await isSlow();
+     const first = P.hp;
+     P.p.x += away;
+     tick(540);
+     return { slow, first, hp: P.hp };
+   };
+   const stay = await boom(0), go = await boom(6);
+   rest();
+   explode(P.p.clone(), 4, 5, true);
+   return { stay, go, mine: P.hp };`,
+  );
+  check(
+    'an explosion is slow, and misses outside its reach',
+    pops.stay.slow && pops.stay.first === 20 && pops.stay.hp < 20 && pops.go.hp === 20 && pops.mine < 20,
+    pops,
+  );
+
+  const realm = await run(
+    solo,
+    `const open = async (away) => {
+     rest();
+     W.realms.push({ id: 900 + away, uid: 4242, kind: 'frost', p: P.p.clone(), r: 40, left: 90, queue: [], before: new Map(), timer: 0, perStep: 1 });
+     const { id } = W.realms.at(-1);
+     tick(3);
+     const first = { slow: await isSlow(), caught: P.caught, hp: P.hp };
+     P.p.x += away;
+     tick(540);
+     const caught = P.caught === id;
+     W.realms.length = 0;
+     tick(2);
+     return { first, caught };
+   };
+   // A friend's copy, because the host ends the realm of somebody who isn't there.
+   NET.client = true;
+   const seen = { stay: await open(0), go: await open(45) };
+   NET.client = false;
+   return seen;`,
+  );
+  check(
+    'a realm warns before it catches anybody, and not whoever is outside by then',
+    realm.stay.first.slow && !realm.stay.first.caught && realm.stay.caught && !realm.go.caught,
+    realm,
   );
 
   const bite = await run(
@@ -221,7 +329,7 @@ if (part !== 'friends') {
    beast.t = { ...beast.t, hos: 1 }; beast.mad = 60;
    tick(200);
    const held = P.hp;
-   for (let i = 0; i < 400; i++) { beast.p.copy(P.p); tick(); }
+   for (let i = 0; i < 400; i++) { beast.p.copy(P.p); beast.mad = 60; tick(); }
    return { held, after: P.hp };`,
   );
   check('a creature that is held still cannot bite', bite.held === 20 && bite.after < 20, bite);
@@ -274,6 +382,31 @@ if (part !== 'friends') {
     duel.rounds > 5 && duel.left < 235 && !duel.after,
     duel,
   );
+
+  const taught = await run(
+    solo,
+    `runCommand('survival mode');
+   const { startDuel, stopDuel } = await use('player/duel.js');
+   const missed = [];
+   let hits = 0;
+   for (const teacher of [...E.teachers]) {
+     rest();
+     startDuel(teacher);
+     const { duel } = E;
+     let last = -99, full = 20;
+     for (let i = 0; i < 1500; i++) {
+       tick(1, 0.04);
+       if (duel.hp < full) { hits++; if ((i - last) * 0.04 > 2.2) missed.push(duel.entry.key); }
+       duel.hp = full;
+       duel.left = 200;
+       if (await isSlow()) last = i;
+     }
+     stopDuel();
+   }
+   rest();
+   return { hits, missed, teachers: E.teachers.length };`,
+  );
+  check('no teacher hits without slow motion', taught.hits > 20 && !taught.missed.length, taught);
 
   const without = await run(
     solo,
