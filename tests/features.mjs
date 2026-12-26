@@ -158,6 +158,7 @@ check(
     (await page.evaluate(async () => (await import('/js/data/powers.js')).SCHOOL_POWERS.length)),
 );
 await page.click('.pc:has-text("Water")');
+await page.click('#modal button:has-text("Yes, Water")');
 await tick();
 check('other powers start at level 1', (await powers()) === 'water1', await powers());
 await key('KeyZ');
@@ -166,20 +167,15 @@ check('Z uses the power', await state('P.fx.move0 > 0 && P.powers[0].xp > 0'));
 await key('KeyR');
 await page.fill('#modal input', 'bubbles');
 await page.click('#modal button:has-text("Choose it")');
+await page.click('#modal button:has-text("Yes, Bubbles")');
 await tick();
 check(
-  'you can type any power, and it replaces the first',
-  await state('P.powers.length === 1 && P.powers[0].key === "own" && /bubbles/i.test(P.powers[0].n)'),
+  'you can type any power, and it comes next to the first',
+  await state('P.powers.length === 2 && P.powers[0].key === "water" && /bubbles/i.test(P.powers[1].n)'),
   await powers(),
 );
-await run('P.played += 49 * 3600;');
 await key('KeyR');
-await page
-  .locator('.pc:has-text("Fire")')
-  .click({ timeout: 1500 })
-  .catch(() => {});
-await tick();
-check('after 48 hours of play it is permanent', (await state('P.powers[0].key')) === 'own', await said());
+check('with two powers the register offers no more', !(await page.locator('#modal .pc').count()));
 if (await page.isVisible('#modal')) await key('Escape');
 
 // ---- headmaster commands ----
@@ -193,7 +189,7 @@ await say('give me fire powers');
 check('a headmaster can', (await powers()).includes('fire1'), await powers());
 await say('set my fire power to level 5');
 check('a headmaster can set a level', (await powers()).includes('fire5'), await powers());
-await say('change my power to energy');
+await say('change my fire power to energy');
 check(
   'energy comes at full power with shadow, Gloomroot and the eye',
   /energy10/.test(await powers()) &&

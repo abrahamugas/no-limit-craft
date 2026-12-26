@@ -23,6 +23,7 @@ If the copies disagree, the newest handoff says which one is current.
 - **Original:** names, creatures, suits and art are our own. Don't copy Minecraft or any other brand.
 - **Ranks,** highest to lowest: headmaster, operator, member, visitor. Only the person who made the world can be headmaster, and only they choose operators. Visitors can only open doors. Members need permission to use commands.
 - **One player per power:** in each world no two operators, members or visitors can have the same power. The headmaster can have any. This also covers every power added later.
+- **Two powers each, for good:** everybody but the headmaster has at most two powers and can't switch them. The headmaster can have any number and can switch anybody's.
 - **Commands** work in plain words, like "have zombies move towards me".
 - **No setup:** the game runs in the browser. Players never install anything.
 - **Old worlds keep working.** Never renumber blocks or change the `wobblewild` save key. Add a conversion step if the save shape has to change.

@@ -14,7 +14,8 @@
  *   A power stays with a friend who leaves the world, but not a fruit or a power lent by Mimic. If a
  *   headmaster takes a power from somebody who is away, G.world.revoked remembers it until they are back.
  *   While the creator plays with a lower rank, their own powers count as taken too.
- * Exports: powerNames, takenBy, takenMessage, holderFor, ownsPower, claimFor, revokeFrom, checkPowers, dropLent,
+ * Exports: powerNames, takenBy, takenMessage, holderFor, ownsPower, lastingNames, countedNames,
+ *   claimFor, revokeFrom, checkPowers, dropLent,
  *   awayOwners, startClaims, stepClaims, sendClaims, readClaims, losePower.
  * Careful: the first one the host hears from wins, also in worlds from before this rule. Each game runs its
  *   own powers, so a friend who changes the game's code could still use a power without telling the host.
@@ -22,7 +23,7 @@
  */
 import { G, P, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
-import { POWERS, BOOSTS, powerInfo, isReserved } from '../data/powers.js';
+import { POWERS, BOOSTS, WITH_ENERGY, placesOf, powerInfo, isReserved } from '../data/powers.js';
 import { netSend, otherPlayers, nickname } from '../net/link.js';
 import { dismissGuardians } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
@@ -137,8 +138,9 @@ export function revokeFrom(uid, power) {
   const { claims, revoked } = G.world;
   const only = power && powerNames(power)[0];
   const lost = new Set(revoked[uid]);
+  const goes = ({ o, t }) => !only || o === only || (only === 'energy' && !t && WITH_ENERGY.includes(o));
   for (const name in claims) {
-    if (claims[name].u === uid && (!only || claims[name].o === only)) {
+    if (claims[name].u === uid && goes(claims[name])) {
       lost.add(claims[name].o);
       delete claims[name];
     }
@@ -192,6 +194,18 @@ export function checkPowers({ id, uid, name: nick }, list) {
     forgetGloomroot(uid);
   }
 }
+
+/** Host: the first names of a friend's lasting powers. */
+export const lastingNames = (uid) => [
+  ...new Set(
+    Object.values(G.world.claims)
+      .filter((claim) => claim.u === uid && !claim.t)
+      .map((claim) => claim.o),
+  ),
+];
+
+/** Those that count towards the limit: what belongs to energy doesn't. */
+export const countedNames = (uid) => placesOf(lastingNames(uid));
 
 /** Host: players who have a power here but are not in the world now, as { uid, name, away }. */
 export function awayOwners() {

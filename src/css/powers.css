@@ -130,6 +130,9 @@ body.touch #pow button {
   filter: grayscale(1);
   cursor: not-allowed;
 }
+.pc[aria-pressed='true'] {
+  outline: 4px solid var(--power, var(--mint));
+}
 .pc b {
   font-size: 19px;
 }

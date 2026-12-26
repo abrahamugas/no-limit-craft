@@ -14,9 +14,17 @@ import { P } from '../core/state.js';
 import { askForJson } from '../core/claude.js';
 import { CLASSES, OWN_MOVE_SAYS, classByWords } from '../data/classes.js';
 import { MOVE_KINDS } from '../data/move-kinds.js';
-import { BOOSTS, MAX_LEVEL, POWERS, isReserved, powerInfo, xpForNextLevel } from '../data/powers.js';
+import {
+  BOOSTS,
+  MAX_LEVEL,
+  POWERS,
+  POWER_LIMIT,
+  isReserved,
+  powerInfo,
+  xpForNextLevel,
+} from '../data/powers.js';
 import { placeInWords } from '../entities/teachers.js';
-import { CHANGE_WINDOW_HOURS, FRUIT_SECONDS } from './abilities.js';
+import { FRUIT_SECONDS } from './abilities.js';
 import { CHALLENGES } from './challenges.js';
 import { foeHealth, winsAgainst } from './duel.js';
 
@@ -73,7 +81,7 @@ function howToGet(entry) {
   if (BOOSTS[entry.key]) {
     return `Type \u201c${powerName(entry).toLowerCase()}\u201d at the front desk, or eat the right fruit to try it for ${FRUIT_SECONDS} seconds.`;
   }
-  return `Choose ${powerName(entry)} at the front desk on the ground floor. Only one player in a world can have each power. You can change your mind for ${CHANGE_WINDOW_HOURS} hours of playing. Fruits let you try some powers for ${FRUIT_SECONDS} seconds.`;
+  return `Choose ${powerName(entry)} at the front desk on the ground floor. Only one player in a world can have each power. Everybody can have ${POWER_LIMIT} powers and keeps them for good, so choose well: only the headmaster can switch them. Fruits let you try some powers for ${FRUIT_SECONDS} seconds.`;
 }
 
 function aboutLevels(entry) {

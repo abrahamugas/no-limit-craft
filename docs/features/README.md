@@ -9,7 +9,7 @@
 | [Rocket Fists](rocket-fists.md)                       | Three rockets, holes, the giant rocket              |
 | [Stormcaller](storm.md)                               | Tornadoes, a lightning serpent, fear, a storm cloud |
 | [Gloomroot](gloomroot.md)                             | Moss, guardians, the blast, headmasters only        |
-| [PowerSchool](powerschool.md)                         | Choosing a power, the 48-hour rule, challenges      |
+| [PowerSchool](powerschool.md)                         | Choosing powers for good, the building, challenges  |
 | [Classes and teachers](teachers.md)                   | A teacher for every power, questions, battles       |
 | [Energy eye](energy-eye.md)                           | Slow-motion danger and finding things               |
 | [Places](places.md)                                   | Pink castles, camps, islands, where you start       |

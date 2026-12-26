@@ -79,6 +79,7 @@ await tick();
 check('typing it at the desk does not work either', (await powers()) === '', await powers());
 await register();
 await page.click('.pc:has-text("Energy")');
+await page.click('#modal button:has-text("Yes, Energy")');
 await tick();
 check(
   'energy gives energy, shadow and the eye without Gloomroot',

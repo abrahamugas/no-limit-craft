@@ -41,6 +41,7 @@ import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities
 import { stepPlayer } from './player/movement.js';
 import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
+import { stepKeepPowers } from './ui/keep-powers.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
@@ -279,6 +280,7 @@ function step(dt) {
   rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z);
   updateRooms(view);
   refreshShapes();
+  stepKeepPowers();
   const paused = G.on && !$('modal').hidden && !friendsAreHere();
   if (G.on && !paused) {
     // A full day lasts ten minutes. Clients advance their own clock between the host's updates.
