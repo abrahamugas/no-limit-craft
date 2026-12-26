@@ -180,6 +180,7 @@ function loadPlace(world, dimension) {
   const place = placeOf(world, dimension);
   loadWorld(world.seed, world.terrain, place.edits, world.custom, {
     size: world.size,
+    grown: true,
     dimension,
     // A friend who plays it while the owner is away needs the owner's land, not their own setting.
     castles: world.away ? world.castles !== false : G.set.castles,
@@ -360,7 +361,8 @@ export function saveWorld() {
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
-      ...E.mobs.filter((creature) => creature.owner),
+      // Those of a Gloom Domain go with it, and the domain isn't saved.
+      ...E.mobs.filter((creature) => creature.owner && !creature.domain),
     ].map((creature) => [
       creature.was || creature.k,
       +creature.p.x.toFixed(1),

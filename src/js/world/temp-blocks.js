@@ -10,7 +10,6 @@
  *   in the meantime stays. Moss on it is waited for. saveWorld() must save withoutTempBlocks(), or a world
  *   closed at the wrong moment would keep a wall for ever. Cells with a player or creature in them stay open.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { W, E, NET } from '../core/state.js';
 import {
@@ -33,7 +32,7 @@ import {
   BARS,
 } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
-import { inWorld, voxelIndex, writeBlock } from './voxels.js';
+import { inWorld, voxelIndex, writeBlock, cellOf, isCell, readCell } from './voxels.js';
 import { setBlocks } from './edits.js';
 
 const IDS = {
@@ -93,7 +92,7 @@ export function raiseBlocks(cells, name, seconds) {
       continue;
     }
     const index = voxelIndex(x, y, z);
-    const before = W.vox[index];
+    const before = readCell(index);
     const free = (!before || BLOCKS[before]?.liquid) && !W.moss.has(index) && !raised.has(index);
     if (free && !occupied(x, y, z, bodies)) {
       raised.set(index, { block, before, edited: W.edits.has(index), left: clamp(seconds, 1, LONGEST) });
@@ -120,7 +119,7 @@ export function stepTempBlocks(dt) {
       continue;
     }
     raised.delete(index);
-    if (W.vox[index] === entry.block) {
+    if (readCell(index) === entry.block) {
       edits.push([index, entry.before, entry.edited]);
     }
   }
@@ -157,12 +156,8 @@ export function raiseForFriend(message, position) {
   }
   const cells = list
     .slice(0, MOST_AT_ONCE)
-    .filter((index) => Number.isInteger(index) && index >= 0 && index < W.vox.length)
-    .map((index) => [
-      index % WORLD_X,
-      Math.floor(index / WORLD_X / WORLD_Z),
-      Math.floor(index / WORLD_X) % WORLD_Z,
-    ])
+    .filter(isCell)
+    .map(cellOf)
     .filter(([x, y, z]) => Math.hypot(x - position.x, y - position.y, z - position.z) < 60);
   raiseBlocks(cells, name, seconds);
 }

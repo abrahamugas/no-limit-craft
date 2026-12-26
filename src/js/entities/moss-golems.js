@@ -15,10 +15,9 @@
  * Careful: host only. Looking for a patch goes through all moss when there is none, so it isn't done
  *   every frame. Moss around a trapped creature doesn't count.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { G, W } from '../core/state.js';
 import { playerId } from '../core/identity.js';
-import { inWorld, isSolid, voxelIndex } from '../world/voxels.js';
+import { inWorld, isSolid, voxelIndex, cellOf } from '../world/voxels.js';
 import { hasPower } from '../player/abilities.js';
 import { holderFor } from '../player/claims.js';
 import { raiseFromMoss, tellPlayer } from './guardians.js';
@@ -45,12 +44,6 @@ function isOpen(x, y, z, { out }, owner) {
   const piece = inWorld(x, y, z) && W.moss.get(voxelIndex(x, y, z));
   return !!piece && piece.o === owner && !piece.t && !isSolid(x + out[0], y + out[1], z + out[2]);
 }
-
-const cellOf = (index) => [
-  index % WORLD_X,
-  Math.floor(index / WORLD_X / WORLD_Z),
-  Math.floor(index / WORLD_X) % WORLD_Z,
-];
 
 /** Where a guardian would come out here, or null when it doesn't fit. */
 function wayOut(index, { out }) {

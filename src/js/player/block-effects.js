@@ -11,14 +11,13 @@
  *   feed the velocity calculation. Spectators touch nothing. An Ember-style suit (`fire`) makes lava
  *   harmless but not other hurtful blocks.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
-import { clamp, rnd, pick } from '../core/utils.js';
+import { rnd, pick } from '../core/utils.js';
 import { P, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, LAVA } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { netSend } from '../net/link.js';
-import { voxelIndex, getBlock, groundY } from '../world/voxels.js';
+import { voxelIndex, getBlock, groundY, onLand } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { blockAt } from '../entities/physics.js';
 import { spawnCreature } from '../entities/creatures.js';
@@ -89,8 +88,8 @@ export function applyBlockEffects(touched, suit, dt) {
   }
   if (touched.has('tele') && !(timers.tp > 0)) {
     timers.tp = 2;
-    const x = Math.floor(clamp(P.p.x + rnd(-43, 43), 4, WORLD_X - 5));
-    const z = Math.floor(clamp(P.p.z + rnd(-43, 43), 4, WORLD_Z - 5));
+    const x = Math.floor(onLand(P.p.x + rnd(-43, 43), 4));
+    const z = Math.floor(onLand(P.p.z + rnd(-43, 43), 4));
     P.p.set(x + 0.5, Math.max(8, groundY(x, z) + 0.1), z + 0.5);
     say('Whoosh!');
   }

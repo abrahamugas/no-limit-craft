@@ -14,7 +14,7 @@
  *   st.work and st.rise only drive a guardian's animation.
  *   trap is the number of the moss trap holding it (0 for none) and pin where it is held. owner is the
  *   player id of whoever raised a guardian (0 for others), see entities/guardians.js. born is 1 when it
- *   climbed out of the moss by itself.
+ *   climbed out of the moss by itself. domain is the id of the Gloom Domain it belongs to, if any.
  *   order is null or { do: come|follow|away|stay|dance|fight, who, by, kind } set by commands. Powers set
  *   { do, left seconds, from point to flee } (scare and charm).
  *   There is no limit on how many creatures a world can have. Most of them have no model of their own

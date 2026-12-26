@@ -12,13 +12,13 @@
  * Exports: TWIST_SECONDS, startTornado, stepTornadoes, windAt, reachesOut, insideOf, applyTwistRows, clearTornadoes.
  * Careful: guardians are too heavy and moss holds what it holds. entities/storm-look.js draws them.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { LAND_FROM, LAND_TO } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { LEAF, LOG } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
 import { floatWord } from '../entities/particles.js';
-import { getBlock, isSolid } from './voxels.js';
+import { getBlock, isSolid, onLand } from './voxels.js';
 
 /** Small ones are thrown (Z), big ones come out of the eye of the storm. */
 const SMALL = { r: 1.8, most: 8, speed: 7, seconds: 9 };
@@ -38,8 +38,8 @@ const kindOf = (tornado) => (tornado.big ? BIG : SMALL);
 
 /** The ground under a tornado. It passes under and through trees, and climbs steps of up to four blocks. */
 function footing(x, y, z) {
-  const cellX = clamp(Math.floor(x), 0, WORLD_X - 1);
-  const cellZ = clamp(Math.floor(z), 0, WORLD_Z - 1);
+  const cellX = onLand(Math.floor(x));
+  const cellZ = onLand(Math.floor(z));
   for (let cell = Math.floor(y) + 4; cell >= 0; cell--) {
     if (isSolid(cellX, cell, cellZ) && ![LEAF, LOG].includes(getBlock(cellX, cell, cellZ))) {
       return cell + 1;
@@ -199,8 +199,7 @@ export function stepTornadoes(frame, holdsOn, speedOf) {
     tornado.p.addScaledVector(tornado.v, dt);
     const ground = footing(tornado.p.x, tornado.p.y, tornado.p.z);
     tornado.p.y += (ground - tornado.p.y) * Math.min(1, dt * 6);
-    const outside =
-      tornado.p.x < 1 || tornado.p.z < 1 || tornado.p.x > WORLD_X - 1 || tornado.p.z > WORLD_Z - 1;
+    const outside = [tornado.p.x, tornado.p.z].some((value) => value < LAND_FROM + 1 || value > LAND_TO - 1);
     if (outside) {
       tornado.left = Math.min(tornado.left, 0.3);
     }

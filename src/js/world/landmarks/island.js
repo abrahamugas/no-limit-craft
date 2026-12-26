@@ -8,10 +8,10 @@
  * How: islandSurface() tells terrain.js which blocks to use for the ground. buildIsland() adds the big
  *   features, a portal and a ring of power fruit. Positions come from noise.js, so they never change.
  * Exports: islandSurface, buildIsland.
+ * Careful: topOf(x, z) must see what was put before, like topOf(), because features stand on top of each other.
  */
 import { SEA_LEVEL } from '../../core/constants.js';
 import { GLOOMROOT, GLOOMGLOW, PORTAL, CHEST, FRUITS } from '../../data/blocks.js';
-import { topY } from '../voxels.js';
 import { hash2 } from '../noise.js';
 import { brush, lib } from './shapes.js';
 
@@ -70,14 +70,14 @@ function hollowFeature(b, chance) {
 
 const FEATURES = { prism: prismFeature, bloom: bloomFeature, hollow: hollowFeature };
 
-export function buildIsland(put, site) {
-  const middleY = topY(site.x, site.z);
+export function buildIsland(put, site, topOf) {
+  const middleY = topOf(site.x, site.z);
   for (let i = 0; i < 34; i++) {
     const angle = hash2(i, site.x, 70) * Math.PI * 2;
     const distance = 9 + hash2(i, site.z, 71) * (site.r - 20);
     const x = Math.round(site.x + Math.cos(angle) * distance);
     const z = Math.round(site.z + Math.sin(angle) * distance);
-    const y = topY(x, z);
+    const y = topOf(x, z);
     if (y > SEA_LEVEL) {
       FEATURES[site.style](brush(put, x, y, z), hash2(x, z, 72));
     }

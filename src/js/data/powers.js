@@ -96,7 +96,7 @@ export const POWERS = {
       ['Bloomburst', 'bloom'],
       ['Raise or burst', 'raise'],
       ['Hold for moss', 'moss'],
-      ['Overgrowth', 'overgrowth'],
+      ['Gloom Domain', 'gloomdomain'],
     ],
   },
   mimic: {

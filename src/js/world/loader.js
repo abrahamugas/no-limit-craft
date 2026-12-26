@@ -5,6 +5,7 @@
  * How: sets the world size, resets invented blocks, re-adds the saved ones (so their ids match the
  *   edits), regenerates the terrain, replays the edits on top and marks every chunk for re-meshing.
  *     options.size       [side, height]; SMALL_WORLD when missing, because old saves have no size
+ *     options.grown      true for the big land around the middle (world/far-land.js)
  *     options.dimension  a key of DIMENSIONS; "home" when missing
  *     options.castles    false leaves the pink castles out
  *     options.school     version of the PowerSchool; 1, the small one, when missing
@@ -18,21 +19,22 @@ import { W } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { TERRAINS } from '../data/terrains.js';
 import { DIMENSIONS } from '../data/dimensions.js';
-import { dirtyChunks, isTimerBlock, markAllDirty } from './voxels.js';
+import { cellOf, dirtyChunks, isCell, isTimerBlock, markAllDirty } from './voxels.js';
 import { clearChunks } from './chunks.js';
 import { resetTiles } from './textures.js';
 import { addCustomBlock, clearCustomBlocks } from './custom-blocks.js';
-import { schoolSite, sitesFor } from './sites.js';
+import { farSitesFor, schoolSite, sitesFor } from './sites.js';
 import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
-import { generate } from './terrain.js';
+import { addFarEdit, startFarLand } from './far-land.js';
+import { generate, generatePiece } from './terrain.js';
 
 export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options = {}) {
   const customs = [...(savedCustomBlocks || [])];
   const dimension = DIMENSIONS[options.dimension]?.terrain ? options.dimension : 'home';
   const isHome = dimension === 'home';
   const size = isHome ? options.size || SMALL_WORLD : DIMENSION_WORLD;
-  setWorldSize(size);
+  setWorldSize(size, isHome && options.grown);
   const cells = size[0] * size[0] * size[1];
   if (W.vox.length !== cells) {
     W.vox = new Uint16Array(cells);
@@ -47,6 +49,8 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   clearCustomBlocks();
   resetTiles();
   customs.forEach(addCustomBlock);
+  W.farSites = farSitesFor();
+  startFarLand(generatePiece);
   generate();
   clearTempBlocks();
   W.edits = new Map();
@@ -55,8 +59,12 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   W.realms = [];
   W.lastTrap = 0;
   for (const [index, block] of savedEdits || []) {
-    if (index >= 0 && index < W.vox.length && (block === 0 || BLOCKS[block])) {
-      W.vox[index] = block;
+    if (isCell(index) && (block === 0 || BLOCKS[block])) {
+      if (index < W.vox.length) {
+        W.vox[index] = block;
+      } else {
+        addFarEdit(...cellOf(index), block);
+      }
       W.edits.set(index, block);
       if (isTimerBlock(block)) {
         W.special.add(index);

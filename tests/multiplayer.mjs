@@ -668,6 +668,41 @@ check(
     (await say(friend, 'spawn 2 pigs'),
     await until(host, `m.mobs().filter((c) => c.k === 'pig' && !c.wild).length === 2`)),
 );
+// ---- the land around the middle, and a Gloom Domain ----
+if (hostBuild === 'src' && friendBuild === 'src') {
+  const farBlock = `(async () => { const v = await import('/js/world/voxels.js'); return v.getBlock(1200, 70, -900); })()`;
+  await host.page.evaluate(async () => {
+    const { setBlocks } = await import('/js/world/edits.js');
+    const { voxelIndex } = await import('/js/world/voxels.js');
+    setBlocks([[voxelIndex(1200, 70, -900), 14]]);
+  });
+  check(
+    'a friend sees what is built far out',
+    await friend.page
+      .waitForFunction(`${farBlock}.then((block) => block === 14)`, null, WAIT)
+      .then(() => true)
+      .catch(() => false),
+  );
+  const landOf = (game) =>
+    game.page.evaluate(async () => {
+      const { groundY } = await import('/js/world/voxels.js');
+      return [600, 700, 800, 900].map((x) => groundY(x, -1000 + x));
+    });
+  check('both have the same land there', String(await landOf(host)) === String(await landOf(friend)));
+  await say(host, 'give me gloomroot powers level 10');
+  await host.page.keyboard.press('KeyH');
+  check('a friend is caught in the host\u2019s domain', await until(friend, 'm.P.caught > 0'));
+  await friend.page.evaluate(() => window.__nlc.P.p.set(1500, 70, 1500));
+  check(
+    'and can\u2019t teleport out of it',
+    await until(friend, 'm.P.p.x < 1000 && m.P.caught > 0'),
+    await value(friend, 'String(m.P.p.toArray())'),
+  );
+  check('golems rise next to them', await until(host, `m.mobs().some((c) => c.domain)`));
+  await host.page.keyboard.press('KeyH');
+  check('until the host closes it', await until(friend, 'm.P.caught === 0'));
+}
+
 await friend.page.keyboard.press('KeyM');
 await friend.page.click('#modal button:has-text("Leave")');
 check('the friend can leave', (await until(friend, '!m.G.on')) && (await said(host, '/Sam left/')));

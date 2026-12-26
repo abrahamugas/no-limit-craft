@@ -9,6 +9,7 @@
  *   its own health, in stepSnowcrown().
  *     P.fx.core    seconds until the freeze from inside is over, P.coreRate the health it takes per second
  *     P.caught     id of somebody else's Frost Realm you can't leave, or 0
+ *     P.fx.breath  seconds in which a Gloom Domain doesn't drain you, after it knocked you out
  *     P.freed      the realm that knocked you out; it can't hold you a second time
  *     P.fx.realmRest   seconds until you can open the next realm
  *   The plant power shares X and C with other looks: `ivy` is poison ivy instead of cold (P.coreIvy), and a realm
@@ -20,10 +21,10 @@
  * Careful: creative and spectating players lose no health. A healing tile gives back more than the freeze
  *   takes. Being knocked out frees you from both.
  */
-import { G, P, W, NET, playerIsTarget } from '../core/state.js';
+import { E, G, P, W, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
-import { netSend, actor, nickname } from '../net/link.js';
+import { netSend, actor, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { CORE_SECONDS, CORE_SLOW, freezeCore } from '../entities/core-frost.js';
 import { showCrownfall } from '../entities/crownfall.js';
@@ -43,11 +44,16 @@ import { hitFoe } from './duel.js';
 import { isComing, seeComing } from './eye.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
 import { heal } from './body.js';
-import { drainPlayer } from './status.js';
+import { drainPlayer, unstickPlayer } from './status.js';
 import { aimCreature, aimPlayer, raycastBlock } from './tools.js';
 
 const REACH = 26;
 const REALM_REST = 60;
+/** Health per second that a Gloom Domain gives its maker for everybody in it, and how many count. */
+const GLOOM_HEAL = 0.25;
+const GLOOM_MOST = 8;
+/** Seconds without draining after a knock-out in a domain that nobody gets out of. */
+const BREATH_SECONDS = 15;
 /** Health per second that Snowcrown gives its owner, everywhere: 1 every two seconds. */
 const HEAL = 0.5;
 /** Health a player loses per second inside somebody else's realm. */
@@ -221,7 +227,7 @@ export function frostRealm(kind = 'frost') {
   }
   tone(open ? 500 : 110, 1.2, 'triangle', open ? 90 : 520);
   if (NET.client) {
-    netSend({ k: 'realm', v: kind === 'garden' ? 1 : 0 });
+    netSend({ k: 'realm', v: ['frost', 'garden', 'gloom'].indexOf(kind) });
   } else {
     say(toggleRealm(actor(), kind));
   }
@@ -261,6 +267,11 @@ export function crownfall({ owned, flat, reach, hit }) {
 function beCaught(realm, kind) {
   P.caught = realm.id;
   const steps = Math.round(realm.p.distanceTo(P.p));
+  if (kind.sealed) {
+    say(`You are caught in a ${kind.n}! ${kind.warning} There is no way out until its maker closes it.`);
+    tone(80, 1.6, 'triangle', 240);
+    return;
+  }
   say(
     `You are caught in a ${kind.n}! ${kind.warning} Right-click the glowing heart in the ${kind.home} to break it. The ${kind.home} is ${steps} blocks away.`,
   );
@@ -271,7 +282,8 @@ function beCaught(realm, kind) {
 function stepCaught(dt) {
   const mine = playerId();
   const realm = W.realms.find((candidate) => {
-    const limit = candidate.id === P.caught ? candidate.r + 25 : candidate.r;
+    const held = REALM_KINDS[candidate.kind].sealed ? Infinity : candidate.r + 25;
+    const limit = candidate.id === P.caught ? held : candidate.r;
     return candidate.uid !== mine && candidate.id !== P.freed && candidate.p.distanceTo(P.p) < limit;
   });
   if (!realm || G.mode === 'spectator') {
@@ -302,10 +314,28 @@ function stepCaught(dt) {
     if (outward > 0) {
       P.v.addScaledVector(away, -outward);
     }
+    if (distance > realm.r + 25) {
+      // They were teleported out, and may be back inside a hill.
+      unstickPlayer();
+    }
   }
-  if (kind.drains) {
+  if (kind.drains && !(P.fx.breath > 0)) {
     drainPlayer(REALM_DRAIN * dt, `a ${kind.n}`);
   }
+}
+
+/** How many creatures and players are in your domain, and so feed you. Looked at twice a second. */
+let feeding = 0;
+let nextLook = 0;
+function caughtBy(realm) {
+  if (Math.abs(performance.now() - nextLook) > 500) {
+    nextLook = performance.now();
+    const inside = ({ p }) => p.distanceTo(realm.p) < realm.r;
+    feeding =
+      E.mobs.filter((creature) => !creature.owner && inside(creature)).length +
+      otherPlayers().filter((friend) => friend.mode !== 'spectator' && inside(friend)).length;
+  }
+  return feeding;
 }
 
 let hadRealm = false;
@@ -314,6 +344,9 @@ export function stepSnowcrown(dt) {
   stepRush(dt);
   if (hasPower('snowcrown') && G.mode !== 'spectator') {
     heal(HEAL * dt);
+  }
+  if (ownRealm('gloom')) {
+    heal(GLOOM_HEAL * Math.min(GLOOM_MOST, caughtBy(realmOf(playerId()))) * dt);
   }
   if (P.fx.core > 0) {
     drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s ${P.coreIvy ? 'poison ivy' : 'cold'}`);
@@ -329,10 +362,15 @@ export function stepSnowcrown(dt) {
 /** After being knocked out, or in another world: nothing holds you any more, and your own realm ends. */
 export function clearSnowcrown() {
   P.fx.core = 0;
-  P.freed = P.caught || P.freed;
-  P.caught = 0;
+  if (P.caught && REALM_KINDS[caughtKind()].sealed) {
+    // There is no way out of that one, but it leaves you alone for a moment.
+    P.fx.breath = BREATH_SECONDS;
+  } else {
+    P.freed = P.caught || P.freed;
+    P.caught = 0;
+  }
   const own = realmOf(playerId());
-  if (own) {
+  if (own && !REALM_KINDS[own.kind].sealed) {
     if (NET.client) {
       netSend({ k: 'realm' });
     } else {

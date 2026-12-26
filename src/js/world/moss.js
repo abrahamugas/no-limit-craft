@@ -13,11 +13,10 @@
  *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss and breaks as usual.
  *   Send pending moss before other block changes, or friends would refuse those.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { W, E, NET } from '../core/state.js';
 import { BLOCKS, CHEST, GLOOMROOT, GLOOMGLOW } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
-import { voxelIndex, inWorld, getBlock, isSolid, writeBlock } from './voxels.js';
+import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, cellOf, isCell, readCell } from './voxels.js';
 
 /** Moss is saved with the world, and a browser only has a few megabytes for that. */
 export const MAX_MOSS = 20000;
@@ -59,7 +58,7 @@ export function placeMoss(owner, cells, trap = 0) {
     if (W.moss.has(index) || W.moss.size >= MAX_MOSS) {
       continue;
     }
-    W.moss.set(index, { o: owner, b: W.vox[index], t: trap });
+    W.moss.set(index, { o: owner, b: readCell(index), t: trap });
     change(index, lookOf(index), owner, trap);
     count++;
   }
@@ -87,9 +86,7 @@ function isExposed(x, y, z, block) {
 
 /** Grow a round patch around one block: any kind of block, plants, chests and water included. */
 export function growPatch(owner, index, radius, players) {
-  const cx = index % WORLD_X;
-  const cz = Math.floor(index / WORLD_X) % WORLD_Z;
-  const cy = Math.floor(index / WORLD_X / WORLD_Z);
+  const [cx, cy, cz] = cellOf(index);
   const reach = Math.ceil(radius);
   const cells = [];
   for (let x = cx - reach; x <= cx + reach; x++) {
@@ -187,7 +184,7 @@ export function stepMoss(dt) {
 
 /** Host: a newcomer needs all of it. */
 export function sendMossTo(peerId) {
-  const rows = [...W.moss].map(([index, piece]) => [index, W.vox[index], piece.o, piece.t]);
+  const rows = [...W.moss].map(([index, piece]) => [index, readCell(index), piece.o, piece.t]);
   for (let start = 0; start < rows.length; start += ROWS_PER_MESSAGE) {
     netSend({ k: 'moss', to: peerId, e: rows.slice(start, start + ROWS_PER_MESSAGE) });
   }
@@ -200,7 +197,7 @@ export function applyMossRows(rows) {
       continue;
     }
     const [index, block, owner, trap] = row;
-    if (!(index >= 0 && index < W.vox.length) || !(block === 0 || BLOCKS[block])) {
+    if (!isCell(index) || !(block === 0 || BLOCKS[block])) {
       continue;
     }
     if (owner) {
@@ -226,7 +223,7 @@ export function unpackMoss(saved) {
   pending = [];
   const owners = Array.isArray(saved?.o) ? saved.o : [];
   for (const [index, before, position, trap] of Array.isArray(saved?.c) ? saved.c : []) {
-    const isMossBlock = W.vox[index] === GLOOMROOT || W.vox[index] === GLOOMGLOW;
+    const isMossBlock = readCell(index) === GLOOMROOT || readCell(index) === GLOOMGLOW;
     if (isMossBlock && owners[position]) {
       W.moss.set(index, { o: owners[position], b: BLOCKS[before] ? before : 0, t: trap || 0 });
       W.lastTrap = Math.max(W.lastTrap, trap || 0);

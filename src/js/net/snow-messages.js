@@ -20,7 +20,7 @@
  *   the sender is at least a member, and that answers come from the host.
  */
 import { clamp } from '../core/utils.js';
-import { E, NET } from '../core/state.js';
+import { E, NET, G } from '../core/state.js';
 import { MAX_LEVEL } from '../data/powers.js';
 import { showCrownfall } from '../entities/crownfall.js';
 import { CORE_SECONDS } from '../entities/core-frost.js';
@@ -67,14 +67,25 @@ export function handleSnowRequest(from, message) {
     }
     return;
   }
-  // `v` asks for the plant power's version of the freeze or the realm.
-  const plants = !!message.v;
+  // `v` 1 asks for the plant power's version of the freeze or the realm, and 2 for Gloomroot's domain.
+  const plants = message.v === 1;
+  const gloom = message.k === 'realm' && message.v === 2;
   const mayUse =
     (plants ? sender.plants : sender.crown) > 0 &&
     sender.mode !== 'spectator' &&
     !holderFor(sender.uid, powerNames({ key: plants ? 'plant' : 'snowcrown' }));
   const who = { id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw };
   const tell = (text) => netSend({ k: 'tell', to: from, t: text });
+  if (gloom) {
+    const mayOpen =
+      (G.world.gloom || []).includes(who.uid) &&
+      sender.mode !== 'spectator' &&
+      !holderFor(who.uid, powerNames({ key: 'gloomroot' }));
+    if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'realm'))) {
+      tell(toggleRealm(who, 'gloom'));
+    }
+    return;
+  }
   if (message.k === 'realm') {
     // Closing always works, also after changing to another power or being knocked out.
     const mayOpen = mayUse && (!plants || sender.plants >= MAX_LEVEL);
@@ -99,7 +110,7 @@ export function handleSnowRequest(from, message) {
       freezeFriend(who, message.p, sender.name, plants);
     }
   }
-  if (realmOf(who.uid)?.kind === 'garden') {
+  if ((realmOf(who.uid)?.kind || 'frost') !== 'frost') {
     // Only ice takes orders.
     return;
   }

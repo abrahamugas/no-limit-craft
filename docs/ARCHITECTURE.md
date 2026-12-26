@@ -27,7 +27,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 
 ## Blocks and worlds
 
-- A world is a grid of block numbers. New worlds are 384 x 80 x 384. Worlds saved by older versions keep their old size, and have no school, castles or camps.
+- A world is a grid of block numbers. The middle of a new world is 384 x 80 x 384 and always in memory. The land goes on around it to 3840 x 3840, 100 times the ground, and is made in pieces of 16 x 16 when somebody comes near (`world/far-land.js`). See [the big world](features/big-world.md). The oldest worlds have a middle of 96 x 48 x 96 without school, castles or camps, and land around it to 960 x 960.
 - Only the seed and the player's changes are saved. The land is generated again on loading, so **changing terrain or landmark code changes the land in worlds that already exist**.
 - Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks and fruit from 256, the block library from 400. Never renumber.
 - Everything is saved in the browser under the key `wobblewild`. Never rename it, or players lose their worlds. A world saves home in its own fields and other dimensions in `dims`.
@@ -38,28 +38,30 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                      | What it checks                                                           |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)     |
-| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds            |
-| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds           |
-| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles         |
-| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it       |
-| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                      |
-| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend        |
-| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice            |
-| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain              |
-| `npm run test:steal`         | The ice stealing between players, also with lost messages                |
-| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone |
-| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye      |
-| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it      |
-| `npm run test:school`        | The big school, every class and teacher, battles, older worlds           |
-| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away         |
-| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling      |
-| `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart        |
-| `npm run test:files`         | Worlds as files, and removing a player on the Claude page                |
-| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power     |
-| `npm run test:screenshots`   | Pictures to look at                                                      |
+| Command                      | What it checks                                                             |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)       |
+| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds              |
+| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out   |
+| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds             |
+| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles           |
+| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it         |
+| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains |
+| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                        |
+| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend          |
+| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice              |
+| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                |
+| `npm run test:steal`         | The ice stealing between players, also with lost messages                  |
+| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone   |
+| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye        |
+| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it        |
+| `npm run test:school`        | The big school, every class and teacher, battles, older worlds             |
+| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away           |
+| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling        |
+| `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart          |
+| `npm run test:files`         | Worlds as files, and removing a player on the Claude page                  |
+| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power       |
+| `npm run test:screenshots`   | Pictures to look at                                                        |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -127,8 +129,10 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `chunks.js`          | Turns the voxel array into the triangle meshes that are drawn.                                                                                                    |
 | `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
-| `frost-realm.js`     | Opens and closes Frost Realms, grows their ice castle, and holds, slows and drains the creatures inside.                                                          |
+| `far-land.js`        | Makes and keeps the land around the middle of a world in pieces, when somebody comes near.                                                                        |
+| `frost-realm.js`     | Opens and closes Frost Realms, plant domains and Gloom Domains, grows what stands in their middle, and holds, slows and drains the creatures inside.              |
 | `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |
+| `gloom-plan.js`      | What grows in the middle of a Gloom Domain: claw roots, standing stones and a glowing cairn.                                                                      |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
 | `indoors.js`         | Which storeys of the PowerSchool are drawn, and which way a big build goes so that it misses the school.                                                          |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
@@ -146,7 +150,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
 | `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
 | `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |
-| `voxels.js`          | Reads and writes single blocks in the world grid, and remembers which chunks need re-meshing.                                                                     |
+| `voxels.js`          | Reads and writes single blocks anywhere in the land, turns cell numbers into positions, and remembers which chunks need re-meshing.                               |
 
 ### `src/js/world/landmarks/`: The big buildings and islands
 
@@ -182,6 +186,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `guardians.js`       | The Cairnroots: raising them, calling them and carrying out their tasks.                                                                                                 |
 | `moss-golems.js`     | Lets Cairnroots climb out of patches of moss, one every 10 seconds, without a limit.                                                                                     |
 | `golem-herd.js`      | Draws all nearby Cairnroots together in a few draw calls.                                                                                                                |
+| `gloom-golems.js`    | The golems that rise next to enemies inside a Gloom Domain, and sending them away when it closes.                                                                        |
 | `form-model.js`      | Builds and draws the shape of a player changed by Mimic.                                                                                                                 |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
 | `moss-trap.js`       | Grows a cage of moss around a creature.                                                                                                                                  |

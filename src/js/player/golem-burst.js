@@ -10,7 +10,7 @@
  *   strikePlayer() is a hit by the local player. strikeForPlayer() checks it on the host, whose own list of
  *   thorns counts and not what a friend's game claims, and the one who was hit takes the damage in
  *   their own game (hurtPlayer), so armour works and nobody is hurt in creative mode.
- * Exports: BURST_HOLD, burstForPlayer, beThorny, showRootbursts, strikePlayer, strikeForPlayer, beStruck,
+ * Exports: BURST_HOLD, strike, burstForPlayer, beThorny, showRootbursts, strikePlayer, strikeForPlayer, beStruck,
  *   stepGolemBurst, golemBurstText.
  * Careful: P.fx.thorns and P.thorns are only for the text on the screen and for knowing whether to ask.
  */
@@ -117,7 +117,8 @@ export function golemBurstText(held) {
 
 // ---- hits on players ----
 
-function strike(peerId, damage, cause) {
+/** Host: hurt a player, who can be anywhere. `cause` finishes "You were bonked by ...". */
+export function strike(peerId, damage, cause) {
   if (peerId === NET.me) {
     beStruck(damage, cause);
   } else {

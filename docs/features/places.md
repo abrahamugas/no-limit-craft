@@ -6,6 +6,8 @@
 - Two more pink castles and two more camps further out.
 - Three giant islands: Prism (crystal spires), Bloom (giant flowers and mushrooms) and Hollow (stone arches).
 
+Around all that lies the land of [the big world](big-world.md), with about 100 more castles, 100 camps and 150 islands.
+
 **Pink castles** have peaked towers, a courtyard, a great hall and nine pink cats each. **Camps** have tents, a campfire, cabins, a pond, a watchtower, a climbing wall, and chests with a multitool, pickaxes and other gear.
 
 **Starting place.** Each player picks castle, camp or school the first time they enter a world, and comes back there when they are knocked out.
