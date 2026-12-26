@@ -39,7 +39,7 @@
 - One order takes one weapon, suit or egg, or up to 16 of one block. Then the ice needs 10 seconds. An order that finds nothing costs no wait.
 - Without a name it takes from the nearest player, and without a thing it takes what they hold.
 - **Never from the headmaster.** The host checks that. A creator who plays with a lower rank can be stolen from.
-- Both players read what was taken and by whom. A worn suit comes off. Invented weapons and the Sparkstone pickaxe can be stolen too, and there is still only one of them.
+- Both players read what was taken and by whom. A worn suit comes off. Invented weapons, Sparkstone and its pickaxe can be stolen too, and no second one is made.
 - In creative mode it leaves the hotbar, but everybody can pick a new one there.
 - If the thief leaves before the thing has arrived, it goes back.
 

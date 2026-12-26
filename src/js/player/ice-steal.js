@@ -12,10 +12,11 @@
  * Exports: findLoot, takeLoot, returnTaken, forgetTaken, inventoryToSave, stowLoot, unstowLoot, readLoot.
  * Careful: a thing is in P.inv or in P.taken, never in both, or it would be copied. In creative mode the hotbar
  *   also holds things that are not in P.inv; those are free for everybody there. Things that can only be found
- *   (isFree() is false) count only when they are really in P.inv.
+ *   (Sparkstone and its pickaxe) count only when they are really in P.inv.
  */
 import { P } from '../core/state.js';
 import { clamp } from '../core/utils.js';
+import { SPARKSTONE } from '../data/blocks.js';
 import { isFree, WEAPONS } from '../data/weapons.js';
 import { findItem } from '../commands/parse.js';
 import { drawHud } from '../ui/hud.js';
@@ -46,7 +47,9 @@ const wordsOf = (text) =>
 /** Everything the player has that can be taken, the one in hand first. */
 function belongings() {
   const own = Object.keys(P.inv).filter((key) => P.inv[key] > 0);
-  const inBar = P.bar.filter((key) => key && (key[0] !== 'w' || isFree(key.slice(2))));
+  const inBar = P.bar.filter(
+    (key) => key && key !== 'b:' + SPARKSTONE && (key[0] !== 'w' || isFree(key.slice(2))),
+  );
   const worn = P.armor ? ['a:' + P.armor] : [];
   const held = P.bar[P.sel];
   const keys = [...new Set([...own, ...inBar, ...worn])].filter((key) => itemName(key));

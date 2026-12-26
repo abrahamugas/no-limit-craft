@@ -218,6 +218,21 @@ check(
   await sam.page.evaluate(async () => (await import('/js/data/weapons.js')).WEAPONS.xabc1?.dmg === 20),
 );
 
+check(
+  'Sparkstone can be taken, but not made out of a hotbar',
+  await alex.page.evaluate(async () => {
+    const { SPARKSTONE } = await import('/js/data/blocks.js');
+    const { findLoot } = await import('/js/player/ice-steal.js');
+    const { P } = window.__nlc;
+    const key = 'b:' + SPARKSTONE;
+    P.inv = {};
+    P.bar = [key, 'w:sparkpick'];
+    const onlyShown = findLoot('sparkstone');
+    P.inv = { [key]: 2 };
+    return onlyShown === null && findLoot('sparkstone') === key;
+  }),
+);
+
 // ---- lost and doubled messages ----
 await give(alex, { 'w:axe': 1, 'w:bow': 1, 'w:spear': 1, 'w:mace': 1, 'w:whip': 1 }, []);
 await give(sam, {}, []);
