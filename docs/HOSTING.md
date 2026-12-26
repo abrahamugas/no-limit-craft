@@ -32,7 +32,7 @@ A world made at one address isn't at the other. It moves [as a file](features/wo
 **Set up once,** by whoever owns the Cloudflare account:
 
 1. In the Cloudflare dashboard choose the account's `workers.dev` name: `nolimitcraft`.
-2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. The production branch is `main`.
+2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. Cloudflare publishes the repository's default branch, so that has to be `main` (GitHub, Settings, Default branch). For a Worker that exists already it is under Settings, Build, Git branch.
 
 After that every push to `main` publishes by itself. Without that connection, `npm run deploy` does it from a computer that is signed in to Cloudflare.
 
