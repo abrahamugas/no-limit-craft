@@ -52,8 +52,8 @@ await tell(host, 'remove all mobs');
 const place = (game, z, yaw) =>
   there(
     game,
-    `for (let x = 180; x < 221; x++) for (let z = 180; z < 230; z++) for (let y = 60; y < 80; y++)
-      W.vox[x + z * 384 + y * 384 * 384] = y === 60 ? 3 : 0;
+    `for (let x = 180; x < 221; x++) for (let z = 180; z < 230; z++) for (let y = 55; y < 80; y++)
+      W.vox[x + z * 384 + y * 384 * 384] = y <= 60 ? 3 : 0;
     P.p.set(200.5, 61, ${z}); P.v.set(0, 0, 0); P.yaw = ${yaw}; P.pitch = -0.03; P.hp = 20; P.fx = {}; P.cool = 0; P.fly = false;`,
   );
 const together = async () => {

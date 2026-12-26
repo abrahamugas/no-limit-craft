@@ -141,10 +141,12 @@ check(
   (await state('E.mobs.filter((m) => m.k === "zombie" && m.order && m.order.do === "come").length')) ===
     zombies,
 );
-// The average, because one of them can always end up behind a wall or a tree.
+// The average, because one of them can always end up behind a wall or a tree. Only those that got the order:
+// it is night, so new ones can turn up far away meanwhile.
+await page.evaluate(() => window.__nlc.E.mobs.forEach((m) => (m.ordered = !!m.order)));
 const distance = () =>
   state(
-    '(() => { const far = E.mobs.filter((m) => m.k === "zombie").map((m) => Math.hypot(m.p.x - P.p.x, m.p.z - P.p.z)); return far.reduce((a, b) => a + b, 0) / far.length; })()',
+    '(() => { const far = E.mobs.filter((m) => m.k === "zombie" && m.ordered).map((m) => Math.hypot(m.p.x - P.p.x, m.p.z - P.p.z)); return far.reduce((a, b) => a + b, 0) / far.length; })()',
   );
 const farBefore = await distance();
 await tick(200);
