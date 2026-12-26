@@ -124,6 +124,18 @@ export const POWERS = {
       ['Crownfall', 'crownfall'],
     ],
   },
+  storm: {
+    n: 'Stormcaller',
+    c: '#6f8fd8',
+    c2: '#eaf3ff',
+    alias: /^(storm|storms|storm ?caller)$/,
+    moves: [
+      ['Tornado throw', 'stormtwist'],
+      ['Lightning serpent', 'serpent'],
+      ['Shock and fear', 'dread'],
+      ['Eye of the storm', 'stormeye'],
+    ],
+  },
   plant: {
     n: 'Thornbloom',
     c: '#5f9a3a',
@@ -237,6 +249,7 @@ export const SCHOOL_POWERS = [
   'earth',
   'shadow',
   'snowcrown',
+  'storm',
   'plant',
   'rocketfists',
   'energy',
