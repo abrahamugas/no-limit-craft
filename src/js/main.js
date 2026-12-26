@@ -93,6 +93,8 @@ const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let previousFrameTime = 0;
 let nightSpawnTimer = 0;
 let turnCounter = 0;
+/** Seconds of animation for everything but the player. Hardly moves during slow motion. */
+let clockAround = 0;
 let pieCannonTimer = 0;
 
 /** Every pie cannon throws a harmless pie at the nearest creature within 9 blocks. */
@@ -183,7 +185,7 @@ function animateFriends(dt) {
     if (friend.body) {
       const speed = (distance * blend) / (dt || 1);
       friend.still = distance > 0.03 ? 0 : friend.still + dt;
-      friend.body.draw({ p: friend.p, yaw: friend.yaw, speed, still: friend.still }, dt, S.clock);
+      friend.body.draw({ p: friend.p, yaw: friend.yaw, speed, still: friend.still }, dt, clockAround);
       continue;
     }
     wearCrown(friend.g, friend.crown > 0);
@@ -298,7 +300,7 @@ function step(dt) {
     stepSnowcrown(own);
     stepPlants(own);
     stepRealms(dt);
-    stepCrownfalls(around);
+    stepCrownfalls(own, around);
     stepRocketFists();
     stepRockets(dt);
     stepShots(dt);
@@ -313,14 +315,16 @@ function step(dt) {
     animateMenuCreatures(dt);
   }
   const seen = G.on ? dt * speedAt(P.p) : dt;
-  drawCreatures(seen, S.clock);
+  const ownSeen = G.on ? dt * ownSpeed() : dt;
+  clockAround += seen;
+  drawCreatures(seen, clockAround);
   animateFriends(dt);
-  stepTeachers(seen, S.clock);
-  stepParticles(seen);
-  stepBlooms(seen);
-  stepRootbursts(seen);
-  stepLooks(seen);
-  stepSprouts(dt);
+  stepTeachers(seen, clockAround);
+  stepParticles(ownSeen);
+  stepBlooms(ownSeen, seen);
+  stepRootbursts(ownSeen);
+  stepLooks(ownSeen, seen);
+  stepSprouts(seen);
   drawRealms(dt);
   drawStorms(seen);
   if (G.on) {
@@ -328,7 +332,7 @@ function step(dt) {
   } else {
     placeMenuCamera();
   }
-  const daylight = updateSky(dt, S.clock);
+  const daylight = updateSky(seen, clockAround);
   tintFog();
   renderer.render(scene, camera);
   renderHand(daylight);

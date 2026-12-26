@@ -30,6 +30,7 @@ import { isAngry } from '../entities/creatures.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasPower } from './abilities.js';
+import { isHeld } from './slow-time.js';
 import { hurtPlayer, goToSpawn, mayFly } from './status.js';
 import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
 import { applyBlockEffects } from './block-effects.js';
@@ -50,7 +51,7 @@ function takeBitesAndHeal(dt) {
     const obeying = creature.order && creature.order.do !== 'fight';
     const helpless = creature.flags & 13; // tickled, frozen or dancing
     const touching = creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
-    if (isAngry(creature) && G.set.mobsBite && !obeying && !helpless && touching) {
+    if (isAngry(creature) && G.set.mobsBite && !obeying && !helpless && touching && !isHeld(creature.p)) {
       hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
     }
   }

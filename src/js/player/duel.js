@@ -224,17 +224,25 @@ export function hitFoe(damage, effect, direction, byPower) {
   }
 }
 
-/** The name of an attack that the teacher gets ready or that is still going, for the energy eye. */
+/**
+ * An attack of the teacher that the energy eye should show, as { name, key }, or null. The key stays the same during
+ * one attack. An attack that marks its place or its way first is shown then, a wave when it rolls. Thrown shots are
+ * seen by the eye itself.
+ */
 export function duelDanger() {
   const { duel } = E;
   if (!duel || duel.countdown > 0) {
-    return '';
+    return null;
   }
-  if (duel.attack && !HARMLESS.includes(duel.attack.style)) {
-    duel.lastAttack = duel.attack.name;
-    return duel.attack.name;
+  const { attack, going } = duel;
+  if (attack && ATTACKS[attack.style].warn && !HARMLESS.includes(attack.style)) {
+    duel.shown = { name: attack.name, key: attack };
+    return duel.shown;
   }
-  return duel.going.length ? duel.lastAttack : '';
+  if (attack) {
+    duel.shown = { name: attack.name, key: null };
+  }
+  return going.length && duel.shown ? { name: duel.shown.name, key: duel.shown.key || going[0] } : null;
 }
 
 function hurt(amount) {
@@ -259,7 +267,7 @@ function makeFight(duel) {
     colors,
     look(t, p, { v = [0, 0, 1], s = 3, d = 0.6, follow } = {}) {
       const look = { t, p: rounded(p, 1), v: rounded(v, 2), s, d, c: colors };
-      showLook(look, follow);
+      showLook(look, follow, true);
       netSend({ k: 'look', ...look });
     },
     every: (seconds, step) => duel.going.push({ left: seconds, age: 0, step }),
