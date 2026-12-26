@@ -10,6 +10,7 @@
  *     toughness   health is 30, plus 14 for each level of your power and 12 for each battle you won against
  *                 this teacher (counted up to 20). Hits and speed grow with the same two numbers.
  *     powers      only moves do full damage. Weapons, punches and suits do a quarter, because this is a power class.
+ *                 Sparkstone is the exception: one hit wins.
  *     effects     freeze, spin and the like stop the teacher for a moment, but not twice in a row.
  *     winning     the power used most gains a level. At level 10, and for powers from fruit or a copied player,
  *                 the win only counts for the teacher, who is tougher next time.
@@ -25,6 +26,7 @@ import { tone } from '../core/audio.js';
 import { netSend } from '../net/link.js';
 import { CLASSES, classColors } from '../data/classes.js';
 import { MAX_LEVEL, powerInfo } from '../data/powers.js';
+import { BEATS_ALL } from '../data/weapons.js';
 import { moveAndSlide } from '../entities/physics.js';
 import { burst, floatWord, CONFETTI } from '../entities/particles.js';
 import { showLook } from '../entities/power-looks.js';
@@ -194,7 +196,7 @@ export function hitFoe(damage, effect, direction, byPower) {
     noteUse(mimic);
   }
   const share = (byPower ? 1 : WITHOUT_POWER) * (foe.st.shield > 0 ? 0.25 : 1);
-  foe.hp -= damage * share;
+  foe.hp = BEATS_ALL.includes(effect) ? 0 : foe.hp - damage * share;
   if (direction) {
     const push = effect === 'shove' ? 10 : damage > 0 ? 3 : 0;
     foe.v.x += direction.x * push;

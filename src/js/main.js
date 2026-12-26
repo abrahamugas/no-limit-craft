@@ -62,6 +62,7 @@ import { stepLooks } from './entities/power-looks.js';
 import { stepCasting } from './player/casting.js';
 import { stepTempBlocks } from './world/temp-blocks.js';
 import { stepBlooms } from './entities/bloom.js';
+import { stepRootbursts } from './entities/rootburst.js';
 import { initInput } from './player/input.js';
 import { runCommand } from './commands/run.js';
 import { everyone } from './net/link.js';
@@ -294,6 +295,7 @@ function step(dt) {
   stepTeachers(dt, S.clock);
   stepParticles(dt);
   stepBlooms(dt);
+  stepRootbursts(dt);
   stepLooks(dt);
   drawRealms(dt);
   if (G.on) {

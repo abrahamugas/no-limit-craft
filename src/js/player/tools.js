@@ -10,6 +10,7 @@
  *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart), eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
+ *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js).
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
  * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
@@ -33,7 +34,7 @@ import {
   CRYSTAL,
   NIGHT,
 } from '../data/blocks.js';
-import { WEAPONS } from '../data/weapons.js';
+import { WEAPONS, RAW_SPARKSTONE } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
@@ -59,6 +60,7 @@ import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss } from './gloomroot.js';
+import { strikePlayer } from './golem-burst.js';
 import { keysDown, buttonsDown } from './input.js';
 
 const DOOR_TOGGLE = { [DOOR]: DOOR_O, [DOOR_O]: DOOR, [DOOR2]: DOOR2_O, [DOOR2_O]: DOOR2 };
@@ -166,7 +168,8 @@ export function hit() {
   }
   const itemKey = P.bar[P.sel] || '';
   // A shape from Mimic fights in its own way, whatever is in the hotbar.
-  const weapon = P.form?.weapon || (itemKey[0] === 'w' ? WEAPONS[itemKey.slice(2)] : null);
+  const inHand = itemKey[0] === 'w' ? WEAPONS[itemKey.slice(2)] : null;
+  const weapon = P.form?.weapon || (itemKey === 'b:' + SPARKSTONE ? RAW_SPARKSTONE : inHand);
   P.cool = weapon ? weapon.cd : 0.25;
   S.swing = 1;
   if (G.role === 'visitor') {
@@ -200,6 +203,10 @@ export function hit() {
   const reach = (weapon && !weapon.shot ? weapon.r : 3.5) + (S.third ? 4 : 0);
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
+  const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
+  if (friend && strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx)) {
+    return;
+  }
   if (aimed && (!target || aimed.t < target.t + 0.3)) {
     hitCreature(
       aimed.m,

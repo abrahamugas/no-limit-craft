@@ -5,7 +5,7 @@
 | Key    | Does                                                                                                                                                                                            |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature is trapped in moss and does not change                                                   |
-| X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two                                                                         |
+| X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                  |
 | Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
 | H      | Overgrowth, the huge move at level 10: moss spreads around you and traps every creature nearby                                                                                                  |
 
@@ -26,25 +26,38 @@
 | start growing golems | They climb out again                                             |
 | send my golems away  | All your golems leave, and no more climb out until you say start |
 
-**Very strong.** A golem hits for 40, which knocks out most creatures in one or two blows. It never hurts players. Nothing hurts it except the Sparkstone pickaxe, which breaks one in five hits: no other weapon, power, bomb, frost or other golem. Its owner can send it away, and the headmaster can still say "remove all mobs". Moss can trap it.
+**Very strong.** A golem hits for 40, which knocks out most creatures in one or two blows. It never attacks players; only the burst hurts them. Nothing hurts it except the Sparkstone pickaxe, which breaks one in five hits: no other weapon, power, bomb, frost or other golem. Its owner can send it away or let it burst, and the headmaster can still say "remove all mobs". Moss can trap it.
 
-**Sparkstone pickaxe.** Everybody can find one, also without Gloomroot.
+**Hold X: the burst.** Hold X for 2 seconds and every golem you have bursts, also those in traps and those out of the moss. The power panel counts down, and letting go in time keeps them. The press itself still raises two, which burst along with the others. "burst my golems" does the same.
 
-- Travel to Emberdeep, the lava dimension, and dig. One in 1,000 blocks of rock there hides Sparkstone. You can't see it until you break that block; then it lies there glowing. Break it, or right-click it, and you have the pickaxe.
-- Finding one takes about 1,000 blocks on average: roughly 5 to 10 minutes of steady digging in creative mode or with a Mining pick, and around 20 with bare hands. Luck can make that much shorter or longer.
-- It isn't in the Items screen or in chests, and no command gives it. Mimic can't copy it.
+- Every golem does 3 damage to each other player within 7 blocks of it. The one who does it isn't hurt, and creatures aren't either.
+- For 30 seconds your own hits on players do extra damage: 2, and 0.2 more for each golem, at most 20 (a player's full health, reached with 90 golems). Without a burst, a normal hit on a player does nothing. Shots don't count.
+- Players in creative or spectator mode can't be hurt. Armour helps against the burst and the stronger hits.
+- The moss goes on making new golems.
+
+**Sparkstone.** Rock in Emberdeep, the lava dimension.
+
+- One block of rock in 220,000 trillion hides it, so nobody will find it by digging. That goes for friends' golems too: they look through some rock and then say that they found nothing.
+- The headmaster's golems know where it is and always bring it. Travel to Emberdeep and say "get me 100 spark stone", in one word or two. There is no limit: any number works, and "keep getting me spark stone" or "unlimited" goes on until you say "golems, stop". Without a number every golem brings one. The rock closes behind them, so there are no holes.
+- Held in the hand, Sparkstone beats anything in one hit: every creature, also a safe Tickler, a teacher in a battle, and a player who can be hurt (no armour helps). The one exception is a golem.
+- Put one down and break it, or right-click it, and you have the **Sparkstone pickaxe**. It also beats anything in one hit, and it is the only thing that breaks a golem, in five hits. A friend who gets a Sparkstone from the headmaster can do the same.
+- It isn't in the Items screen or in chests, and no command gives it. Mimic can't copy the pickaxe.
 - The story: when lightning strikes a lava lake, the splinter cools from the outside in and the lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is what makes roots let go.
 
-**Guardians.** Punch one (left click or Q) to open the task box, type a task, and choose "This one does it" or "All 12 do it". A group shares fetching and trapping. The guardian starts at once and works **where it stands**: it builds and digs under its own feet, makes creatures appear around itself, and its moss reaches creatures up to 40 blocks away. It only walks for fighting, fetching, following and going somewhere. Afterwards it waits where it finished, until the next task or until you call it back.
+**One command for all golems.** Press T and name them: "golems, get me 100 gold", "tell all my golems to dance". Or punch one (left click or Q) to open the task box, where "All 12 do it" is the normal choice and "Only this one" the other. Golems that climb out of the moss later join in while the others are still busy.
+
+- A group shares the work: whoever is free takes the next block or creature. They bring up to 999 blocks from up to 48 blocks away and say so when that was all there is.
+- Something like "make it night" or "spawn 3 cows" is carried out once, by one of them, while the others work along.
+- They start at once and work **where they stand**: they build and dig under their own feet, make creatures appear around themselves, and their moss reaches creatures up to 40 blocks away. They only walk for fighting, fetching, following and going somewhere. Afterwards they wait where they finished, until the next task or until you call them back.
 
 Tasks they know:
 
-- guard me, follow me, come here, stay here, patrol, dance, go away
+- guard me, follow me, come here, stay here, stop, patrol, dance, go away
 - attack the zombies, trap the nearest zombie, bring me the sheep
-- get me 10 wood, dig a hole, build a tower
-- several in a row, with "then"
+- get me 10 wood, give me all the gold, dig a hole, build a tower
+- several in a row, with "then" or "and": "travel to emberdeep and get me 100 sparkstone"
 
-Anything else is tried as a normal command, which needs permission for commands. If nothing fits, the guardian says so.
+Anything else is tried as a normal command, which needs permission for commands: worlds, creatures, powers and suits. If nothing fits, Claude is asked, and if that doesn't help either the golem says so.
 
 **Who may have it.** The PowerSchool, energy, the Umbra shrine and Mossapples give it only to a headmaster. Worlds saved earlier keep it only if a headmaster gave it or the player is a headmaster. Taking the power away also removes that player's moss and guardians.
 
@@ -56,7 +69,8 @@ Anything else is tried as a normal command, which needs permission for commands.
 - `entities/guardians.js` carries out tasks and `commands/guardian-tasks.js` understands them. `ui/task-box.js` is the box.
 - `entities/moss-golems.js` looks for patches and lets golems climb out. `entities/golem-herd.js` draws the nearest 110 together in a few draw calls, and `entities/crowd.js` draws the others as three boxes.
 - Golems near you stand on rings around you, so that a crowd doesn't stand in one spot.
-- `world/sparkstone.js` decides where Sparkstone hides, from the world's seed, so reloading doesn't change anybody's luck. `hurtCreature()` in `entities/creatures.js` is what makes golems so tough.
+- `player/golem-burst.js` is the burst and every hit on a player, decided by the host, and `entities/rootburst.js` draws it.
+- `world/sparkstone.js` decides where Sparkstone hides, from the world's seed, so reloading doesn't change anybody's luck. The search by golems is the job `spark` in `entities/guardians.js`. `hurtCreature()` in `entities/creatures.js` is what makes golems so tough.
 - `entities/bloom.js` draws the blast.
 - `core/identity.js` gives each browser a lasting number, so moss and guardians still know their owner after a reload.
 - With friends, the host does everything and checks each request (`net/messages.js`). `G.world.gloom` lists the players it was given to.

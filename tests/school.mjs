@@ -695,6 +695,11 @@ parts.friends = async () => {
     'and the host is still battling',
     await until(host, '!!E.duel && !P.wins.fire && P.powers[0].level === 1'),
   );
+  await host.page.evaluate(async () => {
+    const { hitFoe } = await import('/js/player/duel.js');
+    hitFoe(9, 'rawspark', null, false);
+  });
+  check('Sparkstone beats a teacher in one hit', await until(host, '!E.duel && P.wins.fire === 1'));
   check('friends: no page errors', !host.errors.length && !friend.errors.length, [
     host.errors,
     friend.errors,

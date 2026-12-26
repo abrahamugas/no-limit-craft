@@ -29,9 +29,10 @@ import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
+import { luckySparkstones, sparkReport, SPARK_PLACE } from '../world/sparkstone.js';
 import { setBlocks, placeWithUndo } from '../world/edits.js';
 import { gainItem } from '../player/inventory.js';
-import { performForGuardian, digCells } from '../commands/guardian-tasks.js';
+import { performForGuardian, digCells, joinTask } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
 import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
@@ -196,6 +197,7 @@ export function raiseFromMoss(owner, spot, push) {
   if (push.x || push.z) {
     guardian.yaw = Math.atan2(push.x, push.z);
   }
+  joinTask(guardian);
 }
 
 /** "golems come back": all of them drop what they do and rise around their owner. Returns the message. */
@@ -223,19 +225,30 @@ function sendOff(leaving) {
   removeCreatures(leaving);
 }
 
+/** Jobs that are not about a place or a creature left behind. A command being carried out right now is done. */
+const TRAVELLING_JOBS = ['spark', 'guard', 'come', 'stay', 'dance', 'watch', 'perform', 'dig', 'leave'];
+const jobsToTake = ({ jobs = [] }) =>
+  jobs
+    .filter((job, i) => TRAVELLING_JOBS.includes(job.do) && !(i === 0 && job.do === 'perform'))
+    .map((job) => (job.do === 'spark' ? { ...job, spot: null } : job));
+
 /** Before everybody travels: take the guardians out of this place. Trapped ones stay in their trap. */
 export function takeAlong() {
   const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap);
   removeCreatures(leaving);
-  return leaving.map(({ owner, hp, s, slot, born }) => ({ owner, hp, s, slot, born }));
+  return leaving.map((guardian) => {
+    const { owner, hp, s, slot, born, group } = guardian;
+    const jobs = jobsToTake(guardian);
+    return { owner, hp, s, slot, born, group, jobs, tasked: !!guardian.tasked && jobs.length > 0 };
+  });
 }
 
-/** After travelling: they rise around the point of arrival. */
+/** After travelling: they rise around the point of arrival and go on with what they were told. */
 export function arriveWith(travellers, position) {
-  travellers.forEach(({ owner, hp, s, slot, born }, i) => {
+  travellers.forEach(({ owner, hp, s, born, ...rest }, i) => {
     const spot = spotAround(position, i);
     const { x, y, z } = standingSpot(spot.x, spot.y, spot.z) || position;
-    spawnCreature('cairnroot', x, y, z, { owner, hp, s, born }).slot = slot;
+    Object.assign(spawnCreature('cairnroot', x, y, z, { owner, hp, s, born }), rest);
   });
 }
 
@@ -336,23 +349,41 @@ function forSeconds(job, dt, seconds) {
   return job.left <= 0;
 }
 
-/** Give the owner what was collected. Only the last one of a group says how much it was. */
-function handOver(job, owner) {
-  const { load, block, got = 0 } = job;
-  if (got && owner.id === NET.me) {
-    gainItem('b:' + block, got);
-  } else if (got) {
-    netSend({ k: 'gift', to: owner.id, b: block, n: got });
+function giveBlocks(owner, block, amount) {
+  if (owner.id === NET.me) {
+    gainItem('b:' + block, amount);
+  } else {
+    netSend({ k: 'gift', to: owner.id, b: block, n: amount });
+  }
+}
+
+/** Give the owner what this one collected. The last one of a group to finish says how much it was. */
+function handOver({ load, block, got = 0 }, owner) {
+  if (got) {
+    giveBlocks(owner, block, got);
   }
   load.got += got;
   load.busy--;
   if (!load.busy && load.got) {
-    tellPlayer(
-      owner.id,
-      `Your ${load.team > 1 ? 'Cairnroots' : 'Cairnroot'} brought you ${load.got} ${BLOCKS[block].n}.`,
-    );
+    const who = load.team > 1 ? 'Cairnroots' : 'Cairnroot';
+    const rest = load.wanted > load.got ? ' That was all there is close by.' : '';
+    tellPlayer(owner.id, `Your ${who} brought you ${load.got} ${BLOCKS[block].n}.${rest}`);
   }
 }
+
+/** How many blocks a guardian looks through in one go when it has to be lucky, and how often it tries. */
+const ROCKS_AT_ONCE = 40;
+const LUCKY_TRIES = 6;
+/**
+ * How many Sparkstone one of the headmaster's carries at a time: up to ten, and more when a huge number was
+ * asked for, so that they are done after about eight trips. There is no limit to how many they can bring.
+ */
+function shareOf({ wanted, team }) {
+  const each = Math.ceil(wanted / team);
+  return Number.isFinite(each) ? clamp(each, 1, Math.max(10, Math.ceil(each / 8))) : 10;
+}
+/** Seconds between two messages about how far they are, when they go on until they are told to stop. */
+const NEWS_EVERY = 30;
 
 const JOBS = {
   /** Just out of the moss: take a moment. */
@@ -470,25 +501,28 @@ const JOBS = {
     }
     return there;
   },
-  /** Collect blocks one by one, then hand them over. job.load is shared by the whole group. */
+  /** Collect blocks, then hand them over. job.load is shared by the whole group: whoever is free takes the next. */
   gather(context, job) {
     const { guardian, owner, dt } = context;
-    if (job.cells.length) {
-      const index = job.cells[0];
+    const { load } = job;
+    job.cell = job.cell ?? load.cells.shift();
+    load.begun = true;
+    if (job.cell !== undefined) {
+      const index = job.cell;
       const point = new THREE.Vector3(
         (index % WORLD_X) + 0.5,
         Math.floor(index / WORLD_X / WORLD_Z),
         (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
       );
       if (W.vox[index] !== job.block || W.moss.has(index)) {
-        job.cells.shift();
+        job.cell = undefined;
       } else if (walkTo(context, point, 3)) {
         work(guardian);
         if (forSeconds(job, dt, 0.35)) {
           job.left = undefined;
+          job.cell = undefined;
           setBlocks([[index, 0]]);
           burst(point, [BLOCKS[job.block].c], 6, 2);
-          job.cells.shift();
           job.got = (job.got || 0) + 1;
         }
       }
@@ -499,6 +533,89 @@ const JOBS = {
     }
     handOver(job, owner);
     return true;
+  },
+  /**
+   * Bring Sparkstone, see world/sparkstone.js. The headmaster's guardians know where it is and dig it up every
+   * time. Everybody else's look through rock with the same luck as a player. The holes close behind them.
+   */
+  spark(context, job) {
+    const { guardian, owner, dt } = context;
+    const { load } = job;
+    if (!owner) {
+      return true;
+    }
+    if (W.dimension !== 'emberdeep') {
+      if (!load.told) {
+        load.told = true;
+        tellPlayer(owner.id, SPARK_PLACE);
+      }
+      return true;
+    }
+    if (job.got) {
+      if (walkTo(context, owner.p, 3)) {
+        giveBlocks(owner, job.block, job.got);
+        load.got += job.got;
+        job.got = 0;
+        if (load.wanted === Infinity && performance.now() > (load.news || 0)) {
+          load.news = performance.now() + NEWS_EVERY * 1000;
+          tellPlayer(
+            owner.id,
+            `${load.got} Sparkstone so far, and your Cairnroots go on. To end it, say: golems, stop`,
+          );
+        }
+        job.spot = null;
+      }
+      return false;
+    }
+    if (!job.spot) {
+      if (load.left <= 0 || job.tries >= LUCKY_TRIES) {
+        load.busy--;
+        if (!load.busy) {
+          tellPlayer(owner.id, sparkReport(load));
+        }
+        return true;
+      }
+      if (load.known) {
+        job.share = Math.min(load.left, shareOf(load));
+        load.left -= job.share;
+      }
+      const angle = rnd(0, Math.PI * 2);
+      const away = rnd(8, 20);
+      job.spot = new THREE.Vector3(
+        clamp(owner.p.x + Math.cos(angle) * away, 3, WORLD_X - 4),
+        owner.p.y,
+        clamp(owner.p.z + Math.sin(angle) * away, 3, WORLD_Z - 4),
+      );
+      job.left = undefined;
+    }
+    if (!walkTo(context, job.spot, 2)) {
+      return false;
+    }
+    context.plan.speed = 0;
+    work(guardian);
+    if (!(guardian.st.dust > 0)) {
+      guardian.st.dust = 0.4;
+      puff(guardian.p, 5, dustFor(load.team), 3);
+    }
+    if (!forSeconds(job, dt, load.known ? 1 : 2.5)) {
+      return false;
+    }
+    if (load.known) {
+      job.got = job.share;
+    } else {
+      job.tries = (job.tries || 0) + 1;
+      load.searched += ROCKS_AT_ONCE;
+      job.got = luckySparkstones(ROCKS_AT_ONCE);
+      load.left -= job.got;
+      job.spot = job.got ? job.spot : null;
+    }
+    return false;
+  },
+  /** One of the group carries out a command for all. The others work along until it is done. */
+  watch({ guardian, plan }, job) {
+    plan.speed = 0;
+    work(guardian);
+    return job.shared.done;
   },
   dig({ guardian, plan, dt }, job) {
     plan.speed = 0;
@@ -520,6 +637,9 @@ const JOBS = {
     work(guardian);
     if (!forSeconds(job, dt, WIND_UP)) {
       return false;
+    }
+    if (job.shared) {
+      job.shared.done = true;
     }
     // Most tasks are done at once; asking Claude takes a moment.
     performForGuardian(guardian, job).then(() => getOutOfBlocks(guardian));

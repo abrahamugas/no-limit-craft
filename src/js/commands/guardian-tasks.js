@@ -6,10 +6,13 @@
  *   Things a guardian does itself are recognised by the rules in readPart(). Anything else becomes a
  *   "perform" job: the guardian works for a moment and then performForGuardian() runs the sentence as a
  *   world command from where it stands, and asks Claude when no command fits.
- *   A whole group can get the same task; blocks and creatures to fetch are then divided.
+ *   A whole group can get the same task; blocks and creatures to fetch are then divided, and one of them
+ *   carries out a world command for all.
  *   Tasks are done where the guardian stands: digging and building start under its feet. Only fighting,
  *   fetching, following and going somewhere make it walk.
- * Exports: assignTask, performForGuardian, digCells.
+ *   groupTasks remembers what a player told all of them, so that a guardian that climbs out of the moss later
+ *   joins in while the others are still at it.
+ * Exports: assignTask, joinTask, performForGuardian, digCells.
  * Careful: host only. World commands still need permission (speaker.mayCommand), because members may not
  *   use commands until somebody allows it. Building and digging also need a mode that allows building.
  *   Guardians never attack players.
@@ -18,19 +21,29 @@ import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS, LOG } from '../data/blocks.js';
+import { SPARKSTONE } from '../data/blocks.js';
 import { otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 import { findTarget } from '../player/eye.js';
-import { normalize, splitCommands, findCreatureKey, findCount, findBlock } from './parse.js';
+import { normalize, splitCommands, findCreatureKey, findCount, findBlock, findItem } from './parse.js';
 import { runWorldCommand } from './world-commands.js';
+import { runPlayerCommand } from './player-commands.js';
+import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
+import { WANTS_SPARKSTONE, SPARK_PLACE } from '../world/sparkstone.js';
 import { askAI } from './ai.js';
 import { runCommand } from './run.js';
 
-const SEARCH = 28;
-const MOST_BLOCKS = 64;
+const SEARCH = 48;
+const MOST_BLOCKS = 999;
+const ENDLESSLY =
+  /\b(keep|unlimited|infinite(ly)?|infinity|endless(ly)?|forever|non ?stop|no limit|without (a )?(limit|end|stopping)|as (much|many) as|all|every|everything)\b/;
+const STOP = /^(stop|enough|no more|don'?t|do not|quit)\b/;
+/** "and" starts something new when one of these follows: "go to the camp and get me 5 wood". */
+const NEXT_TASK =
+  /\s*,?\s+and\s+(?=(?:go|come|get|bring|fetch|find|gather|collect|mine|chop|dig|build|make|attack|kill|fight|trap|catch|guard|protect|follow|stay|wait|dance|travel|spawn|patrol)\b)/i;
 const ANY_CREATURE = /\b(mobs?|creatures?|animals?|monsters?|enem(y|ies)|everything|everyone|them|it|all)\b/;
 
 /** The nearest cells holding this block, not counting moss. */
@@ -84,6 +97,33 @@ function wantedCreatures(text) {
   return /\b(a|an|one|nearest|closest)\b/.test(text) ? 1 : Infinity;
 }
 
+/** Any number, or no end at all. Without a number everybody brings one. */
+function wantedSparkstone(text, team) {
+  if (ENDLESSLY.test(text)) {
+    return Infinity;
+  }
+  const count = /\b(a|one|this|that) spark/.test(text) ? 1 : findCount(text, team);
+  return Math.max(1, /\bmillions?\b/.test(text) ? (Number(text.match(/\d+/)?.[0]) || 1) * 1e6 : count);
+}
+
+/**
+ * "get me 100 sparkstone". The headmaster's guardians know where it is, the others need luck. Only in
+ * Emberdeep, but "travel to emberdeep and get me 100 sparkstone" is fine: the job looks where it is.
+ */
+function readSparkstone(text, speaker, team, shared) {
+  if (W.dimension !== 'emberdeep' && !shared.later) {
+    return { error: SPARK_PLACE };
+  }
+  const wanted = wantedSparkstone(text, team);
+  const known = speaker.role === 'headmaster';
+  shared.load = shared.load || { known, left: wanted, wanted, got: 0, busy: 0, searched: 0, team };
+  if (known && (shared.load.busy >= wanted || shared.load.left <= 0)) {
+    return { jobs: [] };
+  }
+  shared.load.busy++;
+  return { jobs: [{ do: 'spark', block: SPARKSTONE, load: shared.load }] };
+}
+
 /**
  * One part of the sentence as { jobs } or { error }. A group that gets the same task shares the work:
  * place is this guardian's number in the group, team its size, and shared what the group agreed on.
@@ -98,14 +138,21 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
       (creature) =>
         (kind ? creature.k === kind : creature.k !== 'dummy') && creature.owner !== guardian.owner,
     );
+  // World commands run once, however many guardians were told. The others work along.
   const perform = () =>
     speaker.mayCommand
-      ? { jobs: [{ do: 'perform', raw, text, speaker }] }
+      ? { jobs: [place ? { do: 'watch', shared } : { do: 'perform', raw, text, speaker, shared }] }
       : {
           error:
             'That task is a command, and you can\u2019t use commands until the headmaster or operator allows it.',
         };
 
+  if (WANTS_SPARKSTONE.test(text)) {
+    if (STOP.test(text)) {
+      return { jobs: [{ do: 'stay' }] };
+    }
+    return readSparkstone(text, speaker, team, shared);
+  }
   // Building and making come first, so that "build a trap dungeon" is not read as "trap".
   if (/^(build|make|create|put|place|spawn|summon|turn|change|replace|undo)\b/.test(text)) {
     return perform();
@@ -158,7 +205,13 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
       return { jobs: [{ do: 'fight', kind, hostile, count: /\b\d+\b/.test(text) ? findCount(text) : one }] };
     }
   }
-  const fetches = /\b(bring|fetch|get|carry|find|gather|collect|mine|chop|pick|harvest|grab)\b/.test(text);
+  // "a gold sword" is a sword, not gold. Weapons and suits are handed out by the ordinary command.
+  const isThing = /^[wa]:/.test(findItem(text) || '');
+  const fetches =
+    !isThing &&
+    /\b(bring|fetch|get|carry|find|gather|collect|mine|chop|pick|harvest|grab|give|need|want|look for|search|hunt|dig (up|out|for|me))\b/.test(
+      text,
+    );
   if (fetches && kind) {
     shared.taken = shared.taken || new Set();
     const creature =
@@ -182,15 +235,20 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
     if (!mayChangeBlocks) {
       return { error: 'Blocks can\u2019t be collected in adventure mode.' };
     }
-    shared.cells = shared.cells || findCells(block, guardian.p, clamp(findCount(text, 8), 1, MOST_BLOCKS));
-    shared.load = shared.load || { got: 0, busy: Math.min(team, shared.cells.length), team };
-    const cells = shared.cells.filter((_, i) => i % team === place);
-    if (!cells.length && place) {
+    if (!shared.load) {
+      const wanted = clamp(findCount(text, /\b(all|every)\b/.test(text) ? MOST_BLOCKS : 8), 1, MOST_BLOCKS);
+      const cells = findCells(block, guardian.p, wanted);
+      shared.load = { cells, got: 0, busy: 0, team, wanted: /\b\d+\b/.test(text) ? wanted : 0 };
+      if (!cells.length) {
+        return { error: `There is no ${BLOCKS[block].n} close by.` };
+      }
+    }
+    const { begun, busy, cells } = shared.load;
+    if (begun ? !cells.length : busy >= cells.length) {
       return { jobs: [] };
     }
-    return cells.length
-      ? { jobs: [{ do: 'gather', block, cells, load: shared.load }] }
-      : { error: `There is no ${BLOCKS[block].n} close by.` };
+    shared.load.busy++;
+    return { jobs: [{ do: 'gather', block, load: shared.load }] };
   }
   if (/\b(dig|tunnel|excavate)\b/.test(text)) {
     return mayChangeBlocks ? { jobs: [{ do: 'dig', text }] } : { error: 'Nobody can dig in adventure mode.' };
@@ -219,40 +277,69 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   return perform();
 }
 
-/**
- * Give these guardians a task. speaker is { id, uid, p, yaw, role, mayCommand }.
- * Returns the message to show.
- */
-export function assignTask(guardians, raw, speaker) {
-  if (!guardians.length) {
-    return 'That Cairnroot is gone. Press X to raise it again.';
-  }
+/** The last task each player gave to all of their guardians, so that new ones out of the moss can join in. */
+const groupTasks = new Map();
+
+function giveJobs(guardian, place, { parts, speaker, team, id }) {
+  const jobs = [];
   let error = null;
-  let started = 0;
-  const team = guardians.length;
-  const parts = splitCommands(raw).map((part) => ({ part, shared: {} }));
-  guardians.forEach((guardian, place) => {
-    const jobs = [];
-    for (const { part, shared } of parts) {
-      const read = readPart(part, normalize(part), guardian, speaker, { place, team, shared });
-      error = error || read.error;
-      // World commands run once, however many guardians were told.
-      jobs.push(...(read.jobs || []).filter((job) => job.do !== 'perform' || place === 0));
-    }
-    if (jobs.at(-1)?.do === 'go') {
-      jobs.push({ do: 'stay' });
-    }
-    jobs.forEach((job) => (job.place = place));
-    if (jobs.length) {
-      guardian.jobs = jobs;
-      guardian.order = null;
-      guardian.progress = null;
-      guardian.tasked = true;
-      guardian.post = null;
-      started++;
-    }
-  });
-  return error || (started > 1 ? 'Your Cairnroots are on it.' : 'Your Cairnroot is on it.');
+  for (const { part, shared } of parts) {
+    const read = readPart(part, normalize(part), guardian, speaker, { place, team, shared });
+    error = error || read.error;
+    jobs.push(...(read.jobs || []));
+  }
+  if (jobs.at(-1)?.do === 'go') {
+    jobs.push({ do: 'stay' });
+  }
+  jobs.forEach((job) => (job.place = place));
+  if (jobs.length) {
+    // A new one still has to climb out first.
+    guardian.jobs = [...(guardian.jobs || []).filter((job) => job.do === 'climb'), ...jobs];
+    guardian.group = id;
+    guardian.order = null;
+    guardian.progress = null;
+    guardian.tasked = true;
+    guardian.post = null;
+  }
+  return { error, started: jobs.length > 0 };
+}
+
+/**
+ * Give these guardians a task. speaker is { id, uid, p, yaw, role, mayCommand }; all is true when it is for
+ * everyone they have. Returns the message to show.
+ */
+export function assignTask(guardians, raw, speaker, all = false) {
+  if (!guardians.length) {
+    return all
+      ? 'You have no Cairnroots. Press X to raise two.'
+      : 'That Cairnroot is gone. Press X to raise it again.';
+  }
+  const parts = splitCommands(raw)
+    .flatMap((part) => part.split(NEXT_TASK))
+    .slice(0, 6)
+    .map((part, i) => ({ part, shared: { later: i > 0 } }));
+  const task = { parts, speaker, team: guardians.length, id: Math.random() };
+  if (all) {
+    groupTasks.set(speaker.uid, task);
+  }
+  const results = guardians.map((guardian, place) => giveJobs(guardian, place, task));
+  const started = results.filter((result) => result.started).length;
+  return (
+    results.find((result) => result.error)?.error ||
+    (started > 1 ? `${started} of your Cairnroots are on it.` : 'Your Cairnroot is on it.')
+  );
+}
+
+/** A new one from the moss helps with what all the others are still doing. */
+export function joinTask(guardian) {
+  const task = groupTasks.get(guardian.owner);
+  const isBusy = (other) =>
+    other !== guardian && other.owner === guardian.owner && other.group === task.id && other.jobs?.length;
+  if (task && E.mobs.some(isBusy)) {
+    task.team++;
+    task.parts.forEach(({ shared }) => shared.load && (shared.load.team = task.team));
+    giveJobs(guardian, task.team - 1, task);
+  }
 }
 
 /** The end of a "perform" job: run the sentence as a command from where the guardian stands. */
@@ -267,7 +354,16 @@ export async function performForGuardian(guardian, { raw, text, speaker }) {
     const answer = runWorldCommand(command, normalize(command), here);
     return answer ? say(answer) : runCommand(command, true);
   };
-  if (message === null && !(speaker.id === NET.me && (await askAI(raw, here.p, runHere)))) {
+  const isMe = speaker.id === NET.me;
+  // Things for the player: "give me star suit", "make me fly", "give sam fire powers".
+  const answer = isAbilityCommand(text)
+    ? runAbilityCommand(text, speaker)
+    : isMe && runPlayerCommand(raw, text);
+  if (answer) {
+    tellPlayer(speaker.id, answer);
+    return;
+  }
+  if (!(isMe && (await askAI(raw, here.p, runHere)))) {
     tellPlayer(
       speaker.id,
       'The Cairnroot doesn\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.',

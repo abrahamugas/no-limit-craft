@@ -7,7 +7,9 @@
  *   the weapon a ranged one (shot: true) and r is then the projectile speed.
  *   entities/weapon-art.js draws each shape.
  *   The rows of FOUND can only be found, never picked from the Items screen, given or copied (found: 1).
- * Exports: WEAPONS, isFree.
+ *   Sparkstone, as the pickaxe or as the plain stone in your hand, beats everything in one hit (BEATS_ALL),
+ *   except a Cairnroot: that takes the pickaxe and five hits, see entities/creatures.js.
+ * Exports: WEAPONS, BEATS_ALL, RAW_SPARKSTONE, isFree.
  * Careful: invented weapons are added to WEAPONS at run time under keys starting with "x" and are saved
  *   with the world using the same record shape, so do not rename the record fields.
  */
@@ -103,6 +105,11 @@ for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
     WEAPONS[key].found = 1;
   }
 }
+
+/** Effects that beat anything but a Cairnroot in one hit. */
+export const BEATS_ALL = ['spark', 'rawspark'];
+/** What the plain stone does as a weapon. It is a block, so it is not in WEAPONS. */
+export const RAW_SPARKSTONE = { n: 'Sparkstone', dmg: 9, r: 4, cd: 0.4, fx: 'rawspark' };
 
 /** May everybody just have it? */
 export const isFree = (key) => !WEAPONS[key]?.found;

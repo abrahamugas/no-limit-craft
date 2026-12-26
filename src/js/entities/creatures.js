@@ -42,6 +42,7 @@ import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
 import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
+import { BEATS_ALL } from '../data/weapons.js';
 import { hitFoe } from '../player/duel.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
@@ -217,7 +218,8 @@ export function applyEffect(creature, effect, direction) {
 /**
  * Damage a creature on the machine that simulates it. `direction` knocks it back, `byPlayer` makes
  * hostile and neutral creatures angry for a while. A Cairnroot only feels the Sparkstone pickaxe
- * (effect "spark"): for that, any damage counts as one hit. Removes the creature when its health runs out.
+ * (effect "spark"): for that, any damage counts as one hit. Everything else, also a safe Tickler, is beaten
+ * by one hit with Sparkstone. Removes the creature when its health runs out.
  */
 export function hurtCreature(creature, damage, effect, direction, byPlayer) {
   if (!creature) {
@@ -235,8 +237,11 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
       }
       damage = 0;
     }
+  } else if (BEATS_ALL.includes(effect)) {
+    damage = Math.max(damage, creature.hp + 1);
+    burst(creature.p, ['#9df3ff', '#ffffff', '#ffb35c'], 24, 6);
   }
-  if (creature.k === 'tickler' && G.set.tickSafe) {
+  if (creature.k === 'tickler' && G.set.tickSafe && !BEATS_ALL.includes(effect)) {
     if (effect !== 'tickle' && damage > 0) {
       floatWord(creature.p, 'can\u2019t hurt me!');
     }
@@ -271,7 +276,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
   if (creature.owner && effect !== 'spark' && !(P.fx.golemNote > 0)) {
     P.fx.golemNote = 8;
     say(
-      'That does nothing to a Cairnroot. Only the Sparkstone pickaxe breaks it, and Sparkstone hides in the rock of Emberdeep.',
+      'That does nothing to a Cairnroot. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.',
     );
   }
   damage *= snowDamage();

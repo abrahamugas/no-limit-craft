@@ -267,6 +267,48 @@ check(
   (await until(friend, `${guards}.length === 5`, 15000)) &&
     (await said(friend, '/climbed out of your moss/')),
 );
+// Hits on players: nothing without a burst, then stronger, and Sparkstone always.
+await say(host, 'survival mode');
+await value(host, '(m.P.hp = 20) && (m.P.fx.safe = 0, 1)');
+const hostId = await value(friend, `[...window.__nlc.NET.others.values()][0].id`);
+await until(friend, `[...window.__nlc.NET.others.values()][0].mode === 'survival'`);
+await value(host, 'm.P.p.set(203.5, 61, 200.5) && 1');
+await until(friend, `[...window.__nlc.NET.others.values()][0].p.x < 205`);
+const strike = (effect) =>
+  value(friend, `m.queue({ k: 'strike', p: '${hostId}', d: 2, f: '${effect}' }) || 1`);
+await strike('');
+await host.page.waitForTimeout(500);
+check(
+  'a hit on a player does nothing by itself',
+  await value(host, 'm.P.hp === 20'),
+  await value(host, 'm.P.hp'),
+);
+await value(
+  host,
+  `${guards}.filter((c) => c.owner !== window.__nlc.store.player).forEach((c) => c.p.set(204, 61, 201)) || 1`,
+);
+await say(friend, 'golems, burst');
+check(
+  'bursting golems hurt the other player and are gone',
+  (await until(host, 'm.P.hp < 20')) &&
+    (await until(friend, `!${guards}.some((c) => c.owner === window.__nlc.store.player)`)),
+  await value(host, 'm.P.hp'),
+);
+check('the friend hears about the stronger hits', await said(friend, '/extra damage/'));
+check('and has them', await until(friend, 'window.__nlc.P.fx.thorns > 0'));
+await value(host, '(m.P.hp = 20) && (m.P.fx.safe = 0, 1)');
+await strike('');
+check('after the burst a hit hurts', await until(host, 'm.P.hp < 20'));
+await host.page.waitForTimeout(700);
+await strike('rawspark');
+check('Sparkstone knocks a player out in one hit', await said(host, '/You were bonked by Sam/'));
+await say(host, 'creative mode');
+await until(friend, `[...window.__nlc.NET.others.values()][0].mode === 'creative'`);
+await value(host, '(m.P.hp = 20) && (m.P.fx.safe = 0, 1)');
+await strike('spark');
+await host.page.waitForTimeout(500);
+check('but nobody is hurt in creative mode', await value(host, 'm.P.hp === 20'));
+await value(host, 'm.P.p.set(212.5, 61, 212.5) && 1');
 await say(friend, 'stop growing golems');
 check('a friend can stop that', await said(friend, '/No more golems will climb/'));
 await say(host, "take away sam's gloomroot powers");

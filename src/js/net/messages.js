@@ -12,7 +12,8 @@
  *     bomb { p, d }                                my explosion, apply it to creatures
  *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
  *     unmoss { i index } or { all }                break my moss, or clear all of it
- *     raise { c call, still, grow or leave }       two more guardians, or an order for all of mine
+ *     raise { c call, still, grow, leave or burst }   two more guardians, or an order for all of mine
+ *     strike { p peer id, d damage, f effect }     I hit a player (player/golem-burst.js)
  *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
  *     mine { l: [[names, only for a while], ...] }   the powers I have (player/claims.js)
@@ -29,6 +30,9 @@
  *     env { t time, r rain, g gravity }            time of day, weather, gravity
  *     moss { e rows }                              moss that grew or went (world/moss.js)
  *     gift { b block, n amount }                   blocks a guardian collected for you
+ *     rootburst { l [[x, y, z], ...] }             the look of golems that burst
+ *     thorns { x extra damage }                    your hits on players hurt for a while
+ *     struck { d damage, c cause }                 a player or their golems hurt you
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
@@ -56,6 +60,8 @@ import { loadWorld } from '../world/loader.js';
 import { spawnCreature, removeCreatures, hurtCreature, changeKind } from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
 import { showBloom } from '../entities/bloom.js';
+import { setCount } from '../entities/rootburst.js';
+import { beStruck, beThorny, showRootbursts, strikeForPlayer } from '../player/golem-burst.js';
 import { LOOK_TYPES, showLook } from '../entities/power-looks.js';
 import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
@@ -227,7 +233,16 @@ function handleHostMessage(message) {
     applyMossRows(message.e);
   }
   if (message.k === 'gift' && message.to === NET.me && BLOCKS[message.b]) {
-    gainItem('b:' + message.b, clamp(Math.round(+message.n) || 1, 1, 64));
+    gainItem('b:' + message.b, clamp(Math.round(+message.n) || 1, 1, 999));
+  }
+  if (message.k === 'rootburst' && Array.isArray(message.l)) {
+    showRootbursts(message.l.slice(0, setCount).filter((spot) => isNumberList(spot) && spot.length === 3));
+  }
+  if (message.k === 'thorns' && message.to === NET.me && isNumber(message.x)) {
+    beThorny(message.x);
+  }
+  if (message.k === 'struck' && message.to === NET.me && isNumber(message.d)) {
+    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24));
   }
   if (message.k === 'tell' && message.to === NET.me) {
     say(String(message.t).slice(0, 200));
@@ -364,6 +379,10 @@ function handleClientRequest(from, message, role) {
         hurtCreature(creature, damage, effect, direction, 1);
       }
     }
+  }
+  if (message.k === 'strike' && NET.others.get(from) && NET.others.get(from).mode !== 'spectator') {
+    const { uid, p, name } = NET.others.get(from);
+    strikeForPlayer({ id: from, uid, p, name }, message.p, +message.d || 0, message.f);
   }
   if (message.k === 'rise' && G.mode !== 'adventure' && NET.others.get(from)) {
     raiseForFriend(message, NET.others.get(from).p);

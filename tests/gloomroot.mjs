@@ -321,7 +321,8 @@ const punch = async () => {
 const task = async (text, both) => {
   await punch();
   await page.fill('#task', text);
-  await page.click(both ? '#modal button:has-text("Both do it")' : '#modal button:has-text("This one")');
+  const only = page.locator('#modal button:has-text("Only this one")');
+  await (both || !(await only.count()) ? page.locator('#modal form button.go') : only).click();
   await tick(2);
 };
 await punch();
@@ -703,6 +704,117 @@ check(
   await state("E.mobs.find((m) => m.k === 'cow').hp < 500"),
 );
 
+// ---- Sparkstone beats everything else in one hit ----
+for (const item of ['w:sparkpick', 'b:SPARK']) {
+  await arena(0);
+  await run(
+    `G.set.tickSafe = 1; const c = window.__nlc.spawn('tickler', 200.5, 61, 203); c.hp = 5000; c.order = { do: 'stay' };`,
+  );
+  const real = item === 'b:SPARK' ? 'b:' + (await state('id("Sparkstone")')) : item;
+  await tick(1, 0.01);
+  await strikeWith('w:quake', 1);
+  const stood = await state('E.mobs.length');
+  await strikeWith(real, 1);
+  check(`${item} beats even a safe Tickler in one hit`, stood === 1 && (await state('E.mobs.length')) === 0, [
+    stood,
+    await state('E.mobs.map((m) => m.hp)'),
+  ]);
+}
+await foreign();
+await tick(1, 0.01);
+await strikeWith('b:' + (await state('id("Sparkstone")')), 6);
+check('the plain stone does nothing to a golem', await state('guardians()[0]?.hp === guardians()[0]?.t.hp'));
+
+// ---- one command for all golems ----
+await arena(-0.2);
+const army = (amount) =>
+  run(`E.mobs.length = 0; for (let i = 0; i < ${amount}; i++) {
+    const g = window.__nlc.spawn('cairnroot', 195 + (i % 10), 61, 206 + Math.floor(i / 10)); g.owner = window.__uid; g.slot = i; }`);
+await say('golems, dance');
+check('without golems the command says what to do', /Press X/.test(await said()), await said());
+await army(30);
+for (const words of ['golems, dance', 'tell all my golems to dance', 'I want the guardians to dance']) {
+  await run('guardians().forEach((g) => (g.jobs = []));');
+  await say(words, 1);
+  check(`"${words}" reaches all of them`, await state("guardians().every((g) => g.jobs[0]?.do === 'dance')"));
+}
+await say('golems, make it night', 20);
+check(
+  'a world command is carried out once, however many hear it',
+  await state('G.time > 0.6 && guardians().every((g) => !g.jobs.length)'),
+  await state('[G.time, guardians().map((g) => g.jobs.length)]'),
+);
+await run('window.__cows = E.mobs.length;');
+await say('golems, spawn 3 cows', 20);
+check('so three cows are three cows', await state("E.mobs.filter((m) => m.k === 'cow').length === 3"));
+await run(
+  "E.mobs = E.mobs.filter((m) => m.t.owned); P.inv = {}; const candy = id('Candy'); W.vox.forEach((b, i) => { if (b === candy) W.vox[i] = 0; }); for (let x = 0; x < 40; x++) W.vox[at(180 + x, 61, 220)] = id('Candy');",
+);
+await say('golems, get me 100 candy', 1);
+await page.evaluate(async () => {
+  const { raiseFromMoss } = await import('/js/entities/guardians.js');
+  raiseFromMoss(window.__uid, new THREE.Vector3(200.5, 61, 210.5), new THREE.Vector3());
+});
+check(
+  'a golem that climbs out of the moss joins in',
+  await state(
+    "guardians().length === 31 && guardians().at(-1).jobs.map((j) => j.do).join() === 'climb,gather'",
+  ),
+  await state('guardians().at(-1).jobs'),
+);
+check(
+  'they bring all there is and say that it was all',
+  (await settle('window.__said.some((t) => /brought you 40 Candy. That was all/.test(t))', 60)) &&
+    (await state('P.inv["b:" + id("Candy")] === 40')),
+  [await state('P.inv'), await said(3)],
+);
+await page.evaluate(async () => {
+  const { raiseFromMoss } = await import('/js/entities/guardians.js');
+  raiseFromMoss(window.__uid, new THREE.Vector3(200.5, 61, 210.5), new THREE.Vector3());
+});
+check('but not in a task that is finished', await state('guardians().at(-1).jobs.length === 1'));
+await say('make my golems bigger');
+check(
+  'changing how they look is not read as a task',
+  (await state('guardians().every((g) => !g.tasked || g.jobs.length === 0)')) && !/on it/.test(await said()),
+  await said(),
+);
+
+// ---- holding X ----
+await arena(-0.2);
+await run("P.powers = [{ key: 'gloomroot', level: 5, xp: 0, from: 'school', at: 0 }]; P.power = 0;");
+await army(8);
+await key('KeyX');
+await tick(10);
+check('a tap on X still raises two', (await state('guardians().length')) === 10);
+await run('P.fx = {};');
+await page.keyboard.down('KeyX');
+await tick(20);
+const warning = await page.evaluate(() => document.querySelector('#pow .left')?.textContent);
+await page.keyboard.up('KeyX');
+await tick(40);
+check(
+  'letting go in time keeps them',
+  (await state('guardians().length')) === 12 && /Keep holding X/.test(warning),
+  [await state('guardians().length'), warning],
+);
+await run('P.fx = {}; P.hp = 20;');
+await page.keyboard.down('KeyX');
+await tick(50);
+check(
+  'two seconds of X burst all of them',
+  (await state('guardians().length')) === 0 && /14 Cairnroots burst!.*5 extra damage/.test(await said()),
+  [await state('guardians().length'), await said()],
+);
+await tick(60);
+check(
+  'and only once',
+  (await page.evaluate(() => window.__said.filter((t) => /burst!/.test(t)).length)) === 1,
+);
+await page.keyboard.up('KeyX');
+check('the one who does it is not hurt', await state('P.hp === 20 && P.fx.thorns > 0'));
+await run('P.fx = {};');
+
 // ---- where the pickaxe comes from ----
 await run("delete P.inv['w:sparkpick']; P.bar[0] = null;");
 await say('give me a sparkstone pickaxe');
@@ -728,29 +840,115 @@ const count = () =>
     window.__found = found;
     return [found.length, rock];
   });
+const ownAtHome = () =>
+  run(`E.mobs.length = 0; for (let i = 0; i < 3; i++) {
+    const g = window.__nlc.spawn('cairnroot', P.p.x + 2, P.p.y, P.p.z); g.owner = window.__uid; g.slot = i; }`);
 check('there is none at home', (await count())[0] === 0);
-await say('travel to emberdeep', 5);
-const [sparks, rock] = await count();
-check('in Emberdeep it is one in a thousand rocks', sparks / rock > 0.0008 && sparks / rock < 0.0012, [
-  sparks,
-  rock,
-]);
-const dig = () =>
-  page.evaluate(async () => {
-    const { breakBlockAt } = await import('/js/player/tools.js');
-    const { WORLD_X } = await import('/js/core/constants.js');
-    const i = window.__found[0];
-    const z = Math.floor(i / WORLD_X) % WORLD_X;
-    breakBlockAt({ x: i % WORLD_X, y: Math.floor(i / WORLD_X / WORLD_X), z });
-    return window.__nlc.BLOCKS[window.__nlc.W.vox[i]]?.n || 'air';
-  });
+await ownAtHome();
+await say('golems, get me 5 sparkstone');
+check('at home the golems say where Sparkstone is', /only in Emberdeep/.test(await said()), await said());
+await say('golems, travel to emberdeep and get me 5 sparkstone', 12);
 check(
-  'breaking the rock around it shows Sparkstone',
-  (await dig()) === 'Sparkstone' && !(await state("P.inv['w:sparkpick']")),
+  'golems can take you to Emberdeep and go on with the rest there',
+  (await state('W.dimension')) === 'emberdeep' &&
+    (await state("guardians().some((g) => g.jobs?.[0]?.do === 'spark')")),
+  [await state('W.dimension'), await state('guardians().map((g) => g.jobs)'), await said(2)],
 );
+const [sparks, rock] = await count();
+check('in Emberdeep nobody finds it by digging', sparks === 0 && rock > 100000, [sparks, rock]);
+const luck = (roll) =>
+  page.evaluate(async (value) => {
+    const { luckySparkstones } = await import('/js/world/sparkstone.js');
+    const random = Math.random;
+    Math.random = () => value;
+    const found = luckySparkstones(1);
+    Math.random = random;
+    return found;
+  }, roll);
 check(
-  'and breaking that gives the pickaxe',
-  (await dig()) === 'air' && (await state("P.inv['w:sparkpick'] === 1 && P.bar.includes('w:sparkpick')")),
+  'a rock needs two pieces of luck, 1 in 440 million and 1 in 500 million, so 1 in 220,000 trillion',
+  (await luck(1 / 499e6)) === 0 && (await luck(1 / 501e6)) === 1 && 440e6 * 500e6 === 220000e12,
+);
+await run("E.mobs.length = 0; P.inv = {}; P.p.y += 1; P.fx = {}; G.mode = 'creative';");
+const ownGolems = (amount) =>
+  run(`for (let i = 0; i < ${amount}; i++) {
+    const g = window.__nlc.spawn('cairnroot', P.p.x + 3, P.p.y, P.p.z);
+    g.owner = window.__uid; g.slot = i; }`);
+await ownGolems(20);
+await say('golems, get me 100 sparkstone');
+check(
+  'every golem goes for the Sparkstone',
+  /20 of your Cairnroots are on it/.test(await said()),
+  await said(),
+);
+const settled = async (condition, seconds) => {
+  for (let i = 0; i < seconds; i += 2) {
+    await tick(40);
+    if (await state(condition)) return true;
+  }
+  return false;
+};
+const edits = await state('W.edits.size');
+check(
+  "the headmaster's golems bring exactly 100",
+  (await settled('window.__said.some((t) => /brought you 100 Sparkstone/.test(t))', 80)) &&
+    (await state('P.inv["b:" + id("Sparkstone")] === 100')),
+  [await state('P.inv'), await said(3)],
+);
+check('and leave no holes behind', (await state('W.edits.size')) === edits);
+for (const words of ['get me spark stone', 'GET THE SPARKSTONE NOW']) {
+  await run('P.inv = {}; window.__said.length = 0;');
+  await say(words);
+  check(
+    `"${words}" is enough, and every golem brings one`,
+    (await settled('window.__said.some((t) => /brought you 20 Sparkstone/.test(t))', 60)) &&
+      (await state('P.inv["b:" + id("Sparkstone")] === 20')),
+    [await state('P.inv'), await said(3)],
+  );
+}
+await run('P.inv = {}; window.__said.length = 0;');
+await say('get me 2 million spark stones');
+check(
+  'a huge number is no problem',
+  (await settled('P.inv["b:" + id("Sparkstone")] === 2e6', 400)) && /brought you 2000000/.test(await said()),
+  [await state('P.inv'), await said(3)],
+);
+await run('P.inv = {}; window.__said.length = 0;');
+await say('golems, bring me an unlimited amount of sparkstone');
+await tick(600);
+const soFar = await state('P.inv["b:" + id("Sparkstone")]');
+await tick(400);
+check(
+  'without a limit they go on and on',
+  (await state('P.inv["b:" + id("Sparkstone")]')) > soFar && soFar > 100,
+  [soFar, await said(3)],
+);
+check('and say how to stop them', /golems, stop/.test(await page.evaluate(() => window.__said.join(' '))));
+await say('stop getting spark stone', 2);
+const end = await state('P.inv["b:" + id("Sparkstone")]');
+await tick(300);
+check('"stop getting spark stone" stops them', (await state('P.inv["b:" + id("Sparkstone")]')) === end);
+await run("G.role = 'operator'; P.inv = {};");
+await say('golems, get me 3 sparkstone');
+check(
+  "anybody else's golems look, find nothing and say so",
+  (await settled('window.__said.some((t) => /found no Sparkstone/.test(t))', 160)) &&
+    (await state('!P.inv["b:" + id("Sparkstone")]')),
+  await said(3),
+);
+await run("G.role = 'headmaster';");
+await run(`window.__stone = [Math.floor(P.p.x), Math.floor(P.p.y), Math.floor(P.p.z) + 2];`);
+await page.evaluate(async () => {
+  const { breakBlockAt } = await import('/js/player/tools.js');
+  const { voxelIndex } = await import('/js/world/voxels.js');
+  const { W, BLOCKS } = window.__nlc;
+  const [x, y, z] = window.__stone;
+  W.vox[voxelIndex(x, y, z)] = BLOCKS.findIndex((b) => b?.n === 'Sparkstone');
+  breakBlockAt({ x, y, z });
+});
+check(
+  'breaking Sparkstone gives the pickaxe',
+  await state("P.inv['w:sparkpick'] === 1 && P.bar.includes('w:sparkpick')"),
 );
 await say('go home', 5);
 

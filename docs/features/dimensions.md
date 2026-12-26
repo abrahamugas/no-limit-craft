@@ -19,4 +19,4 @@ Right-click a portal, or say "travel to Skyreach" and "go home". Items and power
 
 **Limits.** Dimensions are 160 blocks wide, smaller than home.
 
-The rock of Emberdeep hides [Sparkstone](gloomroot.md), one in 1,000 blocks. The pickaxe in it is the only thing that breaks a Cairnroot.
+The rock of Emberdeep hides [Sparkstone](gloomroot.md), one in 220,000 trillion blocks, so only the headmaster's golems ever find it. It beats anything in one hit, and the pickaxe in it is the only thing that breaks a Cairnroot.

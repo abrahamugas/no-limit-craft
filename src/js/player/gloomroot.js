@@ -2,14 +2,15 @@
  * Using the Gloomroot power.
  *
  * What: C held down grows moss on whatever you look at, X raises two more guardians, Z is Bloomburst.
+ *   X held down for two seconds makes all of them burst (golem-burst.js).
  *   Also breaking your own moss, "clear my moss", and telling a guardian what to do.
  * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
  *   second. A creature in the way is trapped (entities/moss-trap.js); anything else is covered
  *   (world/moss.js). The host or single player does it at once; a friend's game asks the host with a
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
- * Exports: stepGloomroot, bloomburst, overgrowth, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
- *   golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
+ * Exports: stepGloomroot, burstText, bloomburst, overgrowth, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
+ *   taskForAll, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
@@ -33,6 +34,7 @@ import {
   guardiansOf,
   tellPlayer,
 } from '../entities/guardians.js';
+import { WANTS_SPARKSTONE } from '../world/sparkstone.js';
 import { setMossGolems } from '../entities/moss-golems.js';
 import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
 import { burst } from '../entities/particles.js';
@@ -40,6 +42,7 @@ import { assignTask } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { noteUse } from './duel.js';
+import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
 import { keysDown, isTyping } from './input.js';
 import { raycastBlock, aimCreature } from './tools.js';
 
@@ -50,6 +53,8 @@ const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
 
 let growTimer = 0;
 let xpTimer = 0;
+/** How long X has been down. The burst happens once; then the key has to be let go first. */
+let held = 0;
 
 export const localWho = () => ({ ...actor(), mayCommand: canUseCommands() });
 
@@ -106,9 +111,35 @@ function growWhereLooking(owned) {
   tone(190 + Math.random() * 60, 0.09, 'sine', 120);
 }
 
+/** The line about X for the power panel. */
+export const burstText = () => golemBurstText(held);
+
+function stepBurstKey(dt, owned) {
+  const mayHold =
+    keysDown.KeyX &&
+    owned?.key === 'gloomroot' &&
+    !isTyping() &&
+    G.mode !== 'spectator' &&
+    G.role !== 'visitor' &&
+    !(P.fx.freeze > 0);
+  if (!mayHold) {
+    held = keysDown.KeyX ? Infinity : 0;
+    return;
+  }
+  const before = held;
+  held += dt;
+  if (before < BURST_HOLD && held >= BURST_HOLD) {
+    giveGolemOrder('burst');
+  } else if (held < BURST_HOLD && Math.floor(held * 4) > Math.floor(before * 4)) {
+    tone(90 + held * 70, 0.12, 'triangle', 80 + held * 70);
+  }
+}
+
 export function stepGloomroot(dt) {
   growTimer -= dt;
+  stepGolemBurst(dt);
   const owned = activePower();
+  stepBurstKey(dt, owned);
   if (!keysDown.KeyC || owned?.key !== 'gloomroot' || isTyping()) {
     return;
   }
@@ -202,13 +233,37 @@ const ORDERS = {
     `go away,? ${GOLEMS}`,
   ],
 };
+ORDERS.burst = [
+  `(?:burst|explode|blow up|pop|detonate) ${GOLEMS}`,
+  `(?:make|let|have|tell) ${GOLEMS} (?:to )?(?:burst|explode|blow up|pop)`,
+  `${GOLEMS},? (?:please )?(?:burst|explode|blow up|pop)`,
+];
 const ORDER_NAMES = Object.keys(ORDERS);
 const ORDER_PATTERNS = ORDER_NAMES.map((name) => new RegExp(`^(?:${ORDERS[name].join('|')})$`));
 
-/** "golems come back", "stop growing golems", "send my golems away": call, still, grow, leave, or undefined. */
+/** "golems come back", "stop growing golems", "send my golems away": call, still, grow, leave, burst, or undefined. */
 export function golemOrder(text) {
   const plain = text.replace(/[!.?]+$/, '');
   return ORDER_NAMES[ORDER_PATTERNS.findIndex((pattern) => pattern.test(plain))];
+}
+
+const TO_ALL =
+  /^\s*(?:please\s+)?(?:(?:tell|make|have|let|ask|order|get|i want|i need)\s+)?(?:all\s+)?(?:of\s+)?(?:(?:my|the|these|those)\s+)?(?:golems|guardians|cairn ?roots)\b\s*[,:]?\s*(?:(?:to|should|must|will|please|now|all|go and)\s+)*(\S.*)$/i;
+const FETCH_OR_STOP =
+  /\b(get|getting|bring|bringing|fetch|give|find|finding|dig|digging|mine|collect|gather|keep|need|want|more|stop)\b/;
+/** Changing how they look is an ordinary command. */
+const ABOUT_LOOKS = /^(?:big|small|tiny|giant|huge|fast|slow|normal|little)/i;
+
+/** "golems, get me 100 gold", "tell all my golems to dance", "get me spark stone": the task in it, or null. */
+export function taskForAll(raw) {
+  const task = raw.match(TO_ALL)?.[1];
+  if (task) {
+    return ABOUT_LOOKS.test(task) ? null : task;
+  }
+  // Only golems can get Sparkstone, so there is no need to name them.
+  const text = raw.toLowerCase();
+  const fetches = WANTS_SPARKSTONE.test(text) && !/pick ?axe/.test(text) && FETCH_OR_STOP.test(text);
+  return fetches && guardiansOf(playerId()).length ? raw : null;
 }
 
 /** Do it for any player. */
@@ -217,6 +272,8 @@ export function orderForPlayer(who, order) {
     tellPlayer(who.id, callGuardians(who.uid, who.p));
   } else if (order === 'still' || order === 'grow') {
     tellPlayer(who.id, setMossGolems(who.uid, order === 'grow'));
+  } else if (order === 'burst') {
+    burstForPlayer(who);
   } else if (order === 'leave') {
     // Otherwise the moss would go on making new ones right away.
     setMossGolems(who.uid, false);
@@ -247,7 +304,7 @@ export function raise() {
 export function taskForPlayer(who, creatureId, text, both) {
   const own = guardiansOf(who.uid);
   const told = both ? own : own.filter((guardian) => guardian.id === creatureId);
-  tellPlayer(who.id, assignTask(told, text, who));
+  tellPlayer(who.id, assignTask(told, text, who, both));
 }
 
 /** What the task box sends. */

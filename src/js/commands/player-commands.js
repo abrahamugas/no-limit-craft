@@ -26,6 +26,7 @@ import { openHelp } from '../ui/help.js';
 import { classByWords } from '../data/classes.js';
 import { goToClass } from '../player/class-travel.js';
 import { findCreatureKey, findCount, findItem } from './parse.js';
+import { WANTS_SPARKSTONE } from '../world/sparkstone.js';
 import { inventBlock, inventWeapon } from './invent.js';
 
 const INVENT_WEAPON =
@@ -86,8 +87,8 @@ export function runPlayerCommand(raw, text) {
     wearSuit(null);
     return 'Suit off.';
   }
-  if (/spark ?stone/.test(text)) {
-    return 'Nobody can give you Sparkstone. It hides in the rock of Emberdeep, the lava dimension: one in a thousand blocks you break there.';
+  if (WANTS_SPARKSTONE.test(text)) {
+    return 'Nobody can give you Sparkstone. It hides in the rock of Emberdeep, the lava dimension: one in 220,000 trillion blocks. Only the headmaster\u2019s golems know where. Say: golems, get me 10 sparkstone';
   }
   if (/^(give|get|i want|i need|hand)\b/.test(text) && !/\b(zombie|mobs?)\b.*\b(to|toward)/.test(text)) {
     const item = findItem(text);
