@@ -16,9 +16,10 @@
  *   `marked` are the attacks that this slow motion is for. When it ends they are `ready` and may hit, until the player
  *   gets out of their way: then they need slow motion again. An attack first seen in the last moments gets its own.
  *   S.danger points at the danger. An angry creature close by only gets this marker; its bite gets slow motion.
+ *   All of this only happens while the eye is on: toggleEye() (J) sets P.eyeOff, which is saved with the powers.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
  *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
+ * Exports: stepEye, eyeIsOn, toggleEye, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
  * Careful: anything new that can hurt a player must go through foresee() or seeComing() in the game of the one who
  *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
@@ -34,6 +35,7 @@ import { nearest, isAngry } from '../entities/creatures.js';
 import { nearestSite } from '../world/sites.js';
 import { findBlock, findCreatureKey } from '../commands/parse.js';
 import { floatWord } from '../entities/particles.js';
+import { say } from '../ui/log.js';
 import { hasPower } from './abilities.js';
 import { beCursed, isDemonNamed } from './demon.js';
 import { duelDanger } from './duel.js';
@@ -82,7 +84,10 @@ export function clearDanger() {
   setOwnSlow(false);
 }
 
-const canSee = () => hasPower('eye') && G.on && G.mode !== 'spectator';
+/** Does the local player have the eye, and is it switched on? */
+export const eyeIsOn = () => hasPower('eye') && !P.eyeOff;
+
+const canSee = () => eyeIsOn() && G.on && G.mode !== 'spectator';
 
 /**
  * Something touches the local player and is about to hurt them. May it do so now?
@@ -266,7 +271,7 @@ export function canBite(creature) {
 export function stepEye(dt) {
   if (!canSee()) {
     if (slowLeft || S.danger || coming.length || ready.size) {
-      // The eye is gone: what was held back lands now.
+      // The eye is gone or off: what was held back lands now.
       const late = coming;
       clearDanger();
       if (G.on && G.mode !== 'spectator') {
@@ -313,6 +318,20 @@ export function stepEye(dt) {
     S.danger = null;
   }
   setOwnSlow(slowLeft > 0, alone);
+}
+
+/** J: the eye goes on or off, until it is pressed again. Switched off it catches nothing, and slow motion ends at once. */
+export function toggleEye() {
+  if (!hasPower('eye') || G.mode === 'spectator') {
+    return;
+  }
+  P.eyeOff = !P.eyeOff;
+  tone(P.eyeOff ? 400 : 500, 0.3, 'sine', P.eyeOff ? 200 : 900);
+  say(
+    P.eyeOff
+      ? 'Your energy eye is off. Attacks hit you like everybody else. Press J to turn it on.'
+      : 'Your energy eye is on. It catches every attack by itself.',
+  );
 }
 
 /** A line for the power panel, or an empty text. */

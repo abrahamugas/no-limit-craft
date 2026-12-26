@@ -146,6 +146,7 @@ export function beginPlaying(world) {
     active: own.active || 0,
     played: +own.played || 0,
     wins: cleanWins(own.wins),
+    eyeOff: !!own.eyeOff,
     start: own.start || null,
     effects: {},
     marks: cleanMarks(own.marks),
@@ -317,6 +318,7 @@ function saveVisit(world) {
     active: P.active,
     played: P.played,
     wins: P.wins,
+    eyeOff: P.eyeOff,
     start: P.start,
     marks: P.marks,
   };
@@ -351,6 +353,7 @@ export function saveWorld() {
     active: P.active,
     played: Math.round(P.played),
     wins: P.wins,
+    eyeOff: P.eyeOff,
     start: P.start,
     marks: P.marks,
     where: W.dimension,

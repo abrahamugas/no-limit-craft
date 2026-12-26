@@ -11,10 +11,13 @@
   - **A Frost Realm or Plant Domain** warns before it catches you. It reaches 156 blocks, so you only get out if you were near its edge or are fast.
   - **Tornadoes** of [Stormcaller](storm.md): you see them early, and roots hold you to the ground until they have passed.
 - **With Future Sight** of [Singularity](singularity.md) you jump behind the attacker and time slows down in the same moment.
+- **On and off.** J, or the button under the eye in the power panel, turns it on or off. It stays that way until you press J again, without a time limit or a waiting time, and is saved with the world. It starts on. While it is off, attacks hit you like everybody else, nothing slows down for your friends, and no roots hold you in a tornado. Slow motion that is going on ends at once. I still finds things, Stormcaller still can't scare you, and somebody else's slow motion still doesn't touch you. In your own Frost Realm J is for [orders to the ice](snowcrown.md), so press Shift+J there.
 - **With friends.** Everybody within 30 blocks of you is slowed down too, and gets a message that says why. Somebody further away notices nothing, and neither does anyone else who has the eye. Slow motion in a battle with a teacher is only yours.
 - **Finding.** Press I and type what you want: a place, a player, a chest, a creature, a block, fruit or a portal. A marker shows the direction and distance until you choose "Stop looking".
 
 **How it works.** `player/eye.js` watches for danger and searches. `player/slow-time.js` slows things down: each game tells the others that its eye sees danger (`e` in the presence, `net/sync.js`), and slows the part it runs itself. `ui/finder.js` is the box to type in. `ui/markers.js` draws the pointers.
+
+`toggleEye()` in `player/eye.js` is what J does; `player/input.js` decides between the eye and the ice.
 
 **Adding an attack.** Whatever can hurt a player must ask the eye in the game of the one who is hit: `seeComing(name, land, area)` for what hits at once, or `foresee(key, news)` for something that touches them. The eye then holds it back until it had its slow motion. A friend's shot that can hurt the local player needs `threat: 1`. Things that move by themselves multiply their time by `speedAt(point)`, or `sharedSpeedAt(point)` when the host runs them for everybody.
 

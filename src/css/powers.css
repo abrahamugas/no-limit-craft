@@ -70,6 +70,10 @@
   width: 64px;
   height: 40px;
 }
+#pow.blind #eye {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
 #pow.danger #eye {
   filter: drop-shadow(0 0 8px #38e0c8);
   animation: eye 0.35s infinite alternate;
