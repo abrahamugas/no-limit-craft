@@ -7,6 +7,7 @@
  *     realm {}                            open or close my Frost Realm
  *     heart {}                            I used the heart of the realm I am in
  *     ice { a action, l creature ids, p peer ids }   the ice of my realm does this (player/ice-actions.js)
+ *     steal { p peer id, t what }         the ice steals from this player (net/steal-messages.js)
  *   from the host:
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p }    the ice of somebody's realm did something to you
@@ -26,11 +27,12 @@ import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '..
 import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
 import { holderFor, powerNames } from '../player/claims.js';
 import { netSend } from './link.js';
+import { startSteal } from './steal-messages.js';
 
-export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice'];
+export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal'];
 const FAR = 75;
 /** Shortest time between two requests of one friend, in milliseconds. */
-const PAUSE = { core: 1000, many: 20000, realm: 1500, ice: 700 };
+const PAUSE = { core: 1000, many: 20000, realm: 1500, ice: 700, steal: 700 };
 
 const isNumberList = (value) => Array.isArray(value) && value.every(Number.isFinite);
 
@@ -95,6 +97,12 @@ export function handleSnowRequest(from, message) {
   if (message.k === 'ice' && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
     const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
     iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
+  }
+  if (message.k === 'steal' && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
+    const problem = startSteal(who, sender.name, message.p, message.t.slice(0, 60));
+    if (problem) {
+      tell(problem);
+    }
   }
 }
 

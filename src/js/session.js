@@ -35,6 +35,7 @@ import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
 import { wearSuit } from './player/inventory.js';
+import { inventoryToSave } from './player/ice-steal.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
@@ -117,6 +118,7 @@ export function beginPlaying(world) {
     fast: 1,
     jump: 1,
     inv: world.inv || {},
+    taken: {},
     bar: world.bar || (world.mode === 'creative' ? [...STARTER_ITEMS] : []),
     sel: 0,
     fx: {},
@@ -309,7 +311,7 @@ export function saveWorld() {
     time: G.time,
     custom: W.customs,
     weapons: Object.fromEntries(Object.entries(WEAPONS).filter(([, weapon]) => weapon.custom)),
-    inv: P.inv,
+    inv: inventoryToSave(),
     bar: P.bar,
     armor: P.armor,
     powers: P.powers,

@@ -30,8 +30,18 @@
 
 - Make something: "make a wall", "make a throne". It is built in front of you, only as far as the realm reaches, and stays until "melt my snow".
 - Do something to somebody: grab, freeze, crush, throw, bring, push, let go, dance, spin, shrink, grow, fight. "grab that zombie", "throw everyone", "freeze sam". Without a name it takes the one you look at, or the nearest.
+- Steal from another player who is inside the realm: "steal sam's sword", "take the gold from sam", "steal what sam is holding", "steal something". See below.
 - "heal me", "shield me", "close the realm".
 - On the game page Claude turns other sentences into one of these.
+
+**Stealing.**
+
+- One order takes one weapon, suit or egg, or up to 16 of one block. Then the ice needs 10 seconds. An order that finds nothing costs no wait.
+- Without a name it takes from the nearest player, and without a thing it takes what they hold.
+- **Never from the headmaster.** The host checks that. A creator who plays with a lower rank can be stolen from.
+- Both players read what was taken and by whom. A worn suit comes off. Invented weapons and the Sparkstone pickaxe can be stolen too, and there is still only one of them.
+- In creative mode it leaves the hotbar, but everybody can pick a new one there.
+- If the thief leaves before the thing has arrived, it goes back.
 
 **How it works.**
 
@@ -40,9 +50,10 @@
 - `entities/core-frost.js` is the freeze: health per second and the ice that grows out of the middle.
 - `world/frost-realm.js` opens and closes realms, grows the castle and holds and drains creatures. `entities/realm-look.js` draws the dome.
 - `ui/ice-box.js` is the J box, `commands/ice-orders.js` understands orders and `player/ice-actions.js` carries them out.
+- `net/steal-messages.js` has the rules for stealing and how a thing changes hands without being copied or lost. `player/ice-steal.js` finds it in the victim's things.
 - `entities/crown.js` and `entities/crownfall.js` are the outfit and the huge move.
 - With friends, the host freezes creatures and runs realms, and checks each request (`net/snow-messages.js`). Every player's own game takes away that player's health.
 
 **Limits.** One snow design has at most 9,000 blocks and only one builds at a time. Realms can't overlap. A realm is 22 blocks in every direction. A friend's order can freeze one player at a time.
 
-**Tests.** `npm run test:snowcrown`, `npm run test:realm`, and a part of `npm run test:multiplayer`.
+**Tests.** `npm run test:snowcrown`, `npm run test:realm`, `npm run test:steal`, and a part of `npm run test:multiplayer`.

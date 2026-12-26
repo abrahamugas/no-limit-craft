@@ -16,6 +16,7 @@
  *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
  *     mine { l: [[names, only for a while], ...] }   the powers I have (player/claims.js)
+ *     robbed, got                                  the ice stole something (net/steal-messages.js)
  *     rank { id, r }  /  allow { id, v }           change someone's rank or command permission
  *   From the host:
  *     init { s seed, t terrain, n name, m mode, z size, d dimension, c castles, h school version,
@@ -28,6 +29,7 @@
  *     roles { r ranks, a allowed }                 everyone's rank and command permission
  *     env { t time, r rain, g gravity }            time of day, weather, gravity
  *     moss { e rows }                              moss that grew or went (world/moss.js)
+ *     rob, loot, gone, unrob, unloot               the ice steals something (net/steal-messages.js)
  *     gift { b block, n amount }                   blocks a guardian collected for you
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
@@ -71,6 +73,7 @@ import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
+import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
@@ -217,6 +220,9 @@ function handleHostMessage(message) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
   }
   handleSnowAnswer(message);
+  if (message.to === NET.me) {
+    handleStealOrder(message);
+  }
   if (message.k === 'own') {
     readClaims(message.l);
   }
@@ -430,6 +436,9 @@ export function handleMessage(from, message) {
   // Visitors have powers too.
   if (message.k === 'mine' && NET.hosting && NET.others.has(from)) {
     checkPowers(NET.others.get(from), message.l);
+    return;
+  }
+  if (NET.hosting && handleStealAnswer(from, message)) {
     return;
   }
   if (fromHost) {

@@ -46,6 +46,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
 | `npm run test:snowcrown`   | Snow building, freezing, boosts, healing, Crownfall                  |
 | `npm run test:realm`       | The Frost Realm, its castle, who it holds, orders for the ice        |
+| `npm run test:steal`       | The ice stealing between players, also with lost messages            |
 | `npm run test:mimic`       | Every kind of shape, what it can do, changing back, who may have it  |
 | `npm run test:school`      | The big school, every class and teacher, battles, older worlds       |
 | `npm run test:powers`      | Every move of every power, typed words, raised blocks going away     |
@@ -198,6 +199,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
 | `hand.js`             | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
 | `ice-actions.js`      | What the ice of a Frost Realm does to creatures and players when it is told to.                                                                                                                                |
+| `ice-steal.js`        | What the ice may steal: choosing it, taking it out of somebody's things and handing it over.                                                                                                                   |
 | `huge-moves.js`       | What each kind of huge move does.                                                                                                                                                                              |
 | `input.js`            | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
 | `inventory.js`        | Names for items, adding and using up items, and wearing a suit.                                                                                                                                                |
@@ -237,14 +239,15 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `src/js/net/`: Playing with friends
 
-| File               | What it does                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| `connection.js`    | Connects this browser to friends through the page's "room" service.                        |
-| `link.js`          | Queueing a message for friends, listing the other players, and describing "who is acting". |
-| `messages.js`      | Decides what to do with every message that arrives in the shared room.                     |
-| `peers.js`         | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
-| `snow-messages.js` | The messages of the Snowcrown power, and the checks on them.                               |
-| `sync.js`          | Three timers that keep friends in step.                                                    |
+| File                | What it does                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `connection.js`     | Connects this browser to friends through the page's "room" service.                        |
+| `link.js`           | Queueing a message for friends, listing the other players, and describing "who is acting". |
+| `messages.js`       | Decides what to do with every message that arrives in the shared room.                     |
+| `peers.js`          | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
+| `snow-messages.js`  | The messages of the Snowcrown power, and the checks on them.                               |
+| `steal-messages.js` | The rules for the ice that steals, and how a thing changes hands safely.                   |
+| `sync.js`           | Three timers that keep friends in step.                                                    |
 
 ### `src/js/ui/`: Screens and on-screen information
 

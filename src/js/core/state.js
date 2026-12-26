@@ -62,6 +62,7 @@ export const P = {
   big: 1,
   cool: 0, // seconds until the next hit is allowed
   inv: {}, // itemKey -> amount
+  taken: {}, // stolen from you and not yet with the thief, see player/ice-steal.js
   bar: [], // nine hotbar slots of itemKeys
   sel: 0, // selected hotbar slot
   fx: {},

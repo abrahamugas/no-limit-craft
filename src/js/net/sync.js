@@ -21,6 +21,7 @@ import { lendablePowers } from '../player/form.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stepClaims } from '../player/claims.js';
 import { nickname } from './link.js';
+import { stepSteals } from './steal-messages.js';
 
 const CREATURES_PER_MESSAGE = 36;
 const MESSAGES_PER_ROUND = 4;
@@ -97,4 +98,5 @@ export function startNetworkTimers() {
   setInterval(publishPresence, 110);
   setInterval(broadcastCreatures, 280);
   setInterval(stepClaims, 250);
+  setInterval(stepSteals, 500);
 }
