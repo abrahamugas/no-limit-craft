@@ -440,7 +440,7 @@ export const CLASSES = [
     n: 'Stormcaller class',
     who: 'Mr Thunderley',
     hello: 'Ah, hello! Did you feel the air change? That was me. Sorry.',
-    tip: 'A tornado grows as it goes, so start it far away from the one you want to catch.',
+    tip: 'Your serpent strikes hardest. Ride it with X, look at whoever you mean and keep left clicking.',
     look: {
       skin: '#d9a57f',
       hair: '#e4e8f0',
