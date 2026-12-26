@@ -34,7 +34,7 @@ import { countMove } from './challenges.js';
 import { noteUse } from './duel.js';
 import { seeComing } from './eye.js';
 import { hurtPlayer } from './status.js';
-import { holderFor, ownsPower, powerNames } from './claims.js';
+import { holderFor, powerNames } from './claims.js';
 import { aimCreature, raycastBlock } from './tools.js';
 
 const KEY = 'rocketfists';
@@ -197,7 +197,6 @@ export function friendsRocket(from, { t, p, v }) {
     v: direction,
     by: from,
     threat: power > 0,
-    free: ownsPower(friend, 'eye'),
     onBlast: (type, spot, rocket) => power && hurtMe(name, power, rocket, spot.clone()),
   });
 }
