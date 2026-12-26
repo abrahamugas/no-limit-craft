@@ -84,8 +84,8 @@ const parts = {
       );
       loadWorld(5, 'isles', null, null, { size: [384, 80], school: 2 });
       const before = window.__nlc.W.vox.slice();
-      loadWorld(5, 'isles', null, null, { size: [384, 80], school: 4 });
-      const site = siteOf(4);
+      loadWorld(5, 'isles', null, null, { size: [384, 80], school: 5 });
+      const site = siteOf(5);
       // Above the floor of the ground storey the basement may only add the railing around its stairs.
       let changedAbove = 0;
       for (let i = (site.y + 1) * 384 * 384; i < before.length; i++) {
@@ -348,7 +348,7 @@ const parts = {
       talk.log,
     );
     check('"Show me" shows the move', talk.shown);
-    check('the class board lists all classes and takes you there', talk.listed === 19 && talk.there, talk);
+    check('the class board lists all classes and takes you there', talk.listed === 20 && talk.there, talk);
 
     const battles = await page.evaluate(async () => {
       const { E, P, G } = window.__nlc;
@@ -558,7 +558,7 @@ const parts = {
     });
     check(
       'wins are saved with the world',
-      saved.wins.fire === 3 && saved.teachers === 19 && saved.later === 0,
+      saved.wins.fire === 3 && saved.teachers === 20 && saved.later === 0,
       saved,
     );
     check('lessons: no page errors', !game.errors.length, game.errors);
@@ -671,6 +671,10 @@ const parts = {
       window.tick(3);
       out.asked = { ...(await look()), shelf: getB(212, 9, 223) === 5, floor: getB(212, 7, 218) > 0 };
       quitToMenu();
+      // What somebody built in the other new class is not in the way.
+      open(record({ school: 4, edits: [...above, ...shelf] }));
+      out.circle = { ...(await look()), shelf: getB(212, 9, 223) === 5 };
+      quitToMenu();
       const cave = [
         [at(200, 10, 260), 0],
         [at(200, 11, 260), 0],
@@ -701,7 +705,7 @@ const parts = {
     const { untouched, built, grown, shrunk } = seen;
     check(
       'an old world gets the big school',
-      untouched.school === 4 && untouched.teachers === 19 && untouched.far === 5,
+      untouched.school === 5 && untouched.teachers === 20 && untouched.far === 5,
       untouched,
     );
     check(
@@ -717,7 +721,7 @@ const parts = {
     check('and says how to change that', /make the powerschool bigger/.test(built.said), built.said);
     check(
       '"make the powerschool bigger" keeps what was placed',
-      grown.school === 4 && grown.teachers === 19 && grown.block === 5 && grown.chest,
+      grown.school === 5 && grown.teachers === 20 && grown.block === 5 && grown.chest,
       grown,
     );
     check('dug holes do not cut the new school open', grown.floor && grown.clear, grown);
@@ -729,7 +733,7 @@ const parts = {
     const { cellar, cave, dug, back } = seen;
     check(
       'a big school gets the basement, and keeps the rest',
-      cellar.school === 4 && cellar.teachers === 19 && cellar.kept && /basement/.test(cellar.said),
+      cellar.school === 5 && cellar.teachers === 20 && cellar.kept && /basement/.test(cellar.said),
       cellar,
     );
     check(
@@ -738,12 +742,21 @@ const parts = {
       cave,
     );
     check(
-      'a school with a basement gets the new class, and keeps the rest',
-      seen.vault.school === 4 &&
-        seen.vault.teachers === 19 &&
+      'a school with a basement gets the new classes, and keeps the rest',
+      seen.vault.school === 5 &&
+        seen.vault.teachers === 20 &&
         seen.vault.kept &&
         /new class/.test(seen.vault.said),
       seen.vault,
+    );
+    check(
+      'so does one that lacks only the last class',
+      seen.circle.school === 5 &&
+        seen.circle.teachers === 20 &&
+        seen.circle.kept &&
+        seen.circle.shelf &&
+        /Alchemy/.test(seen.circle.said),
+      seen.circle,
     );
     check(
       'but not when somebody built there',
@@ -752,13 +765,13 @@ const parts = {
     );
     check(
       'until they ask for it',
-      seen.asked.school === 4 && seen.asked.teachers === 19 && seen.asked.shelf && seen.asked.floor,
+      seen.asked.school === 5 && seen.asked.teachers === 20 && seen.asked.shelf && seen.asked.floor,
       seen.asked,
     );
     check('a class in a missing basement says so', cave.travel);
     check(
       'they can get the basement by asking',
-      dug.school === 4 && dug.chest && dug.kept && dug.there && dug.clear,
+      dug.school === 5 && dug.chest && dug.kept && dug.there && dug.clear,
       dug,
     );
     check('and the cave comes back with the small school', back.school === 1 && back.cave, back);
@@ -800,7 +813,7 @@ parts.friends = async () => {
   await friend.page.click('#modal button:has-text("PowerSchool")');
   check(
     'a friend sees the same school and teachers',
-    await until(friend, 'E.teachers.length === 19 && !!W.rooms.length'),
+    await until(friend, 'E.teachers.length === 20 && !!W.rooms.length'),
   );
   const begin = ({ page }, key) =>
     page.evaluate(async (power) => {

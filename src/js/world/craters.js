@@ -65,7 +65,11 @@ export function digCrater(centre, radius) {
   const cells = craterCells(centre, radius);
   if (cells.size) {
     const colors = [...new Set([...cells.values()].slice(0, 200))].map((block) => BLOCKS[block].c);
-    setBlocks([...cells.keys()].map((index) => [index, 0]));
+    setBlocks(
+      [...cells.keys()].map((index) => [index, 0]),
+      false,
+      true,
+    );
     burst(centre, colors, 14 + Math.round(radius * 8), 3 + radius);
   }
   return cells.size;

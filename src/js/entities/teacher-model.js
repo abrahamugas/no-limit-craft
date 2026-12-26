@@ -177,6 +177,21 @@ const STYLES = {
       addPart(g, ['#7fae3c', '#ff8fb4', '#7fe3ff'][i], 0.11, 0.14, 0.09, x, 0.68, 0.2);
     });
   },
+  // Flat cap, a stick of chalk behind the ear, chalky gloves and an apron with a small brass circle on it.
+  chalk(g, look) {
+    hairCap(g, look);
+    addPart(g, '#4a3a30', 0.52, 0.1, 0.56, 0, 1.83, 0.04);
+    addPart(g, '#f4efe4', 0.05, 0.05, 0.24, 0.25, 1.62, 0.06);
+    addPart(g, look.hair, 0.34, 0.1, 0.05, 0, 1.4, 0.22);
+    addPart(g, '#c9b48c', 0.44, 0.72, 0.03, 0, 0.86, 0.19);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      addPart(g, look.trim, 0.05, 0.05, 0.03, Math.cos(angle) * 0.13, 1.02 + Math.sin(angle) * 0.13, 0.21);
+    }
+    for (const x of [-0.37, 0.37]) {
+      addPart(g, '#f4efe4', 0.22, 0.05, 0.25, x, 0.76, 0);
+    }
+  },
 };
 
 export function buildTeacher(look) {

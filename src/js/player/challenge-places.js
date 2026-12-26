@@ -63,16 +63,18 @@ export function schoolPlace() {
 }
 
 /** `spot` comes from classSpot() in world/landmarks/big-school-plan.js. */
-export function classPlace({ x, y, z, way }, who) {
+export function classPlace({ x, y, z, way, box }, who) {
+  // Most rooms are wider than this needs. In a narrow one everything moves closer together.
+  const wide = Math.min(1, (box[2] - box[0]) / 2 / 13.5);
   return {
     dummies: row(x, y, z - way),
     ring(n) {
-      const [rx, rz] = around(n, x, z - way, 10, 7);
+      const [rx, rz] = around(n, x, z - way, 10 * wide, 7);
       return [rx, y + 1.3, rz];
     },
     start: [x, y + 0.1, z - way],
     stand: [x, y + 0.1, z - 10 * way],
-    target: (i) => [x + (i - 3.5) * 3.2 + rnd(-0.6, 0.6), y + rnd(2.6, 5.6), z + rnd(1, 6) * way],
+    target: (i) => [x + ((i - 3.5) * 3.2 + rnd(-0.6, 0.6)) * wide, y + rnd(2.6, 5.6), z + rnd(1, 6) * way],
     yaw: way > 0 ? 0 : Math.PI,
     again: `Ask ${who} to try again.`,
   };

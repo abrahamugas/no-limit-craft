@@ -28,7 +28,7 @@ const SHARDS = 22;
 
 /** Returns false when this creature can't be frozen, or already is. */
 export function freezeCore(creature, seconds = CORE_SECONDS, ivy = false) {
-  if (creature.gone || creature.st.core > 0) {
+  if (creature.gone || creature.gold > 0 || creature.st.core > 0) {
     return false;
   }
   if (creature.k === 'tickler' && G.set.tickSafe) {

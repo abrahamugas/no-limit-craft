@@ -116,6 +116,16 @@ const SHOWS = {
     ['dome', 'self', 2.5, 2.5],
     ['fountain', 'self', 3, 2],
   ],
+  alchemake: [
+    ['ring', 'ahead', 3, 0.8],
+    ['fountain', 'ahead', 2, 2],
+  ],
+  groundfist: [['spikes', 'self', 9, 1]],
+  mendcircle: [['field', 'self', 4, 3]],
+  goldcircle: [
+    ['ring', 'self', 9, 1],
+    ['field', 'self', 8, 3],
+  ],
 };
 
 export function showMove(teacher, move) {

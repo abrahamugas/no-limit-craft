@@ -25,6 +25,8 @@ import { mossGrowth } from '../player/corruption.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
 import { singularityLevel } from '../player/singularity.js';
+import { alchemyLevel } from '../player/alchemy.js';
+import { isGolden } from '../player/golden.js';
 import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
@@ -66,6 +68,8 @@ function publishPresence() {
         b: P.fx.herbs > 0 ? 1 : 0,
         e: isSlowing() ? 1 : 0,
         i: singularityLevel(),
+        g: alchemyLevel(),
+        x: isGolden() ? 1 : 0,
         o: Object.keys(P.effects),
       })
       .catch(() => {});

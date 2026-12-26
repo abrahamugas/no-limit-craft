@@ -23,6 +23,7 @@ import { removeModel, makeLabel } from './models.js';
 import { buildPersonModel } from './person-model.js';
 import { buildCreatureModel } from './creature-models.js';
 import { drawCreature } from './creature-draw.js';
+import { drawGold } from './gold.js';
 import { buildBlockMesh, disposeOwnMesh } from './block-model.js';
 import { buildWeaponMesh } from './weapon-art.js';
 
@@ -144,5 +145,6 @@ export function showOwnForm(visible, dt, clock) {
   own.g.visible = visible;
   if (visible) {
     own.draw({ p: P.p, yaw: P.yaw, speed: Math.hypot(P.v.x, P.v.z), still: P.still }, dt, clock);
+    drawGold(own.g, !!P.gold);
   }
 }

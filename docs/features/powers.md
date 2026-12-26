@@ -23,6 +23,7 @@
 - [Rocket Fists](rocket-fists.md) has its own page too: three kinds of rocket and a giant one.
 - [Gloomroot](gloomroot.md) and [Mimic](mimic.md) are only for headmasters and have their own pages.
 - [Singularity](singularity.md) is only for whoever the headmaster gives it to: potions, teleporting anybody, dodging every hit, and Demons.
+- [Alchemy](alchemy.md) is only for whoever the headmaster gives it to as well: things made out of the ground, and gold statues.
 
 **The huge move** opens at level 10 and needs about 36 seconds to recharge. Energy starts at full power, so its huge move is there from the start.
 
@@ -75,7 +76,7 @@ Operators, members and visitors have at most two powers. A power is permanent fr
 
 In each world, no two operators, members or visitors can have the same power. Whoever gets it first keeps it. The headmaster can have any power, also one that a friend has.
 
-- This covers the PowerSchool, fruit, shrines, headmaster commands, Gloomroot, Mimic, Singularity and the always-on boosts.
+- This covers the PowerSchool, fruit, shrines, headmaster commands, Gloomroot, Mimic, Singularity, Alchemy and the always-on boosts.
 - A power opens up when a headmaster switches it or takes it away. A fruit's power opens up when it wears off.
 - **Somebody leaves:** they keep their power for when they come back. The headmaster can open it up while they are away: "take away sam's fire power". Fruit powers open up at once.
 - **Older worlds where two friends have the same power:** the first one back keeps it. The other is told, and can choose again at the PowerSchool.
@@ -83,7 +84,7 @@ In each world, no two operators, members or visitors can have the same power. Wh
 - **Energy** brings shadow and the energy eye only when nobody else has those.
 - **Mimic:** a friend who copies a player gets the looks, but not a power that another friend has. The headmaster gets all of them.
 
-`player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot, Singularity and most of Snowcrown and Thornbloom are the exceptions, because the host carries them out.
+`player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot, Singularity, Alchemy and most of Snowcrown and Thornbloom are the exceptions, because the host carries them out.
 
 ## The code
 

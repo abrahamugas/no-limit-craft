@@ -12,6 +12,7 @@
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js).
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
+ *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
  * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
@@ -64,6 +65,8 @@ import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
+import { chipFriend, isGolden } from './golden.js';
+import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
 import { rocketSlot, shootRocket } from './rocket-fists.js';
 import { keysDown, buttonsDown } from './input.js';
@@ -173,7 +176,7 @@ const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
-  if (P.turned || P.fx.dread > 0 || rideHit()) {
+  if (P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
     return;
   }
   if (P.cool > 0) {
@@ -193,7 +196,8 @@ export function hit() {
     return;
   }
   const close = aimCreature(3.5 + (S.third ? 4 : 0));
-  if (close && close.m.owner === playerId()) {
+  // Your own guardian as a statue is hit like any other, to break it free.
+  if (close && close.m.owner === playerId() && !(close.m.flags & GOLD_FLAG)) {
     openTaskBox(close.m);
     return;
   }
@@ -222,7 +226,7 @@ export function hit() {
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
-  if (friend && strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx)) {
+  if (friend && (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx))) {
     return;
   }
   if (aimed && (!target || aimed.t < target.t + 0.3)) {
@@ -271,7 +275,7 @@ export function breakBlockAt(target) {
     }
   }
   if (!moss) {
-    setBlocks(edits);
+    setBlocks(edits, false, true);
   }
   burst(
     new THREE.Vector3(target.x + 0.5, target.y + 0.3, target.z + 0.5),
@@ -361,7 +365,7 @@ function placeBlock(itemKey, x, y, z) {
 
 /** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
 export function use(held = false) {
-  if (P.turned || P.fx.dread > 0 || rideUse()) {
+  if (P.turned || isGolden() || P.fx.dread > 0 || rideUse()) {
     return;
   }
   S.swing = 1;
@@ -452,7 +456,15 @@ let mining = null;
 /** Survival: holding the hit button on a block breaks it after a while (faster with an axe or hammer). */
 export function stepMining(dt, typing) {
   const holding = buttonsDown[0] || keysDown.KeyQ;
-  if (typing || rocketSlot() >= 0 || !canBuild() || G.mode !== 'survival' || !holding || minesAtOnce()) {
+  if (
+    typing ||
+    isGolden() ||
+    rocketSlot() >= 0 ||
+    !canBuild() ||
+    G.mode !== 'survival' ||
+    !holding ||
+    minesAtOnce()
+  ) {
     mining = null;
     return;
   }

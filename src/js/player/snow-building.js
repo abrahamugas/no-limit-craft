@@ -11,8 +11,11 @@
  *   back exactly what was there.
  *   The plant power builds the same way out of plants (X). MATTERS says what differs, and "clear my plants"
  *   takes those builds away.
+ *   Alchemy makes things out of the ground (Z). payWith() in player/alchemy-ground.js finds the blocks for it around
+ *   the place, and taking those away is part of the same build, so undoing it fills the hole again. The words for a
+ *   real weapon or suit go to makeItem() in player/alchemy.js instead.
  *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm.
- * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, isClearPlants, meltSnow.
+ * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
@@ -45,12 +48,22 @@ import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
+import { drawCircle, makeItem } from './alchemy.js';
+import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
 import { buttonsDown } from './input.js';
 import { raycastBlock } from './tools.js';
 
 const REACH = 70;
 const STEP_SECONDS = 0.1;
-/** The two things to build with. `find` and `letters` turn words into a design. */
+/** A design for alchemy: the names don't speak of snow, and windows are holes, because the ground has no glass. */
+const outOfGround = (design) =>
+  design && {
+    ...design,
+    name: design.name.replace(/^A snow /, 'A ').replace(/ in snow$/, ' out of the ground'),
+    cells: design.cells?.map(([x, y, z, block]) => [x, y, z, block === SNOWGLASS ? 0 : block]),
+  };
+
+/** The things to build with. `find` and `letters` turn words into a design. */
 const MATTERS = {
   snow: {
     power: 'snowcrown',
@@ -75,6 +88,19 @@ const MATTERS = {
     remove: 'clear my plants',
     gone: 'Your plants have gone back into the ground, and everything is as it was.',
     none: 'You have no plant builds here.',
+  },
+  alchemy: {
+    power: 'alchemy',
+    key: 'Z',
+    flakes: ['#e0a83a', '#fff0b8', '#8a6a4a'],
+    ghost: '#e2b765',
+    find: (words) => outOfGround(findDesign(words)),
+    letters: (words) => outOfGround(letterDesign(words)),
+    dreaming: 'out of the ground',
+    busy: 'Your circle is still at work',
+    remove: 'clear my alchemy',
+    gone: 'What you made has gone back into the ground, and everything is as it was.',
+    none: 'You have made nothing here.',
   },
 };
 
@@ -109,7 +135,7 @@ function dropPlan() {
 }
 
 /** The picture of a design: only blocks with a free side, because the others can't be seen. */
-function ghostOf(cells) {
+function ghostOf(cells, plain = '#ffffff') {
   const filled = new Set(cells.filter(([, , , block]) => block).map((cell) => cell.slice(0, 3).join()));
   const sides = [
     [1, 0, 0],
@@ -127,7 +153,7 @@ function ghostOf(cells) {
   const color = new THREE.Color();
   shown.forEach(([x, y, z, block], i) => {
     mesh.setMatrixAt(i, matrix.makeScale(0.94, 0.94, 0.94).setPosition(x, y + 0.5, z));
-    mesh.setColorAt(i, color.set(GHOST_COLORS[block] || '#ffffff'));
+    mesh.setColorAt(i, color.set(GHOST_COLORS[block] || plain));
   });
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -163,11 +189,17 @@ export async function planSnow(text, matter = 'snow') {
   }
   const mine = ++wish;
   dropPlan();
+  const item = matter === 'alchemy' && realItem(words);
+  if (item) {
+    say(makeItem(item));
+    return;
+  }
   const own = find(words);
   let design = own?.exact && own.cells ? own : null;
   if (!design && canAskForSnow()) {
     say(`Dreaming up \u201c${words}\u201d ${dreaming}\u2026`);
     design = await askForSnow(words, matter);
+    design = matter === 'alchemy' ? outOfGround(design) : design;
     if (mine !== wish || !canPlace(matter)) {
       return;
     }
@@ -177,7 +209,7 @@ export async function planSnow(text, matter = 'snow') {
     say('Type something with letters in it, like: castle');
     return;
   }
-  plan = { ...design, matter, mesh: ghostOf(design.cells) };
+  plan = { ...design, matter, mesh: ghostOf(design.cells, MATTERS[matter].ghost) };
   say(`${design.name} is ready. Right-click where you want it. Press ${key} to type something else.`);
 }
 
@@ -208,31 +240,40 @@ export function placeSnow() {
     say('Look at the ground or a wall, then right-click.');
     return true;
   }
-  if (!startBuild(plan, spot, () => true)) {
-    say('There is no room for it there.');
+  const problem = startBuild(plan, spot, () => true);
+  if (problem) {
+    say(problem);
     return true;
   }
   dropPlan();
   return true;
 }
 
-/** Turn the design the way the player faces and begin. `mayFill(cell, index)` can leave cells out. */
+/** Turn the design the way the player faces and begin. `mayFill(cell, index)` can leave cells out.
+ * Returns '' or what is wrong. */
 function startBuild(design, spot, mayFill) {
   const [forwardX, forwardZ] = facing();
-  const cells = [];
-  const record = [];
+  const isAlchemy = design.matter === 'alchemy';
+  let cells = [];
   for (const [x, y, z, block] of design.cells) {
     const cell = [spot[0] + x * forwardZ + z * forwardX, spot[1] + y, spot[2] - x * forwardX + z * forwardZ];
     const index = voxelIndex(...cell);
-    const free = inWorld(...cell) && cell[1] > 0 && readCell(index) !== block && !isProtected(index);
+    const free =
+      inWorld(...cell) && cell[1] > 0 && (isAlchemy || readCell(index) !== block) && !isProtected(index);
     if (free && mayFill(cell, index)) {
       cells.push([index, block]);
-      record.push([index, readCell(index), block]);
     }
   }
-  if (!cells.length) {
-    return false;
+  if (!cells.some(([, block]) => block || !isAlchemy)) {
+    return 'There is no room for it there.';
   }
+  if (isAlchemy) {
+    cells = payFor(cells, spot);
+    if (!cells) {
+      return 'There isn\u2019t enough loose ground around there for that. Try a wider open place, or something smaller.';
+    }
+  }
+  const record = cells.map(([index, block]) => [index, readCell(index), block]);
   const owned = activePower();
   record.matter = design.matter || 'snow';
   job = {
@@ -250,7 +291,31 @@ function startBuild(design, spot, mayFill) {
   }
   S.swing = 1;
   tone(330, 0.5, 'sine', 660);
-  return true;
+  return '';
+}
+
+/** The build made of the ground around it, with the blocks to take away in between, or null without enough ground. */
+function payFor(cells, spot) {
+  const places = cells.map(([index]) => cellOf(index));
+  const [xs, zs] = [places.map(([x]) => x), places.map(([, , z]) => z)];
+  const box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+  const paid = payWith(cells, box, spot[1]);
+  if (!paid) {
+    return null;
+  }
+  noteTaken(paid.taken);
+  const middle = new THREE.Vector3((box[0] + box[2] + 1) / 2, spot[1], (box[1] + box[3] + 1) / 2);
+  const r = Math.min(22, Math.max(2.5, Math.hypot(box[2] - box[0], box[3] - box[1]) / 2 + 1.5));
+  drawCircle({ p: middle, r, seconds: 10, grow: 0.8 });
+  say(`The circle takes ${paid.taken.length} blocks of the ground, mostly ${groundName(paid.taken)}.`);
+  const mixed = [];
+  paid.cells.forEach((cell, i) => {
+    if (paid.taken[i]) {
+      mixed.push([paid.taken[i][0], 0]);
+    }
+    mixed.push(cell);
+  });
+  return mixed;
 }
 
 /** Build in front of the player, only in free cells inside `realm`. Returns the message to show. */
@@ -274,7 +339,7 @@ export function buildHere(design, realm) {
     realm.p.distanceTo(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) < realm.r - 0.5 &&
     !isSolid(...cell) &&
     !W.moss.has(index);
-  if (!startBuild(design, [x, y, z], inside)) {
+  if (startBuild(design, [x, y, z], inside)) {
     return 'There is no room for it there. Turn around and try again.';
   }
   return `${design.name}, coming up.`;
@@ -335,6 +400,7 @@ export function forgetSnow() {
   dropPlan();
   job = null;
   builds = [];
+  forgetGround();
 }
 
 export const isMeltSnow = (text) =>
@@ -347,7 +413,16 @@ export const isClearPlants = (text) =>
     text,
   );
 
-/** "melt my snow" or "clear my plants": put back what was there, except where somebody has changed it since. */
+/** "take away my alchemy" without "builds" means the power itself, see commands/ability-commands.js. */
+export const isClearAlchemy = (text) =>
+  /^(clear|undo|put back|erase)\b.*\b(my|the|all)\b.*\balchemy( ?(builds?|buildings?|creations?|stuff|things?))?$/.test(
+    text,
+  ) ||
+  /^(remove|delete|take away|get rid of)\b.*\b(my|the|all)\b.*\balchemy ?(builds?|buildings?|creations?|stuff|things?)$/.test(
+    text,
+  );
+
+/** "melt my snow", "clear my plants" or "clear my alchemy": put back what was there, except where somebody has changed it since. */
 export function meltSnow(matter = 'snow') {
   if (job?.matter === matter) {
     job = null;

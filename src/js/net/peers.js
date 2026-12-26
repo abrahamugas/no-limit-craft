@@ -9,7 +9,7 @@
  *   q [level of an active storm power, what they are riding, see STORM_STATES],
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
  *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
- *   i level of Singularity, o keys of the potions and curses they are under (data/effects.js),
+ *   i level of Singularity, g level of active Alchemy, x 1 while they are a gold statue, o keys of the potions and curses they are under (data/effects.js),
  *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
@@ -153,6 +153,8 @@ export function handlePeers(change) {
     other.riding = Number.isInteger(riding) ? clamp(riding, 0, 4) : 0;
     other.slows = presence.e === 1;
     other.singular = Number.isInteger(presence.i) ? clamp(presence.i, 0, MAX_LEVEL) : 0;
+    other.alchemy = Number.isInteger(presence.g) ? clamp(presence.g, 0, MAX_LEVEL) : 0;
+    other.gold = presence.x === 1;
     other.effects = cleanEffects(presence.o);
     // Whoever is the eye of the storm is only a cloud.
     other.g.visible = presence.m !== 'spectator' && other.riding !== 2;

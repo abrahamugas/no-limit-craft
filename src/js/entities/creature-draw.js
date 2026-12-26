@@ -14,6 +14,7 @@ import { drawVines } from './vines.js';
 import { ROT_SECONDS, isServant } from './servants.js';
 import { drawMoss, nameServant } from './servant-look.js';
 import { P } from '../core/state.js';
+import { GOLD_FLAG, drawGold } from './gold.js';
 
 export function drawCreature(creature, dt, clock) {
   const group = creature.g;
@@ -36,7 +37,7 @@ export function drawCreature(creature, dt, clock) {
   group.rotation.set(0, yaw, tickled ? Math.sin(clock * 34) * 0.16 : 0);
 
   const size = creature.t.s * creature.s;
-  const pulse = look === 'blob' ? 1 + Math.sin(clock * 6 + creature.id) * 0.08 : 1;
+  const pulse = look === 'blob' && !(flags & GOLD_FLAG) ? 1 + Math.sin(clock * 6 + creature.id) * 0.08 : 1;
   group.scale.set(size / pulse, size * pulse * (pied ? 0.8 : 1), size / pulse);
   if (look === 'cairn') {
     // Rise out of the ground once each time the host says so.
@@ -48,7 +49,7 @@ export function drawCreature(creature, dt, clock) {
     group.rotation.z += Math.sin(creature.walk * 0.5) * 0.05;
     data.strike = (data.strike || 0) + ((flags & 64 ? 1 : 0) - (data.strike || 0)) * Math.min(1, dt * 14);
   }
-  if (look === 'float') {
+  if (look === 'float' && !(flags & GOLD_FLAG)) {
     group.position.y += Math.sin(clock * 2 + creature.id) * 0.15;
   }
   if (frozen) {
@@ -70,6 +71,12 @@ export function drawCreature(creature, dt, clock) {
   }
   // Nobody sees the body they look out of.
   group.visible = creature.id !== P.turned?.id;
+  const isGold = !!(flags & GOLD_FLAG);
+  drawGold(group, isGold);
+  if (isGold) {
+    // A statue keeps the pose it had.
+    return;
+  }
 
   const groundSpeed = Math.hypot(creature.v.x, creature.v.z);
   group.userData.legs.forEach((limb, i) => {

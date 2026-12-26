@@ -48,6 +48,8 @@ import { packMoss, unpackMoss } from './world/moss.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetServants } from './entities/servants.js';
 import { clearPlants } from './player/plants.js';
+import { clearAlchemy } from './player/alchemy.js';
+import { forgetBroken } from './world/broken.js';
 import { clearSprouts } from './entities/garden-plants.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
@@ -99,6 +101,9 @@ function leavePlace() {
   clearStorm();
   clearTornadoes();
   clearStormLooks();
+  clearAlchemy();
+  forgetBroken();
+  P.gold = null;
   forgetSnow();
   P.caught = 0;
   P.freed = 0;
@@ -200,9 +205,9 @@ function loadPlace(world, dimension) {
 
 function populate(place) {
   if (place.mobs) {
-    for (const [key, x, y, z, size, wild, trap, owner, born] of place.mobs) {
+    for (const [key, x, y, z, size, wild, trap, owner, born, gold] of place.mobs) {
       const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
-      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born });
+      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born, gold });
     }
   } else {
     for (let i = 0; i < STARTING_WILD_CREATURES; i++) {
@@ -380,7 +385,10 @@ export function saveWorld() {
       +creature.p.z.toFixed(1),
       creature.s,
       creature.wild,
-      ...(creature.trap || creature.owner ? [creature.trap, creature.owner, creature.born] : []),
+      ...(creature.trap || creature.owner || creature.gold
+        ? [creature.trap, creature.owner, creature.born]
+        : []),
+      ...(creature.gold ? [creature.gold] : []),
     ]),
   });
   if (!persist() && !G.warned) {

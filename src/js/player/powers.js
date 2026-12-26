@@ -19,6 +19,7 @@ import { hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
+import { isGolden } from './golden.js';
 
 /** power name -> [damage, effect] for powers that hit everything near the player */
 const AREA_POWERS = {
@@ -73,7 +74,7 @@ export function usePower() {
     say('Put on a power suit first. Look in Items, then Suits.');
     return;
   }
-  if (P.fx.pw > 0 || G.mode === 'spectator' || G.role === 'visitor') {
+  if (isGolden() || P.fx.pw > 0 || G.mode === 'spectator' || G.role === 'visitor') {
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());

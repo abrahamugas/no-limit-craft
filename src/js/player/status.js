@@ -9,7 +9,7 @@
  *   drainPlayer() is for harm that goes on for a while (Snowcrown): no armour, no flash, no safe moment.
  * Exports: hurtPlayer, drainPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
  *   After a change of shape with Mimic the shape takes the damage (player/form.js).
- * Careful: damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
+ * Careful: a gold statue (player/golden.js) can't be hurt and can't fly. Damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
  *   player flying only when going to spectator, or staying in creative while already flying.
  */
 import { WORLD_Y } from '../core/constants.js';
@@ -107,7 +107,7 @@ function checkKnockOut(cause) {
 
 /** `cause` finishes the sentence "You were bonked by ...". */
 export function hurtPlayer(damage, cause) {
-  if (!playerIsTarget() || P.fx.safe > 0) {
+  if (!playerIsTarget() || P.gold || P.fx.safe > 0) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
@@ -126,7 +126,7 @@ export function hurtPlayer(damage, cause) {
 
 /** Take away a little health every frame. */
 export function drainPlayer(amount, cause) {
-  if (!playerIsTarget()) {
+  if (!playerIsTarget() || P.gold) {
     return;
   }
   const body = P.form || P;
@@ -147,14 +147,15 @@ export function setMode(mode) {
 
 /** Creative mode, a "let me fly" command, a flying suit, a flying power or a potion. */
 export const mayFly = () =>
-  G.mode === 'creative' ||
-  P.canFly ||
-  wornSuit()?.fly ||
-  P.form?.fly ||
-  P.fx.soar > 0 ||
-  !!P.storm ||
-  (hasEffect('flight') && !hasEffect('heavy')) ||
-  hasPower('fly');
+  !P.gold &&
+  (G.mode === 'creative' ||
+    P.canFly ||
+    wornSuit()?.fly ||
+    P.form?.fly ||
+    P.fx.soar > 0 ||
+    !!P.storm ||
+    (hasEffect('flight') && !hasEffect('heavy')) ||
+    hasPower('fly'));
 
 export function toggleFly() {
   if (G.mode === 'spectator') {

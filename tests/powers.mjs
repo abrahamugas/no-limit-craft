@@ -129,9 +129,12 @@ const picture = () =>
     mobs: E.mobs.map((m) => [m.hp, m.k, m.p.toArray().map((v) => Math.round(v * 2)), m.order?.do, Object.keys(m.st).filter((s) => m.st[s] > 0)]),
     p: P.p.toArray().map((v) => Math.round(v)), v: P.v.toArray().map(Math.round), hp: Math.round(P.hp),
     fx: ['soar', 'surge', 'cloak', 'safe', 'glide'].filter((f) => P.fx[f] > 0.5) })`);
-// Gloomroot, Mimic, Snowcrown, Stormcaller, the plant power, Rocket Fists and Singularity have tests of their own.
+// Gloomroot, Mimic, Snowcrown, Stormcaller, the plant power, Rocket Fists, Singularity and Alchemy have tests of their own.
 for (const [powerKey, { n, moves }] of builtIn.filter(
-  ([k]) => !['gloomroot', 'mimic', 'snowcrown', 'storm', 'plant', 'rocketfists', 'singularity'].includes(k),
+  ([k]) =>
+    !['gloomroot', 'mimic', 'snowcrown', 'storm', 'plant', 'rocketfists', 'singularity', 'alchemy'].includes(
+      k,
+    ),
 )) {
   const silent = [];
   for (const [slot, code] of ['KeyZ', 'KeyX', 'KeyC', 'KeyH'].entries()) {

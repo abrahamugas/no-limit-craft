@@ -24,6 +24,7 @@
  *   dummy vanishes (0 for ever).
  *   rot is how many seconds moss has worked on it, soul the name of the player inside a moss body, see
  *   entities/servants.js. An owner on any other type than a Cairnroot makes it a servant.
+ *   gold is the hits that a gold statue still takes, 0 for a living creature (entities/gold.js).
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
  *   creature plus that teacher: use it for whatever the local player aims at or hits.
@@ -49,6 +50,7 @@ import { curseCreature, isDemon } from '../player/demon.js';
 import { BEATS_ALL } from '../data/weapons.js';
 import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
+import { GOLD_FLAG, chipGold } from './gold.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
 const SPARK_HITS = 5;
@@ -87,6 +89,7 @@ export function spawnCreature(key, x, y, z, options = {}) {
     trap: options.trap || 0,
     owner: options.owner || 0,
     born: options.born || 0,
+    gold: options.gold || 0,
   };
   E.mobs.push(creature);
   return creature;
@@ -149,7 +152,7 @@ function turnIntoRabbit(creature) {
 
 /** Apply a named effect (from a block, weapon or command). `direction` is used by launch and shove. */
 export function applyEffect(creature, effect, direction) {
-  if (creature.owner && NOT_ON_GUARDIANS.includes(effect)) {
+  if (creature.gold > 0 || (creature.owner && NOT_ON_GUARDIANS.includes(effect))) {
     return;
   }
   const status = creature.st;
@@ -234,6 +237,12 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
   if (!creature) {
     return;
   }
+  if (creature.gold > 0) {
+    if (byPlayer) {
+      chipGold(creature);
+    }
+    return;
+  }
   if (creature.owner) {
     direction = null;
     if (effect === 'spark') {
@@ -278,11 +287,12 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
 
 /** The local player hits a creature (never their own guardian): applied here when we simulate, sent to the host when we do not. byPower: true for a move, 'form' for a Mimic shape, which matters in a battle with a teacher. */
 export function hitCreature(creature, damage, effect, direction, byPower = false) {
-  if (creature.owner === playerId()) {
+  const isStatue = !!(creature.flags & GOLD_FLAG);
+  if (creature.owner === playerId() && !isStatue) {
     return;
   }
   countHit(creature);
-  if (creature.owner && effect !== 'spark' && !(P.fx.golemNote > 0)) {
+  if (creature.owner && !isStatue && effect !== 'spark' && !(P.fx.golemNote > 0)) {
     P.fx.golemNote = 8;
     say(
       `That does nothing to a ${creature.k === 'cairnroot' ? 'Cairnroot' : 'servant of the moss'}. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.`,
