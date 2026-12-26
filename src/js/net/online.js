@@ -51,9 +51,22 @@ export const keyOf = (owner, id) => `${owner}~${id}`;
 export const worldCard = (owner, id) => online.db.doc(`worlds/${owner}/list/${id}`);
 export const awayCard = (friend, key) => online.db.doc(`away/${friend}/list/${key}`);
 
+/** Read a document as it is in the store now. The page may first be given a copy it kept, which can be old. */
+async function readNow(doc) {
+  const until = Date.now() + WAIT_MS;
+  while (Date.now() < until) {
+    const found = await within(doc.get());
+    if (!found.metadata?.fromCache) {
+      return found;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+  throw new Error('no answer');
+}
+
 /** The fields of a card, or null when there is none. */
 export async function readCard(card) {
-  const found = await within(card.get());
+  const found = await readNow(card);
   return found.exists ? found.data() : null;
 }
 
@@ -75,7 +88,7 @@ export async function writeSave(card, shared) {
 export async function readSave(card, save) {
   const count = Math.min(save.c, MAX_PIECES);
   const found = await within(
-    Promise.all(Array.from({ length: count }, (_, number) => pieceOf(card, save, number).get())),
+    Promise.all(Array.from({ length: count }, (_, number) => readNow(pieceOf(card, save, number)))),
     3 * WAIT_MS,
   );
   if (!count || found.some((piece) => !piece.exists)) {

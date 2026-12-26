@@ -183,6 +183,7 @@ function pageSide([firstId, account]) {
     }
     return result;
   };
+  const kept = new Map(); // path -> what this page read there before
   const doc = (path) => {
     if (path.split('/').length % 2) {
       throw new TypeError('not a document: ' + path);
@@ -190,7 +191,16 @@ function pageSide([firstId, account]) {
     return {
       async get() {
         const data = await call('get', path);
-        return { exists: !!data, data: () => data ?? undefined };
+        const answer = (fields, fromCache) => ({
+          exists: !!fields,
+          data: () => fields ?? undefined,
+          metadata: { fromCache, hasPendingWrites: false },
+        });
+        // Like the real service may: when something is new, what this page knew before comes first, marked as such.
+        const old = kept.get(path);
+        kept.set(path, data);
+        const changed = JSON.stringify(old) !== JSON.stringify(data);
+        return changed ? answer(old, true) : answer(data, false);
       },
       set: (value) => call('set', path, value),
       update: (value) => call('update', path, value),

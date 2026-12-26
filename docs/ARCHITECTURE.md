@@ -84,16 +84,18 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `src/js/core/`: Foundations: state, saving, drawing setup
 
-| File           | What it does                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `audio.js`     | Short synthesised beeps; there are no audio files.                                                            |
-| `claude.js`    | Asks Claude for a JSON answer, on the game page only.                                                         |
-| `constants.js` | World size, chunk size, sea level, the save key and the rank ladder.                                          |
-| `identity.js`  | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
-| `renderer.js`  | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
-| `state.js`     | The mutable objects that more than one module reads or changes.                                               |
-| `storage.js`   | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back.              |
-| `utils.js`     | Maths, random, DOM and colour helpers with no game knowledge.                                                 |
+| File             | What it does                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `audio.js`       | Short synthesised beeps; there are no audio files.                                                            |
+| `claude.js`      | Asks Claude for a JSON answer, on the game page only.                                                         |
+| `constants.js`   | World size, chunk size, sea level, the save key and the rank ladder.                                          |
+| `identity.js`    | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
+| `renderer.js`    | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
+| `state.js`       | The mutable objects that more than one module reads or changes.                                               |
+| `pack.js`        | Makes a world small enough for the online store, in pieces, and reads it back.                                |
+| `storage.js`     | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back.              |
+| `utils.js`       | Maths, random, DOM and colour helpers with no game knowledge.                                                 |
+| `world-parts.js` | The part of a world that everybody shares, and putting two changed versions of it together.                   |
 
 ### `src/js/data/`: Catalogues. Add content here first
 
@@ -262,18 +264,20 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `src/js/net/`: Playing with friends
 
-| File                | What it does                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `connection.js`     | Connects this browser to friends through the page's "room" service.                        |
-| `invites.js`        | Inviting a waiting player by name, and who may always come back.                           |
-| `link.js`           | Queueing a message for friends, listing the other players, and describing "who is acting". |
-| `messages.js`       | Decides what to do with every message that arrives in the shared room.                     |
-| `peers.js`          | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
-| `plant-messages.js` | Healing friends and the giant plants of the domain.                                        |
-| `snow-messages.js`  | The messages of the Snowcrown power, and the checks on them.                               |
-| `steal-messages.js` | The rules for the ice that steals, and how a thing changes hands safely.                   |
-| `storm-messages.js` | The messages of the storm power, and the checks on them.                                   |
-| `sync.js`           | Three timers that keep friends in step.                                                    |
+| File                | What it does                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `away.js`           | Playing in a world while its owner is away: who runs it, handing it over, and taking in what friends built. |
+| `connection.js`     | Connects this browser to friends through the page's "room" service.                                         |
+| `online.js`         | Reads and writes worlds in the page's online store, and sees to it that one page at a time runs a world.    |
+| `invites.js`        | Inviting a waiting player by name, and who may always come back.                                            |
+| `link.js`           | Queueing a message for friends, listing the other players, and describing "who is acting".                  |
+| `messages.js`       | Decides what to do with every message that arrives in the shared room.                                      |
+| `peers.js`          | Keeps NET.others, the list of friends in the room with their body models, up to date.                       |
+| `plant-messages.js` | Healing friends and the giant plants of the domain.                                                         |
+| `snow-messages.js`  | The messages of the Snowcrown power, and the checks on them.                                                |
+| `steal-messages.js` | The rules for the ice that steals, and how a thing changes hands safely.                                    |
+| `storm-messages.js` | The messages of the storm power, and the checks on them.                                                    |
+| `sync.js`           | Three timers that keep friends in step.                                                                     |
 
 ### `src/js/ui/`: Screens and on-screen information
 
@@ -291,7 +295,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `invite-screen.js`    | The "Invite friends" form of the start menu and the pause screen.                                                                                                                                                                                                                |
 | `log.js`              | Say() shows a short line of text to the player.                                                                                                                                                                                                                                  |
 | `markers.js`          | The pointers for what the energy eye is looking for and for danger it has noticed.                                                                                                                                                                                               |
-| `menu.js`             | The five tabs shown before a world is entered: Worlds, New world, Join a friend, Invite friends, Settings.                                                                                                                                                                       |
+| `menu.js`             | What is shown before a world is entered: Worlds, New world, Join a friend, Settings, and the Invite friends button. Fetches the online copy before a world with invitations starts.                                                                                              |
 | `modal.js`            | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                            |
 | `pause.js`            | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                  |
 | `portal-screen.js`    | Choose which dimension to travel to.                                                                                                                                                                                                                                             |
