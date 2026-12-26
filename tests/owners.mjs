@@ -1,8 +1,8 @@
 /*
- * Who owns what: the headmaster rule and "one player per power", with a host and two friends.
+ * Who owns what: the headmaster rule, "one player per power" and "two powers each", with a host and two friends.
  *
  * What: only the world's creator is headmaster, only they choose operators, and no two friends can have
- *   the same power, also when a friend's game sends messages that the screens would never send.
+ *   the same power or more than two, for good, also when a friend's game sends messages that the screens would never send.
  * How: three browser pages in real time, connected through tests/fake-room.mjs. Run with
  *   `node tests/owners.mjs`. Prints one line per check and exits with code 1 if any failed.
  * Careful: checks build on each other. The pages start together, because loading takes most of the time.
@@ -183,8 +183,9 @@ const bubbles = await typed(sam, 'bubbles');
 const bubble = await typed(alex, 'bubble');
 await choose(sam, bubbles);
 check(
-  'changing powers opens the old one again',
-  await until(host, `!${owner('fire')} && ${owner('own:bubble')} === 'Sam'`),
+  'a second power comes next to the first',
+  (await until(host, `${owner('fire')} === 'Sam' && ${owner('own:bubble')} === 'Sam'`)) &&
+    (await value(sam, powers)) === 'fire Bubbles',
   await value(host, 'G.world.claims'),
 );
 await until(alex, `NET.claims['own:bubble']`);
@@ -194,12 +195,88 @@ check(
   /^Sam already has/.test(await choose(alex, { ...bubble, n: 'Froth' })),
 );
 
+// ---- two powers each, for good ----
+check('a third one is refused', /You have 2 powers/.test(await choose(sam, 'water')));
+await sam.page.evaluate(async () => (await import('/js/ui/power-register.js')).openRegister());
+check(
+  'and the register offers nothing more',
+  (await sam.page.isVisible('#modal :text("That is all")')) && !(await sam.page.$('#modal .pc')),
+);
+await sam.page.keyboard.press('Escape');
+await eat(sam, 'earth');
+check('a fruit is an extra', (await value(sam, powers)) === 'fire Bubbles earth');
+const shrine = (game, dimension) =>
+  game.page.evaluate(async (where) => {
+    const { W } = await import('/js/core/state.js');
+    const before = W.dimension;
+    W.dimension = where;
+    (await import('/js/player/power-sources.js')).useShrine();
+    W.dimension = before;
+  }, dimension);
+const shrines = await sam.page.evaluate(async () => {
+  const { DIMENSIONS } = await import('/js/data/dimensions.js');
+  return Object.entries(DIMENSIONS).map(([key, { powers }]) => [key, powers || []]);
+});
+const shrineOf = (power) => shrines.find(([, list]) => list.includes(power))[0];
+await shrine(sam, shrineOf('earth'));
+check(
+  'a shrine cannot make the fruit power stay',
+  await value(sam, `P.powers.length === 3 && P.powers[2].left > 0`),
+  await value(sam, 'window.__said.slice(-2)'),
+);
+await value(sam, '(P.powers[2].left = 0.01, 1)');
+await until(sam, 'P.powers.length === 2');
+await until(host, `!${owner('earth')}`);
+
+await forget(host);
+await say(host, 'give sam water powers');
+check(
+  'the headmaster is told to switch instead',
+  await said(host, '/Sam already has Fire and Bubble, and only you can have more than 2/'),
+  await value(host, 'window.__said'),
+);
+await say(host, "change sam's power to water");
+check('and to say which one', await said(host, '/Say which one to switch/'));
+await say(host, "change sam's ice power to water");
+check('one that Sam has', await said(host, '/Sam doesn.t have Ice/'));
+await say(host, "change sam's fire power to water");
+check(
+  'the headmaster can switch it',
+  await until(sam, `${powers} === 'Bubbles water'`),
+  await value(sam, powers),
+);
+check(
+  'which opens the old one',
+  await until(host, `!${owner('fire')} && ${owner('water')} === 'Sam'`),
+  await value(host, 'G.world.claims'),
+);
+await say(host, "swap sam's bubbles power for mimic");
+check(
+  'also a typed one, and for one that can only be shared',
+  await until(sam, `${powers} === 'water mimic'`),
+  await value(sam, powers),
+);
+await forget(sam);
+await say(sam, 'change my water power to fire');
+check('friends cannot switch', await said(sam, '/Only a headmaster can give/'));
+await say(host, 'change my fire power to shadow');
+check(
+  'the headmaster can switch their own',
+  await until(host, `${powers} === 'shadow'`),
+  await value(host, powers),
+);
+await choose(host, 'wind');
+await choose(host, 'earth');
+check(
+  'and collect any number',
+  (await value(host, powers)) === 'shadow wind earth',
+  await value(host, powers),
+);
+
 // ---- sharing, Mimic and leaving ----
-await say(host, 'give sam mimic powers');
-check('the headmaster shares Mimic', await until(sam, `P.powers.some((p) => p.key === 'mimic')`));
 await forget(host);
 await say(host, 'give alex mimic powers');
-check('with one friend at a time', await said(host, '/because Sam has it/'));
+check('Mimic is shared with one friend at a time', await said(host, '/because Sam has it/'));
 await until(sam, `[...NET.others.values()].some((o) => o.name === 'Alex' && o.powers.length)`);
 await say(sam, 'turn me into alex');
 check(
@@ -208,20 +285,62 @@ check(
   await value(sam, 'window.__said.slice(-1)'),
 );
 await say(sam, 'change back');
+await forget(host);
 await say(host, 'give everyone all powers');
-await until(sam, 'P.powers.length > 6');
-await sam.page.waitForTimeout(1200);
+check(
+  '"give everyone all powers" is only for the headmaster',
+  (await said(host, '/Sam can only have 2 powers/')) &&
+    (await value(host, 'P.powers.length > 10')) &&
+    (await value(sam, powers)) === 'water mimic',
+);
 const both = async () => {
   const [a, b] = [await value(sam, `${powers}.split(' ')`), await value(alex, `${powers}.split(' ')`)];
   return { a, b, twice: a.filter((name) => b.includes(name)) };
 };
-const shared = await both();
+
+// ---- energy, and friends from before the limit ----
+await choose(alex, 'energy');
 check(
-  '"give everyone all powers" gives no power twice',
-  !shared.twice.length && shared.b.includes('ice'),
-  shared,
+  'energy is one power and brings shadow and the eye',
+  (await value(alex, powers)) === 'ice energy shadow eye' &&
+    (await until(host, `${owner('eye')} === 'Alex' && ${owner('shadow')} === 'Alex'`)),
+  await value(alex, powers),
+);
+await alex.page.waitForTimeout(500);
+check('and does not count as too many', await alex.page.isHidden('#modal'));
+await value(
+  alex,
+  `(P.powers.push(...['fire', 'speed'].map((key, i) => ({ key, level: 4 + i, xp: 0, from: 'given' }))), 1)`,
+);
+const picker = '#modal :text("Pick 2 powers to keep")';
+check('a friend with more has to pick two', await alex.page.waitForSelector(picker).then(() => true));
+await until(host, `${owner('speed')} === 'Alex'`);
+await alex.page.keyboard.press('Escape');
+check('and cannot close it', await alex.page.waitForSelector(picker).then(() => true));
+await alex.page.screenshot({ path: '/tmp/picker.png' });
+await alex.page.click('.pc:has-text("Energy")');
+await alex.page.click('.pc:has-text("Fire")');
+check('a third cannot be picked', await alex.page.isDisabled('.pc:has-text("Ice")'));
+await alex.page.click('#modal button:has-text("Keep Energy and Fire")');
+check(
+  'they keep those with their levels, and energy with what it brings',
+  (await value(alex, `P.powers.map((p) => p.key + p.level).join(' ')`)) === 'energy10 shadow10 eye1 fire4',
+  await value(alex, `P.powers.map((p) => p.key + p.level).join(' ')`),
+);
+check('the others are free again', await until(host, `!${owner('ice')} && !${owner('speed')}`));
+await say(host, "change alex's energy power to ice");
+check(
+  'switching energy takes what it brought',
+  await until(alex, `${powers} === 'fire ice'`),
+  await value(alex, powers),
+);
+check(
+  'for the host too',
+  await until(host, `!${owner('shadow')} && !${owner('eye')} && !${owner('energy')}`),
 );
 
+await say(host, "take away sam's water power");
+await until(sam, `${powers} === 'mimic'`);
 await say(host, "take away alex's fire power");
 await until(host, `!${owner('fire')}`);
 await say(host, 'give sam fire powers');
@@ -241,11 +360,20 @@ await say(host, "take away sam's mimic power");
 await join(sam, 'Sam');
 check(
   'who loses it when they come back',
-  (await until(sam, `P.powers.length && !P.powers.some((p) => p.key === 'fire' || p.key === 'mimic')`)) &&
-    (await said(sam, '/A headmaster took Mimic away/')),
+  (await until(sam, `!P.powers.length`)) && (await said(sam, '/A headmaster took Mimic away/')),
   await value(sam, powers),
 );
 const after = await both();
+await sam.page.evaluate(async () => (await import('/js/ui/power-register.js')).openRegister());
+await sam.page.click('#modal .pc:has-text("Earth")');
+check(
+  'choosing asks first',
+  (await sam.page.isVisible('#modal :text("Choose Earth for good?")')) && (await value(sam, powers)) === '',
+);
+await sam.page.click('#modal button:has-text("Go back")');
+await sam.page.click('#modal .pc:has-text("Earth")');
+await sam.page.click('#modal button:has-text("Yes, Earth")');
+check('and then gives it', await until(sam, `${powers} === 'earth'`));
 check('nobody shares a power in the end', !after.twice.length, after);
 await value(host, '(window.__nlc.saveWorld(), 1)');
 check(

@@ -48,20 +48,39 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 
 **Fruit.** Emberplum fire, Frostberry ice, Gustpear wind, Tidemelon water, Stonefig earth, Voltcherry energy, Nightgrape shadow, Mossapple Gloomroot (headmasters only), Skyapple flying, Zoomberry speed, Springpeach jumping, Toughnut toughness. Right-click to eat. Hold Shift and right-click to place one as a block.
 
-**Headmaster commands.** "give me fire powers", "give sam the power of dragons", "give everyone all powers", "set my fire power to level 5", "change my power to energy", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
+**Headmaster commands.** "give me fire powers", "give sam the power of dragons", "give everyone all powers", "set my fire power to level 5", "change sam's fire power to ice", "take away sam's powers". Only a headmaster can use them. They can always take any power away.
+
+## Two powers each, for good
+
+Operators, members and visitors have at most two powers. A power is permanent from the moment they get it. The headmaster can have any number, and is the only one who can switch powers: their own and everybody's.
+
+| What                         | Does it use one of the two?                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| PowerSchool                  | Yes. The game asks once more first, because it is for good                                        |
+| Dimension shrine             | Yes. With two powers a shrine gives nothing                                                       |
+| Given by the headmaster      | Yes. A third one is refused, and the game says to switch one                                      |
+| Energy                       | Counts as one, with its shadow and energy eye. Shadow or the eye without energy counts as a power |
+| Power fruit                  | No, it is a 60-second extra                                                                       |
+| Borrowed by copying a player | No                                                                                                |
+
+- **Switching:** "change sam's fire power to ice" or "swap my fire power for ice". With only one power the old one needn't be named. The new power starts at its own first level. Switching energy also takes the shadow and eye that belong to it.
+- **Friends with more than two,** from before this rule, get a screen when they come into the world. They pick two to keep and can't close it without choosing. The others open up for everybody, and their levels are gone.
+- **The creator with a lower rank** gets no new powers above two but keeps what they collected as headmaster.
+- **"give everyone all powers"** only gives them to the headmaster.
+
+`POWER_LIMIT` and the counting are in `data/powers.js`, `mayAddPower()` and `mainPowers()` in `player/abilities.js`, the screen in `ui/keep-powers.js`. For commands the host checks the limit in `commands/ability-commands.js`. For the PowerSchool and shrines each game checks its own player, so somebody who changes their game's code could get around it.
 
 ## One player per power
 
 In each world, no two operators, members or visitors can have the same power. Whoever gets it first keeps it. The headmaster can have any power, also one that a friend has.
 
 - This covers the PowerSchool, fruit, shrines, headmaster commands, Gloomroot, Mimic and the always-on boosts.
-- A power opens up when its player changes it or a headmaster takes it away. A fruit's power opens up when it wears off.
+- A power opens up when a headmaster switches it or takes it away. A fruit's power opens up when it wears off.
 - **Somebody leaves:** they keep their power for when they come back. The headmaster can open it up while they are away: "take away sam's fire power". Fruit powers open up at once.
 - **Older worlds where two friends have the same power:** the first one back keeps it. The other is told, and can choose again at the PowerSchool.
 - **Typed words** are the same power when the word is the same ("bubble" and "bubbles") or when all four moves are the same. Other words that only mean something similar are different powers.
 - **Energy** brings shadow and the energy eye only when nobody else has those.
 - **Mimic:** a friend who copies a player gets the looks, but not a power that another friend has. The headmaster gets all of them.
-- **"give everyone all powers"** gives each friend only what is still free, so the first friend gets most of them.
 
 `player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot and most of Snowcrown and Thornbloom are the exceptions, because the host carries them out.
 

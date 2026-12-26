@@ -234,7 +234,12 @@ function handleHostMessage(message) {
     }
   }
   if (message.k === 'pw' && message.to === NET.me && ABILITY_ACTIONS.includes(message.a)) {
-    applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
+    applyAbilityChange({
+      a: message.a,
+      p: message.p || null,
+      l: clamp(+message.l || 0, 0, 10),
+      from: String(message.from || ''),
+    });
   }
   handleSnowAnswer(message);
   handleStormAnswer(message);

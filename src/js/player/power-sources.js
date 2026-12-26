@@ -6,18 +6,19 @@
  *   time again. useShrine() gives the dimension's own power for good, at level 1.
  *   Gloomroot is only for headmasters: for others its fruit is just food and the shrine leaves it out.
  *   The PowerSchool register is in ui/power-register.js.
- *   A power that another player has is refused (player/claims.js).
+ *   A power that another player has is refused (player/claims.js). A shrine's power takes one of the two
+ *   places that everybody but the headmaster has, a fruit's power doesn't.
  * Exports: eatFruit, useShrine.
  */
 import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { DIMENSIONS } from '../data/dimensions.js';
-import { powerInfo } from '../data/powers.js';
+import { POWER_LIMIT, powerInfo } from '../data/powers.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
 import { takenBy, takenMessage } from './claims.js';
-import { findPower, grantPower, mayHavePower, FRUIT_SECONDS } from './abilities.js';
+import { findPower, grantPower, mayAddPower, mayHavePower, FRUIT_SECONDS } from './abilities.js';
 
 export function eatFruit(blockId) {
   const block = BLOCKS[blockId];
@@ -68,6 +69,14 @@ export function useShrine() {
     say(takenMessage({ key: fresh[0] }, takenBy({ key: fresh[0] })));
     return;
   }
-  const names = free.map((key) => powerInfo(grantPower({ key }, 'shrine')).n);
+  // One after the other, because each one may take the last place.
+  const names = free
+    .map((key) => mayAddPower({ key }) && grantPower({ key }, 'shrine'))
+    .filter(Boolean)
+    .map((owned) => powerInfo(owned).n);
+  if (!names.length) {
+    say(`You already have ${POWER_LIMIT} powers, and nobody but the headmaster can have more.`);
+    return;
+  }
   say(`The shrine gives you ${names.join(' and ')}. It is yours to keep. Use Z, X and C.`);
 }

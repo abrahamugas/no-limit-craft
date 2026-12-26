@@ -276,7 +276,7 @@ check(
 );
 await type('honeycomb');
 await tick();
-check('a real word gets moves that fit', (await mine()) === 'Honey', [await mine(), await said()]);
+check('a real word gets moves that fit', (await mine()) === 'Dragon,Honey', [await mine(), await said()]);
 check(
   'its own moves are on the panel',
   /Sticky puddle.*Sweet smell.*Golden snack.*Honey flood/s.test(await page.textContent('#pow')),

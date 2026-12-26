@@ -1,23 +1,26 @@
 /*
  * The powers a player owns.
  *
- * What: getting, losing and levelling powers, the PowerSchool's choosing rule, and which one is active.
+ * What: getting, losing and levelling powers, the limit of two, choosing at the PowerSchool, and which one is active.
  * How: P.powers is a list of records:
- *     { key, level 1 to 10, xp, from, [n, c, m for typed powers], [at], [left], [ok] }
+ *     { key, level 1 to 10, xp, from, [n, c, m for typed powers], [left], [ok] }
  *     from   'school', 'shrine', 'given' (by a headmaster), 'fruit' or 'mimic' (lent by a copied player
  *            until you change back, and never saved)
- *     at     for school powers: P.played when the first school power was chosen
  *     left   for fruit powers: seconds until it wears off
  *     ok     for Gloomroot and Mimic: a headmaster took it or gave it. Only a headmaster can have these or
  *            share them by command, so grantPower() returns null for everybody else.
  *   P.active is the position of the power that Z, X and C use. P.played counts seconds of play.
- *   grantPower(), removePowers() and chooseSchoolPower() are the only ways the list changes.
- * Exports: CHANGE_WINDOW_HOURS, FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
- *   removePowers, setPowerLevel, gainXp, levelUp, schoolPower, mayChangeSchoolPower, chooseSchoolPower,
- *   changePower, cleanPowers, hugeNews, mayHavePower, withEnergy, dropForbiddenPowers, returnPowers,
+ *   grantPower() and removePowers() are the only ways the list changes, besides what Mimic borrows.
+ *   Everybody but the headmaster has at most POWER_LIMIT powers, for good. mainPowers() are those that
+ *   count: energy counts with its shadow and eye as one, fruit and borrowed powers don't count. Friends
+ *   from before the limit choose what to keep (ui/keep-powers.js).
+ * Exports: FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
+ *   removePowers, setPowerLevel, gainXp, levelUp, isLasting, mainPowers, mayAddPower, hasTooMany,
+ *   removeWhole, keepPowers, chooseSchoolPower, changePower, cleanPowers, hugeNews, mayHavePower, withEnergy,
+ *   dropForbiddenPowers, returnPowers,
  *   stepAbilities.
  *   Only one player in a world can have each power (player/claims.js). grantPower() returns null for a power
- *   that somebody else has.
+ *   that somebody else has, and for a third one.
  * Careful: the list is saved with the world (or, in a friend's world, in this browser under that world's
  *   id), so cleanPowers() checks everything that is loaded. Only a headmaster may give, change or take
  *   powers by command; that check is in commands/ability-commands.js.
@@ -30,6 +33,9 @@ import {
   BOOSTS,
   MAX_LEVEL,
   FULL_POWER,
+  POWER_LIMIT,
+  WITH_ENERGY,
+  hasPlaceFor,
   isReserved,
   movesForOldPower,
   powerInfo,
@@ -41,7 +47,6 @@ import { say } from '../ui/log.js';
 import { takenBy, takenMessage } from './claims.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 
-export const CHANGE_WINDOW_HOURS = 48;
 export const FRUIT_SECONDS = 60;
 const FRUIT_LEVEL = 3;
 
@@ -88,6 +93,10 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
   }
   const existing = findPower(power);
   if (!existing && takenBy(power)) {
+    return null;
+  }
+  const newForGood = from !== 'fruit' && !(existing && isLasting(existing));
+  if (newForGood && !byHeadmaster && !mayAddPower(power)) {
     return null;
   }
   if (existing?.from === 'mimic') {
@@ -179,17 +188,47 @@ export function gainXp(owned, points) {
   drawPowerHud();
 }
 
-export const schoolPower = () => P.powers.find((owned) => owned.from === 'school') || null;
+/** Is this power here to stay, unlike one from fruit or a copied player? */
+export const isLasting = (owned) => !owned.left && owned.from !== 'mimic';
 
-/** The first 48 hours of play after the first choice. A headmaster may always change. */
-export function mayChangeSchoolPower() {
-  const chosen = schoolPower();
-  return !chosen || G.role === 'headmaster' || P.played - chosen.at < CHANGE_WINDOW_HOURS * 3600;
+/** Does `other` belong to this energy? For the headmaster, who has no limit, only when they came together. */
+const cameWith = (owned, other) =>
+  owned.key === 'energy' &&
+  isLasting(owned) &&
+  isLasting(other) &&
+  (G.role === 'headmaster'
+    ? FULL_POWER.includes(other.key) && owned.from === 'school' && other.from === 'school'
+    : WITH_ENERGY.includes(other.key));
+
+/** The lasting powers that take up a place, without what belongs to energy. */
+export function mainPowers() {
+  const lasting = P.powers.filter(isLasting);
+  return lasting.filter((other) => !lasting.some((owned) => owned !== other && cameWith(owned, other)));
 }
 
-function setSchoolPower(power, byHeadmaster) {
-  const at = schoolPower()?.at ?? P.played;
-  removePowers((owned) => owned.from === 'school');
+/** Two powers each, except for the headmaster. */
+export const mayAddPower = (power) =>
+  G.role === 'headmaster' ||
+  hasPlaceFor(
+    P.powers.filter(isLasting).map(({ key }) => key),
+    power.key,
+  );
+
+/** Friends who have more powers than they may, from before the limit. The creator only gets no new ones. */
+export const hasTooMany = () => G.role !== 'headmaster' && !G.owner && mainPowers().length > POWER_LIMIT;
+
+/** Remove a power and what belongs to it. */
+export const removeWhole = (owned) => removePowers((other) => other === owned || cameWith(owned, other));
+
+/** Keep only these of mainPowers(), with what belongs to them. Fruit powers stay until they wear off. */
+export function keepPowers(kept) {
+  removePowers(
+    (other) => isLasting(other) && !kept.some((owned) => owned === other || cameWith(owned, other)),
+  );
+}
+
+/** Add a power as the PowerSchool does. Returns its record, or null. */
+function addSchoolPower(power, byHeadmaster) {
   // Energy is the special one: it comes at full power and brings shadow and the eye, and Gloomroot for a
   // headmaster.
   const bundle = FULL_POWER.filter(mayHavePower);
@@ -197,10 +236,10 @@ function setSchoolPower(power, byHeadmaster) {
   const added = keys
     .map((entry) => grantPower(entry, 'school', power.key === 'energy' ? MAX_LEVEL : 1, byHeadmaster))
     .filter(Boolean);
-  added.forEach((owned) => {
-    owned.from = 'school';
-    owned.at = at;
-  });
+  if (!added.length) {
+    return null;
+  }
+  added.forEach((owned) => (owned.from = 'school'));
   activate(added[0]);
   return added[0];
 }
@@ -214,10 +253,14 @@ export function withEnergy(test) {
   return last ? `, with ${names.length ? names.join(', ') + ' and ' : ''}${last}` : '';
 }
 
-/** Sign the PowerSchool register. Returns the message to show. */
+/** Sign the PowerSchool register: one more power, for good. Returns the message to show. */
 export function chooseSchoolPower(power) {
-  if (!mayChangeSchoolPower()) {
-    return 'Your power is permanent now. Only a headmaster can change it.';
+  const existing = findPower(power);
+  if (existing && isLasting(existing)) {
+    return `You already have ${powerInfo(existing).n}.`;
+  }
+  if (!mayAddPower(power)) {
+    return `You have ${POWER_LIMIT} powers, and they are permanent. Only the headmaster can switch them.`;
   }
   if (!mayHavePower(power.key)) {
     const { n } = powerInfo(power);
@@ -227,19 +270,19 @@ export function chooseSchoolPower(power) {
   if (name) {
     return takenMessage(power, name);
   }
-  const owned = setSchoolPower(power);
+  const owned = addSchoolPower(power);
   const { n } = powerInfo(owned);
   return power.key === 'energy'
     ? `Energy is yours at full power${withEnergy(hasPower)}.${hasPower('eye') ? ' Press I to find things.' : ''} ${hugeNews(powerInfo(owned).moves)}`
     : `${n} is yours. It starts at level 1. Use Z, X and C, and it grows as you use it. At level ${MAX_LEVEL}, H does something huge.`;
 }
 
-/** A headmaster changes somebody's power: replaces the school power, or every power without one. */
-export function changePower(power) {
-  if (!schoolPower()) {
-    removePowers();
+/** A headmaster switches somebody's power: `old` (a record, or nothing) goes and the new one comes. */
+export function changePower(power, old) {
+  if (old) {
+    removeWhole(old);
   }
-  setSchoolPower(power, true);
+  return addSchoolPower(power, true);
 }
 
 /**
@@ -291,9 +334,6 @@ export function cleanPowers(list) {
     }
     if (owned.ok) {
       clean.ok = 1;
-    }
-    if (clean.from === 'school') {
-      clean.at = +owned.at || 0;
     }
     if (clean.from === 'fruit') {
       clean.left = clamp(+owned.left || 1, 1, FRUIT_SECONDS);

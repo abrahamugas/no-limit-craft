@@ -17,7 +17,7 @@ import { showModal, closeModal } from './modal.js';
 const CHOICES = [
   ['castle', 'Pink castle', 'A giant pink castle with peaked towers and pink cats.', '#e58ab0'],
   ['camp', 'Giant camp', 'Tents, a campfire, cabins, and chests full of camping gear.', '#c98a3c'],
-  ['school', 'PowerSchool', 'Go straight to the school and choose your power.', '#5a7fc0'],
+  ['school', 'PowerSchool', 'Go straight to the school and choose your powers.', '#5a7fc0'],
 ];
 
 export function offerStart() {

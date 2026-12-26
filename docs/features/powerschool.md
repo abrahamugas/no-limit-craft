@@ -1,12 +1,12 @@
 # PowerSchool
 
-**What it does.** One school stands near spawn in every new world. Right-click the register on the front desk to choose **one** power, or type any word. If it isn't a real word, the game says so and you choose again ([Powers](powers.md)).
+**What it does.** One school stands near spawn in every new world. Right-click the register on the front desk to choose a power, or type any word. Everybody can have [two powers](powers.md#two-powers-each-for-good), the headmaster any number. If it isn't a real word, the game says so and you choose again ([Powers](powers.md)).
 
 - **Energy** starts at full power and brings shadow and the energy eye. A headmaster also gets Gloomroot.
 - **Every other power** starts at level 1 and grows with use.
 - **Gloomroot** is on the register only for a headmaster.
 - **Taken powers** are grey, with the name of who has them. See [One player per power](powers.md#one-player-per-power).
-- **Changing it** is allowed during the first 48 hours of play after the first choice. Time only counts while playing. The new power starts at its own first level. After that only a headmaster can change it.
+- **It is for good.** The register asks once more before a choice counts. Only the headmaster can switch powers later, by command. With two powers it shows what you have and offers no more.
 
 **The building.** Five storeys and a basement with three big classrooms on each, one for every power, and a wing in front with the entrance hall, the front desk, the gym, shared rooms and two staircases. [Every class has its own teacher](teachers.md).
 

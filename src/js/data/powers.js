@@ -11,7 +11,7 @@
  *   somebody typed has key "own" plus its own name n, colour c and move recipes m.
  *   readPower() understands typed words with data/word-powers.js. Words that are not in there are looked
  *   up by player/word-lookup.js.
- * Exports: POWERS, BOOSTS, MAX_LEVEL, RESERVED_POWERS, isReserved, SCHOOL_POWERS, FULL_POWER,
+ * Exports: POWERS, BOOSTS, MAX_LEVEL, RESERVED_POWERS, isReserved, SCHOOL_POWERS, FULL_POWER, POWER_LIMIT, WITH_ENERGY, placesOf, hasPlaceFor,
  *   powerInfo, readPower, movesForOldPower, titleCase, xpForNextLevel.
  * Careful: keys are saved with worlds and sent to friends, so never rename them.
  */
@@ -257,6 +257,20 @@ export const SCHOOL_POWERS = [
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];
+
+/** How many powers everybody but the headmaster can have. */
+export const POWER_LIMIT = 2;
+
+/** These belong to energy for everybody but the headmaster: whoever has energy has them on the same place. */
+export const WITH_ENERGY = ['shadow', 'eye'];
+
+/** The powers in a list of names that take up a place. */
+export const placesOf = (names) =>
+  names.filter((name) => !(names.includes('energy') && WITH_ENERGY.includes(name)));
+
+/** Is there a place for one more power next to these? */
+export const hasPlaceFor = (names, name) =>
+  placesOf(names).length < POWER_LIMIT || (names.includes('energy') && WITH_ENERGY.includes(name));
 
 /** Points needed to go from this level to the next. */
 export const xpForNextLevel = (level) => 15 + level * 15;
