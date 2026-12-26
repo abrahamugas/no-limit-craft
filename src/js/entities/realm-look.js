@@ -1,5 +1,6 @@
 /*
- * The look of a Frost Realm, and of a plant domain: the same dome in greens, with a wall of hedge and falling petals.
+ * The look of a Frost Realm, and of the domains: the same dome in greens, with a wall of hedge and falling petals
+ *   for plants, and covered with moss all over, with glowing buds and spores, for Gloomroot.
  *
  * What: the barrier around it: a wall of glowing ice blocks that thins out into a dusk-coloured dome, and slow
  *   snow around whoever is inside. The castle is real blocks, see world/frost-realm.js.
@@ -22,7 +23,11 @@ const FLAKES = 220;
 const SNOW_BOX = 44;
 const looks = new Map();
 const domeGeometry = new THREE.SphereGeometry(1, 96, 48);
-const DUSK = { frost: new THREE.Color('#8a5a48'), garden: new THREE.Color('#6f8f4c') };
+const DUSK = {
+  frost: new THREE.Color('#8a5a48'),
+  garden: new THREE.Color('#6f8f4c'),
+  gloom: new THREE.Color('#4c5426'),
+};
 /** Colours of the dome's shader: ground, top, curtains of light, and the barrier dark, light and joints. */
 const COLORS = {
   frost: [
@@ -41,8 +46,18 @@ const COLORS = {
     [0.32, 0.5, 0.17],
     [-0.06, -0.12, -0.04],
   ],
+  gloom: [
+    [0.27, 0.29, 0.1],
+    [0.09, 0.11, 0.05],
+    [0.35, 0.3, 0.08],
+    [0.15, 0.18, 0.06],
+    [0.42, 0.47, 0.16],
+    [-0.07, -0.08, -0.03],
+  ],
 };
-const FALLING = { frost: '#fff6ee', garden: '#e58fb0' };
+const FALLING = { frost: '#fff6ee', garden: '#e58fb0', gloom: '#ffc45e' };
+/** How much of the dome is covered by the barrier, instead of only its foot. */
+const COVER = { frost: 0, garden: 0, gloom: 1 };
 
 const snow = new THREE.InstancedMesh(cubeGeometry, new THREE.MeshBasicMaterial({ color: '#fff6ee' }), FLAKES);
 snow.frustumCulled = false;
@@ -61,12 +76,14 @@ function buildLook(realm) {
         time: { value: 0 },
         size: { value: realm.r },
         eye: { value: new THREE.Vector3() },
+        cover: { value: COVER[realm.kind] },
       },
       vertexShader:
-        'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}',
+      // The far side of a wide dome is beyond what the camera draws, so its depth is held back a little.
       // Dusk plum at the top, warm copper near the ground, with slow bands of light like frozen curtains.
       // Over that, the barrier: blocks of ice 2 wide, each its own shade, with light in the joints.
-      fragmentShader: `uniform vec3 tint[6];uniform float time;uniform float size;uniform vec3 eye;varying vec3 q;
+      fragmentShader: `uniform vec3 tint[6];uniform float time;uniform float size;uniform vec3 eye;uniform float cover;varying vec3 q;
         float dice(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         void main(){
           float up=clamp(q.y,0.,1.);float turn=atan(q.x,q.z);
@@ -81,10 +98,15 @@ function buildLook(realm) {
           float joint=smoothstep(.44,.5,max(inBlock.x,inBlock.y))*near;
           float top=26.+10.*sin(turn*23.)+6.*dice(vec2(floor(wall.x),7.));
           float low=1.-smoothstep(top*.35,top,q.y*size);
+          // Moss hangs over the whole dome in thick and thin patches.
+          float patch_=sin(turn*31.+q.y*17.)*sin(q.y*43.-turn*11.)*.5+.5;
+          low=max(low,cover*(.8+.2*patch_));
           vec3 ice=mix(tint[3],tint[4],shade)+joint*tint[5];
           ice+=.18*pow(sin(wall.x*.09+wall.y*.2-time*.9)*.5+.5,8.);
+          ice*=1.-cover*.45*patch_;
+          ice+=cover*vec3(1.,.62,.18)*step(.985,shade)*(.55+.35*sin(time*1.3+shade*900.));
           float strong=low*(.55+.3*near)+near*.25*(1.-low);
-          gl_FragColor=vec4(mix(c,ice,clamp(strong+joint*.3,0.,1.)),clamp(a+strong*.42,0.,.93));}`,
+          gl_FragColor=vec4(mix(c,ice,clamp(strong+joint*.3,0.,1.)),clamp(a+strong*.42,0.,.93+.05*cover));}`,
     }),
   );
   dome.renderOrder = 3;

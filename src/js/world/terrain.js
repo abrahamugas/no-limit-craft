@@ -193,6 +193,10 @@ const generateColumn = (x, z, land) =>
 
 const SPIKES = { candy: RAINBOW, umbra: GLOOMGLOW };
 
+/** Trees grow only here, if the ground is right. */
+const mayHoldTree = (x, z) =>
+  hash2(x, z, 9) < (W.terrain === 'flat' ? 0.002 : 0.012) && !TREELESS.includes(W.terrain);
+
 function scatterTreesAndSpikes(x0, z0, x1, z1, land) {
   const { put, get } = land;
   const terrain = W.terrain;
@@ -207,7 +211,7 @@ function scatterTreesAndSpikes(x0, z0, x1, z1, land) {
       if (get(x, y, z) !== surface[0] || land.sites(x, z).some((site) => siteEdge(site, x, z) < 2)) {
         continue;
       }
-      if (chance < (terrain === 'flat' ? 0.002 : 0.012) && !TREELESS.includes(terrain)) {
+      if (mayHoldTree(x, z)) {
         buildTree(x, y + 1, z, put, get);
       } else if (chance > 0.997) {
         for (let i = 1; i < 3 + ((chance * 1000) % 3); i++) {
@@ -314,17 +318,21 @@ export function generatePiece(x0, z0, data) {
     ...board,
     sites: farSites,
     topOf(x, z) {
-      let y = WORLD_Y - 1;
-      while (y >= 0 && [0, LEAF, LOG].includes(board.get(x, y, z))) {
-        y--;
+      for (let y = WORLD_Y - 1; y >= 0; y--) {
+        const block = board.get(x, y, z);
+        if (block && block !== LEAF && block !== LOG) {
+          return y;
+        }
       }
-      return y;
+      return -1;
     },
   };
   const [from, to] = [-MARGIN, CHUNK_SIZE + MARGIN];
   for (let x = x0 + from; x < x0 + to; x++) {
     for (let z = z0 + from; z < z0 + to; z++) {
-      if (toShore(x, z) >= 0 && !inMiddle(x, z)) {
+      const isInside = x >= x0 && z >= z0 && x < x0 + CHUNK_SIZE && z < z0 + CHUNK_SIZE;
+      // Around the piece only the columns matter that a tree may stand on.
+      if ((isInside || mayHoldTree(x, z)) && toShore(x, z) >= 0 && !inMiddle(x, z)) {
         generateColumn(x, z, land);
       }
     }
@@ -342,7 +350,8 @@ export function generatePiece(x0, z0, data) {
     for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
       for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
         const drawn = stamp ? stamp.get(x, y, z) : UNTOUCHED;
-        data[place++] = drawn === UNTOUCHED ? board.get(x, y, z) : drawn;
+        data[place] = drawn === UNTOUCHED ? board.get(x, y, z) : drawn;
+        place++;
       }
     }
   }

@@ -3,19 +3,19 @@
  *
  * What: C held down grows moss on whatever you look at, X raises two more guardians, Z is Bloomburst.
  *   X held down for two seconds makes all of them burst (golem-burst.js).
- *   Also breaking your own moss, "clear my moss", and telling a guardian what to do.
+ *   H opens the Gloom Domain. Also breaking your own moss, "clear my moss", and telling a guardian what to do.
  * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
  *   second. A creature in the way is trapped (entities/moss-trap.js); anything else is covered
  *   (world/moss.js). The host or single player does it at once; a friend's game asks the host with a
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
- * Exports: stepGloomroot, burstText, bloomburst, overgrowth, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
+ * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
  *   taskForAll, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
 import { clamp } from '../core/utils.js';
-import { G, P, S, W, NET } from '../core/state.js';
+import { E, G, P, S, W, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
@@ -38,16 +38,17 @@ import { wantsSparkstone, wantsSparkTool } from '../world/sparkstone.js';
 import { setMossGolems } from '../entities/moss-golems.js';
 import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
 import { burst } from '../entities/particles.js';
+import { realmOf } from '../world/frost-realm.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
-import { noteUse } from './duel.js';
+import { hitFoe, noteUse } from './duel.js';
+import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
 import { keysDown, isTyping } from './input.js';
 import { raycastBlock, aimCreature } from './tools.js';
 
 const REACH = 48;
-const OVERGROWTH_TRAPS = 12;
 const GROW_EVERY = 0.12;
 const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
 
@@ -319,35 +320,24 @@ export function sendTask(creatureId, text, both) {
   }
 }
 
-// ---- Z: Bloomburst ----
+// ---- H: the Gloom Domain ----
 
-/** H: a blast in every direction, and moss closes around the nearest creatures. */
-export function overgrowth({ hit, look, reach, owned, flat }) {
-  const list = targets()
-    .filter((creature) => creature.owner !== playerId() && creature.p.distanceTo(P.p) < reach)
-    .sort((a, b) => a.p.distanceToSquared(P.p) - b.p.distanceToSquared(P.p));
-  const mouth = P.p.clone();
-  mouth.y += 1;
-  for (let i = 0; i < 4; i++) {
-    const way = flat.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (i * Math.PI) / 2);
-    showBloom(mouth, way, reach);
-  }
-  look('swell', P.p, { s: reach, d: 1.2 });
-  const caught = canBuild() ? list.filter((creature) => !creature.foe).slice(0, OVERGROWTH_TRAPS) : [];
-  for (const creature of caught) {
-    if (NET.client) {
-      netSend({ k: 'grow', c: creature.id });
-    } else {
-      growForPlayer(localWho(), { creature });
+/** Opens it, or closes it: a realm of the kind "gloom", see world/frost-realm.js and entities/gloom-golems.js. */
+export function gloomDomain({ owned }) {
+  const closing = !!realmOf(playerId());
+  const problem = frostRealm('gloom');
+  if (!closing && problem === undefined) {
+    gainXp(owned, 5);
+    if (E.duel) {
+      // A teacher is not held by it, so the roots hit them once as it opens.
+      hitFoe(26, 'freeze', null, true);
     }
   }
-  gainXp(owned, Math.min(5, caught.length) * 3);
-  hit(
-    list.filter((creature) => !caught.includes(creature)),
-    { fx: 'shove' },
-  );
-  say(caught.length ? `Moss holds ${caught.length} creatures.` : 'The moss found nobody to hold.');
+  // An empty answer: nothing more to say, and no waiting after closing it.
+  return problem ?? (closing ? '' : undefined);
 }
+
+// ---- Z: Bloomburst ----
 
 /** Nothing solid between the two points. Moss lets the blast through. */
 function clearPath(from, to) {

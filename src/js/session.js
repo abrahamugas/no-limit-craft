@@ -352,7 +352,8 @@ export function saveWorld() {
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
-      ...E.mobs.filter((creature) => creature.owner),
+      // Those of a Gloom Domain go with it, and the domain isn't saved.
+      ...E.mobs.filter((creature) => creature.owner && !creature.domain),
     ].map((creature) => [
       creature.was || creature.k,
       +creature.p.x.toFixed(1),

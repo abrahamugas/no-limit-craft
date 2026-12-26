@@ -77,7 +77,10 @@ const SHOWS = {
   stampede: [['wave', 'self', 12, 1.4]],
   bloom: [['cone', 'hand', 9, 0.8]],
   moss: [['field', 'ahead', 3, 3]],
-  overgrowth: [['swell', 'self', 8, 1.2]],
+  gloomdomain: [
+    ['dome', 'self', 6, 3],
+    ['spikes', 'self', 6, 3],
+  ],
   corefrost: [
     ['beam', 'hand', 8, 0.5],
     ['orbit', 'ahead', 1.2, 2],

@@ -15,6 +15,8 @@
     "test:crafting": "node tests/crafting.mjs",
     "test:eye": "node tests/energy-eye.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs",
+    "test:domain": "node tests/gloom-domain.mjs",
+    "test:big-world": "node tests/big-world.mjs",
     "test:mimic": "node tests/mimic.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",
     "test:storm": "node tests/storm.mjs",

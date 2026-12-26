@@ -60,7 +60,7 @@ export function updateHudEveryFrame() {
   const goal = challengeStatus();
   $('goal').hidden = !goal;
   $('goal').textContent = goal;
-  const byPlants = P.fx.core > 0 ? P.coreIvy : P.caught && caughtKind() === 'garden';
+  const byPlants = P.fx.core > 0 ? P.coreIvy : P.caught && caughtKind() !== 'frost';
   $('frost').classList.toggle('ivy', !!byPlants);
   $('frost').style.opacity = P.fx.core > 0 ? 1.1 - (P.fx.core / P.coreTime) * 0.6 : P.caught ? 0.35 : 0;
   $('dread').style.opacity = P.fx.dread > 0 ? Math.min(1, P.fx.dread) : 0;

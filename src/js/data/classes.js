@@ -494,7 +494,8 @@ export const OWN_MOVE_SAYS = {
   bloom: 'a wide blast that throws everything in front of you back',
   raise: 'two stone guardians come out of the ground and do what you tell them',
   moss: 'hold the key and moss grows over whatever you look at, creatures too',
-  overgrowth: 'a blast all around you, and moss holds the nearest creatures',
+  gloomdomain:
+    'a giant dome of moss that nobody gets out of, where moss drains your enemies and golems hunt them',
   copy: 'you take the shape of the creature, block or player you look at',
   shape: 'type anything and you turn into it',
   revert: 'you are yourself again',
