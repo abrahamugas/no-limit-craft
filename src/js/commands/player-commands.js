@@ -20,13 +20,14 @@ import { setGraphics } from '../world/graphics.js';
 import { nearest } from '../entities/creatures.js';
 import { setMode, goToSpawn, unstickPlayer } from '../player/status.js';
 import { gainItem, itemName, wearSuit } from '../player/inventory.js';
+import { hasPower } from '../player/abilities.js';
 import { heal } from '../player/body.js';
 import { resizeSchool } from '../session.js';
 import { openHelp } from '../ui/help.js';
 import { classByWords } from '../data/classes.js';
 import { goToClass } from '../player/class-travel.js';
 import { findCreatureKey, findCount, findItem } from './parse.js';
-import { WANTS_SPARKSTONE } from '../world/sparkstone.js';
+import { wantsSparkstone } from '../world/sparkstone.js';
 import { inventBlock, inventWeapon } from './invent.js';
 
 const INVENT_WEAPON =
@@ -87,7 +88,10 @@ export function runPlayerCommand(raw, text) {
     wearSuit(null);
     return 'Suit off.';
   }
-  if (WANTS_SPARKSTONE.test(text)) {
+  if (wantsSparkstone(text)) {
+    if (hasPower('gloomroot') && !/pick ?axe/.test(text)) {
+      return 'You have no golems here to get it. Press X to raise two, then say it again.';
+    }
     return 'Nobody can give you Sparkstone. It hides in the rock of Emberdeep, the lava dimension: one in 220,000 trillion blocks. Only the headmaster\u2019s golems know where. Say: golems, get me 10 sparkstone';
   }
   if (/^(give|get|i want|i need|hand)\b/.test(text) && !/\b(zombie|mobs?)\b.*\b(to|toward)/.test(text)) {
