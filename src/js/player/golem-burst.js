@@ -3,7 +3,8 @@
  *
  * What: hold X for BURST_HOLD seconds and all of your Cairnroots burst. Each one hurts the other players
  *   close to it, and for THORN_SECONDS your own hits on players hurt as well, more for every golem that burst.
- *   Sparkstone knocks out a player in one hit. Any other hit on a friend does nothing, as it always was.
+ *   Sparkstone knocks out a player in one hit. Somebody frightened by your Shock and fear feels your
+ *   ordinary hits (player/dread.js). Any other hit on a friend does nothing, as it always was.
  * How: the host (or single player) decides. burstForPlayer() adds up how many golems stood near each player,
  *   removes the golems, remembers the stronger hits in `thorns` and tells everybody with a "rootburst" message.
  *   strikePlayer() is a hit by the local player. strikeForPlayer() checks it on the host, whose own list of
@@ -13,6 +14,7 @@
  *   stepGolemBurst, golemBurstText.
  * Careful: P.fx.thorns and P.thorns are only for the text on the screen and for knowing whether to ask.
  */
+import { playerId } from '../core/identity.js';
 import { clamp } from '../core/utils.js';
 import { P, NET } from '../core/state.js';
 import { BEATS_ALL } from '../data/weapons.js';
@@ -22,6 +24,7 @@ import { guardiansOf, tellPlayer } from '../entities/guardians.js';
 import { setCount, showRootburst } from '../entities/rootburst.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
+import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
 import { seeComing } from './eye.js';
 
@@ -138,7 +141,8 @@ export function strikeForPlayer(who, peerId, damage, effect) {
   }
   const extra = thorns.get(who.uid)?.extra || 0;
   const oneHit = BEATS_ALL.includes(effect);
-  if ((!extra && !oneHit) || now - (lastStrike.get(who.uid) ?? -1e9) < STRIKE_PAUSE) {
+  const helpless = isShaken(who.uid, peerId);
+  if ((!extra && !oneHit && !helpless) || now - (lastStrike.get(who.uid) ?? -1e9) < STRIKE_PAUSE) {
     return;
   }
   lastStrike.set(who.uid, now);
@@ -147,7 +151,8 @@ export function strikeForPlayer(who, peerId, damage, effect) {
 
 /** The local player hits a friend (an entry of NET.others). False when a hit does nothing now. */
 export function strikePlayer(friend, damage, effect) {
-  if (!(P.fx.thorns > 0) && !BEATS_ALL.includes(effect)) {
+  const helpless = isShaken(playerId(), friend.id);
+  if (!(P.fx.thorns > 0) && !BEATS_ALL.includes(effect) && !helpless) {
     return false;
   }
   if (friend.mode === 'creative' || friend.mode === 'spectator') {
@@ -157,7 +162,7 @@ export function strikePlayer(friend, damage, effect) {
     }
     return true;
   }
-  floatWord(friend.p, 'thorns!');
+  floatWord(friend.p, P.fx.thorns > 0 ? 'thorns!' : 'ouch!');
   burst(friend.p, THORN_COLORS, 12, 3);
   if (NET.client) {
     netSend({ k: 'strike', p: friend.id, d: damage, f: effect || 0 });

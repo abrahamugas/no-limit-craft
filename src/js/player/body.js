@@ -35,5 +35,6 @@ export function heal(amount) {
   }
 }
 
-/** Creatures can't see the player: a shadow cloak, or a block or item that keeps still. */
-export const isHidden = () => P.fx.cloak > 0 || (!!P.form?.hides && P.still > STILL_SECONDS);
+/** Creatures can't see the player: a shadow cloak, or a block or item that keeps still, or the cloud of the storm power. */
+export const isHidden = () =>
+  P.fx.cloak > 0 || P.storm?.kind === 2 || (!!P.form?.hides && P.still > STILL_SECONDS);

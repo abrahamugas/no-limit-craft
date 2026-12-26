@@ -16,6 +16,7 @@ import { rushText } from '../player/frost-rush.js';
 import { slowText } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
+import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
 import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
@@ -171,6 +172,7 @@ export function updatePowerHud() {
     slowText(),
     rushText(),
     burstText(),
+    rideText(),
     rocketText(),
   ]
     .filter(Boolean)
