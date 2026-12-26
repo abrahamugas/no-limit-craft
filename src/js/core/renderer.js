@@ -19,7 +19,8 @@ scene.fog = new THREE.Fog('#8fd6e8', 40, 110);
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.outputEncoding = THREE.sRGBEncoding;
 
-export const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 260);
+/** Far enough to see across a Frost Realm (world/frost-realm.js). */
+export const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 420);
 scene.add(camera);
 
 /** The lowest render scale. Zero would leave nothing to draw. */

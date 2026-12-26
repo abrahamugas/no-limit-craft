@@ -39,13 +39,14 @@ check('for ten minutes', Math.abs((await state('W.realms[0].left')) - 596) < 1);
 const cow = await state(`E.mobs.find((m) => m.k === 'cow').hp / E.mobs.find((m) => m.k === 'cow').t.hp`);
 check('everybody inside loses health', cow < 0.95 && cow > 0.8, cow);
 await run(
-  `E.mobs.find((m) => m.k === 'cow').p.set(200.5, 61, 221.5); E.mobs.find((m) => m.k === 'cow').v.set(0, 0, 30)`,
+  `E.mobs.find((m) => m.k === 'cow').p.set(200.5, 61, 355.5); E.mobs.find((m) => m.k === 'cow').v.set(0, 0, 30)`,
 );
 await tick(10);
 check(
   'nobody gets out',
-  (await state(`E.mobs.find((m) => m.k === 'cow').p.distanceTo(W.realms[0].p)`)) <= 22.1,
+  (await state(`E.mobs.find((m) => m.k === 'cow').p.distanceTo(W.realms[0].p)`)) <= 156.1,
 );
+check('it reaches 156 blocks in every direction', (await state('W.realms[0].r')) === 156);
 check('the owner is free and does not lose health', await state('P.caught === 0 && P.hp === 20'));
 await run('window.__nlc.saveWorld()');
 check(

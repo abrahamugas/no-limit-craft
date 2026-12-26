@@ -173,7 +173,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `population.js`      | Scatters wild creatures around the player, keeps big worlds populated while exploring, moves the pink cats into the castles, and stages the creatures on the start menu. |
 | `power-looks.js`     | Draws power moves with flying cubes.                                                                                                                                     |
 | `projectiles.js`     | Everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.                                                                            |
-| `realm-look.js`      | The dome, rim and snowfall of a Frost Realm.                                                                                                                             |
+| `realm-look.js`      | The barrier, dome and snowfall of a Frost Realm.                                                                                                                         |
 | `spawn-queue.js`     | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `teacher-model.js`   | Builds a teacher and the sign of a classroom.                                                                                                                            |
 | `teachers.js`        | The teachers: one in every classroom, with a sign over the door.                                                                                                         |

@@ -1,7 +1,7 @@
 /*
  * Frost Realms: the C move of the Snowcrown power.
  *
- * What: for ten minutes a dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
+ * What: for ten minutes a huge dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
  *   it, except its maker and their guardians, can't leave, is slower and loses health the whole time.
  * How: W.realms lists the open ones: { id, uid maker, p middle, r radius, left seconds }. The host also keeps
  *   `before` (what each castle block replaced), `queue` (blocks still to grow), `heart` (its position).
@@ -10,7 +10,7 @@
  *   draws the dome.
  *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
  *   uses or breaks the glowing heart in the castle.
- * Exports: REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
+ * Exports: REALM_SECONDS, REALM_SLOW, REALM_RADIUS, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
  *   holdsSomebody, sendRealms, applyRealmRows, editsWithoutRealms.
  * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
@@ -29,7 +29,10 @@ import { setBlocks } from './edits.js';
 export const REALM_SECONDS = 600;
 /** Share of their normal speed that is left to those who are caught. */
 export const REALM_SLOW = 0.5;
-const RADIUS = 22;
+/** 50 times the ground of the first realms, which had a radius of 22: 312 blocks from side to side. */
+export const REALM_RADIUS = 156;
+/** Nothing of the castle is farther out than this. */
+const CASTLE_REACH = 24;
 const WALL = 13;
 /** How far the pavilion with the heart is from the middle. */
 const PAVILION = 7;
@@ -140,7 +143,7 @@ export function applyRealmRows(rows) {
       id,
       uid,
       p: new THREE.Vector3(x, y, z),
-      r: clamp(r, 1, 40),
+      r: clamp(r, 1, REALM_RADIUS),
       left: clamp(left, 0, REALM_SECONDS),
     }));
 }
@@ -164,10 +167,10 @@ function openRealm(who) {
     Math.floor(who.p.y + 0.1),
     Math.floor(who.p.z) + 0.5,
   );
-  if (W.realms.some((other) => other.p.distanceTo(p) < other.r + RADIUS)) {
+  if (W.realms.some((other) => other.p.distanceTo(p) < other.r + REALM_RADIUS)) {
     return 'Another Frost Realm is too close.';
   }
-  const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(p) < RADIUS)];
+  const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(p) < CASTLE_REACH)];
   const wanted = new Map();
   const add = (x, y, z, block) => {
     if (inWorld(x, y, z) && y > 0 && !isSolid(x, y, z) && !holdsSomebody(x, y, z, bodies)) {
@@ -185,7 +188,7 @@ function openRealm(who) {
   // There is always a heart, even where the pavilion stands in a hill: it is the way out.
   const [heartX, heartZ] = [Math.floor(p.x), Math.floor(p.z) + PAVILION];
   let heartY = p.y + 2;
-  while (heartY < p.y + RADIUS - 6 && isSolid(heartX, heartY, heartZ)) {
+  while (heartY < p.y + 16 && isSolid(heartX, heartY, heartZ)) {
     heartY++;
   }
   const heart = voxelIndex(heartX, heartY, heartZ);
@@ -201,7 +204,7 @@ function openRealm(who) {
     id: nextId++,
     uid: who.uid,
     p,
-    r: RADIUS,
+    r: REALM_RADIUS,
     left: REALM_SECONDS,
     before,
     queue,
@@ -296,7 +299,10 @@ function grow(realm, dt) {
   }
   realm.timer = STEP_SECONDS;
   // Somebody may have walked or built there since the realm opened.
-  const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(realm.p) < realm.r)];
+  const bodies = [
+    ...everyone(),
+    ...E.mobs.filter((creature) => creature.p.distanceTo(realm.p) < CASTLE_REACH),
+  ];
   const later = [];
   const batch = realm.queue.splice(0, realm.perStep).filter(([index]) => {
     const x = index % WORLD_X;

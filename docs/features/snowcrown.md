@@ -6,7 +6,7 @@
 | --- | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | Z   | Build in snow      | Type anything, then right-click where you want it. It builds itself out of snow, layer by layer        |
 | X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out |
-| C   | Frost Realm        | A dome with an ice castle around you for 10 minutes. C again closes it                                 |
+| C   | Frost Realm        | A huge dome with an ice castle around you for 10 minutes. C again closes it                            |
 | J   | Tell the ice       | Only inside your own realm: type an order and the ice does it                                          |
 | H   | Crownfall          | Level 10: a crown as wide as a house drops where you look, throws what it hits and freezes up to 20    |
 
@@ -18,11 +18,11 @@
 
 **Being frozen.** The freeze takes exactly the health that is there when it starts, so healing can save you: a healing tile gives more than the cold takes. In creative mode a player is only slowed.
 
-**The Frost Realm.**
+**The Frost Realm.** It is 312 blocks from side to side, 50 times the ground of the first version, which was 44 blocks wide. That is most of a big world and all of a small one. A glowing wall of ice blocks, the barrier, stands at its edge and thins out into the dome.
 
 - Everybody inside except its owner (and the owner's guardians) can't get out, moves at half speed and loses health. A creature lasts about 40 seconds, and so does a player with full health.
 - Inside, the owner hits twice as hard, moves are ready twice as fast and X needs 5 seconds.
-- **Getting out:** right-click or break the glowing heart in the pavilion of the castle. That ends the realm for everybody. Whoever is knocked out is free, and the same realm can't hold them again.
+- **Getting out:** right-click or break the glowing heart in the pavilion of the castle. That ends the realm for everybody. When you are caught, the game says how far away the castle is. Whoever is knocked out is free, and the same realm can't hold them again.
 - It also ends when its owner is knocked out, leaves or travels. The next one can be opened after 60 seconds.
 - The castle only fills empty space. When it ends, everything is as before, and it is never saved.
 
@@ -48,12 +48,12 @@
 - `player/snowcrown.js` has X, C, H, the healing and what these do to you. `player/frost-rush.js` keeps the boosts.
 - `ui/snow-box.js` is the Z box. `commands/snow-designs.js` finds a design, `commands/snow-ai.js` asks Claude for one, and `player/snow-building.js` shows the preview, builds and melts.
 - `entities/core-frost.js` is the freeze: health per second and the ice that grows out of the middle.
-- `world/frost-realm.js` opens and closes realms, grows the castle and holds and drains creatures. `entities/realm-look.js` draws the dome.
+- `world/frost-realm.js` opens and closes realms, grows the castle and holds and drains creatures. `entities/realm-look.js` draws the barrier, the dome and the snow. They cost the same at any size.
 - `ui/ice-box.js` is the J box, `commands/ice-orders.js` understands orders and `player/ice-actions.js` carries them out.
 - `net/steal-messages.js` has the rules for stealing and how a thing changes hands without being copied or lost. `player/ice-steal.js` finds it in the victim's things.
 - `entities/crown.js` and `entities/crownfall.js` are the outfit and the huge move.
 - With friends, the host freezes creatures and runs realms, and checks each request (`net/snow-messages.js`). Every player's own game takes away that player's health.
 
-**Limits.** One snow design has at most 9,000 blocks and only one builds at a time. Realms can't overlap. A realm is 22 blocks in every direction. A friend's order can freeze one player at a time.
+**Limits.** One snow design has at most 9,000 blocks and only one builds at a time. Realms can't overlap, so there is hardly ever room for two in one world. A realm is 156 blocks in every direction (`REALM_RADIUS` in `world/frost-realm.js`). A friend's order can freeze one player at a time.
 
 **Tests.** `npm run test:snowcrown`, `npm run test:realm`, `npm run test:steal`, and a part of `npm run test:multiplayer`.

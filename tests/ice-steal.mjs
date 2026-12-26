@@ -266,9 +266,9 @@ check(
   (await has(sam, 'w:spear')) === 1 && (await has(sam, 'w:ray')) === 0 && (await has(alex, 'w:ray')) === 0,
 );
 await value(alex, '(P.freed = W.realms[0].id, 1)');
-await stand(alex, 240.5);
-await until(sam, seenAt('Alex', 240.5));
-await until(host, seenAt('Alex', 240.5));
+await stand(alex, 370.5);
+await until(sam, seenAt('Alex', 370.5));
+await until(host, seenAt('Alex', 370.5));
 await order(sam, "steal alex's whip");
 check(
   'only from somebody inside',

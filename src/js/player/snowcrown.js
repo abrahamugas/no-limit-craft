@@ -245,7 +245,10 @@ function stepCaught(dt) {
   }
   if (P.caught !== realm.id) {
     P.caught = realm.id;
-    say('You are caught in a Frost Realm! Right-click the glowing heart in the ice castle to break it.');
+    const steps = Math.round(realm.p.distanceTo(P.p));
+    say(
+      `You are caught in a Frost Realm! Right-click the glowing heart in the ice castle to break it. The castle is ${steps} blocks away.`,
+    );
     tone(110, 1.2, 'triangle', 520);
   }
   const away = P.p.clone().sub(realm.p);

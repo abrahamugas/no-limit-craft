@@ -52,7 +52,7 @@ import { stepGloomroot } from './player/gloomroot.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
 import { stepRealms } from './world/frost-realm.js';
-import { drawRealms } from './entities/realm-look.js';
+import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
 import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
@@ -302,6 +302,7 @@ function step(dt) {
     placeMenuCamera();
   }
   const daylight = updateSky(dt, S.clock);
+  tintFog();
   renderer.render(scene, camera);
   renderHand(daylight);
 }
