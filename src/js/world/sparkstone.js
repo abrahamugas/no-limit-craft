@@ -1,16 +1,19 @@
 /*
  * Sparkstone: the very rare rock that the Sparkstone pickaxe comes out of.
  *
- * What: one in a thousand blocks of rock in Emberdeep, the lava dimension, hides Sparkstone. You only see
- *   it once you break that block: it stays there glowing, and taking it gives you the pickaxe.
+ * What: one in 220,000 trillion blocks of rock in Emberdeep, the lava dimension, hides Sparkstone. That is
+ *   the owner's choice: nobody will ever dig one up. The headmaster's Cairnroots always can (JOBS.spark in
+ *   entities/guardians.js) and bring it as a block. Breaking a Sparkstone block gives the pickaxe.
  *   The story: when lightning strikes a lava lake, the splinter cools from the outside in and the
  *   lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is
  *   the one thing that makes roots let go.
  * How: hidesSparkstone() works it out from the world's seed and the place of the block, so everybody in a
- *   world digs in the same rock, and breaking and reloading doesn't change anybody's luck.
+ *   world digs in the same rock, and breaking and reloading doesn't change anybody's luck. One number from
+ *   hash2() has only 32 bits, far too coarse for odds like these, so two have to be lucky at once.
  *   player/tools.js asks before it breaks a block by hand, and calls takeSparkstone() for the glowing one.
  *   What the pickaxe does to a Cairnroot is in hurtCreature() (entities/creatures.js).
- * Exports: SPARKSTONE_ODDS, SPARK_PICK, hidesSparkstone, showSparkstone, takeSparkstone.
+ * Exports: SPARK_PICK, WANTS_SPARKSTONE, luckySparkstones, SPARK_PLACE, sparkReport,
+ *   hidesSparkstone, showSparkstone, takeSparkstone.
  * Careful: only rock that has never been changed counts, so building walls and breaking them is no way to
  *   find it. Nothing else may give the pickaxe away: `found` in data/weapons.js keeps it out of the Items
  *   screen, chests and commands.
@@ -25,7 +28,10 @@ import { say } from '../ui/log.js';
 import { setBlocks } from './edits.js';
 import { hash2 } from './noise.js';
 
-export const SPARKSTONE_ODDS = 1 / 1000;
+/** 1 in 440 million, and at the same time 1 in 500 million: together 1 in 220,000 trillion. */
+const ODDS = [1 / 440e6, 1 / 500e6];
+/** Does a sentence ask for Sparkstone? */
+export const WANTS_SPARKSTONE = /spark(s|le)?[ -]?stones?/;
 export const SPARK_PICK = 'w:sparkpick';
 const SPARKS = ['#9df3ff', '#ffffff', '#ffb35c'];
 
@@ -36,6 +42,27 @@ const middleOf = (index) =>
     (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
   );
 
+const isLucky = (roll) => ODDS.every((odds, turn) => roll(turn) < odds);
+
+/** How many of this many rocks hold Sparkstone, for guardians that search with everybody's luck. */
+export function luckySparkstones(rocks) {
+  let found = 0;
+  for (let i = 0; i < rocks; i++) {
+    found += isLucky(Math.random) ? 1 : 0;
+  }
+  return found;
+}
+
+/** Asked for in another dimension. */
+export const SPARK_PLACE =
+  'Sparkstone is only in Emberdeep, the lava dimension. Say: travel to emberdeep. Your Cairnroots come along.';
+
+/** What guardians say when they stop looking. */
+export const sparkReport = ({ known, got, searched }) =>
+  known || got
+    ? `Your Cairnroots brought you ${got} Sparkstone. Held in your hand it beats anything in one hit. Put one down and break it for the pickaxe, which breaks Cairnroots too.`
+    : `Your Cairnroots looked through ${searched.toLocaleString('en-US')} rocks and found no Sparkstone. The chance is 1 in 220,000 trillion for each.`;
+
 export function hidesSparkstone(index) {
   const block = BLOCKS[W.vox[index]];
   if (W.dimension !== 'emberdeep' || !block || block.liquid || block.soft || block.box || block.act) {
@@ -44,7 +71,7 @@ export function hidesSparkstone(index) {
   const x = index % WORLD_X;
   const z = Math.floor(index / WORLD_X) % WORLD_Z;
   const y = Math.floor(index / WORLD_X / WORLD_Z);
-  return !W.edits.has(index) && hash2(x, z, 7919 * (y + 1)) < SPARKSTONE_ODDS;
+  return !W.edits.has(index) && isLucky((turn) => hash2(x, z, 7919 * (y + 1) + turn * 104729));
 }
 
 /** The rock around it breaks away and it lies open. */
@@ -52,7 +79,7 @@ export function showSparkstone(index) {
   setBlocks([[index, SPARKSTONE]]);
   burst(middleOf(index), SPARKS, 60, 6);
   tone(520, 0.9, 'triangle', 1560);
-  say('You found Sparkstone! Only one in a thousand rocks hides it. Break it to take the pickaxe out.');
+  say('You found Sparkstone! Only one in 220,000 trillion rocks hides it. Break it to take the pickaxe out.');
 }
 
 export function takeSparkstone(index) {

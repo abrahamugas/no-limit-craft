@@ -94,7 +94,7 @@ export const POWERS = {
     alias: /^(gloom|gloom ?roots?|moss|skulk|sculk|skull)$/,
     moves: [
       ['Bloomburst', 'bloom'],
-      ['Raise guardians', 'raise'],
+      ['Raise or burst', 'raise'],
       ['Hold for moss', 'moss'],
       ['Overgrowth', 'overgrowth'],
     ],

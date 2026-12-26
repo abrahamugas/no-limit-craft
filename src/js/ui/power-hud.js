@@ -11,6 +11,7 @@
 import { $, el, makeCanvas } from '../core/utils.js';
 import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
+import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { openIceBox } from './ice-box.js';
@@ -34,6 +35,9 @@ function moveButton(move, slot, level) {
     event.preventDefault();
     if (!move.hold) {
       useMove(slot);
+    }
+    // Raising guardians is one tap, but holding that button does something else (player/golem-burst.js).
+    if (!move.hold && move.kind !== 'raise') {
       return;
     }
     // Listen on the window, because the panel is drawn again whenever the power grows.
@@ -159,6 +163,7 @@ export function updatePowerHud() {
     ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
     realm ? `Frost Realm: ${minutes}` : '',
     rushText(),
+    burstText(),
   ]
     .filter(Boolean)
     .join('\n');

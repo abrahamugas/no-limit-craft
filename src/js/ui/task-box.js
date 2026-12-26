@@ -1,7 +1,7 @@
 /*
  * The box for giving a guardian a task.
  *
- * What: opens when you punch your own Cairnroot. Type a task and choose whether this one or all of them do it.
+ * What: opens when you punch your own Cairnroot. Type a task: all of them do it, or only this one.
  * How: a plain dialog. sendTask() in player/gloomroot.js passes the words on; the answer appears as a
  *   message on the screen.
  * Exports: openTaskBox.
@@ -19,11 +19,11 @@ const IDEAS = [
   'stay here',
   'guard me',
   'get me 10 wood',
+  'get me 10 sparkstone',
   'bring me a cow',
   'trap the nearest zombie',
   'dig a hole',
   'build a tower',
-  'go away',
 ];
 
 const FOR_ALL = [
@@ -38,7 +38,7 @@ export function openTaskBox(guardian) {
   const input = el('input', {
     id: 'task',
     maxLength: 200,
-    placeholder: 'What should it do?',
+    placeholder: count > 1 ? 'What should they do?' : 'What should it do?',
     'aria-label': 'What should it do?',
     autocomplete: 'off',
     style: 'flex:1 1 260px',
@@ -50,24 +50,29 @@ export function openTaskBox(guardian) {
     }
   };
   showModal(
-    el('div', { className: 'row' }, el('h2', { textContent: 'Give your Cairnroot a task' }), backButton()),
+    el(
+      'div',
+      { className: 'row' },
+      el('h2', { textContent: count > 1 ? 'Give your Cairnroots a task' : 'Give your Cairnroot a task' }),
+      backButton(),
+    ),
     el(
       'form',
       {
         className: 'row',
         onsubmit(event) {
           event.preventDefault();
-          give(input.value, false);
+          give(input.value, true);
         },
       },
       input,
-      el('button', { className: 'go', textContent: 'This one does it' }),
+      el('button', { className: 'go', textContent: count > 1 ? `All ${count} do it` : 'Do it' }),
       ...(count > 1
         ? [
             el('button', {
               type: 'button',
-              textContent: count === 2 ? 'Both do it' : `All ${count} do it`,
-              onclick: () => give(input.value, true),
+              textContent: 'Only this one',
+              onclick: () => give(input.value, false),
             }),
           ]
         : []),
@@ -75,7 +80,7 @@ export function openTaskBox(guardian) {
     el(
       'div',
       { className: 'row small' },
-      ...IDEAS.map((idea) => el('button', { textContent: idea, onclick: () => give(idea, false) })),
+      ...IDEAS.map((idea) => el('button', { textContent: idea, onclick: () => give(idea, true) })),
     ),
     el('p', { textContent: 'For all of them:' }),
     el(
