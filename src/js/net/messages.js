@@ -83,6 +83,7 @@ import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../comm
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
 import { mayEnter } from './invites.js';
+import { accountOf, newcomerRank } from './away.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
 import { STORM_REQUESTS, handleStormAnswer, handleStormRequest, showFriendsBolt } from './storm-messages.js';
 import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
@@ -468,10 +469,10 @@ function handleClientRequest(from, message, role) {
 
 export function handleMessage(from, message) {
   const fromHost = from === NET.hostId && NET.client;
-  const role = fromHost ? 'headmaster' : G.roles[from] || 'member';
+  const role = fromHost ? 'headmaster' : G.roles[from] || newcomerRank(from);
   const mayBuild = RANK[role] > 0;
   if (message.k === 'hello' && NET.hosting) {
-    if (mayEnter(G.world, message.u)) {
+    if (mayEnter(G.world, message.u, accountOf(from))) {
       sendWorldTo(from);
     }
     return;

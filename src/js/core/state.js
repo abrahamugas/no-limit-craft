@@ -128,6 +128,7 @@ export const NET = {
   lobby: null,
   queue: [], // outgoing messages, sent one at a time by net/sync.js
   hostId: null,
+  joined: null, // client: what the host shows in the lobby (net/connection.js)
   others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
   //   crown level of an active Snowcrown, rockets level of active Rocket Fists, fists loaded kind or -1,
   //   frost seconds left of being frozen from inside, storm level of an active storm power,

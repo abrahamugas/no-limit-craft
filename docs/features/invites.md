@@ -12,7 +12,7 @@
 
 **Limits.**
 
-- The owner must share the game page with friends first, as Contributor.
+- The owner must share the game page with friends first, as Editor when they are outside the owner's Claude organization, as Contributor when they are inside it. Editors can also change the page itself.
 - An invitation belongs to the friend's browser, not to the name. In another browser they need a new one.
 - It keeps the world out of other people's lists, but it is no lock against somebody who changes the game's code.
 - At most 50 invited players for each world.

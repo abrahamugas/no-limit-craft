@@ -24,6 +24,8 @@ import { clearCreatures } from '../entities/creatures.js';
 import { spawnMenuCreatures } from '../entities/population.js';
 import { getLobby, joinNote, joinWorld } from '../net/connection.js';
 import { announceWaiting, answerCall, myInvites, openWorlds } from '../net/invites.js';
+import { comeIn, forgetOnline, openOwn, saveOnline } from '../net/away.js';
+import { isAccount, keyOf } from '../net/online.js';
 import { say } from './log.js';
 import { drawInviteTab } from './invite-screen.js';
 import { playWorld } from '../session.js';
@@ -50,6 +52,31 @@ function createWorldRecord(name, terrain, mode) {
   return world;
 }
 
+/** Play a world of this player. One with invited players first gets what they built in the meantime. */
+function startWorld(world, text) {
+  if (world.guests?.length || world.online) {
+    startOnlineWorld(world, text);
+  } else {
+    playWorld(world);
+  }
+}
+
+async function startOnlineWorld(world, text) {
+  $('menu').inert = true;
+  menuNote(world.online ? 'Getting your world\u2026' : '');
+  const news = await openOwn(world).catch(() => '');
+  $('menu').inert = false;
+  menuNote('');
+  playWorld(world);
+  [text, news].filter(Boolean).forEach((line) => say(line));
+  saveOnline();
+}
+
+function menuNote(text) {
+  $('menusay').textContent = text;
+  $('menusay').hidden = !text;
+}
+
 function worldRow(world) {
   const deleteButton = el('button', {
     textContent: 'Delete',
@@ -58,6 +85,7 @@ function worldRow(world) {
         store.worlds = store.worlds.filter((other) => other !== world);
         persist();
         drawWorlds();
+        forgetOnline(world).catch(() => {});
       } else {
         deleteButton.dataset.s = 1;
         deleteButton.textContent = 'Really delete?';
@@ -68,7 +96,7 @@ function worldRow(world) {
   return el(
     'div',
     { className: 'w' },
-    el('button', { onclick: () => playWorld(world) }, world.name, el('small', { textContent: details })),
+    el('button', { onclick: () => startWorld(world) }, world.name, el('small', { textContent: details })),
     deleteButton,
   );
 }
@@ -104,6 +132,9 @@ export function drawTerrainChoices() {
   $('terrnote').textContent = TERRAINS[chosenTerrain][1];
 }
 
+/** Friends can go into worlds that are saved online without their owner. */
+const isOnlineInvite = (invite) => isAccount(invite.o);
+
 function hostButton({ peer, h: host }) {
   return el('button', {
     className: 'go',
@@ -111,7 +142,16 @@ function hostButton({ peer, h: host }) {
     onclick(event) {
       event.target.disabled = true;
       event.target.textContent = 'Joining\u2026';
-      joinWorld({ peer, c: host.c });
+      if (isAccount(host.a) && host.k === keyOf(host.a, host.id) && host.o !== 1) {
+        comeIn({
+          id: host.id,
+          o: host.a,
+          n: String(host.n).slice(0, 24),
+          w: String(host.ow).slice(0, 16),
+        });
+      } else {
+        joinWorld({ peer, c: host.c, h: host });
+      }
     },
   });
 }
@@ -143,16 +183,25 @@ export async function drawHosts() {
   const call = answerCall(worlds);
   if (call) {
     note(`${String(call.h.w).slice(0, 16)} invited you. Joining\u2026`);
-    joinWorld({ peer: call.peer, c: call.h.c });
+    joinWorld({ peer: call.peer, c: call.h.c, h: call.h });
     return;
   }
   list.replaceChildren(
     ...worlds.map(hostButton),
-    ...offline.map((invite) =>
-      el('p', {
-        textContent: `You are invited to ${invite.n}. You can come in when ${invite.w} is playing it.`,
+    ...offline.filter(isOnlineInvite).map((invite) =>
+      el('button', {
+        className: 'go',
+        textContent: `Go to ${invite.n} while ${invite.w} is away`,
+        onclick: () => comeIn(invite),
       }),
     ),
+    ...offline
+      .filter((invite) => !isOnlineInvite(invite))
+      .map((invite) =>
+        el('p', {
+          textContent: `You are invited to ${invite.n}. You can come in when ${invite.w} is playing it.`,
+        }),
+      ),
     el('p', {
       textContent: 'To be invited, stay on this screen and tell your friend the name you typed above.',
     }),
@@ -182,8 +231,7 @@ export function showTab(name) {
       (world, text) => {
         // The pause screen has the same form, and ids may exist only once.
         $('t-invite').replaceChildren();
-        playWorld(world);
-        say(text);
+        startWorld(world, text);
       },
       () => createWorldRecord('My world', 'isles', 'creative'),
     );
@@ -194,12 +242,17 @@ export function showTab(name) {
 }
 
 export function initMenu() {
+  if (store.invites?.length || store.worlds.some((world) => world.online)) {
+    // The lobby needs a moment to say who is here.
+    getLobby();
+  }
   document.querySelectorAll('[data-tab]').forEach((button) => {
     button.onclick = () => showTab(button.dataset.tab);
   });
   $('create').onclick = () =>
-    playWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
-  $('quick').onclick = () => playWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
+    startWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
+  $('quick').onclick = () =>
+    startWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
   $('nick').value = store.nick || 'Player ' + Math.floor(rnd(10, 99));
   $('nick').oninput = () => {
     store.nick = $('nick').value.trim().slice(0, 16);

@@ -16,6 +16,7 @@ import { RANK, MODES } from '../core/constants.js';
 import { G, NET } from '../core/state.js';
 import { otherPlayers } from '../net/link.js';
 import { announceWorld, hostWorld } from '../net/connection.js';
+import { changeGuests, startOnline } from '../net/away.js';
 import { canUseCommands, rankRefusal, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { setMode } from '../player/status.js';
 import { quitToMenu } from '../session.js';
@@ -107,9 +108,12 @@ function inviteSection() {
     inviteForm({
       chosenWorld: () => world,
       worldToInvite: () => world,
-      onInvited() {
-        const opened = NET.hosting ? announceWorld() : hostWorld(false);
-        Promise.resolve(opened).then((result) => typeof result === 'string' && say(result));
+      async onInvited() {
+        const result = NET.hosting ? await announceWorld() : await hostWorld(false);
+        if (typeof result === 'string') {
+          say(result);
+        }
+        await (world.online ? changeGuests(world, () => {}) : startOnline(world));
       },
     }),
   ];
@@ -143,7 +147,10 @@ export function openPause() {
       el('h2', { textContent: G.world.name }),
       backButton(),
       el('button', { textContent: 'Help', onclick: openHelp }),
-      el('button', { textContent: NET.client ? 'Leave' : 'Save and quit', onclick: quitToMenu }),
+      el('button', {
+        textContent: NET.client || G.world.away ? 'Leave' : 'Save and quit',
+        onclick: quitToMenu,
+      }),
     ),
     el('h3', { textContent: 'Game mode' }),
     modeButtons,

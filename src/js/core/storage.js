@@ -12,7 +12,8 @@
  *   custom: [invented blocks], weapons: {invented weapons}, chests, inv, bar, armor, pos, mobs,
  *   size, start, powers, active, played, where, moss, gloom: [player ids a headmaster gave Gloomroot],
  *   claims and revoked: who has which power (player/claims.js), ranked: 1 once the creator is headmaster,
- *   guests: [{ u player id, n nickname }] invited for good (net/invites.js),
+ *   guests: [{ u player id, n nickname, a account, b 1 when they may build while the owner is away }] invited
+ *   for good (net/invites.js), online: { o account, v, old backups } when it is also saved online (net/away.js),
  *   dims: { dimension: { edits, chests, pos, mobs, moss } } }.
  *   session.js writes it; keep the shape so old saves still load. localStorage can be missing or
  *   full, so both reading and writing are wrapped and persist() reports failure instead of throwing.

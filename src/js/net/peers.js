@@ -12,7 +12,7 @@
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
- *   left. The host gives each newcomer the rank "member".
+ *   left. The host gives each newcomer their rank (net/away.js).
  * Exports: handlePeers.
  * Careful: presence comes from other browsers, so it is validated: four finite numbers, a known suit,
  *   a name cut to 16 characters. If the host leaves, clients are sent back to the menu. Spectators
@@ -33,6 +33,8 @@ import { dropLent } from '../player/claims.js';
 import { say } from '../ui/log.js';
 import { showTab } from '../ui/menu.js';
 import { joinNote } from './connection.js';
+import { followRun, newcomerRank } from './away.js';
+import { isAccount, keyOf } from './online.js';
 import { quitToMenu } from '../session.js';
 
 function removeDeparted(leftPeers) {
@@ -49,9 +51,15 @@ function removeDeparted(leftPeers) {
       }
     }
     if (NET.client && peer.peer === NET.hostId && G.on) {
+      const { id, k: key, a: o, n, ow } = NET.joined || {};
       quitToMenu();
-      showTab('join');
-      joinNote('Your friend closed the world.');
+      const text = 'Your friend closed the world.';
+      if (isAccount(o) && key === keyOf(o, id)) {
+        followRun({ id, o, n: String(n).slice(0, 24), w: String(ow).slice(0, 16) }, text);
+      } else {
+        showTab('join');
+        joinNote(text);
+      }
     }
   }
 }
@@ -82,9 +90,9 @@ function addPlayer(peerId, name, suitKey, position, look) {
   };
   NET.others.set(peerId, other);
   if (NET.hosting && !G.roles[peerId]) {
-    G.roles[peerId] = 'member';
+    G.roles[peerId] = newcomerRank(peerId);
     broadcastRoles();
-    say(name + ' joined as a member.');
+    say(`${name} joined as a ${G.roles[peerId]}.`);
   }
   return other;
 }

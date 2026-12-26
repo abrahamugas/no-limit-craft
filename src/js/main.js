@@ -74,6 +74,7 @@ import { stepBlooms } from './entities/bloom.js';
 import { stepRootbursts } from './entities/rootburst.js';
 import { initInput } from './player/input.js';
 import { runCommand } from './commands/run.js';
+import { saveOnline, startOnlineTimer } from './net/away.js';
 import { everyone, friendsAreHere } from './net/link.js';
 import { startNetworkTimers } from './net/sync.js';
 import { updateHudEveryFrame } from './ui/hud.js';
@@ -352,6 +353,7 @@ initCommandBar();
 initHudButtons();
 initMenu();
 startAutosave();
+startOnlineTimer();
 startNetworkTimers();
 addEventListener('resize', resizeView);
 setRenderScale(G.set.renderScale);
@@ -386,5 +388,6 @@ window.__nlc = {
   saveWorld,
   playWorld,
   quitToMenu,
+  saveOnline,
   travelTo,
 };

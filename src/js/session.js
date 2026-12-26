@@ -58,6 +58,7 @@ import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { friendsAreHere, otherPlayers } from './net/link.js';
 import { leaveWorld, welcomeGuests } from './net/connection.js';
+import { endRun } from './net/away.js';
 import { sendWorldTo } from './net/messages.js';
 import { say } from './ui/log.js';
 import { drawHud } from './ui/hud.js';
@@ -119,7 +120,7 @@ export function beginPlaying(world) {
   G.g = 1;
   G.mode = world.mode;
   G.chests = placeOf(world, W.dimension).chests || {};
-  if (!world.visit) {
+  if (!NET.client) {
     startClaims();
   }
   G.roles = {};
@@ -179,7 +180,8 @@ function loadPlace(world, dimension) {
   loadWorld(world.seed, world.terrain, place.edits, world.custom, {
     size: world.size,
     dimension,
-    castles: G.set.castles,
+    // A friend who plays it while the owner is away needs the owner's land, not their own setting.
+    castles: world.away ? world.castles !== false : G.set.castles,
     school: world.school,
   });
   unpackMoss(place.moss);
@@ -200,9 +202,9 @@ function populate(place) {
   }
 }
 
-/** Start playing one of the player's own saved worlds. */
+/** Start playing one of the player's own saved worlds, or a friend's who is away (net/away.js). */
 export function playWorld(world) {
-  G.owner = true;
+  G.owner = !world.away;
   G.role = Object.hasOwn(RANK, world.role ?? '') ? world.role : 'headmaster';
   if (!world.ranked) {
     // Creators used to start as operator and had to ask for headmaster.
@@ -217,7 +219,7 @@ export function playWorld(world) {
   for (const key in world.weapons || {}) {
     WEAPONS[key] = world.weapons[key];
   }
-  const schoolNews = chooseSchool(world);
+  const schoolNews = world.away ? '' : chooseSchool(world);
   const dimension = DIMENSIONS[world.where] ? world.where : 'home';
   const place = loadPlace(world, dimension);
   const isNew = !place.pos;
@@ -321,6 +323,10 @@ export function saveWorld() {
     saveVisit(world);
     return;
   }
+  if (world.away) {
+    // Goes on below, because the online copy is made from the record. The record is not in the store.
+    saveVisit(world);
+  }
   Object.assign(world, {
     mode: G.mode,
     role: G.role,
@@ -363,6 +369,7 @@ export function saveWorld() {
 
 export function quitToMenu() {
   saveWorld();
+  endRun();
   leaveWorld();
   G.on = false;
   G.owner = true;

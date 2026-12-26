@@ -60,3 +60,17 @@
 #invsay:empty {
   display: none;
 }
+#menusay {
+  margin: 0 0 12px;
+}
+.tick {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+}
+.tick input {
+  width: 24px;
+  min-height: 24px;
+  accent-color: var(--mint);
+}

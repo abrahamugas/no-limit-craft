@@ -4,8 +4,8 @@
  * What: connects this browser to friends through the page's "room" service.
  * How: the hosted game page provides `window.claude.use('room')`. Everyone on the page sits in one
  *   lobby; a host advertises an open world in their lobby presence as { h: { c code, n world name,
- *   w host nickname, id world id, i invited player ids, f players called in just now, o 1 when
- *   open to everybody } } (net/invites.js explains i and f) and opens a second room named "ww-<code>". A friend who picks that world
+ *   w host nickname, id world id, i invited player ids, g their accounts, f players called in just now, o 1 when
+ *   open to everybody } } (net/invites.js explains i, g and f; net/away.js adds k, a and ow) and opens a second room named "ww-<code>". A friend who picks that world
  *   joins the same room and keeps sending "hello" every three seconds until the host answers with the
  *   world ("init", handled in net/messages.js). The host simulates creatures; everyone shares blocks.
  * Exports: getLobby, hostWorld, announceWorld, welcomeGuests, joinNote, joinWorld, leaveWorld.
@@ -22,6 +22,7 @@ import { drawHosts } from '../ui/menu.js';
 import { refreshInvites } from '../ui/invite-screen.js';
 import { say } from '../ui/log.js';
 import { announceWaiting } from './invites.js';
+import { runInfo, yieldIfAsked } from './away.js';
 import { nickname } from './link.js';
 import { handleMessage } from './messages.js';
 import { handlePeers } from './peers.js';
@@ -55,6 +56,7 @@ export async function getLobby() {
           drawHosts();
         }
         refreshInvites();
+        yieldIfAsked();
       },
       () => {
         NET.lobby = null;
@@ -87,7 +89,9 @@ export function announceWorld() {
   }
   const { id, name, guests = [] } = G.world;
   const world = { c: NET.code, n: name.slice(0, 24), w: nickname(), id, i: guests.map((guest) => guest.u) };
-  return NET.lobby.presence({ h: { ...world, f: NET.called, o: NET.openToAll ? 1 : 0 } });
+  const accounts = guests.map((guest) => guest.a).filter(Boolean);
+  const how = { g: accounts, f: NET.called, o: NET.openToAll ? 1 : 0, ...runInfo() };
+  return NET.lobby.presence({ h: { ...world, ...how } });
 }
 
 let opening = Promise.resolve();
@@ -157,7 +161,7 @@ function failToJoin(text) {
   drawHosts();
 }
 
-/** Join a host found in the lobby: { peer, c code }. */
+/** Join a host found in the lobby: { peer, c code, h what the host shows there }. */
 export async function joinWorld(host) {
   try {
     learnOwnPeerId(NET.lobby);
@@ -165,6 +169,7 @@ export async function joinWorld(host) {
     joinNote('');
     announceWaiting(false);
     NET.hostId = host.peer;
+    NET.joined = host.h || null;
     await openRoom(host.c);
     NET.waiting = true;
     const askForWorld = () => {
@@ -173,7 +178,7 @@ export async function joinWorld(host) {
       }
       NET.room.emit('g', { k: 'hello', u: playerId() }).catch(() => {
         failToJoin(
-          'You need the Contributor role on this page to join in. Ask your friend to change it in Share.',
+          'You may look at this page but not play together yet. Ask your friend to share it with you as Editor.',
         );
       });
       NET.retryTimer = setTimeout(askForWorld, 3000);

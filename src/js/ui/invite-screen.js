@@ -6,12 +6,15 @@
  * How: inviteForm(options) builds the form once; its refresh() redraws only the lists around the name box,
  *   so that somebody arriving in the lobby never clears what is being typed. The start menu picks a world
  *   and starts it with the invitation; the pause screen invites into the world being played.
+ *   Each friend has a button for whether they may build while the owner is away. The start menu also lists the
+ *   backups from before friends built (net/away.js).
  * Exports: drawInviteTab, refreshInvites, inviteForm.
  * Careful: the rules are in net/invites.js. Names come from other browsers: only ever set them as text.
  */
 import { $, el } from '../core/utils.js';
 import { store } from '../core/storage.js';
-import { announceWorld, getLobby } from '../net/connection.js';
+import { changeGuests, goBack } from '../net/away.js';
+import { getLobby } from '../net/connection.js';
 import { invitePlayer, removeGuest, waitingPlayers } from '../net/invites.js';
 
 /** The form on the screen, if any. */
@@ -24,20 +27,66 @@ export function refreshInvites() {
   }
 }
 
-function guestRow(world, guest) {
+/** A button that may take a few seconds, because the online copy is brought up to date first. */
+function slowButton(props, label, work, report) {
+  return el('button', {
+    type: 'button',
+    textContent: label,
+    ...props,
+    async onclick(event) {
+      const button = event.currentTarget;
+      if (props.confirm && button.textContent !== props.confirm) {
+        button.textContent = props.confirm;
+        return;
+      }
+      shown.inert = true;
+      button.textContent = 'One moment\u2026';
+      const form = shown;
+      const text = await work();
+      form.inert = false;
+      report(text || '');
+      refreshInvites();
+    },
+  });
+}
+
+function guestRow(world, guest, report) {
   return el(
     'div',
     { className: 'pl' },
     el('b', { textContent: guest.n, style: 'flex:1' }),
-    el('button', {
-      textContent: 'Remove',
-      'aria-label': 'Remove the invitation of ' + guest.n,
-      onclick() {
-        removeGuest(world, guest);
-        announceWorld();
-        refreshInvites();
+    slowButton(
+      {
+        'aria-pressed': !!guest.b,
+        disabled: !guest.a,
+        title: guest.a ? '' : 'They have to be signed in when you invite them.',
       },
+      guest.b ? 'Builds while you\u2019re away' : 'Only looks while you\u2019re away',
+      () =>
+        changeGuests(world, () => {
+          guest.b = guest.b ? 0 : 1;
+        }),
+      report,
+    ),
+    slowButton(
+      { 'aria-label': 'Remove the invitation of ' + guest.n },
+      'Remove',
+      () => changeGuests(world, () => removeGuest(world, guest)),
+      report,
+    ),
+  );
+}
+
+function backupRow(world, backup, report) {
+  const when = new Date(backup.t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return el(
+    'div',
+    { className: 'pl' },
+    el('span', {
+      textContent: `${when}, ${backup.by ? `before ${backup.by} built` : 'before you went back'}`,
+      style: 'flex:1',
     }),
+    slowButton({ confirm: 'Really go back?' }, 'Go back', () => goBack(world, backup), report),
   );
 }
 
@@ -45,11 +94,16 @@ function guestRow(world, guest) {
  * chosenWorld() is the world whose invitations are listed, or undefined when there is none yet.
  * worldToInvite() is the world to invite into, made if needed. onInvited(world, text) runs afterwards.
  */
-export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '' }) {
+export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '', withBackups }) {
   const name = el('input', { maxLength: 16, id: 'invname', autocomplete: 'off' });
   const note = el('p', { role: 'status', id: 'invsay' });
   const waiting = el('div', { className: 'row', id: 'invwait' });
   const guests = el('div', { className: 'form', id: 'invguests' });
+  const backups = el('div', { className: 'form', id: 'invbackups' });
+  const mayBuild = el('input', { type: 'checkbox', id: 'invbuild' });
+  const report = (text) => {
+    note.textContent = text;
+  };
   const send = el('button', { className: 'go', textContent: 'Invite', type: 'submit' });
   const form = el(
     'form',
@@ -64,7 +118,7 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '' 
           return;
         }
         const { world, text } = lobby
-          ? invitePlayer(name.value, worldToInvite)
+          ? invitePlayer(name.value, worldToInvite, mayBuild.checked)
           : { text: 'Inviting works on the game\u2019s shared page, while you are signed in.' };
         note.textContent = text;
         if (world) {
@@ -81,9 +135,11 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '' 
     picker,
     el('label', {}, 'Player name', name),
     waiting,
+    el('label', { className: 'tick' }, mayBuild, 'May build while I\u2019m away'),
     send,
     note,
     guests,
+    backups,
   );
   form.refresh = () => {
     const players = waitingPlayers();
@@ -104,8 +160,14 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '' 
     const list = world?.guests || [];
     guests.hidden = !list.length;
     guests.replaceChildren(
-      el('p', { textContent: `Invited to ${world?.name}. They can come in whenever you play it:` }),
-      ...list.map((guest) => guestRow(world, guest)),
+      el('p', { textContent: `Invited to ${world?.name}. They can come in whenever they want:` }),
+      ...list.map((guest) => guestRow(world, guest, report)),
+    );
+    const old = (withBackups && world?.online?.old) || [];
+    backups.hidden = !old.length;
+    backups.replaceChildren(
+      el('p', { textContent: 'Versions from before your friends built:' }),
+      ...old.map((backup) => backupRow(world, backup, report)),
     );
   };
   shown = form;
@@ -127,6 +189,7 @@ export function drawInviteTab(start, createWorld) {
       chosenWorld,
       worldToInvite: () => chosenWorld() || createWorld(),
       onInvited: start,
+      withBackups: true,
       picker: store.worlds.length ? el('label', {}, 'Your world', select) : '',
     }),
   );
