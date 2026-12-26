@@ -698,7 +698,14 @@ if (hostBuild === 'src' && friendBuild === 'src') {
     await until(friend, 'm.P.p.x < 1000 && m.P.caught > 0'),
     await value(friend, 'String(m.P.p.toArray())'),
   );
+  // Golems leave players in creative mode alone, so there it would depend on a wild creature coming by.
+  await friend.page.evaluate(() => {
+    window.__nlc.G.mode = 'survival';
+  });
   check('golems rise next to them', await until(host, `m.mobs().some((c) => c.domain)`));
+  await friend.page.evaluate(() => {
+    window.__nlc.G.mode = 'creative';
+  });
   await host.page.keyboard.press('KeyH');
   check('until the host closes it', await until(friend, 'm.P.caught === 0'));
 }
