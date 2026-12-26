@@ -53,3 +53,10 @@
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
 }
+#t-join p,
+.invite p {
+  margin: 0;
+}
+#invsay:empty {
+  display: none;
+}

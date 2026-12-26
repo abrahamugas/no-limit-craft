@@ -4,7 +4,7 @@
  * What: queueing a message for friends, listing the other players, and describing "who is acting".
  * How: netSend() only queues; net/sync.js drains the queue one message every 75 ms. When no room is
  *   open the message is dropped, so single-player code can call netSend() without checking.
- * Exports: netSend, otherPlayers, everyone, actor, syncEnvironment, nickname.
+ * Exports: netSend, otherPlayers, friendsAreHere, everyone, actor, syncEnvironment, nickname.
  * Careful: message shapes are a protocol shared with other players' browsers, which may run an older
  *   copy of the game. Keep the one-letter keys (k for kind, e for edits, p for position, ...) as they
  *   are. net/messages.js lists every kind.
@@ -21,6 +21,9 @@ export function netSend(message) {
 }
 
 export const otherPlayers = () => [...NET.others.values()];
+
+/** True when somebody else is in this world. A world that is only open to friends does not count. */
+export const friendsAreHere = () => NET.client || NET.others.size > 0;
 
 /** Every player as { id, uid, p, target }; uid is the lasting player id (core/identity.js); target says whether creatures may attack them. */
 export function everyone() {

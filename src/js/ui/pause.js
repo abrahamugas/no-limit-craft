@@ -15,13 +15,14 @@ import { $, el } from '../core/utils.js';
 import { RANK, MODES } from '../core/constants.js';
 import { G, NET } from '../core/state.js';
 import { otherPlayers } from '../net/link.js';
-import { hostWorld } from '../net/connection.js';
+import { announceWorld, hostWorld } from '../net/connection.js';
 import { canUseCommands, rankRefusal, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { setMode } from '../player/status.js';
 import { quitToMenu } from '../session.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton, openCommandBar } from './modal.js';
 import { openChestOfThings } from './inventory-screen.js';
+import { inviteForm } from './invite-screen.js';
 import { openHelp } from './help.js';
 import { buildSettings } from './settings.js';
 
@@ -72,10 +73,11 @@ function friendsSection() {
   if (!G.owner) {
     return '';
   }
-  if (NET.hosting) {
+  if (NET.openToAll) {
     return el('p', {
       style: 'margin:0',
-      textContent: 'Open to friends. They pick Join a friend on the start screen while you play.',
+      textContent:
+        'Open to everybody who can open this game page. They pick Join a friend on the start screen while you play.',
     });
   }
   return el('button', {
@@ -92,6 +94,25 @@ function friendsSection() {
       }
     },
   });
+}
+
+/** Invite somebody into the world being played, without leaving it. */
+function inviteSection() {
+  if (!G.owner) {
+    return [];
+  }
+  const world = G.world;
+  return [
+    el('h3', { textContent: 'Invite player' }),
+    inviteForm({
+      chosenWorld: () => world,
+      worldToInvite: () => world,
+      onInvited() {
+        const opened = NET.hosting ? announceWorld() : hostWorld(false);
+        Promise.resolve(opened).then((result) => typeof result === 'string' && say(result));
+      },
+    }),
+  ];
 }
 
 export function openPause() {
@@ -134,6 +155,7 @@ export function openPause() {
     }),
     players,
     friendsSection(),
+    ...inviteSection(),
     el('h3', { textContent: 'Settings' }),
     ...buildSettings(),
   );

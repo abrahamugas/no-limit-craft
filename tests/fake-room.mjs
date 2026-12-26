@@ -58,8 +58,13 @@ function pageSide(myId) {
         return () => messageHandlers.delete(handler);
       },
       async presence(data) {
-        members.set(myId, data);
-        send('presence', { presence: data });
+        // Like the real service: fields are merged, and null removes one.
+        const merged = Object.fromEntries(
+          Object.entries({ ...members.get(myId), ...data }).filter(([, value]) => value !== null),
+        );
+        members.set(myId, merged);
+        send('presence', { presence: merged });
+        queueMicrotask(() => changed());
       },
       async emit(type, data) {
         send('emit', { data: JSON.parse(JSON.stringify(data)) });
