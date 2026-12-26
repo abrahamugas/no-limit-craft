@@ -907,6 +907,13 @@ check('there is none at home', (await count())[0] === 0);
 await ownAtHome();
 await say('golems, get me 5 sparkstone');
 check('at home the golems say where Sparkstone is', /only in Emberdeep/.test(await said()), await said());
+await run('P.inv = {};');
+await say('get me park stone');
+check(
+  'also when it is spelled wrong, instead of bringing Slate',
+  /only in Emberdeep/.test(await said()) && (await state('!guardians().some((g) => g.jobs?.length)')),
+  await said(),
+);
 await say('golems, travel to emberdeep and get me 5 sparkstone', 30);
 check(
   'golems can take you to Emberdeep and go on with the rest there',
@@ -956,6 +963,10 @@ check(
   [await state('P.inv'), await said(3)],
 );
 check('and leave no holes behind', (await state('W.edits.size')) === edits);
+await run('window.__golems = E.mobs; E.mobs = [];');
+await say('get me spark stone');
+check('without golems it says to raise some', /Press X to raise two/.test(await said()), await said());
+await run('E.mobs = window.__golems;');
 for (const words of ['get me spark stone', 'GET THE SPARKSTONE NOW']) {
   await run('P.inv = {}; window.__said.length = 0;');
   await say(words);
@@ -963,6 +974,38 @@ for (const words of ['get me spark stone', 'GET THE SPARKSTONE NOW']) {
     `"${words}" is enough, and every golem brings one`,
     (await settled('window.__said.some((t) => /brought you 20 Sparkstone/.test(t))', 60)) &&
       (await state('P.inv["b:" + id("Sparkstone")] === 20')),
+    [await state('P.inv'), await said(3)],
+  );
+}
+const spelling = await page.evaluate(async () => {
+  const { wantsSparkstone } = await import('/js/world/sparkstone.js');
+  const yes = `spark stone;SPARKSTONES;park stone;park stones;sparks tones;spar stone;spark ston;shark stone;
+    sparkle stone;spark-stone;sparky stone;parkstone;spark stome;a park stone;sprakstone;spork stone;spark stown;spark\u00a0stone;Spark Stone.`;
+  const no = 'stone;dark stone;slate;sandstone;red stone;moonstone;spark;a large stone;stone from the park';
+  const wrong = (list, right) =>
+    list.split(';').filter((words) => wantsSparkstone(`get me 10 ${words.trim()} now`) !== right);
+  const names = window.__nlc.BLOCKS.map((b) => b?.n || '').filter(
+    (n) => n !== 'Sparkstone' && wantsSparkstone(n),
+  );
+  return [...wrong(yes, true), ...wrong(no, false), ...names];
+});
+check('near misses are Sparkstone, and no other block is', spelling.length === 0, spelling);
+for (const words of [
+  'get me Park stone',
+  'Get me Spark\u00a0Stone.',
+  'get me spork stone',
+  'golems, get me 20 park stones',
+  'golems, bring me sparks tones',
+]) {
+  await run('P.inv = {}; window.__said.length = 0;');
+  // Typed into the bar like a player does.
+  await key('KeyT');
+  await page.keyboard.type(words);
+  await key('Enter');
+  check(
+    `"${words}" brings Sparkstone and nothing else`,
+    (await settled('window.__said.some((t) => /brought you 20 Sparkstone/.test(t))', 60)) &&
+      (await state('Object.keys(P.inv).join() === "b:" + id("Sparkstone")')),
     [await state('P.inv'), await said(3)],
   );
 }
