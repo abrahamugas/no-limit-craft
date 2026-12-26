@@ -7,6 +7,8 @@
  *   so that all the health it had is gone just before the time is up. creature-ai.js calls stepCore() and
  *   slows it down; flag 256 tells friends and creature-draw.js. drawCore() draws the ice on any model:
  *   shards start at the chest and push outwards as `amount` goes from 0 to 1.
+ *   With `ivy` it is the poison of the plant power: the same loss of health, flag 512 as well, and vines
+ *   (entities/vines.js) instead of ice.
  *   What it does to a player is in player/snowcrown.js.
  * Exports: CORE_SECONDS, CORE_SLOW, freezeCore, stepCore, drawCore.
  * Careful: freezeCore() and stepCore() are for the machine that simulates creatures. Healing can save the
@@ -21,29 +23,31 @@ export const CORE_SECONDS = 10;
 /** Share of the normal speed that is left. */
 export const CORE_SLOW = 0.35;
 const FLAKES = ['#ffffff', '#cfe6e0', '#e9c6cf'];
+const IVY = ['#2f5a24', '#47762c', '#7a3226'];
 const SHARDS = 22;
 
 /** Returns false when this creature can't be frozen, or already is. */
-export function freezeCore(creature, seconds = CORE_SECONDS) {
+export function freezeCore(creature, seconds = CORE_SECONDS, ivy = false) {
   if (creature.gone || creature.st.core > 0) {
     return false;
   }
   if (creature.k === 'tickler' && G.set.tickSafe) {
-    floatWord(creature.p, 'can\u2019t freeze me!');
+    floatWord(creature.p, ivy ? 'that tickles!' : 'can\u2019t freeze me!');
     return false;
   }
   if (creature.owner) {
-    // There is nothing inside a Cairnroot that could freeze.
+    // There is nothing inside a Cairnroot that could freeze, and stone has no itch.
     floatWord(creature.p, 'clonk');
     return false;
   }
   creature.st.core = seconds;
+  creature.ivy = ivy;
   creature.coreRate = creature.hp / (seconds - 0.4);
   if (creature.t.hos && !creature.order) {
     creature.mad = 8;
   }
-  floatWord(creature.p, 'so c-c-cold!');
-  burst(creature.p, FLAKES, 14, 2);
+  floatWord(creature.p, ivy ? 'itchy!' : 'so c-c-cold!');
+  burst(creature.p, ivy ? IVY : FLAKES, 14, 2);
   return true;
 }
 
@@ -53,7 +57,7 @@ export function stepCore(creature, dt) {
   if (creature.hp > 0) {
     return false;
   }
-  burst(creature.p, FLAKES, 40, 5);
+  burst(creature.p, creature.ivy ? IVY : FLAKES, 40, 5);
   removeCreature(creature);
   return true;
 }

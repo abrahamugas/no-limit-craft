@@ -17,6 +17,7 @@ import { itemName, isInfinite } from '../player/inventory.js';
 import { refreshHand } from '../player/hand.js';
 import { challengeStatus } from '../player/challenges.js';
 import { makeIcon } from './icons.js';
+import { caughtKind } from '../player/snowcrown.js';
 
 function hotbarButton(slot) {
   const button = document.createElement('button');
@@ -59,6 +60,8 @@ export function updateHudEveryFrame() {
   const goal = challengeStatus();
   $('goal').hidden = !goal;
   $('goal').textContent = goal;
+  const byPlants = P.fx.core > 0 ? P.coreIvy : P.caught && caughtKind() === 'garden';
+  $('frost').classList.toggle('ivy', !!byPlants);
   $('frost').style.opacity = P.fx.core > 0 ? 1.1 - (P.fx.core / P.coreTime) * 0.6 : P.caught ? 0.35 : 0;
   $('dread').style.opacity = P.fx.dread > 0 ? Math.min(1, P.fx.dread) : 0;
   $('hurt').style.opacity = Math.max(0, P.fx.red || 0) * 0.8;

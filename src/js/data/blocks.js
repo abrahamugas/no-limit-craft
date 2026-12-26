@@ -199,6 +199,20 @@ export const SPARKSTONE = defineSpecial('Sparkstone', '#2b2f52', {
 /** Every storey of the PowerSchool has one: pick a class and go there. */
 export const CLASSBOARD = defineSpecial('Class board', '#37505a', { pat: 'chalkboard', act: 'classes' });
 
+/** What the plant power builds with (commands/plant-designs.js) and what its domain is made of (world/garden-plan.js). */
+export const LIVEHEDGE = defineSpecial('Living hedge', '#4c7a34', { pat: 'denseleaf' });
+export const VINEWOOD = defineSpecial('Twisted vine', '#75683a', { pat: 'bark' });
+export const PETALS = defineSpecial('Rose petals', '#cf6f93', { pat: 'leaf' });
+export const SUNPETALS = defineSpecial('Sun petals', '#e0ab35', { pat: 'leaf' });
+export const DEWPANE = defineSpecial('Dew window', '#bfe3c4', { pat: 'pane', alpha: 0.5 });
+export const GLOWBUD = defineSpecial('Glow bud', '#ffe9a0', { pat: 'lamp', glow: 1 });
+export const GARDENHEART = defineSpecial('Garden heart', '#8fd64a', {
+  pat: 'swirlglow',
+  glow: 1,
+  act: 'realmheart',
+  hide: 1,
+});
+
 buildLibrary((id, record) => {
   BLOCKS[id] = record;
 });

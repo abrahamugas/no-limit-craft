@@ -6,7 +6,7 @@
  *   expandMove() joins a recipe with the numbers of its kind into { n, kind, wait, dmg, reach, ... }:
  *     wait  seconds between uses     dmg  damage per hit      reach  blocks      time  seconds it lasts
  *     fx    effect on creatures (entities/creatures.js)       hold   works while the key is held
- *     big   the huge fourth move, on H, only at the top level
+ *     big   the huge fourth move, on H, only at the top level; waits a minute unless it has its own `wait`
  *     own   belongs to one built-in power and is never used for typed ones
  *     says  what it does, used to explain the kinds to Claude (player/word-lookup.js)
  *   player/move-kinds.js and player/huge-moves.js do the work, one function per kind.
@@ -122,6 +122,10 @@ export const MOVE_KINDS = {
   serpent: { own: 1, wait: 14 },
   dread: { own: 1, wait: 16 },
   stormeye: { own: 1, big: 1 },
+  ivy: { own: 1, wait: 5 },
+  plantbuild: { own: 1, wait: 1 },
+  medicine: { own: 1, wait: 9 },
+  garden: { own: 1, big: 1, wait: 3 },
   crownfall: { own: 1, big: 1, dmg: 9, reach: 9, fx: 'launch' },
   // load is the kind in ROCKET_TYPES. data/rockets.js has the numbers of the rockets themselves.
   loadquick: { own: 1, wait: 0.3, load: 0 },
@@ -175,7 +179,7 @@ export function expandMove([n, kind, fx, block]) {
     ...base,
     n,
     kind,
-    wait: base.big ? BIG_WAIT : base.wait,
+    wait: base.wait ?? BIG_WAIT,
     ...(fx ? { fx } : {}),
     ...(block ? { block } : {}),
   };

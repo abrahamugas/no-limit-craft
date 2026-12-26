@@ -6,8 +6,9 @@
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
- *   q [level of an active storm power, what they are riding, see STORM_STATES], r level of active Rocket Fists,
- *   l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
+ *   q [level of an active storm power, what they are riding, see STORM_STATES],
+ *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
+ *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
@@ -125,6 +126,9 @@ export function handlePeers(change) {
     other.rockets = Number.isInteger(presence.r) ? clamp(presence.r, 0, MAX_LEVEL) : 0;
     other.fists = [0, 1, 2].includes(presence.l) ? presence.l : -1;
     other.frost = Number.isFinite(presence.z) ? clamp(presence.z, 0, CORE_SECONDS) : 0;
+    other.plants = Number.isInteger(presence.t) ? clamp(presence.t, 0, MAX_LEVEL) : 0;
+    other.ivy = !!presence.y;
+    other.herbs = !!presence.b;
     other.cloaked = !!presence.h;
     const [storm, riding] = Array.isArray(presence.q) ? presence.q : [];
     other.storm = Number.isInteger(storm) ? clamp(storm, 0, MAX_LEVEL) : 0;

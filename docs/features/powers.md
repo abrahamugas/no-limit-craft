@@ -19,6 +19,7 @@
 - Flying, super speed, super jump and toughness also stay always on. The energy eye has no moves.
 - [Snowcrown](snowcrown.md), the snow princess power, has its own page: building in snow, freezing, a realm of ice and Crownfall.
 - [Stormcaller](storm.md), the storm power, has its own page: tornadoes, a serpent of lightning, fear and the eye of the storm.
+- [Thornbloom](thornbloom.md), the plant power, has its own page: poison ivy, growing things, healing herbs and a garden that fights.
 - [Rocket Fists](rocket-fists.md) has its own page too: three kinds of rocket and a giant one.
 - [Gloomroot](gloomroot.md) and [Mimic](mimic.md) are only for headmasters and have their own pages.
 
@@ -32,7 +33,7 @@
 
 In a copy run with `npm run dev` there is no Claude. Words outside the game's own list get "that's not a word this copy of the game knows".
 
-**Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players, except those of Stormcaller, Snowcrown and Rocket Fists.
+**Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players, except those of Stormcaller, Snowcrown, Thornbloom and Rocket Fists.
 
 **Where powers come from**
 
@@ -62,7 +63,7 @@ In each world, no two operators, members or visitors can have the same power. Wh
 - **Mimic:** a friend who copies a player gets the looks, but not a power that another friend has. The headmaster gets all of them.
 - **"give everyone all powers"** gives each friend only what is still free, so the first friend gets most of them.
 
-`player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot and most of Snowcrown are the exceptions, because the host carries them out.
+`player/claims.js` holds the rule. The host keeps the list, saves it with the world and decides when two friends choose at the same moment. Each game runs its own powers, so somebody who changes their game's code could still use one without telling the host. Gloomroot and most of Snowcrown and Thornbloom are the exceptions, because the host carries them out.
 
 ## The code
 

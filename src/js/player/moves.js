@@ -9,8 +9,9 @@
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
- *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js and those of
- *   Rocket Fists in player/rocket-fists.js. In your own Frost Realm waits are halved.
+ *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
+ *   power in player/plants.js and those of Rocket Fists in player/rocket-fists.js. In your own Frost Realm
+ *   waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
@@ -32,6 +33,7 @@ import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
 import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
 import { dread, endRide, serpent, stormeye, stormtwist } from './storm.js';
+import { medicine, plantDomain, poisonIvy } from './plants.js';
 import { KINDS } from './move-kinds.js';
 import { HUGE_KINDS } from './huge-moves.js';
 import { makeCast } from './casting.js';
@@ -55,12 +57,17 @@ const OWN_KINDS = {
   shape: () => openShapeBox(),
   snowbuild: () => openSnowBox(),
   corefrost: coreFrost,
-  realm: frostRealm,
+  realm: () => frostRealm(),
   crownfall,
   stormtwist,
   serpent,
   dread,
   stormeye,
+  // Looked up when used, because player/plants.js may load after this file.
+  ivy: (cast) => poisonIvy(cast),
+  plantbuild: () => openSnowBox('plants'),
+  medicine,
+  garden: plantDomain,
   loadquick: loadRocket,
   loadmiddle: loadRocket,
   loadheavy: loadRocket,

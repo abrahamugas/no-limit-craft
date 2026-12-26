@@ -46,6 +46,8 @@ import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.j
 import { schoolSite } from './world/sites.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
+import { clearPlants } from './player/plants.js';
+import { clearSprouts } from './entities/garden-plants.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { cleanWins, stopDuel } from './player/duel.js';
@@ -98,6 +100,8 @@ function leavePlace() {
   P.caught = 0;
   P.freed = 0;
   P.fx.core = 0;
+  clearPlants();
+  clearSprouts();
   S.target = null;
   clearDanger();
   G.undo = [];

@@ -14,7 +14,7 @@
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians, 256 frozen from the inside).
+ *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -182,7 +182,7 @@ function reactToTouchedBlocks(creature, touched, dt) {
   }
 }
 
-const packFlags = (status) =>
+const packFlags = (status, ivy) =>
   (status.tickle > 0 ? 1 : 0) |
   (status.spin > 0 ? 2 : 0) |
   (status.freeze > 0 ? 4 : 0) |
@@ -190,7 +190,8 @@ const packFlags = (status) =>
   (status.pie > 0 ? 16 : 0) |
   (status.work > 0 ? 64 : 0) |
   (status.rise > 0 ? 128 : 0) |
-  (status.core > 0 ? 256 : 0);
+  (status.core > 0 ? 256 : 0) |
+  (status.core > 0 && ivy ? 512 : 0);
 
 /** players is the list from everyone() in net/link.js, worked out once per frame by the caller. */
 export function stepCreature(creature, dt, players) {
@@ -232,7 +233,7 @@ export function stepCreature(creature, dt, players) {
     creature.pin = creature.pin || creature.p.clone();
     creature.p.copy(creature.pin);
     creature.v.set(0, 0, 0);
-    creature.flags = packFlags(status) | 4;
+    creature.flags = packFlags(status, creature.ivy) | 4;
     return;
   }
 
@@ -345,5 +346,5 @@ export function stepCreature(creature, dt, players) {
     creature.p.set(creature.p.x, WORLD_Y - 2, creature.p.z);
   }
   creature.walk += Math.hypot(creature.v.x, creature.v.z) * dt * 5;
-  creature.flags = packFlags(status);
+  creature.flags = packFlags(status, creature.ivy);
 }

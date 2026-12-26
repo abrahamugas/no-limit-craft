@@ -48,6 +48,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                      |
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend        |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice            |
+| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain              |
 | `npm run test:steal`         | The ice stealing between players, also with lost messages                |
 | `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone |
 | `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye      |
@@ -122,6 +123,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
 | `frost-realm.js`     | Opens and closes Frost Realms, grows their ice castle, and holds, slows and drains the creatures inside.                                                          |
+| `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
 | `indoors.js`         | Which storeys of the PowerSchool are drawn, and which way a big build goes so that it misses the school.                                                          |
 | `loader.js`          | Rebuilds the whole voxel world from a seed, a terrain name, saved edits and invented blocks.                                                                      |
@@ -168,6 +170,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `creature-models.js` | Builds the box model for any creature type.                                                                                                                              |
 | `creatures.js`       | The list of live creatures (E.mobs) and everything that changes one from the outside.                                                                                    |
 | `crowd.js`           | Gives the creatures near the player a full, animated model and draws all others as simple figures, so that a world can hold thousands.                                   |
+| `garden-plants.js`   | The giant plants of a plant domain: who they pick, when they bite, and what they look like.                                                                              |
+| `vines.js`           | Ivy or healing herbs wound around a body.                                                                                                                                |
 | `crown.js`           | The crown and cloak worn by whoever uses Snowcrown.                                                                                                                      |
 | `crownfall.js`       | The look of Snowcrown's huge move, a giant crown that drops from the sky.                                                                                                |
 | `guardians.js`       | The Cairnroots: raising them, calling them and carrying out their tasks.                                                                                                 |
@@ -222,6 +226,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `move-demo.js`        | A teacher showing a move, without hurting anybody.                                                                                                                                                             |
 | `movement.js`         | Turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions, then runs the things that happen "while playing": creature bites, slow healing, mining and button auto-repeat. |
 | `moves.js`            | Starts one of the four moves of the active power.                                                                                                                                                              |
+| `plants.js`           | The Thornbloom power: poison ivy on Z, medicine on C, the plant domain on H, and being on the receiving end of them.                                                                                           |
 | `power-sources.js`    | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
 | `powers.js`           | The special move of the suit the player is wearing.                                                                                                                                                            |
 | `rocket-fists.js`     | The Rocket Fists power: loading, aiming and shooting, and what explosions do.                                                                                                                                  |
@@ -250,6 +255,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
 | `run.js`                  | The single entry point for everything typed into the command bar (or tapped in Help).                                                                                                            |
 | `sky-writing.js`          | In the dream world, a wish the game cannot build is spelled out in big rainbow letters.                                                                                                          |
+| `plant-designs.js`        | Turns typed words into a design out of plants: own designs, or a snow design with other blocks.                                                                                                  |
 | `snow-ai.js`              | Asks Claude to design something in snow.                                                                                                                                                         |
 | `snow-designs.js`         | Turns typed words into a snow design: own designs, "build" shapes, creature statues or letters.                                                                                                  |
 | `world-commands.js`       | Undo, travelling between dimensions, Tickler settings, time of day, weather, gravity, spawning, turning blocks into other blocks, building, caging and ordering creatures.                       |
@@ -262,6 +268,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `link.js`           | Queueing a message for friends, listing the other players, and describing "who is acting". |
 | `messages.js`       | Decides what to do with every message that arrives in the shared room.                     |
 | `peers.js`          | Keeps NET.others, the list of friends in the room with their body models, up to date.      |
+| `plant-messages.js` | Healing friends and the giant plants of the domain.                                        |
 | `snow-messages.js`  | The messages of the Snowcrown power, and the checks on them.                               |
 | `steal-messages.js` | The rules for the ice that steals, and how a thing changes hands safely.                   |
 | `storm-messages.js` | The messages of the storm power, and the checks on them.                                   |

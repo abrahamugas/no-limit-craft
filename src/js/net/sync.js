@@ -18,6 +18,7 @@ import { G, P, E, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
+import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stormLevel, stormState } from '../player/storm.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
@@ -54,9 +55,12 @@ function publishPresence() {
         w: lendablePowers(),
         s: snowcrownLevel(),
         q: [stormLevel(), stormState()],
+        t: plantLevel(),
         r: rocketLevel(),
         l: rocketSlot(),
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
+        y: P.fx.core > 0 && P.coreIvy ? 1 : 0,
+        b: P.fx.herbs > 0 ? 1 : 0,
         e: isSlowing() ? 1 : 0,
       })
       .catch(() => {});

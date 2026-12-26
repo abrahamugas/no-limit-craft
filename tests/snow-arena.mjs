@@ -1,5 +1,5 @@
 /*
- * What the two Snowcrown tests share.
+ * What the Snowcrown and plant power tests share.
  *
  * What: one browser page with a player who has Snowcrown, on a flat stone floor high above the land.
  * How: keys are pressed for real; time is moved with __nlc.step(dt) through tick(). state() reads and run()
@@ -57,20 +57,20 @@ export const order = async (text, ticks = 3) => {
   await page.click('#modal button:has-text("Do it")');
   await tick(ticks);
 };
-export const build = async (text) => {
-  await run('P.fx.move0 = 0');
-  await key('KeyZ');
+export const build = async (text, move = 0) => {
+  await run(`P.fx.move${move} = 0`);
+  await key(['KeyZ', 'KeyX'][move]);
   await page.fill('#snow', text);
   await page.click('#modal button:has-text("Make it")');
   await tick(2);
 };
 
-/** Choose Snowcrown at the PowerSchool, in survival mode, and stand on the floor. */
-export async function choose() {
+/** Choose a power at the PowerSchool, in survival mode, and stand on the floor. */
+export async function choose(power = 'Snowcrown') {
   await page.click('#quick');
   await page.click('#modal button:has-text("PowerSchool")');
   await page.evaluate(async () => (await import('/js/ui/power-register.js')).openRegister());
-  await page.click('.pc:has-text("Snowcrown")');
+  await page.click(`.pc:has-text("${power}")`);
   await tick();
   await say('survival mode');
   await say('make me headmaster');

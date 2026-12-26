@@ -136,6 +136,18 @@ export const POWERS = {
       ['Eye of the storm', 'stormeye'],
     ],
   },
+  plant: {
+    n: 'Thornbloom',
+    c: '#5f9a3a',
+    c2: '#e58fb0',
+    alias: /^(thorn ?bloom|plants?|nature|poison ivy)$/,
+    moves: [
+      ['Poison ivy twist', 'ivy'],
+      ['Plant creation', 'plantbuild'],
+      ['Medicine twist', 'medicine'],
+      ['Plant domain', 'garden'],
+    ],
+  },
   rocketfists: {
     n: 'Rocket Fists',
     c: '#b2402e',
@@ -238,6 +250,7 @@ export const SCHOOL_POWERS = [
   'shadow',
   'snowcrown',
   'storm',
+  'plant',
   'rocketfists',
   'energy',
 ];
