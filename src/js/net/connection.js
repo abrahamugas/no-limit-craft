@@ -4,19 +4,24 @@
  * What: connects this browser to friends through the page's "room" service.
  * How: the hosted game page provides `window.claude.use('room')`. Everyone on the page sits in one
  *   lobby; a host advertises an open world in their lobby presence as { h: { c code, n world name,
- *   w host nickname } } and opens a second room named "ww-<code>". A friend who picks that world
+ *   w host nickname, id world id, i invited player ids, f players called in just now, o 1 when
+ *   open to everybody } } (net/invites.js explains i and f) and opens a second room named "ww-<code>". A friend who picks that world
  *   joins the same room and keeps sending "hello" every three seconds until the host answers with the
  *   world ("init", handled in net/messages.js). The host simulates creatures; everyone shares blocks.
- * Exports: getLobby, hostWorld, joinWorld, leaveWorld.
+ * Exports: getLobby, hostWorld, announceWorld, welcomeGuests, joinNote, joinWorld, leaveWorld.
  * Careful: outside the hosted page there is no room service and all of this quietly does nothing.
  *   The "ww-" prefix and the presence shape are shared with other players' browsers; do not rename
  *   them. leaveWorld() must undo everything open/host/join set up, because the same page can host or
  *   join again later.
  */
-import { $, el } from '../core/utils.js';
+import { $ } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
 import { removeModel } from '../entities/models.js';
+import { playerId } from '../core/identity.js';
 import { drawHosts } from '../ui/menu.js';
+import { refreshInvites } from '../ui/invite-screen.js';
+import { say } from '../ui/log.js';
+import { announceWaiting } from './invites.js';
 import { nickname } from './link.js';
 import { handleMessage } from './messages.js';
 import { handlePeers } from './peers.js';
@@ -46,9 +51,10 @@ export async function getLobby() {
         if (self) {
           NET.me = self.peer;
         }
-        if (!$('t-join').hidden) {
+        if (!$('menu').hidden && !$('t-join').hidden) {
           drawHosts();
         }
+        refreshInvites();
       },
       () => {
         NET.lobby = null;
@@ -74,29 +80,81 @@ async function openRoom(code) {
   ];
 }
 
-/** Open the current world to friends. Returns true, or a message explaining why it could not. */
-export async function hostWorld() {
+/** Host: show the open world, and who is invited, to everybody in the lobby. */
+export function announceWorld() {
+  if (!NET.hosting) {
+    return Promise.resolve();
+  }
+  const { id, name, guests = [] } = G.world;
+  const world = { c: NET.code, n: name.slice(0, 24), w: nickname(), id, i: guests.map((guest) => guest.u) };
+  return NET.lobby.presence({ h: { ...world, f: NET.called, o: NET.openToAll ? 1 : 0 } });
+}
+
+let opening = Promise.resolve();
+
+/**
+ * Open the current world, to everybody on the page or only to invited players. Returns true, or a message
+ * explaining why it could not. One call waits for the one before, so that no world is opened twice.
+ */
+export function hostWorld(everybody = true) {
+  const world = G.world;
+  opening = opening.then(() => openWorld(world, everybody));
+  return opening;
+}
+
+async function openWorld(world, everybody) {
   const lobby = await getLobby();
   if (!lobby) {
     return 'Friends can\u2019t join from here. Open the game\u2019s own page while signed in, and share it with them.';
   }
+  const stillPlaying = () => G.on && G.world === world && !NET.client;
+  if (!stillPlaying()) {
+    return 'You left the world.';
+  }
   try {
-    const code = Math.random().toString(36).slice(2, 8);
-    learnOwnPeerId(lobby);
-    await openRoom(code);
-    NET.hosting = true;
-    await lobby.presence({ h: { c: code, n: G.world.name.slice(0, 24), w: nickname() } });
+    if (!NET.hosting) {
+      const code = Math.random().toString(36).slice(2, 8);
+      learnOwnPeerId(lobby);
+      await openRoom(code);
+      if (!stillPlaying()) {
+        leaveWorld();
+        return 'You left the world.';
+      }
+      NET.code = code;
+      NET.hosting = true;
+    }
+    NET.openToAll = NET.openToAll || everybody;
+    await announceWorld();
     return true;
   } catch (error) {
-    NET.room = null;
+    leaveWorld();
     return 'Couldn\u2019t open the world to friends right now. Try again in a minute.';
   }
 }
 
+/** A world with invited players opens for them by itself whenever its owner plays it. */
+export async function welcomeGuests(world) {
+  const callingSomebody = NET.called.length > 0;
+  if (!world.guests?.length || (!window.claude?.use && !callingSomebody)) {
+    return;
+  }
+  const result = await hostWorld(false);
+  if (result !== true && G.on && G.world === world) {
+    say(result);
+  }
+}
+
+/** Show a line above the list on the Join tab. An empty text hides it. */
+export function joinNote(text) {
+  $('joinsay').textContent = text;
+  $('joinsay').hidden = !text;
+}
+
 function failToJoin(text) {
-  clearTimeout(NET.retryTimer);
   leaveWorld();
-  $('hosts').replaceChildren(el('p', { textContent: text }));
+  joinNote(text);
+  announceWaiting(true);
+  drawHosts();
 }
 
 /** Join a host found in the lobby: { peer, c code }. */
@@ -104,6 +162,8 @@ export async function joinWorld(host) {
   try {
     learnOwnPeerId(NET.lobby);
     NET.client = true;
+    joinNote('');
+    announceWaiting(false);
     NET.hostId = host.peer;
     await openRoom(host.c);
     NET.waiting = true;
@@ -111,7 +171,7 @@ export async function joinWorld(host) {
       if (!NET.waiting || !NET.room) {
         return;
       }
-      NET.room.emit('g', { k: 'hello' }).catch(() => {
+      NET.room.emit('g', { k: 'hello', u: playerId() }).catch(() => {
         failToJoin(
           'You need the Contributor role on this page to join in. Ask your friend to change it in Share.',
         );
@@ -136,7 +196,8 @@ export function leaveWorld() {
   NET.queue = [];
   NET.claims = {};
   forgetSteals();
-  NET.client = NET.hosting = NET.waiting = false;
+  NET.called = [];
+  NET.client = NET.hosting = NET.waiting = NET.openToAll = false;
   for (const other of NET.others.values()) {
     removeModel(other.g);
   }

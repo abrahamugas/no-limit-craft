@@ -19,4 +19,5 @@
 | [Modes and ranks](modes-and-ranks.md)                 | Creative to spectator, headmaster to visitor        |
 | [Commands](commands.md)                               | How plain words become actions                      |
 | [Creatures](creatures.md)                             | Spawning without a limit, orders                    |
+| [Inviting players](invites.md)                        | Inviting by name, coming back                       |
 | [Multiplayer and saving](multiplayer-and-saving.md)   | Friends, hosts, saved worlds                        |

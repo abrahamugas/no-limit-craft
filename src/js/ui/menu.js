@@ -1,10 +1,13 @@
 /*
  * The start menu.
  *
- * What: the four tabs shown before a world is entered: Worlds, New world, Join a friend, Settings.
+ * What: the five tabs shown before a world is entered: Worlds, New world, Join a friend, Invite player,
+ *   Settings.
  * How: showTab() switches tabs and redraws the one being shown. The world list comes from
  *   store.worlds (newest first). Picking a terrain on the New world tab regenerates the backdrop
- *   world behind the menu so the choice can be seen. The Join tab lists hosts found in the lobby.
+ *   world behind the menu so the choice can be seen. The Join tab lists hosts found in the lobby
+ *   and the worlds this player was invited to; being on it is what lets others invite you by name
+ *   (net/invites.js). The Invite tab is in ui/invite-screen.js.
  * Exports: showTab, drawHosts, drawTerrainChoices, initMenu.
  * Careful: deleting a world needs two clicks ("Really delete?"). A new world record is
  *   { id, name, terrain, mode, seed, size } and gains the rest of its fields on first save. The nickname
@@ -19,11 +22,14 @@ import { loadWorld } from '../world/loader.js';
 import { SCHOOL_VERSION } from '../world/sites.js';
 import { clearCreatures } from '../entities/creatures.js';
 import { spawnMenuCreatures } from '../entities/population.js';
-import { getLobby, joinWorld } from '../net/connection.js';
+import { getLobby, joinNote, joinWorld } from '../net/connection.js';
+import { announceWaiting, answerCall, myInvites, openWorlds } from '../net/invites.js';
+import { say } from './log.js';
+import { drawInviteTab } from './invite-screen.js';
 import { playWorld } from '../session.js';
 import { buildSettings } from './settings.js';
 
-const TABS = ['play', 'new', 'join', 'set'];
+const TABS = ['play', 'new', 'join', 'invite', 'set'];
 /** Seed of the backdrop world shown behind the menu. */
 export const MENU_SEED = 7;
 
@@ -98,15 +104,14 @@ export function drawTerrainChoices() {
   $('terrnote').textContent = TERRAINS[chosenTerrain][1];
 }
 
-function hostButton(peer) {
-  const host = peer.presence.h;
+function hostButton({ peer, h: host }) {
   return el('button', {
     className: 'go',
     textContent: `Join ${String(host.w).slice(0, 16)} in ${String(host.n).slice(0, 24)}`,
     onclick(event) {
       event.target.disabled = true;
       event.target.textContent = 'Joining\u2026';
-      joinWorld({ peer: peer.peer, c: host.c });
+      joinWorld({ peer, c: host.c });
     },
   });
 }
@@ -126,16 +131,32 @@ export async function drawHosts() {
       return;
     }
   }
-  const hosts = NET.lobby
-    .peers()
-    .filter((peer) => !peer.sameTab && peer.presence?.h && /^[a-z0-9]{3,8}$/.test(peer.presence.h.c));
-  if (hosts.length) {
-    list.replaceChildren(...hosts.map(hostButton));
-  } else {
-    note(
-      'No open worlds right now. Ask your friend to open their world: Menu, then Open this world to friends.',
-    );
+  if ($('t-join').hidden || $('menu').hidden) {
+    return;
   }
+  if (NET.client) {
+    note('Joining\u2026');
+    return;
+  }
+  const worlds = openWorlds();
+  const { offline } = myInvites(worlds);
+  const call = answerCall(worlds);
+  if (call) {
+    note(`${String(call.h.w).slice(0, 16)} invited you. Joining\u2026`);
+    joinWorld({ peer: call.peer, c: call.h.c });
+    return;
+  }
+  list.replaceChildren(
+    ...worlds.map(hostButton),
+    ...offline.map((invite) =>
+      el('p', {
+        textContent: `You are invited to ${invite.n}. You can come in when ${invite.w} is playing it.`,
+      }),
+    ),
+    el('p', {
+      textContent: 'To be invited, stay on this screen and tell your friend the name you typed above.',
+    }),
+  );
 }
 
 export function showTab(name) {
@@ -148,8 +169,24 @@ export function showTab(name) {
   if (name === 'set') {
     document.querySelector('.sets').replaceChildren(...buildSettings());
   }
+  joinNote('');
   if (name === 'join') {
+    getLobby().then(() => announceWaiting(!$('t-join').hidden && !$('menu').hidden && !NET.client));
     drawHosts();
+  } else {
+    announceWaiting(false);
+  }
+  $('t-invite').replaceChildren();
+  if (name === 'invite') {
+    drawInviteTab(
+      (world, text) => {
+        // The pause screen has the same form, and ids may exist only once.
+        $('t-invite').replaceChildren();
+        playWorld(world);
+        say(text);
+      },
+      () => createWorldRecord('My world', 'isles', 'creative'),
+    );
   }
   if (name === 'play') {
     drawWorlds();
@@ -164,6 +201,10 @@ export function initMenu() {
     playWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
   $('quick').onclick = () => playWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
   $('nick').value = store.nick || 'Player ' + Math.floor(rnd(10, 99));
+  $('nick').oninput = () => {
+    store.nick = $('nick').value.trim().slice(0, 16);
+    announceWaiting(!$('t-join').hidden && !NET.client);
+  };
   $('nick').onchange = () => {
     store.nick = $('nick').value.trim().slice(0, 16);
     persist();

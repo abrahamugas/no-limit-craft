@@ -12,7 +12,7 @@
  *     5. update the sky and render.
  * Exports: nothing. Sets window.__nlc with the state objects and a few functions for automated tests.
  * Careful: dt is capped at 0.05 s so a slow frame cannot fling things through walls. Single player
- *   pauses while a dialog is open; with friends connected the game keeps running. Tests drive time by
+ *   pauses while a dialog is open; with a friend in the world the game keeps running. Tests drive time by
  *   calling __nlc.step(dt) directly instead of waiting for frames.
  */
 import { $ } from './core/utils.js';
@@ -74,7 +74,7 @@ import { stepBlooms } from './entities/bloom.js';
 import { stepRootbursts } from './entities/rootburst.js';
 import { initInput } from './player/input.js';
 import { runCommand } from './commands/run.js';
-import { everyone } from './net/link.js';
+import { everyone, friendsAreHere } from './net/link.js';
 import { startNetworkTimers } from './net/sync.js';
 import { updateHudEveryFrame } from './ui/hud.js';
 import { initCommandBar } from './ui/modal.js';
@@ -278,7 +278,7 @@ function step(dt) {
   rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z);
   updateRooms(view);
   refreshShapes();
-  const paused = G.on && !$('modal').hidden && !NET.room;
+  const paused = G.on && !$('modal').hidden && !friendsAreHere();
   if (G.on && !paused) {
     // A full day lasts ten minutes. Clients advance their own clock between the host's updates.
     G.time = (G.time + dt / 600) % 1;

@@ -25,6 +25,7 @@
     "test:plants": "node tests/plants.mjs",
     "test:powers": "node tests/powers.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
+    "test:invites": "node tests/invites.mjs",
     "test:owners": "node tests/owners.mjs",
     "test:screenshots": "node tests/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\""

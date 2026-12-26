@@ -18,7 +18,7 @@
  *   a name cut to 16 characters. If the host leaves, clients are sent back to the menu. Spectators
  *   are kept in the list but hidden.
  */
-import { $, clamp, el } from '../core/utils.js';
+import { clamp } from '../core/utils.js';
 import { G, S, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
 import { MAX_LEVEL } from '../data/powers.js';
@@ -32,6 +32,7 @@ import { broadcastRoles } from '../ranks.js';
 import { dropLent } from '../player/claims.js';
 import { say } from '../ui/log.js';
 import { showTab } from '../ui/menu.js';
+import { joinNote } from './connection.js';
 import { quitToMenu } from '../session.js';
 
 function removeDeparted(leftPeers) {
@@ -50,7 +51,7 @@ function removeDeparted(leftPeers) {
     if (NET.client && peer.peer === NET.hostId && G.on) {
       quitToMenu();
       showTab('join');
-      $('hosts').replaceChildren(el('p', { textContent: 'Your friend closed the world.' }));
+      joinNote('Your friend closed the world.');
     }
   }
 }

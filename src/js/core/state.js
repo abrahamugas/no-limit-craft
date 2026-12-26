@@ -121,6 +121,9 @@ export const NET = {
   me: 'me', // our peer id
   client: false, // true when playing in someone else's world
   hosting: false,
+  code: '', // host: the name of our room without its "ww-"
+  openToAll: false, // host: everybody on the page may come in, not only invited players
+  called: [], // host: players invited just now, [[peer id, stamp]] (net/invites.js)
   room: null,
   lobby: null,
   queue: [], // outgoing messages, sent one at a time by net/sync.js

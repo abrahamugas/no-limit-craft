@@ -1067,7 +1067,7 @@ const cells = 'JSON.stringify([...W.moss].map(([i, m]) => [i, m.o, m.b, m.t]).so
 const saved = await state(cells);
 await run('window.__nlc.quitToMenu();');
 await page.reload();
-await page.click('#menu button:has-text("Play")');
+await page.click('#quick');
 await tick(3);
 check(
   'moss, trap and guardians survive a reload',
@@ -1098,7 +1098,7 @@ check('and the moss still knows its maker', (await state('mossCount()')) === 0);
 // Worlds from before this rule: Gloomroot that came with energy is only kept by a headmaster.
 await run(`P.powers = [{ key: 'energy', level: 10, xp: 0, from: 'school', at: 0 }, { key: 'gloomroot', level: 10, xp: 0, from: 'school', at: 0 }];
   G.role = 'operator'; window.__nlc.quitToMenu();`);
-await page.click('#menu button:has-text("Play")');
+await page.click('#quick');
 await tick();
 check('an old world keeps it only for a headmaster', (await powers()) === 'energy10', [
   await powers(),

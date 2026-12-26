@@ -4,7 +4,7 @@
  * What: decides what to do with every message that arrives in the shared room.
  * How: a message is a small object whose `k` says what kind it is. Optional `to` addresses one peer.
  *   From a client to the host:
- *     hello                      "send me the world"
+ *     hello { u player id }      "send me the world"
  *     hit { i id, d damage, f effect, v [x, z] }   I hit a creature
  *     hits { d damage, f effect, l [[i id, x, z]] }   my power hit several creatures
  *     rise { e indexes, b block name, s seconds }     raise blocks that go away again
@@ -82,6 +82,7 @@ import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
+import { mayEnter } from './invites.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
 import { STORM_REQUESTS, handleStormAnswer, handleStormRequest, showFriendsBolt } from './storm-messages.js';
 import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
@@ -470,7 +471,9 @@ export function handleMessage(from, message) {
   const role = fromHost ? 'headmaster' : G.roles[from] || 'member';
   const mayBuild = RANK[role] > 0;
   if (message.k === 'hello' && NET.hosting) {
-    sendWorldTo(from);
+    if (mayEnter(G.world, message.u)) {
+      sendWorldTo(from);
+    }
     return;
   }
   if (message.to && message.to !== NET.me) {
