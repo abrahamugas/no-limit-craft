@@ -123,6 +123,43 @@ const STYLES = {
     addPart(g, look.trim, 0.05, 0.4, 0.09, 0.26, 1.9, 0);
     addPart(g, look.trim, 0.3, 0.05, 0.03, 0, 1.6, 0.235);
   },
+  petals(g, look) {
+    hairCap(g, look);
+    addPart(g, look.hair, 0.14, 0.6, 0.12, 0.16, 1.25, 0.2);
+    addPart(g, look.coat, 0.5, 0.06, 0.5, 0, 1.76, 0);
+    for (const [x, z] of [
+      [-0.2, 0.2],
+      [0, 0.25],
+      [0.2, 0.2],
+      [-0.26, 0],
+      [0.26, 0],
+    ]) {
+      addPart(g, look.trim, 0.13, 0.13, 0.07, x, 1.82, z);
+      addPart(g, '#ffe08a', 0.05, 0.05, 0.09, x, 1.82, z);
+    }
+  },
+  stormy(g, look) {
+    hairCap(g, look);
+    for (const [x, tall, z] of [
+      [-0.17, 0.26, 0],
+      [0, 0.34, -0.08],
+      [0.17, 0.24, 0.06],
+      [0.06, 0.2, 0.16],
+    ]) {
+      addPart(g, look.hair, 0.12, tall, 0.12, x, 1.82 + tall / 2, z);
+    }
+    addPart(g, look.trim, 0.09, 0.16, 0.03, 0.17, 1.16, 0.18);
+    addPart(g, look.trim, 0.09, 0.16, 0.03, 0.12, 1.04, 0.18);
+    addPart(g, look.coat, 0.62, 0.5, 0.08, 0, 0.6, -0.17);
+  },
+  welder(g, look) {
+    hairCap(g, look);
+    addPart(g, look.legs, 0.5, 0.2, 0.12, 0, 1.86, 0.2);
+    addPart(g, look.trim, 0.32, 0.06, 0.03, 0, 1.87, 0.27);
+    for (const x of [-0.37, 0.37]) {
+      addPart(g, look.trim, 0.27, 0.24, 0.3, x, 0.98, 0);
+    }
+  },
 };
 
 export function buildTeacher(look) {

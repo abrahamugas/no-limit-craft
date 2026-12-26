@@ -28,6 +28,7 @@ Damage is about three quarters of these numbers at level 1 and double at level 1
 - Gloomroot moss, whoever grew it.
 - Chests with what is in them, and blocks that do something, such as portals, shrines, bells and the register, because nobody can put those back.
 - Water, lava and the lowest layer of the world.
+- The rooms, walls and floors of the big PowerSchool, so that lessons and battles don't wreck it. The roof and the yard do break.
 
 In adventure mode and for visitors nothing breaks. "undo" does not bring blocks back.
 

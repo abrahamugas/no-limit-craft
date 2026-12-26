@@ -60,3 +60,9 @@
 #invsay:empty {
   display: none;
 }
+#invite {
+  width: 100%;
+  min-height: 60px;
+  margin-bottom: 12px;
+  font-size: 22px;
+}

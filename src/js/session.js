@@ -43,7 +43,7 @@ import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
 import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
-import { schoolSite } from './world/sites.js';
+import { SCHOOL_VERSION } from './world/sites.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
 import { clearPlants } from './player/plants.js';
@@ -272,7 +272,8 @@ export function resizeSchool(bigger) {
   if (W.dimension !== 'home' || !W.sites.length) {
     return 'There is no PowerSchool here.';
   }
-  if (!!schoolSite() === bigger) {
+  const version = G.world.school || 1;
+  if (version === (bigger ? SCHOOL_VERSION : 1)) {
     return bigger ? 'The PowerSchool is big already.' : 'The PowerSchool is small already.';
   }
   if (friendsAreHere()) {

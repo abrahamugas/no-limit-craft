@@ -122,7 +122,7 @@ const RULES = [
   [
     /\b(where|which (floor|room)|find|other (class|teacher)|classes|teachers)\b/,
     (entry) =>
-      `You are in the ${entry.n.toLowerCase()}, ${placeInWords(CLASSES.indexOf(entry))}. The class boards near the stairs take you to any of the ${CLASSES.length} classes. The gym and the front desk are on the ground floor.`,
+      `You are in the ${entry.n.toLowerCase()}, ${placeInWords(CLASSES.indexOf(entry))}. The class boards near the stairs take you to any class. The gym and the front desk are on the ground floor.`,
   ],
   [
     /\b(moves?|keys?|buttons?|what (does|can|is|do)|how (does|do)|controls?|teach|learn|show)\b/,

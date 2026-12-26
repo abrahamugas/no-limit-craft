@@ -2,7 +2,8 @@
  * The classes at the PowerSchool and who teaches them.
  *
  * What: one record per class: the power it is about, its teacher, how the room looks and how the teacher fights.
- * How: the order is the order of the classrooms, three on each storey (world/landmarks/big-school-plan.js).
+ * How: the order is the order of the classrooms, three on each storey from the ground up, and
+ *   the last three in the basement (world/landmarks/big-school-plan.js).
  *     key     a key of POWERS or BOOSTS, or "own" for powers that somebody typed
  *     n       the name on the door          who     the teacher
  *     hello   what the teacher says first   tip     one piece of advice for using the power
@@ -407,6 +408,85 @@ export const CLASSES = [
       ['Falling letters', 'rain'],
     ],
   },
+  // The basement starts here.
+  {
+    key: 'plant',
+    n: 'Thornbloom class',
+    who: 'Madam Fernhollow',
+    hello: 'Mind the roots, dear. They were here before the stairs were.',
+    tip: 'Hold somebody still with your ivy first, then you have time to grow whatever you like around them.',
+    look: {
+      skin: '#8f5f43',
+      hair: '#4a2e22',
+      coat: '#4e7a3a',
+      legs: '#5b4632',
+      trim: '#e58fb0',
+      style: 'petals',
+    },
+    room: {
+      accent: 'Mossy limestone',
+      rug: 'Lime wool',
+      pool: 'Flowering hedge',
+      art: 'Emerald cluster',
+    },
+    fight: [
+      ['Seed scatter', 'bolt'],
+      ['Creeping roots', 'ring'],
+      ['Herbal tea', 'heal'],
+    ],
+  },
+  {
+    key: 'storm',
+    n: 'Stormcaller class',
+    who: 'Mr Thunderley',
+    hello: 'Ah, hello! Did you feel the air change? That was me. Sorry.',
+    tip: 'Your serpent strikes hardest. Ride it with X, look at whoever you mean and keep left clicking.',
+    look: {
+      skin: '#d9a57f',
+      hair: '#e4e8f0',
+      coat: '#3d4a66',
+      legs: '#262d40',
+      trim: '#ffe066',
+      style: 'stormy',
+    },
+    room: {
+      accent: 'Stormstone tiles',
+      rug: 'Gray wool',
+      pool: 'Cloud',
+      art: 'Sapphire cluster',
+    },
+    fight: [
+      ['Forked lightning', 'rain'],
+      ['Gust', 'wave'],
+      ['Thunder step', 'rush'],
+    ],
+  },
+  {
+    key: 'rocketfists',
+    n: 'Rocket Fists class',
+    who: 'Dr Fusewright',
+    hello: 'Gloves on, goggles down, and stand behind the yellow line!',
+    tip: 'Pick the rocket before you need it, and aim at the floor next to somebody quick.',
+    look: {
+      skin: '#6b4430',
+      hair: '#c4552d',
+      coat: '#d8d2c4',
+      legs: '#4a4f57',
+      trim: '#e0472f',
+      style: 'welder',
+    },
+    room: {
+      accent: 'Riveted steel',
+      rug: 'Orange wool',
+      pool: 'Copper ingot stack',
+      art: 'Red concrete',
+    },
+    fight: [
+      ['Triple launch', 'bolt'],
+      ['Falling fireworks', 'rain'],
+      ['Jet punch', 'rush'],
+    ],
+  },
 ];
 
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
@@ -456,7 +536,7 @@ export function classByWords(text) {
       ({ key, n }) =>
         key !== 'own' && new RegExp(`\\b(${key}|${n.toLowerCase().split(' ')[0]})\\b`).test(words),
     ) ||
-    (/\b(any|typed?|own|words?|other)\b/.test(words) ? CLASSES.at(-1) : null) ||
+    (/\b(any|typed?|own|words?|other)\b/.test(words) ? CLASSES.find(({ key }) => key === 'own') : null) ||
     null
   );
 }

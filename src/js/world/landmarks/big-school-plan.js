@@ -8,14 +8,19 @@
  *     classSpot(site, index)   where class `index` is in the world: { x, y, z middle of its floor,
  *                              box [x0, z0, x1, z1] of the free floor, teacher { x, y, z }, door { x, y, z } }
  *     roomsOf(site)            the box of every storey of both parts, for drawing (world/indoors.js)
- *   Class numbers follow the order of CLASSES in data/classes.js: three on each storey, from the ground up.
- * Exports: STOREYS, STOREY, MAIN, WING, PADS, CLASS_X, CLASS_WALLS, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
- *   storeyFloor, classSpot, roomsOf.
+ *   Class numbers follow the order of CLASSES in data/classes.js: three on each storey, from the ground up, and
+ *   the last three in the basement. Storey numbers start at 0 on the ground floor; the basement is -1.
+ *   The basement came later: only sites with `cellar` have it (school version 3).
+ * Exports: STOREYS, STOREY, CELLAR, MAIN, WING, PADS, CLASS_X, CLASS_WALLS, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
+ *   storeyFloor, storeysOf, storeyOfClass, classCount, classSpot,
+ *   groupFor, fromGroup, roomsOf.
  * Careful: this is part of how worlds are generated. Changing a number changes everybody's school, so add a new
  *   school version (world/sites.js) instead. This file imports nothing, because sites.js needs it.
  */
 
+/** Storeys above the ground. */
 export const STOREYS = 5;
+export const CELLAR = -1;
 /** Blocks from one floor to the next. */
 export const STOREY = 9;
 
@@ -44,8 +49,16 @@ export const REGISTER_SPOT = { x: 0, y: 1, z: 12 };
 
 export const storeyFloor = (storey) => storey * STOREY;
 
+/** The storeys of a school, from the lowest. */
+export const storeysOf = (site) => [...(site.cellar ? [CELLAR] : []), 0, 1, 2, 3, 4];
+
+export const storeyOfClass = (index) => (index < STOREYS * 3 ? Math.floor(index / 3) : CELLAR);
+
+/** How many classrooms a school has. */
+export const classCount = (site) => storeysOf(site).length * 3;
+
 export function classSpot(site, index) {
-  const storey = Math.floor(index / 3);
+  const storey = storeyOfClass(index);
   const middle = CLASS_X[index % 3];
   const x = site.x + middle + 0.5;
   const y = site.y + storeyFloor(storey) + 1;
@@ -58,6 +71,10 @@ export function classSpot(site, index) {
     door: at(0, 30),
   };
 }
+
+/** The number of an indoor space, and back: the main block or the wing of one storey. */
+export const groupFor = (storey, inWing) => (storey - CELLAR) * 2 + (inWing ? 1 : 0);
+export const fromGroup = (group) => ({ storey: Math.floor(group / 2) + CELLAR, inWing: group % 2 === 1 });
 
 /** The indoor spaces that are drawn and hidden together: { group, x0, y0, z0, x1, y1, z1 }, all inclusive. */
 export function roomsOf(site) {
@@ -72,9 +89,9 @@ export function roomsOf(site) {
       y0: site.y + storeyFloor(storey),
       y1: site.y + storeyFloor(storey) + STOREY - 1,
     });
-  for (let storey = 0; storey < STOREYS; storey++) {
-    add(storey, [MAIN[0] + 1, MAIN[1] + 1, MAIN[2] - 1, MAIN[3] - 1], storey);
-    add(STOREYS + storey, [WING[0] + 1, WING[1] + 1, WING[2] - 1, WING[3]], storey);
+  for (const storey of storeysOf(site)) {
+    add(groupFor(storey, false), [MAIN[0] + 1, MAIN[1] + 1, MAIN[2] - 1, MAIN[3] - 1], storey);
+    add(groupFor(storey, true), [WING[0] + 1, WING[1] + 1, WING[2] - 1, WING[3]], storey);
   }
   return rooms;
 }

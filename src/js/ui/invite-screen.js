@@ -1,5 +1,5 @@
 /*
- * The "Invite player" form.
+ * The "Invite friends" form.
  *
  * What: type the name of a player who is waiting on "Join a friend" to bring them into your world, see
  *   who is waiting, and take invitations back. Used on the start menu and on the pause screen.

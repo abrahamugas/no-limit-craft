@@ -8,7 +8,7 @@
 import { P, W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { CLASSES } from '../data/classes.js';
-import { classSpot } from '../world/landmarks/big-school-plan.js';
+import { classCount, classSpot } from '../world/landmarks/big-school-plan.js';
 import { schoolSite } from '../world/sites.js';
 import { stopDuel } from './duel.js';
 
@@ -23,8 +23,12 @@ export function goToClass(entry) {
   if (!entry) {
     return 'Which class? Try: take me to the fire class';
   }
+  const index = CLASSES.indexOf(entry);
+  if (index >= classCount(school)) {
+    return 'That class is in the basement, which this school doesn\u2019t have yet. Say: make the powerschool bigger';
+  }
   stopDuel();
-  const spot = classSpot(school, CLASSES.indexOf(entry));
+  const spot = classSpot(school, index);
   P.p.set(spot.x, spot.y + 0.1, spot.z - 10);
   P.v.set(0, 0, 0);
   P.fly = false;

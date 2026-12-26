@@ -103,7 +103,7 @@ function inviteSection() {
   }
   const world = G.world;
   return [
-    el('h3', { textContent: 'Invite player' }),
+    el('h3', { textContent: 'Invite friends' }),
     inviteForm({
       chosenWorld: () => world,
       worldToInvite: () => world,

@@ -53,7 +53,7 @@ const parts = {
     const { page } = game;
     const seen = await page.evaluate(async () => {
       const { loadWorld, getB, BLOCKS } = window.__nlc;
-      const { MAIN, WING, STOREYS, STOREY, classSpot } = await window.mod(
+      const { MAIN, WING, STOREYS, STOREY, classCount, classSpot } = await window.mod(
         'world/landmarks/big-school-plan.js',
       );
       const { sitesFor } = await window.mod('world/sites.js');
@@ -83,10 +83,25 @@ const parts = {
         small.y + 1,
       );
       loadWorld(5, 'isles', null, null, { size: [384, 80], school: 2 });
-      const site = siteOf(2);
+      const before = window.__nlc.W.vox.slice();
+      loadWorld(5, 'isles', null, null, { size: [384, 80], school: 3 });
+      const site = siteOf(3);
+      // Above the floor of the ground storey the basement may only add the railing around its stairs.
+      let changedAbove = 0;
+      for (let i = (site.y + 1) * 384 * 384; i < before.length; i++) {
+        const away = Math.abs((i % 384) - site.x);
+        changedAbove += before[i] !== window.__nlc.W.vox[i] && (away < 37 || away > 41) ? 1 : 0;
+      }
       const top = site.y + STOREYS * STOREY - 1;
       const inside = ([x0, z0, x1, z1], back) =>
-        floorSpace(site.x + x0 + 1, site.z + z0 + 1, site.x + x1 - 1, site.z + z1 - back, site.y + 1, top);
+        floorSpace(
+          site.x + x0 + 1,
+          site.z + z0 + 1,
+          site.x + x1 - 1,
+          site.z + z1 - back,
+          site.y - STOREY + 1,
+          top,
+        );
       const now = inside(MAIN, 1) + inside(WING, 0);
 
       // Walk: steps of at most half a block up and one block down, with room for a person.
@@ -134,14 +149,25 @@ const parts = {
           }
         }
       }
-      const closed = CLASSES.filter((entry, index) => {
+      const spots = Array.from({ length: classCount(site) }, (_, index) => index);
+      const closed = spots.filter((index) => {
         const { teacher } = classSpot(site, index);
         return !been.has([Math.floor(teacher.x), Math.floor(teacher.z) - 2, teacher.y].join());
-      }).map(({ n }) => n);
-      return { old, now, times: now / old, closed, classes: CLASSES.length };
+      });
+      return {
+        old,
+        now,
+        times: now / old,
+        closed,
+        changedAbove,
+        rooms: spots.length,
+        classes: CLASSES.length,
+      };
     });
     console.log(`     floor space: small ${seen.old}, big ${seen.now}, ${seen.times.toFixed(1)} times`);
-    check('the big school has about 50 times the floor space', seen.times > 45 && seen.times < 60, seen);
+    check('the big school has more than 50 times the floor space', seen.times > 50, seen);
+    check('there is a room for every class', seen.rooms === seen.classes, seen);
+    check('the basement changes nothing above it but the stairs', seen.changedAbove === 0, seen.changedAbove);
     check('you can walk from the front door to every class', !seen.closed.length, seen.closed);
 
     await newWorld(game);
@@ -174,6 +200,13 @@ const parts = {
       const castle = changes();
       await runCommand('undo');
       const undone = changes();
+      const { digCrater } = await window.mod('world/craters.js');
+      const holes = [
+        [192.5, 17, 260.5],
+        [126.5, 11, 270.5],
+        [230.5, 30, 247.5],
+        [192.5, 15, 180.5],
+      ].map((at) => digCrater(new THREE.Vector3(...at), 3));
       const travel = {};
       for (const [words, key] of [
         ['take me to the fire class', 'fire'],
@@ -191,6 +224,7 @@ const parts = {
       ).length;
       return {
         missing,
+        holes,
         names,
         teachers: E.teachers.length,
         castle,
@@ -212,6 +246,11 @@ const parts = {
       world.castle,
     );
     check('undo takes the castle back', world.undone.total === 0, world.undone);
+    check(
+      'explosions leave the school whole, but not the ground outside',
+      world.holes.slice(0, 3).every((count) => !count) && world.holes[3] > 0,
+      world.holes,
+    );
     check('commands take you to a class', Object.values(world.travel).every(Boolean), world.travel);
     check('no wild creatures live on the school', world.wild === 0, world.wild);
     check('building: no page errors', !game.errors.length, game.errors);
@@ -309,7 +348,7 @@ const parts = {
       talk.log,
     );
     check('"Show me" shows the move', talk.shown);
-    check('the class board lists all classes and takes you there', talk.listed === 15 && talk.there, talk);
+    check('the class board lists all classes and takes you there', talk.listed === 18 && talk.there, talk);
 
     const battles = await page.evaluate(async () => {
       const { E, P, G } = window.__nlc;
@@ -464,6 +503,7 @@ const parts = {
       out.dash = P.powers[0].level;
       // The Power drill has to be possible with every power.
       const { goToClass } = await window.mod('player/class-travel.js');
+      const rockets = await window.mod('player/rocket-fists.js');
       out.stuck = [];
       for (const teacher of E.teachers.filter((one) => one.entry.key !== 'own')) {
         P.powers = [{ key: teacher.entry.key, name: '', level: 1, xp: 0, at: 0 }];
@@ -471,7 +511,13 @@ const parts = {
         goToClass(teacher.entry);
         startChallenge('drill', classPlace(teacher.spot, teacher.entry.who));
         for (let i = 0; i < 1300 && challengeStatus(); i++) {
-          [0, 1, 2].forEach((slot) => useMove(slot));
+          [0, 1, 2].forEach((slot) => {
+            useMove(slot);
+            // Rocket Fists only load on these keys. The hit button shoots.
+            if (rockets.rocketSlot() === slot) {
+              rockets.shootRocket();
+            }
+          });
           document.querySelector('#modal').hidden = true;
           window.tick(1);
         }
@@ -512,7 +558,7 @@ const parts = {
     });
     check(
       'wins are saved with the world',
-      saved.wins.fire === 3 && saved.teachers === 15 && saved.later === 0,
+      saved.wins.fire === 3 && saved.teachers === 18 && saved.later === 0,
       saved,
     );
     check('lessons: no page errors', !game.errors.length, game.errors);
@@ -593,6 +639,46 @@ const parts = {
         different += small[i] !== W.vox[i] ? 1 : 0;
       }
       out.shrunk = { school: G.world.school, teachers: E.teachers.length, different };
+      quitToMenu();
+
+      // Worlds that already have the big school, from before the basement.
+      const above = [
+        [at(192, 20, 247), 0],
+        [at(100, 40, 205), 5],
+      ];
+      const look = async () => ({
+        school: G.world.school,
+        teachers: E.teachers.length,
+        chest: getB(201, 10, 260) === CHEST && !!G.chests[at(201, 10, 260)],
+        kept: getB(192, 20, 247) === 0 && getB(100, 40, 205) === 5,
+        clear: clear(),
+        said: await heard(),
+      });
+      open(record({ school: 2, edits: above }));
+      out.cellar = await look();
+      quitToMenu();
+      const cave = [
+        [at(200, 10, 260), 0],
+        [at(200, 11, 260), 0],
+        [at(201, 10, 260), CHEST],
+      ];
+      const dugOut = { pos: [200.5, 10.1, 260.5], chests: { [at(201, 10, 260)]: ['b:5'] } };
+      open(record({ school: 2, edits: [...above, ...cave], ...dugOut }));
+      out.cave = await look();
+      window.__said.length = 0;
+      await runCommand('take me to the thornbloom class');
+      out.cave.travel = (await heard()).includes('basement');
+      await runCommand('make the powerschool bigger');
+      window.tick(3);
+      out.dug = await look();
+      await runCommand('take me to the thornbloom class');
+      window.tick(2);
+      out.dug.there = P.p.y < 12;
+      await runCommand('make the powerschool smaller');
+      window.tick(2);
+      out.back = { school: G.world.school, cave: getB(200, 10, 260) === 0 && getB(201, 10, 260) === CHEST };
+      quitToMenu();
+      open(record({ school: 1 }));
       G.role = 'operator';
       await runCommand('make the powerschool bigger');
       out.operator = G.world.school;
@@ -601,7 +687,7 @@ const parts = {
     const { untouched, built, grown, shrunk } = seen;
     check(
       'an old world gets the big school',
-      untouched.school === 2 && untouched.teachers === 15 && untouched.far === 5,
+      untouched.school === 3 && untouched.teachers === 18 && untouched.far === 5,
       untouched,
     );
     check(
@@ -617,7 +703,7 @@ const parts = {
     check('and says how to change that', /make the powerschool bigger/.test(built.said), built.said);
     check(
       '"make the powerschool bigger" keeps what was placed',
-      grown.school === 2 && grown.teachers === 15 && grown.block === 5 && grown.chest,
+      grown.school === 3 && grown.teachers === 18 && grown.block === 5 && grown.chest,
       grown,
     );
     check('dug holes do not cut the new school open', grown.floor && grown.clear, grown);
@@ -626,6 +712,24 @@ const parts = {
       shrunk.school === 1 && !shrunk.teachers && !shrunk.different,
       shrunk,
     );
+    const { cellar, cave, dug, back } = seen;
+    check(
+      'a big school gets the basement, and keeps the rest',
+      cellar.school === 3 && cellar.teachers === 18 && cellar.kept && /basement/.test(cellar.said),
+      cellar,
+    );
+    check(
+      'a cave under the school stays, and the player is told',
+      cave.school === 2 && cave.teachers === 15 && cave.chest && /powerschool bigger/.test(cave.said),
+      cave,
+    );
+    check('a class in a missing basement says so', cave.travel);
+    check(
+      'they can get the basement by asking',
+      dug.school === 3 && dug.chest && dug.kept && dug.there && dug.clear,
+      dug,
+    );
+    check('and the cave comes back with the small school', back.school === 1 && back.cave, back);
     check('only the headmaster can change the school', seen.operator === 1, seen.operator);
     check('old: no page errors', !game.errors.length, game.errors);
     await game.close();
@@ -664,7 +768,7 @@ parts.friends = async () => {
   await friend.page.click('#modal button:has-text("PowerSchool")');
   check(
     'a friend sees the same school and teachers',
-    await until(friend, 'E.teachers.length === 15 && !!W.rooms.length'),
+    await until(friend, 'E.teachers.length === 18 && !!W.rooms.length'),
   );
   const begin = ({ page }, key) =>
     page.evaluate(async (power) => {

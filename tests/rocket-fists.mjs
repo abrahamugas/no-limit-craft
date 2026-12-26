@@ -165,6 +165,8 @@ check('no holes in adventure mode', (await holes()) === 0 && !(await flying()));
 await run("G.mode = 'survival'");
 
 // ---- the giant rocket ----
+// The test floor hangs in the attic of the PowerSchool, which explosions leave whole (tests/school.mjs checks that).
+await run('W.rooms = [];');
 await arena(-0.05);
 await reload();
 await key('KeyH');
