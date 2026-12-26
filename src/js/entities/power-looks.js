@@ -317,7 +317,8 @@ const LOOKS = {
 
 export const LOOK_TYPES = Object.keys(LOOKS);
 
-export function showLook({ t, p, v = [0, 0, 1], s, d = 0.6, c, speed = 5 }, follow) {
+/** `theirs`: by somebody else, so slow motion holds it back (player/slow-time.js). */
+export function showLook({ t, p, v = [0, 0, 1], s, d = 0.6, c, speed = 5 }, follow, theirs = false) {
   const type = LOOKS[t];
   const ahead = new THREE.Vector3(...v);
   const flat = new THREE.Vector3(v[0], 0, v[2]);
@@ -338,6 +339,7 @@ export function showLook({ t, p, v = [0, 0, 1], s, d = 0.6, c, speed = 5 }, foll
       max: cube.life,
       origin,
       follow,
+      theirs,
     };
     mesh.setColorAt(next, color.set(pick(c)).convertSRGBToLinear());
     next = (next + 1) % CUBES;
@@ -352,12 +354,14 @@ export function clearLooks() {
   });
 }
 
-export function stepLooks(dt) {
+/** own and around: how much time went by for the player, and for what is around them. */
+export function stepLooks(own, around) {
   if (!mesh.visible) {
     return;
   }
   let alive = false;
   cubes.forEach((cube, i) => {
+    const dt = cube.theirs ? around : own;
     let size = 0;
     if (cube.life > 0) {
       alive = true;

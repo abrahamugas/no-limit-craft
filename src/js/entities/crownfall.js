@@ -28,9 +28,11 @@ export function showCrownfall(p, radius, onLand) {
   tone(1200, FALL_SECONDS, 'sine', 160);
 }
 
-export function stepCrownfalls(dt) {
+/** own and around: how much time went by for the player, and for what is around them. */
+export function stepCrownfalls(own, around) {
   for (const fall of [...falling]) {
-    fall.age += dt;
+    // Only the player's own crown has something to do when it lands.
+    fall.age += fall.onLand ? own : around;
     const drop = Math.min(1, fall.age / FALL_SECONDS);
     const sink = Math.max(0, fall.age - FALL_SECONDS - STAND_SECONDS * 0.7) * 3;
     fall.crown.position.set(fall.p.x, fall.p.y + HEIGHT * (1 - drop * drop) - sink, fall.p.z);

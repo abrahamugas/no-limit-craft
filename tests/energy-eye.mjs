@@ -4,7 +4,8 @@
  * What: what slows down and what doesn't, dodging attacks that hit at once, teacher battles, and that a friend
  *   and the host agree about it, whoever of them has the eye.
  * How: first one page whose time is moved with __nlc.step(dt); then a host and a friend in real time through
- *   tests/fake-room.mjs. Run with `npm run test:eye`. Prints one line per check and exits with code 1 if any failed.
+ *   tests/fake-room.mjs. Run with `npm run test:eye`, or one half with
+ *   `node tests/energy-eye.mjs alone` or `friends`. Prints one line per check and exits with code 1 if any failed.
  * Careful: checks build on each other. Slow motion is measured in the game's own numbers, never by the clock.
  */
 import { openGame } from './harness.mjs';
@@ -25,46 +26,61 @@ const run = (game, code) =>
     ${code}
   })()`);
 
+const part = process.argv[2];
+
 // ---- alone ----
-const solo = await openGame('src');
-await solo.page.click('#quick');
-await solo.page.click('#modal button:has-text("PowerSchool")');
-await run(
-  solo,
-  `['survival mode', 'remove all mobs', 'give me the energy eye'].forEach((text) => runCommand(text));
+if (part !== 'friends') {
+  const solo = await openGame('src');
+  await solo.page.click('#quick');
+  await solo.page.click('#modal button:has-text("PowerSchool")');
+  await run(
+    solo,
+    `// Nobody looks at this page, and drawing would take minutes.
+   (await use('core/renderer.js')).renderer.render = () => {};
+   ['survival mode', 'remove all mobs', 'give me the energy eye'].forEach((text) => runCommand(text));
    window.arena = () => {
      E.mobs.length = 0; E.shots.length = 0;
      P.p.set(192.5, 44, 192.5); P.v.set(0, 0, 0); P.hp = 20; P.fly = true; P.canFly = true; P.fx.safe = 0;
    };
+   /** Let slow motion run out, with nothing around. */
+   window.rest = () => { arena(); for (let i = 0; i < 520; i++) step(0.02); arena(); };
+   window.isSlow = async () => (await use('player/slow-time.js')).speedAt(P.p) < 1;
    window.shootAt = async (options) => {
      const { shoot } = await use('entities/projectiles.js');
      const from = P.p.clone(); from.x += 12; from.y += 1.6;
      shoot(from, new THREE.Vector3(-1, 0.1, 0), 15, { dmg: 3, col: '#ffffff', ...options });
      return E.shots.at(-1);
    };`,
-);
-const shot = await run(
-  solo,
-  `arena();
+  );
+  const shot = await run(
+    solo,
+    `arena();
    const shot = await shootAt({ mob: 1 });
    tick(2);
-   const x = shot.p.x;
-   tick(10);
-   const speed = (x - shot.p.x) / 0.2;
+   const from = shot.p.x;
+   tick(100);
+   const speed = (from - shot.p.x) / 2;
    const danger = !!S.danger;
-   let frames = 0;
-   while (E.shots.length && frames++ < 400) tick();
-   const hp = P.hp;
-   tick(30);
-   return { speed, danger, seconds: frames * 0.02, hp, after: !!S.danger };`,
-);
-check('a shot comes in slow motion', shot.danger && shot.speed > 3 && shot.speed < 6, shot);
-check('and stays slow until it is there', shot.seconds > 1.8 && shot.hp < 20 && !shot.after, shot);
+   let slow = 102;
+   while (await isSlow()) { tick(); slow++; }
+   const before = P.hp;
+   let rest = 0;
+   while (E.shots.length && rest++ < 400) tick();
+   const again = await isSlow();
+   return { speed, danger, slow: slow * 0.02, before, rest: rest * 0.02, hp: P.hp, again };`,
+  );
+  check('a shot hangs nearly still', shot.danger && shot.speed > 0 && shot.speed < 0.05, shot);
+  check('for 10 seconds', Math.abs(shot.slow - 10) < 0.1, shot);
+  check(
+    'then it goes on, and hits if you stayed, without starting over',
+    shot.before === 20 && shot.rest < 1.2 && shot.hp < 20 && !shot.again,
+    shot,
+  );
 
-const walk = await run(
-  solo,
-  `const far = async (withShot) => {
-     arena();
+  const walk = await run(
+    solo,
+    `const far = async (withShot) => {
+     rest();
      if (withShot) await shootAt({ mob: 1 });
      tick(3);
      const from = P.p.z;
@@ -74,17 +90,44 @@ const walk = await run(
      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
      return Math.abs(P.p.z - from);
    };
-   return { normal: await far(false), slow: await far(true) };`,
-);
-check(
-  'the owner moves at full speed',
-  walk.normal > 0.5 && Math.abs(walk.slow / walk.normal - 1) < 0.05,
-  walk,
-);
+   const normal = await far(false);
+     // Two quick presses mean running.
+     await new Promise((done) => setTimeout(done, 1000));
+     return { normal, slow: await far(true) };`,
+  );
+  check(
+    'the owner moves at full speed',
+    walk.normal > 0.5 && Math.abs(walk.slow / walk.normal - 1) < 0.05,
+    walk,
+  );
 
-const own = await run(
-  solo,
-  `arena();
+  const whole = await run(
+    solo,
+    `const { showLook } = await use('entities/power-looks.js');
+   const { showCrownfall } = await use('entities/crownfall.js');
+   const all = async (withShot) => {
+     rest();
+     if (withShot) { const shot = await shootAt({ mob: 1 }); shot.v.multiplyScalar(0.1); shot.p.x = P.p.x + 1.4; }
+     tick(3);
+     P.fly = false; P.canFly = false; P.cool = 1; P.fx.test = 1; S.swing = 1;
+     let landed = 0;
+     showCrownfall(P.p.clone(), 4, () => { landed = 1; });
+     tick(15);
+     const fall = P.v.y;
+     tick(60);
+     return [P.cool, P.fx.test, S.swing, fall, landed].map((value) => +value.toFixed(3));
+   };
+   return { normal: await all(false), slow: await all(true), isSlow: await isSlow() };`,
+  );
+  check(
+    "falling, waiting times, the hand and the owner's huge move are at full speed too",
+    whole.isSlow && JSON.stringify(whole.normal) === JSON.stringify(whole.slow),
+    whole,
+  );
+
+  const own = await run(
+    solo,
+    `arena();
    await shootAt({ mob: 1 });
    const mine = await shootAt({});
    mine.p.y += 6;
@@ -92,105 +135,149 @@ const own = await run(
    const x = mine.p.x;
    tick(10);
    return (x - mine.p.x) / 0.2;`,
-);
-check("the owner's own shots keep their speed", own > 13, own);
+  );
+  check("the owner's own shots keep their speed", own > 13, own);
 
-const twice = await run(
-  solo,
-  `arena(); await shootAt({ mob: 1 });
-   while (E.shots.length) tick();
-   tick(40);
-   const between = !!S.danger;
-   P.hp = 20;
+  const twice = await run(
+    solo,
+    `rest(); await shootAt({ mob: 1 });
+   tick(3);
+   rest();
+   const between = await isSlow();
    await shootAt({ mob: 1 });
    tick(3);
-   return { between, again: !!S.danger };`,
-);
-check('the next shot is slow too, without a rest', !twice.between && twice.again, twice);
+   const again = await isSlow();
+   // Danger that is still there after 10 seconds goes on being slow.
+   E.shots.length = 0;
+   tick(480);
+   const late = await shootAt({ mob: 1 });
+   let fast = 0;
+   for (let i = 0; i < 60; i++) { tick(); fast += (await isSlow()) ? 0 : 1; }
+   return { between, again, fast };`,
+  );
+  check('the next shot is slow too, without a rest', !twice.between && twice.again, twice);
+  check('danger at the end of slow motion starts it again', twice.fast === 0, twice);
 
-const strike = await run(
-  solo,
-  `const { beStruck } = await use('player/golem-burst.js');
-   arena(); tick(60);
+  const strike = await run(
+    solo,
+    `const { beStruck } = await use('player/golem-burst.js');
+   rest();
    beStruck(5, 'Sam');
+   tick(400);
    const atOnce = P.hp;
-   tick(5);
    const slow = (await use('player/slow-time.js')).speedAt(P.p);
-   tick(80);
+   tick(130);
    const stayed = P.hp;
-   arena(); tick(60);
+   rest(); rest();
    beStruck(5, 'Sam');
    tick(5);
    P.p.x += 3;
-   tick(80);
+   tick(530);
    return { atOnce, slow, stayed, dodged: P.hp };`,
-);
-check(
-  "a player's hit takes a moment and lands when you stay",
-  strike.atOnce === 20 && strike.slow < 1 && strike.stayed < 16,
-  strike,
-);
-check('and misses when you step away', strike.dodged === 20, strike);
+  );
+  check(
+    "a player's hit takes a moment and lands when you stay",
+    strike.atOnce === 20 && strike.slow < 1 && strike.stayed < 16,
+    strike,
+  );
+  check('and misses when you step away', strike.dodged === 20, strike);
 
-const cold = await run(
-  solo,
-  `const { beFrozen } = await use('player/snowcrown.js');
+  const cold = await run(
+    solo,
+    `const { beFrozen } = await use('player/snowcrown.js');
    const { beIced } = await use('player/ice-actions.js');
-   arena(); tick(60);
+   rest(); rest();
    beFrozen('Sam', 10); beIced('Sam', 'crush', null);
    P.p.x += 3;
-   tick(80);
+   tick(530);
    return { core: P.fx.core || 0, hp: P.hp };`,
-);
-check('being frozen or hit by ice can be dodged too', cold.core === 0 && cold.hp === 20, cold);
+  );
+  check('being frozen or hit by ice can be dodged too', cold.core === 0 && cold.hp === 20, cold);
 
-const creature = await run(
-  solo,
-  `arena(); tick(60);
+  const creature = await run(
+    solo,
+    `rest(); rest();
    const beast = spawn('dragon', P.p.x + 4, P.p.y, P.p.z);
    beast.mad = 60;
    tick(2);
-   const first = !!S.danger;
-   tick(110);
-   const rest = !!S.danger;
+   const first = await isSlow();
+   tick(515);
+   const later = await isSlow();
+   const bitten = P.hp;
    spawn('dragon', P.p.x - 4, P.p.y, P.p.z).mad = 60;
    tick(2);
-   return { first, rest, other: !!S.danger };`,
-);
-check(
-  'an angry creature is noticed once, and another one again',
-  creature.first && !creature.rest && creature.other,
-  creature,
-);
+   return { first, later, other: await isSlow() };`,
+  );
+  check(
+    'an angry creature is noticed once, and another one again',
+    creature.first && !creature.later && creature.other,
+    creature,
+  );
 
-const duel = await run(
-  solo,
-  `runCommand('creative mode'); runCommand('give me fire powers');
+  const bite = await run(
+    solo,
+    `rest(); rest();
+   const beast = spawn('zombie', P.p.x, P.p.y, P.p.z);
+   beast.t = { ...beast.t, hos: 1 }; beast.mad = 60;
+   tick(200);
+   const held = P.hp;
+   for (let i = 0; i < 400; i++) { beast.p.copy(P.p); tick(); }
+   return { held, after: P.hp };`,
+  );
+  check('a creature that is held still cannot bite', bite.held === 20 && bite.after < 20, bite);
+
+  const roots = await run(
+    solo,
+    `rest(); rest();
+   const tornado = { id: 9, uid: 4242, p: P.p.clone(), v: new THREE.Vector3(1, 0, 0), r: 4, left: 60, big: false,
+     age: 0, turn: 0, caught: new Set(), told: 0, news: false };
+   W.tornadoes.push(tornado);
+   P.fx.rooted = 0;
+   tick(3);
+   const held = P.fx.rooted > 0;
+   await shootAt({ mob: 1 });
+   tick(40);
+   tornado.p.copy(P.p);
+   tick(2);
+   const slow = { is: await isSlow(), rooted: P.fx.rooted > 0 };
+   W.tornadoes.length = 0;
+   return { held, slow };`,
+  );
+  check(
+    'roots hold the owner in a tornado, but not while slow motion holds the tornado',
+    roots.held && roots.slow.is && !roots.slow.rooted,
+    roots,
+  );
+
+  const duel = await run(
+    solo,
+    `rest(); runCommand('creative mode'); runCommand('give me fire powers');
    const { startDuel, stopDuel } = await use('player/duel.js');
-   const { speedAt } = await use('player/slow-time.js');
    startDuel(E.teachers[0]);
-   let calm = 0, slow = 0, unseen = 0;
-   for (let i = 0; i < 700 && E.duel; i++) {
-     tick();
-     E.duel.hp = 20;
-     const harmless = ['heal', 'shield'].includes(E.duel.attack?.style);
-     const attacked = E.duel.attack && !harmless;
-     if (speedAt(P.p) < 1) slow++; else calm++;
-     // The eye looks before the teacher moves, so the first frame of an attack may be fast.
-     if (attacked && speedAt(P.p) === 1) unseen++;
+   const { duel } = E;
+   const styles = {};
+   let rounds = 0, stillGoing = 0;
+   let was = false;
+   for (let i = 0; i < 6000; i++) {
+     tick(1, 0.04);
+     duel.hp = 20;
+     const slow = await isSlow();
+     if (slow && !was) { rounds++; styles[duel.attack?.style || 'thrown'] = 1; }
+     was = slow;
    }
-   stopDuel(); tick(30);
-   return { calm, slow, unseen, after: speedAt(P.p) };`,
-);
-check(
-  "a teacher's attacks are slow, also in creative mode",
-  duel.slow > 50 && duel.calm > 50 && duel.unseen < 12 && duel.after === 1,
-  duel,
-);
+   const { left } = duel;
+   stopDuel(); rest();
+   return { rounds, styles, left, after: await isSlow() };`,
+  );
+  check(
+    "a teacher's attacks hold still too, also in creative mode, and the battle goes on",
+    duel.rounds > 5 && duel.left < 235 && !duel.after,
+    duel,
+  );
 
-const without = await run(
-  solo,
-  `runCommand('survival mode'); runCommand('take away all my powers');
+  const without = await run(
+    solo,
+    `runCommand('survival mode'); runCommand('take away all my powers');
    const { beStruck } = await use('player/golem-burst.js');
    arena(); await shootAt({ mob: 1 });
    tick(3);
@@ -199,178 +286,186 @@ const without = await run(
    P.fx.safe = 0;
    beStruck(5, 'Sam');
    return { danger, hp: P.hp };`,
-);
-check('without the eye nothing is slow and hits land at once', !without.danger && without.hp < 20, without);
-check('no page errors', solo.errors.length === 0, solo.errors);
-await solo.close();
+  );
+  check('without the eye nothing is slow and hits land at once', !without.danger && without.hp < 20, without);
+  check('no page errors', solo.errors.length === 0, solo.errors);
+  await solo.close();
+}
 
 // ---- a host and two friends ----
-const bus = createBus();
-const open = (peerId) =>
-  openGame('src', {
-    realTime: true,
-    width: 320,
-    height: 220,
-    beforeLoad: (page) => installFakeRoom(page, peerId, bus),
-  });
-const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(open));
-const everybody = [host, sam, alex];
-const until = (game, expression, timeout = 30000) =>
-  game.page
-    .waitForFunction(`(() => { const { G, P, E, S, NET } = window.__nlc; return ${expression}; })()`, null, {
-      timeout,
-      polling: 40,
-    })
-    .then(() => true)
-    .catch(() => false);
-const say = (game, text) => game.page.evaluate((words) => window.__nlc.runCommand(words), text);
-/** [speed of things around, the player's own speed] as each game sees it. */
-const speeds = (game) =>
-  run(
-    game,
-    `const { speedAt, ownSpeed } = await use('player/slow-time.js');
+if (part !== 'alone') {
+  const bus = createBus();
+  const open = (peerId) =>
+    openGame('src', {
+      realTime: true,
+      width: 320,
+      height: 220,
+      beforeLoad: (page) => installFakeRoom(page, peerId, bus),
+    });
+  const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(open));
+  const everybody = [host, sam, alex];
+  const until = (game, expression, timeout = 60000) =>
+    game.page
+      .waitForFunction(
+        `(() => { const { G, P, E, S, NET } = window.__nlc; return ${expression}; })()`,
+        null,
+        {
+          timeout,
+          polling: 40,
+        },
+      )
+      .then(() => true)
+      .catch(() => false);
+  const say = (game, text) => game.page.evaluate((words) => window.__nlc.runCommand(words), text);
+  /** [speed of things around, the player's own speed] as each game sees it. */
+  const speeds = (game) =>
+    run(
+      game,
+      `const { speedAt, ownSpeed } = await use('player/slow-time.js');
      return [speedAt(P.p), ownSpeed()];`,
-  );
-/** Keep somebody in danger: attacks that never land, until calm() is called. */
-const danger = (game) =>
-  run(
-    game,
-    `const { seeComing } = await use('player/eye.js');
-     clearInterval(window.__danger);
-     const again = () => seeComing('Sam', () => {});
-     again();
-     window.__danger = setInterval(again, 300);`,
-  );
-const calm = (game) => run(game, 'clearInterval(window.__danger);');
+    );
+  /** An attack that does nothing, but starts slow motion. */
+  const danger = (game) => run(game, `(await use('player/eye.js')).seeComing('Alex', () => {});`);
 
-await host.page.click('#quick');
-await until(host, 'G.on');
-await host.page.click('#modal button:has-text("PowerSchool")');
-await say(host, 'remove all mobs');
-await host.page.keyboard.press('KeyM');
-await host.page.click('#modal button:has-text("Open this world to friends")');
-await until(host, 'NET.hosting');
-await host.page.keyboard.press('Escape');
-for (const [game, name] of [
-  [sam, 'Sam'],
-  [alex, 'Alex'],
-]) {
-  await game.page.click('[data-tab="join"]');
-  await game.page.fill('#nick', name);
-  await game.page.dispatchEvent('#nick', 'change');
-  await game.page.locator('#hosts button').click({ timeout: 30000 });
-  await until(game, 'G.on');
-  await game.page.click('#modal button:has-text("PowerSchool")');
-}
-await until(host, 'NET.others.size === 2');
-await say(host, 'make me headmaster');
-await say(host, 'give sam the energy eye');
-check('a friend can get the eye', await until(sam, `P.powers.some((p) => p.key === 'eye')`));
-await until(alex, 'NET.claims.eye');
+  await host.page.click('#quick');
+  await until(host, 'G.on');
+  await host.page.click('#modal button:has-text("PowerSchool")');
+  await say(host, 'remove all mobs');
+  await host.page.keyboard.press('KeyM');
+  await host.page.click('#modal button:has-text("Open this world to friends")');
+  await until(host, 'NET.hosting');
+  await host.page.keyboard.press('Escape');
+  for (const [game, name] of [
+    [sam, 'Sam'],
+    [alex, 'Alex'],
+  ]) {
+    await game.page.click('[data-tab="join"]');
+    await game.page.fill('#nick', name);
+    await game.page.dispatchEvent('#nick', 'change');
+    await game.page.locator('#hosts button').click({ timeout: 30000 });
+    await until(game, 'G.on');
+    await game.page.click('#modal button:has-text("PowerSchool")');
+  }
+  await until(host, 'NET.others.size === 2');
+  await say(host, 'make me headmaster');
+  await say(host, 'give sam the energy eye');
+  check('a friend can get the eye', await until(sam, `P.powers.some((p) => p.key === 'eye')`));
+  await until(alex, 'NET.claims.eye');
 
-// Pretending: the message without the power does nothing.
-await run(alex, `(await use('player/slow-time.js')).setOwnSlow(true);`);
-await run(
-  alex,
-  `const { setOwnSlow } = await use('player/slow-time.js');
-   window.__cheat = setInterval(() => setOwnSlow(true), 5);`,
-);
-const heard = await until(host, `[...NET.others.values()].some((o) => o.name === 'Alex' && o.slows)`);
-check('a friend without the eye cannot slow the others down', heard && (await speeds(host))[0] === 1, heard);
-await run(alex, 'clearInterval(window.__cheat);');
-await until(host, `![...NET.others.values()].some((o) => o.slows)`);
-
-// The others stand 10 blocks from Sam.
-const sams = await run(sam, 'P.fly = true; return P.p.toArray();');
-const stand = (game, away) =>
-  run(game, `P.fly = true; P.v.set(0, 0, 0); P.p.set(${sams[0]}, ${sams[1]}, ${sams[2]} + ${away});`);
-await Promise.all([stand(host, 10), stand(alex, -10)]);
-await danger(sam);
-const slowed = (game) => until(game, `[...NET.others.values()].some((o) => o.slows)`);
-await Promise.all([slowed(host), slowed(alex)]);
-await host.page.waitForTimeout(300);
-const during = await Promise.all(everybody.map(speeds));
-check(
-  'when a friend with the eye is in danger, everybody else is slow',
-  during[0][1] < 1 && during[2][1] < 1,
-  during,
-);
-check('and that friend is not', during[1][0] < 1 && during[1][1] === 1, during);
-check(
-  'the others are told why',
-  await until(alex, `window.__said.some((line) => /Sam\u2019s energy eye slows down time/.test(line))`),
-);
-const beast = await run(
-  host,
-  `const { sharedSpeedAt } = await use('player/slow-time.js');
-   return sharedSpeedAt(P.p);`,
-);
-check("the host's creatures are slow", beast < 1, beast);
-await stand(alex, -40);
-await alex.page.waitForTimeout(400);
-const apart = [await speeds(host), await speeds(alex)];
-check('more than 30 blocks away time goes on normally', apart[0][1] < 1 && apart[1][1] === 1, apart);
-await stand(alex, -10);
-check(
-  'and it is slow again after coming back',
+  // Pretending: the message without the power does nothing.
+  await run(alex, `(await use('player/slow-time.js')).setOwnSlow(true);`);
   await run(
     alex,
-    `const { ownSpeed } = await use('player/slow-time.js');
+    `const { setOwnSlow } = await use('player/slow-time.js');
+   window.__cheat = setInterval(() => setOwnSlow(true), 5);`,
+  );
+  const heard = await until(host, `[...NET.others.values()].some((o) => o.name === 'Alex' && o.slows)`);
+  check(
+    'a friend without the eye cannot slow the others down',
+    heard && (await speeds(host))[0] === 1,
+    heard,
+  );
+  await run(alex, 'clearInterval(window.__cheat);');
+  await until(host, `![...NET.others.values()].some((o) => o.slows)`);
+
+  // The others stand 10 blocks from Sam.
+  const sams = await run(sam, 'P.fly = true; return P.p.toArray();');
+  const stand = (game, away) =>
+    run(game, `P.fly = true; P.v.set(0, 0, 0); P.p.set(${sams[0]}, ${sams[1]}, ${sams[2]} + ${away});`);
+  await Promise.all([stand(host, 10), stand(alex, -10)]);
+  await danger(sam);
+  const slowed = (game) => until(game, `[...NET.others.values()].some((o) => o.slows)`);
+  await Promise.all([slowed(host), slowed(alex)]);
+  await host.page.waitForTimeout(300);
+  const during = await Promise.all(everybody.map(speeds));
+  check(
+    'when a friend with the eye is in danger, everybody else is slow',
+    during[0][1] < 1 && during[2][1] < 1,
+    during,
+  );
+  check('and that friend is not', during[1][0] < 1 && during[1][1] === 1, during);
+  check(
+    'the others are told why',
+    await until(alex, `window.__said.some((line) => /Sam\u2019s energy eye slows down time/.test(line))`),
+  );
+  const beast = await run(
+    host,
+    `const { sharedSpeedAt } = await use('player/slow-time.js');
+   return sharedSpeedAt(P.p);`,
+  );
+  check("the host's creatures are slow", beast < 1, beast);
+  await stand(alex, -40);
+  await alex.page.waitForTimeout(400);
+  const apart = [await speeds(host), await speeds(alex)];
+  check('more than 30 blocks away time goes on normally', apart[0][1] < 1 && apart[1][1] === 1, apart);
+  await stand(alex, -10);
+  check(
+    'and it is slow again after coming back',
+    await run(
+      alex,
+      `const { ownSpeed } = await use('player/slow-time.js');
    for (let i = 0; i < 100; i++) {
      if (ownSpeed() < 1) return true;
      await new Promise((done) => setTimeout(done, 40));
    }
    return false;`,
-  ),
-);
-await calm(sam);
-check(
-  'time goes on normally afterwards',
-  (await until(host, `![...NET.others.values()].some((o) => o.slows)`)) &&
-    (await host.page.waitForTimeout(200), (await speeds(host))[1] === 1),
-);
-
-// The attacker leaves the eye's owner no choice but to move: a real hit over the network.
-await run(host, 'P.fx.thorns = 0;');
-await say(sam, 'survival mode');
-await run(sam, `G.mode = 'survival'; P.hp = 20;`);
-await until(host, `[...NET.others.values()].some((o) => o.name === 'Sam' && o.mode === 'survival')`);
-const hit = () =>
-  run(
-    host,
-    `const friend = [...NET.others.values()].find((o) => o.name === 'Sam');
-     NET.queue.push({ k: 'struck', to: friend.id, d: 6, c: 'Alex' });`,
+    ),
   );
-await hit();
-check('a hit by a player is seen coming', await until(sam, `S.danger?.n === 'Alex!'`));
-const before = await run(sam, 'return P.hp;');
-check('and hurts when you stand still', before === 20 && (await until(sam, 'P.hp < 20')), before);
-await run(sam, 'P.hp = 20;');
-await until(sam, '!S.danger && !(P.fx.safe > 0)');
-await hit();
-await until(sam, `S.danger?.n === 'Alex!'`);
-await run(sam, 'P.p.z -= 4;');
-await until(sam, '!S.danger');
-check('and misses when you get away', (await run(sam, 'return P.hp;')) === 20);
+  check(
+    'time goes on normally afterwards',
+    (await until(host, `![...NET.others.values()].some((o) => o.slows)`)) &&
+      (await host.page.waitForTimeout(200), (await speeds(host))[1] === 1),
+  );
 
-// A battle with a teacher stays private, also for the host.
-await say(host, 'give me the energy eye');
-await run(host, `runCommand('give me fire powers'); (await use('player/duel.js')).startDuel(E.teachers[0]);`);
-const priv = await run(
-  host,
-  `const { sharedSpeedAt, speedAt, isSlowing } = await use('player/slow-time.js');
+  // The attacker leaves the eye's owner no choice but to move: a real hit over the network.
+  await run(host, 'P.fx.thorns = 0;');
+  await say(sam, 'survival mode');
+  await run(sam, `G.mode = 'survival'; P.hp = 20;`);
+  await until(host, `[...NET.others.values()].some((o) => o.name === 'Sam' && o.mode === 'survival')`);
+  const hit = () =>
+    run(
+      host,
+      `const friend = [...NET.others.values()].find((o) => o.name === 'Sam');
+     NET.queue.push({ k: 'struck', to: friend.id, d: 6, c: 'Alex' });`,
+    );
+  await hit();
+  check('a hit by a player is seen coming', await until(sam, `S.danger?.n === 'Alex!'`));
+  const before = await run(sam, 'return P.hp;');
+  check('and hurts when you stand still', before === 20 && (await until(sam, 'P.hp < 20')), before);
+  await run(sam, 'P.hp = 20;');
+  await until(sam, '!S.danger && !(P.fx.safe > 0)');
+  await hit();
+  await until(sam, `S.danger?.n === 'Alex!'`);
+  await run(sam, 'P.p.z -= 4;');
+  await until(sam, '!S.danger');
+  check('and misses when you get away', (await run(sam, 'return P.hp;')) === 20);
+
+  // A battle with a teacher stays private, also for the host.
+  await say(host, 'give me the energy eye');
+  await run(
+    host,
+    `runCommand('give me fire powers'); (await use('player/duel.js')).startDuel(E.teachers[0]);`,
+  );
+  const priv = await run(
+    host,
+    `const { sharedSpeedAt, speedAt, isSlowing } = await use('player/slow-time.js');
    for (let i = 0; i < 600; i++) {
      if (E.duel) E.duel.hp = 20;
      if (speedAt(P.p) < 1) return { slow: 1, shared: sharedSpeedAt(P.p), told: isSlowing() };
      await new Promise((done) => setTimeout(done, 40));
    }
    return { slow: 0 };`,
-);
-check("a teacher battle doesn't slow down anybody else", priv.slow && priv.shared === 1 && !priv.told, priv);
-for (const [i, game] of everybody.entries()) {
-  check(`no page errors (${['host', 'Sam', 'Alex'][i]})`, game.errors.length === 0, game.errors);
+  );
+  check(
+    "a teacher battle doesn't slow down anybody else",
+    priv.slow && priv.shared === 1 && !priv.told,
+    priv,
+  );
+  for (const [i, game] of everybody.entries()) {
+    check(`no page errors (${['host', 'Sam', 'Alex'][i]})`, game.errors.length === 0, game.errors);
+  }
+  await Promise.all(everybody.map((game) => game.close()));
 }
-await Promise.all(everybody.map((game) => game.close()));
 
 const failed = results.filter((result) => !result.passed);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed`);
