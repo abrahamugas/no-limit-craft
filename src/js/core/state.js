@@ -82,6 +82,8 @@ export const P = {
   freed: 0, // id of the realm that has knocked you out already
   storm: null, // what the storm power lets you ride, see player/storm.js
   start: null, // the kind of place chosen as start: castle, camp or school
+  effects: {}, // seconds left of each potion and curse, see player/effects.js
+  marks: [], // spots of the Marked Teleporter, see player/singularity.js
 };
 
 export const W = {
@@ -120,6 +122,7 @@ export const S = {
   clock: 0, // seconds of animation time
   target: null, // what the energy eye points at: { n, p, creature }
   danger: null, // what the eye warns about: { n, p }
+  sight: false, // the player sees in the dark, see player/effects.js
 };
 
 export const NET = {
@@ -139,9 +142,10 @@ export const NET = {
   //   crown level of an active Snowcrown, rockets level of active Rocket Fists, fists loaded kind or -1,
   //   frost seconds left of being frozen from inside, storm level of an active storm power,
   //   riding see STORM_STATES in player/storm.js, plants level of an active plant power,
-  //   ivy that freeze is poison, herbs is being healed }
+  //   ivy that freeze is poison, herbs is being healed, singular level of Singularity, effects under which they are }
   unsubscribe: [],
   claims: {}, // client: who has which power, from the host (player/claims.js)
+  demons: [], // client: who is a Demon, from the host (player/demon.js)
   waiting: false, // client is waiting for the host's first "init" message
   retryTimer: undefined,
   seenMobIds: null,

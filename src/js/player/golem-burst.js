@@ -27,6 +27,8 @@ import { burst, floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
+import { isDemon } from './demon.js';
+import { hitFactor } from './effects.js';
 import { seeComing } from './eye.js';
 
 export const BURST_HOLD = 2;
@@ -144,7 +146,10 @@ export function strikeForPlayer(who, peerId, damage, effect) {
   const extra = thorns.get(who.uid)?.extra || 0;
   const oneHit = BEATS_ALL.includes(effect);
   const helpless = isShaken(who.uid, peerId);
-  if ((!extra && !oneHit && !helpless) || now - (lastStrike.get(who.uid) ?? -1e9) < STRIKE_PAUSE) {
+  if (
+    (!extra && !oneHit && !helpless && !isDemon(who.uid)) ||
+    now - (lastStrike.get(who.uid) ?? -1e9) < STRIKE_PAUSE
+  ) {
     return;
   }
   lastStrike.set(who.uid, now);
@@ -154,7 +159,7 @@ export function strikeForPlayer(who, peerId, damage, effect) {
 /** The local player hits a friend (an entry of NET.others). False when a hit does nothing now. */
 export function strikePlayer(friend, damage, effect) {
   const helpless = isShaken(playerId(), friend.id);
-  if (!(P.fx.thorns > 0) && !BEATS_ALL.includes(effect) && !helpless) {
+  if (!(P.fx.thorns > 0) && !BEATS_ALL.includes(effect) && !helpless && !isDemon(playerId())) {
     return false;
   }
   if (friend.mode === 'creative' || friend.mode === 'spectator') {
@@ -164,6 +169,7 @@ export function strikePlayer(friend, damage, effect) {
     }
     return true;
   }
+  damage *= hitFactor();
   floatWord(friend.p, P.fx.thorns > 0 ? 'thorns!' : 'ouch!');
   burst(friend.p, THORN_COLORS, 12, 3);
   if (NET.client) {

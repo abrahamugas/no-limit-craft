@@ -8,7 +8,7 @@
  *   distance to either kind. sitesFor() returns the list for a world; terrain.js asks shapeGround() to flatten the land under each site (or raise an island out of
  *   the sea) before the landmark builders in world/landmarks/ put the blocks down.
  *   A world has a school version: 1 is the small school of worlds made before teachers came, 2 the big one, 3 the
- *   big one with a basement (world/school-version.js decides which).
+ *   big one with a basement, 4 the one with a class more down there (world/school-version.js decides which).
  *   The land around the middle has places too: it is divided into squares of FAR_SQUARE columns, and most squares
  *   have a castle, a camp or an island somewhere inside (farSitesFor(), kept in W.farSites). A place never reaches
  *   over the edge of its square, so farSiteNear() has to look at one square only.
@@ -42,13 +42,14 @@ const HOME_SITES = [
 ];
 
 /** The school that new worlds get. */
-export const SCHOOL_VERSION = 3;
+export const SCHOOL_VERSION = 4;
 const BIG_SCHOOL = { type: 'school', n: 'PowerSchool', x: 192, z: 214, r: 22, y: PAD, pads: PADS };
 const withSchool = (school) => HOME_SITES.map((site) => (site.type === 'school' ? school : site));
 const SITES_BY_SCHOOL = {
   1: HOME_SITES,
   2: withSchool(BIG_SCHOOL),
   3: withSchool({ ...BIG_SCHOOL, cellar: true }),
+  4: withSchool({ ...BIG_SCHOOL, cellar: true, vault: true }),
 };
 
 const DIMENSION_SITES = [{ type: 'shrine', n: 'Power shrine', x: 80, z: 80, r: 14, y: 24 }];

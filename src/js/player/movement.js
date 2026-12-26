@@ -15,6 +15,7 @@
  *     7. keep the player inside the world, respawn after falling out,
  *     8. bites and healing (survival and adventure), mining, held buttons.
  * Exports: stepPlayer.
+ *   Potions and curses change speed, jump and which way the keys go (player/effects.js).
  *   A shape from Mimic (P.form) changes speed, jump, size, flying and climbing.
  * Careful: P.ground used in steps 3 to 5 is the value from the previous frame's collision step.
  *   Slow healing only starts once the red damage flash timer has run well below zero (about four
@@ -30,6 +31,7 @@ import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
+import { hasEffect, jumpFactor, speedFactor } from './effects.js';
 import { isHeld } from './slow-time.js';
 import { hurtPlayer, goToSpawn, mayFly } from './status.js';
 import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
@@ -93,6 +95,10 @@ export function stepPlayer(dt) {
     forward = (keysDown.KeyW || keysDown.ArrowUp ? 1 : 0) - (keysDown.KeyS || keysDown.ArrowDown ? 1 : 0);
     strafe = (keysDown.KeyD || keysDown.ArrowRight ? 1 : 0) - (keysDown.KeyA || keysDown.ArrowLeft ? 1 : 0);
   }
+  if (hasEffect('dizzy')) {
+    forward = -forward;
+    strafe = -strafe;
+  }
   let speed =
     (!typing && isSprinting(flying) ? RUN_SPEED : WALK_SPEED) *
     (flying ? 2 : 1) *
@@ -100,6 +106,7 @@ export function stepPlayer(dt) {
     (P.form?.speed || 1) *
     frostRush().speed *
     frostSlow() *
+    speedFactor() *
     (hasPower('speed') || timers.surge > 0 ? 1.9 : 1) *
     (suit.sp || 1) *
     (touched.has('speed') ? 2.3 : 1);
@@ -144,12 +151,16 @@ export function stepPlayer(dt) {
       if (P.ground) {
         timers.glide = 0;
       }
-    } else if (goUp && P.ground && !(timers.freeze > 0)) {
+    } else if (goUp && P.ground && !(timers.freeze > 0) && !hasEffect('heavy')) {
       P.v.y =
         (P.form?.jump || 1) *
         8.6 *
         Math.sqrt(
-          P.jump * frostRush().jump * (hasPower('jump') ? 2.2 : 1) * (suit.jump ? suit.jump * 1.4 : 1),
+          P.jump *
+            frostRush().jump *
+            jumpFactor() *
+            (hasPower('jump') ? 2.2 : 1) *
+            (suit.jump ? suit.jump * 1.4 : 1),
         );
     }
   }

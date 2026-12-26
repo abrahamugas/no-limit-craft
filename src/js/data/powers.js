@@ -160,6 +160,18 @@ export const POWERS = {
       ['Giant rocket', 'giantrocket'],
     ],
   },
+  singularity: {
+    n: 'Singularity',
+    c: '#7a5cff',
+    c2: '#f0e8ff',
+    alias: /^(singularity|singular|singularities)$/,
+    moves: [
+      ['Potion Table', 'potions'],
+      ['Marked Teleporter', 'marks'],
+      ['Future Sight', 'foresight'],
+      ['Demon', 'demon'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -237,7 +249,7 @@ export const BOOSTS = {
 };
 
 /** Only a headmaster can have these or give them, by command. Everybody else is refused. */
-export const RESERVED_POWERS = ['gloomroot', 'mimic'];
+export const RESERVED_POWERS = ['gloomroot', 'mimic', 'singularity'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */

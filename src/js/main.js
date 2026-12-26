@@ -16,6 +16,7 @@
  *   calling __nlc.step(dt) directly instead of waiting for frames.
  */
 import { $ } from './core/utils.js';
+import { playerId } from './core/identity.js';
 import { store, persist } from './core/storage.js';
 import { G, P, W, E, S, NET, isNight } from './core/state.js';
 import { scene, camera, renderer, resizeView, setRenderScale } from './core/renderer.js';
@@ -40,10 +41,13 @@ import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities
 import { stepPlayer } from './player/movement.js';
 import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
+import { isDemon } from './player/demon.js';
 import { stepKeepPowers } from './ui/keep-powers.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
+import { stepEffects } from './player/effects.js';
+import { drawEffects, drawMarks } from './entities/singularity-look.js';
 import { stepEye } from './player/eye.js';
 import { ownSpeed, sharedSpeedAt, speedAt, stepSlowTime } from './player/slow-time.js';
 import { stepChallenge } from './player/challenges.js';
@@ -196,6 +200,7 @@ function animateFriends(dt) {
     drawVines(friend.g, wound, friend.vines);
     drawCore(friend.g, friend.frost > 0 && !friend.ivy ? 1.05 - friend.frost / CORE_SECONDS : 0);
     drawMoss(friend.g, friend.moss || 0);
+    drawEffects(friend.g, isDemon(friend.uid), friend.effects, clockAround);
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
     friend.w += distance * blend * 4;
@@ -214,6 +219,7 @@ function drawOwnBody(dt) {
   drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
   drawMoss(S.me, mossGrowth());
+  drawEffects(S.me, isDemon(playerId()), Object.keys(P.effects), S.clock);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
   const groundSpeed = P.storm ? 0 : Math.hypot(P.v.x, P.v.z);
@@ -293,6 +299,7 @@ function step(dt) {
     const around = dt * speedAt(P.p);
     stepStorm(dt, own);
     stepPlayer(own);
+    stepEffects(own);
     stepAbilities(own);
     stepForm(own);
     stepChallenge(own);
@@ -333,6 +340,7 @@ function step(dt) {
   stepSprouts(seen);
   drawRealms(dt);
   drawStorms(seen);
+  drawMarks(S.clock);
   if (G.on) {
     placeGameCamera(dt);
   } else {

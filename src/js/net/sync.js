@@ -24,6 +24,7 @@ import { stormLevel, stormState } from '../player/storm.js';
 import { mossGrowth } from '../player/corruption.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
+import { singularityLevel } from '../player/singularity.js';
 import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
@@ -50,7 +51,7 @@ function publishPresence() {
         p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
         a: P.armor,
         m: P.turned ? 'spectator' : G.mode,
-        o: +mossGrowth().toFixed(1),
+        d: +mossGrowth().toFixed(1),
         h: isHidden() ? 1 : 0,
         u: playerId(),
         f: P.form?.key || '',
@@ -64,6 +65,8 @@ function publishPresence() {
         y: P.fx.core > 0 && P.coreIvy ? 1 : 0,
         b: P.fx.herbs > 0 ? 1 : 0,
         e: isSlowing() ? 1 : 0,
+        i: singularityLevel(),
+        o: Object.keys(P.effects),
       })
       .catch(() => {});
   }

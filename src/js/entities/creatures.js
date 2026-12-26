@@ -44,6 +44,8 @@ import { burst, floatWord, CONFETTI } from './particles.js';
 import { countHit } from '../player/challenges.js';
 import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
+import { hitFactor } from '../player/effects.js';
+import { curseCreature, isDemon } from '../player/demon.js';
 import { BEATS_ALL } from '../data/weapons.js';
 import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
@@ -286,7 +288,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
       `That does nothing to a ${creature.k === 'cairnroot' ? 'Cairnroot' : 'servant of the moss'}. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.`,
     );
   }
-  damage *= snowDamage();
+  damage *= snowDamage() * hitFactor();
   if (creature.foe) {
     hitFoe(damage, effect, direction, byPower);
     return;
@@ -302,8 +304,16 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
     burst(creature.p, CONFETTI, 3, 2);
   } else {
     hurtCreature(creature, damage, effect, direction, 1);
+    curseIfDemon(playerId(), creature);
   }
   tone(180, 0.07, 'square', 90);
+}
+
+/** Host: whatever a Demon hits is cursed. uid is the player id of whoever hit it. */
+export function curseIfDemon(uid, creature) {
+  if (isDemon(uid)) {
+    curseCreature(creature);
+  }
 }
 
 /**
@@ -315,7 +325,7 @@ export function hitCreatures(list, damage, effect, directionFor) {
   if (!hits.length) {
     return;
   }
-  damage *= snowDamage();
+  damage *= snowDamage() * hitFactor();
   const rows = [];
   for (const creature of hits) {
     const direction = directionFor(creature);
@@ -326,6 +336,7 @@ export function hitCreatures(list, damage, effect, directionFor) {
       rows.push([creature.id, +direction.x.toFixed(2), +direction.z.toFixed(2)]);
     } else {
       hurtCreature(creature, damage, effect, direction, 1);
+      curseIfDemon(playerId(), creature);
     }
   }
   if (rows.length) {

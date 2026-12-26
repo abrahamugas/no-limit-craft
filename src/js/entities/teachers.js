@@ -2,7 +2,7 @@
  * The teachers at the PowerSchool.
  *
  * What: one teacher per class, standing in their own classroom, with a sign over the door.
- * How: teachers are not creatures. Everybody's game makes the same fifteen from data/classes.js, so nothing about
+ * How: teachers are not creatures. Everybody's game makes the same ones from data/classes.js, so nothing about
  *   them is saved or sent, and no weapon, command, moss or freeze can touch them. stepTeachers() fills E.teachers
  *   when a world with the big school is loaded, builds models only for those near you, and turns them to face
  *   you. A record is
@@ -15,7 +15,13 @@
 import { G, P, W, E } from '../core/state.js';
 import { camera } from '../core/renderer.js';
 import { CLASSES, classColors } from '../data/classes.js';
-import { CELLAR, classCount, classSpot, ROOM_Z, storeyOfClass } from '../world/landmarks/big-school-plan.js';
+import {
+  CELLAR,
+  VAULT_CLASS,
+  classCount,
+  classSpot,
+  storeyOfClass,
+} from '../world/landmarks/big-school-plan.js';
 import { schoolSite } from '../world/sites.js';
 import { swingLimbs } from './form-model.js';
 import { removeModel } from './models.js';
@@ -36,12 +42,15 @@ function dropModels(teacher) {
   }
 }
 
+/** The way a teacher looks when nobody is there, and the side that the sign is on. */
+const towardsDoor = (spot) => (spot.way > 0 ? Math.PI : 0);
+
 function addModels(teacher) {
   const { entry, spot } = teacher;
   teacher.g = buildTeacher(entry.look);
   teacher.sign = buildSign(entry.n, entry.who, classColors(entry)[0]);
-  const wall = schoolSite().z + ROOM_Z[0] - 1;
-  teacher.sign.position.set(spot.door.x, spot.y + 5.9, wall - 0.03);
+  teacher.sign.position.set(spot.door.x, spot.y + 5.9, spot.sign.z);
+  teacher.sign.rotation.y = towardsDoor(spot);
 }
 
 function makeRoster() {
@@ -59,7 +68,7 @@ function makeRoster() {
           spot,
           p: new THREE.Vector3(x, y, z),
           v: new THREE.Vector3(),
-          yaw: Math.PI,
+          yaw: towardsDoor(spot),
           walk: 0,
           g: null,
           sign: null,
@@ -106,7 +115,11 @@ export function stepTeachers(dt, clock) {
       continue;
     }
     const inRoom = teacher.p.distanceTo(P.p) < 24;
-    turnTowards(teacher, inRoom ? Math.atan2(P.p.x - teacher.p.x, P.p.z - teacher.p.z) : Math.PI, dt);
+    turnTowards(
+      teacher,
+      inRoom ? Math.atan2(P.p.x - teacher.p.x, P.p.z - teacher.p.z) : towardsDoor(teacher.spot),
+      dt,
+    );
     pose(teacher, dt, clock);
   }
 }
@@ -138,6 +151,9 @@ export function placeInWords(index) {
   const floors = ['ground floor', 'first floor', 'second floor', 'third floor', 'top floor'];
   // The corridor runs along x, and x grows to the left when you come in through the front door.
   const sides = ['on the right', 'in the middle', 'on the left'];
+  if (index === VAULT_CLASS) {
+    return 'in the basement, under the entrance hall';
+  }
   const storey = storeyOfClass(index);
   return `${storey === CELLAR ? 'in the basement' : `on the ${floors[storey]}`}, ${sides[index % 3]}`;
 }

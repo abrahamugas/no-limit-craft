@@ -42,6 +42,7 @@
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
  *   Snowcrown's messages are listed in net/snow-messages.js, the storm's in net/storm-messages.js and those of
  *   the plant power in net/plant-messages.js. Players in moss: net/moss-messages.js.
+ *   Singularity's are in net/singularity-messages.js.
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
@@ -63,7 +64,13 @@ import { TERRAINS } from '../data/terrains.js';
 import { writeBlock, isCell, readCell } from '../world/voxels.js';
 import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
-import { spawnCreature, removeCreatures, hurtCreature, changeKind } from '../entities/creatures.js';
+import {
+  spawnCreature,
+  removeCreatures,
+  hurtCreature,
+  changeKind,
+  curseIfDemon,
+} from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
 import { isTurned } from '../entities/servants.js';
 import { showBloom } from '../entities/bloom.js';
@@ -77,6 +84,7 @@ import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer } from '../player/gloomroot.js';
 import { friendsRocket } from '../player/rocket-fists.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
+import { isDemon, sendDemons } from '../player/demon.js';
 import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
 import { runWorldCommand } from '../commands/world-commands.js';
@@ -92,6 +100,11 @@ import { handleOut, isOut } from './removing.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
 import { STORM_REQUESTS, handleStormAnswer, handleStormRequest, showFriendsBolt } from './storm-messages.js';
 import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
+import {
+  SINGULARITY_REQUESTS,
+  handleSingularityAnswer,
+  handleSingularityRequest,
+} from './singularity-messages.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
@@ -139,6 +152,7 @@ export function sendWorldTo(peerId) {
   }
   sendRealms(peerId);
   sendClaims(peerId);
+  sendDemons(peerId);
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
@@ -203,7 +217,7 @@ function handleHostMessage(message) {
       grown: message.g === 1,
       dimension: message.d,
       castles: message.c !== 0,
-      school: [2, 3].includes(message.h) ? message.h : 1,
+      school: [2, 3, 4].includes(message.h) ? message.h : 1,
     });
     if (!joining) {
       arrive();
@@ -257,6 +271,7 @@ function handleHostMessage(message) {
   handleStormAnswer(message);
   handlePlantAnswer(message);
   handleMossAnswer(message);
+  handleSingularityAnswer(message);
   if (message.to === NET.me) {
     handleStealOrder(message);
   }
@@ -409,8 +424,11 @@ function handleGloomroot(from, message, role) {
   }
 }
 
-/** The hardest a friend can hit. Snowcrown's boosts and realm make its owner stronger. */
-const hardestHit = (from) => (NET.others.get(from)?.crown ? 70 : 25);
+/** The hardest a friend can hit. Snowcrown's boosts and realm make its owner stronger, and so does a potion of strength. */
+const hardestHit = (from) => {
+  const { crown, effects = [], uid } = NET.others.get(from) || {};
+  return crown ? 70 : effects.includes('strength') || isDemon(uid) ? 45 : 25;
+};
 
 /** Host: requests from a client who is at least a member. */
 function handleClientRequest(from, message, role) {
@@ -421,6 +439,7 @@ function handleClientRequest(from, message, role) {
       const effect = typeof message.f === 'string' ? message.f : null;
       const direction = isNumberList(message.v) ? new THREE.Vector3(message.v[0], 0, message.v[1]) : null;
       hurtCreature(creature, damage, effect, direction, 1);
+      curseIfDemon(NET.others.get(from)?.uid, creature);
     }
   }
   if (message.k === 'hits' && Array.isArray(message.l)) {
@@ -432,6 +451,7 @@ function handleClientRequest(from, message, role) {
       if (creature && !creature.gone && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
         const direction = new THREE.Vector3(clamp(row[1], -1, 1), 0, clamp(row[2], -1, 1));
         hurtCreature(creature, damage, effect, direction, 1);
+        curseIfDemon(NET.others.get(from)?.uid, creature);
       }
     }
   }
@@ -445,6 +465,9 @@ function handleClientRequest(from, message, role) {
   handlePlantRequest(from, message);
   if (SNOW_REQUESTS.includes(message.k)) {
     handleSnowRequest(from, message);
+  }
+  if (SINGULARITY_REQUESTS.includes(message.k)) {
+    handleSingularityRequest(from, message, role);
   }
   if (STORM_REQUESTS.includes(message.k)) {
     handleStormRequest(from, message);
@@ -517,6 +540,11 @@ export function handleMessage(from, message) {
   }
   if (NET.hosting && ['snared', 'turned'].includes(message.k)) {
     handleMossReport(from, message);
+    return;
+  }
+  // So can visitors be Demons, who are knocked out like everybody else.
+  if (message.k === 'undemon' && NET.hosting) {
+    handleSingularityRequest(from, message, role);
     return;
   }
   if (NET.hosting && isTurned(from)) {

@@ -3,7 +3,7 @@
  *
  * What: one record per class: the power it is about, its teacher, how the room looks and how the teacher fights.
  * How: the order is the order of the classrooms, three on each storey from the ground up, and
- *   the last three in the basement (world/landmarks/big-school-plan.js).
+ *   the last ones in the basement (world/landmarks/big-school-plan.js).
  *     key     a key of POWERS or BOOSTS, or "own" for powers that somebody typed
  *     n       the name on the door          who     the teacher
  *     hello   what the teacher says first   tip     one piece of advice for using the power
@@ -487,6 +487,32 @@ export const CLASSES = [
       ['Jet punch', 'rush'],
     ],
   },
+  {
+    key: 'singularity',
+    n: 'Singularity class',
+    who: 'Professor Vantwell',
+    hello: 'You are early. I saw you come in tomorrow. Mind the flasks, one of them is a Tuesday.',
+    tip: 'Mark a spot before you need it. A name and one X, and any friend in trouble is back at your side.',
+    look: {
+      skin: '#8a5a44',
+      hair: '#d9d4e8',
+      coat: '#2c2358',
+      legs: '#17142b',
+      trim: '#c9a45c',
+      style: 'orrery',
+    },
+    room: {
+      accent: 'Amethyst tiles',
+      rug: 'Purple wool',
+      pool: 'Obsidian tiles',
+      art: 'Amethyst cluster',
+    },
+    fight: [
+      ['Thrown flask', 'bolt'],
+      ['Collapse', 'ring'],
+      ['Yesterday\u2019s step', 'rush'],
+    ],
+  },
 ];
 
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
@@ -516,6 +542,10 @@ export const OWN_MOVE_SAYS = {
   loadmiddle: 'a rocket that explodes like a grenade',
   loadheavy: 'a big, slow rocket with the widest explosion of the three',
   giantrocket: 'a rocket as big as a truck, with a huge explosion',
+  potions: 'type any potion and whose it is, and it works on them at once',
+  marks: 'name a spot, and later send anybody there, yourself too',
+  foresight: 'for a minute every hit misses, and you stand behind whoever tried',
+  demon: 'somebody gets every good effect until they are knocked out, and their hits give every bad one',
 };
 
 export const classFor = (owned) =>

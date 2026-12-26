@@ -131,8 +131,10 @@ export function updateSky(dt, clock) {
   scene.fog.near = S.gfx ? 28 : 45;
   scene.fog.far = S.gfx ? 125 : 115;
 
-  hemisphereLight.intensity = 0.3 + daylight * (S.gfx ? 0.42 : 0.5);
-  sunLight.intensity = 0.12 + daylight * (S.gfx ? 1.15 : 0.62);
+  // A potion of night sight.
+  const light = S.sight && G.on ? Math.max(daylight, 0.9) : daylight;
+  hemisphereLight.intensity = 0.3 + light * (S.gfx ? 0.42 : 0.5);
+  sunLight.intensity = 0.12 + light * (S.gfx ? 1.15 : 0.62);
   sunLight.color.set(sunHeight > 0.25 ? '#fff1d0' : '#ffb98a');
   // Below the horizon the same orb comes back from the other side as the moon.
   const side = sunHeight >= -0.1 ? 1 : -1;
@@ -153,5 +155,5 @@ export function updateSky(dt, clock) {
   driftClouds(clock, eye);
 
   updateWeather(dt, eye);
-  return daylight;
+  return light;
 }

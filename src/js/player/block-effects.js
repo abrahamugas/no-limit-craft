@@ -8,7 +8,7 @@
  *   guard timer in P.fx (fr freeze, tk tickle, tp teleport, sw spawn).
  * Exports: applyBlockEffects.
  * Careful: effects that only change speed (speed, goo, slip) are applied in movement.js because they
- *   feed the velocity calculation. Spectators touch nothing. An Ember-style suit (`fire`) makes lava
+ *   feed the velocity calculation. Spectators touch nothing. An Ember-style suit (`fire`) or a fireproof potion makes lava
  *   harmless but not other hurtful blocks.
  */
 import { rnd, pick } from '../core/utils.js';
@@ -24,6 +24,7 @@ import { spawnCreature } from '../entities/creatures.js';
 import { explode } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
+import { hasEffect } from './effects.js';
 import { hurtPlayer } from './status.js';
 
 function triggerBombsUnderPlayer() {
@@ -72,7 +73,10 @@ export function applyBlockEffects(touched, suit, dt) {
   if (touched.has('heal')) {
     heal(dt * 4);
   }
-  if (touched.has('hurt') && !((suit.fire || P.form?.fire) && blockAt(P.p, 0.1) === LAVA)) {
+  if (
+    touched.has('hurt') &&
+    !((suit.fire || P.form?.fire || hasEffect('fireproof')) && blockAt(P.p, 0.1) === LAVA)
+  ) {
     hurtPlayer(3, 'something hot or prickly');
   }
   if (touched.has('tickle') && !(timers.tk > 0)) {

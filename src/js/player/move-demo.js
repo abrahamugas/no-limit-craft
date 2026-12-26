@@ -106,6 +106,16 @@ const SHOWS = {
     ['spikes', 'self', 6, 3],
   ],
   crownfall: [['drop', 'ahead', 3, 1.2]],
+  potions: [['fountain', 'ahead', 1.5, 2]],
+  marks: [
+    ['swirl', 'self', 1.4, 1.5],
+    ['swirl', 'ahead', 1.4, 1.5],
+  ],
+  foresight: [['orbit', 'self', 1.6, 3]],
+  demon: [
+    ['dome', 'self', 2.5, 2.5],
+    ['fountain', 'self', 3, 2],
+  ],
 };
 
 export function showMove(teacher, move) {

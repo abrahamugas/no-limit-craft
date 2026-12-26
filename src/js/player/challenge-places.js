@@ -6,7 +6,7 @@
  *     dummies   five [x, y, z] spots for straw dummies
  *     ring(n)   where the n-th ring of the dash is          start      where the dash begins [x, y, z]
  *     stand     where you stand for target practice         target(i, tries)   a spot for one target
- *     again     how to try once more
+ *     again     how to try once more                    yaw        which way you look at the start
  *   schoolPlace() is for the challenge bell, classPlace() for a classroom.
  * Exports: schoolPlace, classPlace.
  */
@@ -63,16 +63,17 @@ export function schoolPlace() {
 }
 
 /** `spot` comes from classSpot() in world/landmarks/big-school-plan.js. */
-export function classPlace({ x, y, z }, who) {
+export function classPlace({ x, y, z, way }, who) {
   return {
-    dummies: row(x, y, z - 1),
+    dummies: row(x, y, z - way),
     ring(n) {
-      const [rx, rz] = around(n, x, z - 1, 10, 7);
+      const [rx, rz] = around(n, x, z - way, 10, 7);
       return [rx, y + 1.3, rz];
     },
-    start: [x, y + 0.1, z - 1],
-    stand: [x, y + 0.1, z - 10],
-    target: (i) => [x + (i - 3.5) * 3.2 + rnd(-0.6, 0.6), y + rnd(2.6, 5.6), z + rnd(1, 6)],
+    start: [x, y + 0.1, z - way],
+    stand: [x, y + 0.1, z - 10 * way],
+    target: (i) => [x + (i - 3.5) * 3.2 + rnd(-0.6, 0.6), y + rnd(2.6, 5.6), z + rnd(1, 6) * way],
+    yaw: way > 0 ? 0 : Math.PI,
     again: `Ask ${who} to try again.`,
   };
 }

@@ -5,6 +5,7 @@
  * How: health is 0 to 20. Damage is reduced by the suit's `def`, then the player is safe for a moment
  *   (P.fx.safe) and the screen flashes red (P.fx.red). At zero the player is healed and sent to spawn.
  *   The spawn point is the first dry, non-icy column found spiralling out from the world's start.
+ *   Being knocked out ends every potion and curse, and being a Demon (player/effects.js, player/demon.js).
  *   drainPlayer() is for harm that goes on for a while (Snowcrown): no armour, no flash, no safe moment.
  * Exports: hurtPlayer, drainPlayer, goToSpawn, setMode, unstickPlayer, mayFly, toggleFly.
  *   After a change of shape with Mimic the shape takes the damage (player/form.js).
@@ -20,6 +21,8 @@ import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
 import { collides } from '../entities/physics.js';
 import { hasPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
+import { endOwnDemon } from './demon.js';
+import { clearEffects, hasEffect, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
@@ -96,6 +99,8 @@ function checkKnockOut(cause) {
     P.hp = 20;
     clearSnowcrown();
     clearStorm();
+    clearEffects();
+    endOwnDemon();
     goToSpawn();
   }
 }
@@ -106,7 +111,7 @@ export function hurtPlayer(damage, cause) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
-  const taken = damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1);
+  const taken = damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1) * woundFactor();
   if (P.form) {
     P.form.hp -= taken;
   } else {
@@ -140,7 +145,7 @@ export function setMode(mode) {
   drawHud();
 }
 
-/** Creative mode, a "let me fly" command, a flying suit, or a flying power. */
+/** Creative mode, a "let me fly" command, a flying suit, a flying power or a potion. */
 export const mayFly = () =>
   G.mode === 'creative' ||
   P.canFly ||
@@ -148,6 +153,7 @@ export const mayFly = () =>
   P.form?.fly ||
   P.fx.soar > 0 ||
   !!P.storm ||
+  (hasEffect('flight') && !hasEffect('heavy')) ||
   hasPower('fly');
 
 export function toggleFly() {

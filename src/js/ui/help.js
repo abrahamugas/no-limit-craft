@@ -49,6 +49,8 @@ const EXAMPLES = [
   'give me plant powers',
   'clear my plants',
   'give me rocket fists powers',
+  'give me singularity',
+  'end all demons',
   'take away my powers',
   'take me to the fire class',
   'travel to Skyreach',
@@ -69,6 +71,7 @@ const CONTROLS =
   'Stormcaller: Z throws a tornado, X calls the lightning serpent (W flies where you look, left click strikes), C scares everybody stiff, H makes you a storm cloud (left click lightning, right click tornado)\n' +
   'Thornbloom: Z winds poison ivy around whoever you look at, X lets you type what to grow, C heals your friends and you, H at level 10 opens a garden whose plants fight for you\n' +
   'Rocket Fists: Z, X and C load a rocket, left click or Q shoots it, 1 to 9 puts your fists down\n' +
+  'Singularity: Z gives anybody any potion, X marks a spot or sends somebody to one, C makes every hit miss for a minute and puts you behind them, H at level 10 makes anybody a Demon\n' +
   'PowerSchool: right-click a teacher to see moves, take a challenge, ask something or battle\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';
 

@@ -1,0 +1,242 @@
+/*
+ * Singularity: potions, marks, seeing hits before they land, and Demons.
+ *
+ * What: the headmaster's power that reaches every player in the world, wherever they are.
+ *     Z  Potion Table        any potion you can put into words, for anyone, at once
+ *     X  Marked Teleporter   name a spot, and send anyone to any of your spots
+ *     C  Future Sight        player/future-sight.js
+ *     H  Demon               player/demon.js
+ * How: Z, X and H open a box (ui/singularity-boxes.js), which calls brew(), sendTo() or makeDemon() here with a player
+ *   from findPlayer(). In your own world, or as the host, that is done at once by the ...ForPlayer() functions. A friend's
+ *   game asks the host (net/singularity-messages.js), who checks that they have the power and runs the same functions.
+ *   The one it is for hears from the host and does it in their own game: bePotioned(), beSent().
+ *   P.marks is the list of spots, { n name, p [x, y, z], d dimension }. It is saved like your powers.
+ * Exports: MOST_MARKS, findPlayer, playersHere, brew, sendTo, makeDemon, brewForPlayer, sendForPlayer, demonForPlayer,
+ *   bePotioned, beSent, marksHere, addMark, removeMark, findMark, cleanMarks, singularityLevel.
+ * Careful: nobody can refuse any of this, not even the headmaster or somebody with the energy eye. The owner of the game
+ *   chose that. So it doesn't go through player/eye.js. Only ghosts (spectators) are left alone.
+ */
+import { G, NET, P, W } from '../core/state.js';
+import { playerId } from '../core/identity.js';
+import { tone } from '../core/audio.js';
+import { DIMENSIONS } from '../data/dimensions.js';
+import { EFFECTS, cleanEffects } from '../data/effects.js';
+import { MAX_LEVEL } from '../data/powers.js';
+import { netSend, nickname, otherPlayers } from '../net/link.js';
+import { burst } from '../entities/particles.js';
+import { tellPlayer } from '../entities/guardians.js';
+import { say } from '../ui/log.js';
+import { findPower, gainXp } from './abilities.js';
+import { isDemon, setDemon } from './demon.js';
+import { POTION_SECONDS, giveEffects } from './effects.js';
+import { unstickPlayer } from './status.js';
+import { endRide } from './storm.js';
+
+export const MOST_MARKS = 12;
+/** The huge move only exists at level 10, where waits are 0.6 of this: 36 seconds. */
+const DEMON_WAIT = 60;
+const COLORS = ['#e9dcff', '#8a6bff', '#1b1030'];
+const POINTS = 3;
+
+const ownPower = () => findPower({ key: 'singularity' });
+export const singularityLevel = () => ownPower()?.level || 0;
+
+// ---- who and where ----
+
+/** Everybody it can be used on: { id, uid, name, mode }, yourself first. */
+export const playersHere = () => [
+  { id: NET.me, uid: playerId(), name: nickname(), mode: G.mode },
+  ...otherPlayers().map(({ id, uid, name, mode }) => ({ id, uid, name, mode })),
+];
+
+const plain = (text) =>
+  String(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+
+/** The entry that the words mean: the same name, or the only one that starts with them. */
+function byName(list, words, nameOf) {
+  const wanted = plain(words);
+  const exact = list.find((entry) => plain(nameOf(entry)) === wanted);
+  const starting = list.filter((entry) => wanted && plain(nameOf(entry)).startsWith(wanted));
+  return exact || (starting.length === 1 ? starting[0] : null);
+}
+
+/** A player by name. Nothing typed, "me" and "myself" mean yourself. Null when nobody fits. */
+export function findPlayer(words) {
+  const players = playersHere();
+  return /^(me|myself|i|self)?$/.test(plain(words)) ? players[0] : byName(players, words, ({ name }) => name);
+}
+
+export const marksHere = () => P.marks.filter((mark) => mark.d === W.dimension);
+export const findMark = (words) => byName(marksHere(), words, ({ n }) => n);
+
+/** Marking a second spot with the same name moves it. Returns the message to show. */
+export function addMark(name, p) {
+  const n = String(name).replace(/\s+/g, ' ').trim().slice(0, 20) || `Spot ${P.marks.length + 1}`;
+  const others = P.marks.filter((mark) => mark.d !== W.dimension || plain(mark.n) !== plain(n));
+  if (others.length >= MOST_MARKS) {
+    return `You have ${MOST_MARKS} spots. Forget one first.`;
+  }
+  P.marks = [...others, { n, p: p.toArray().map((value) => +value.toFixed(2)), d: W.dimension }];
+  burst(p, COLORS, 30, 4);
+  tone(500, 0.4, 'triangle', 1000);
+  return `\u201c${n}\u201d is marked. Press X to send somebody there.`;
+}
+
+export const removeMark = (mark) => (P.marks = P.marks.filter((other) => other !== mark));
+
+/** Check a saved list. */
+export const cleanMarks = (list) =>
+  (Array.isArray(list) ? list : [])
+    .filter(
+      (mark) =>
+        mark &&
+        Array.isArray(mark.p) &&
+        mark.p.length === 3 &&
+        mark.p.every(Number.isFinite) &&
+        (mark.d === 'home' || Object.hasOwn(DIMENSIONS, mark.d)),
+    )
+    .slice(0, MOST_MARKS)
+    .map(({ n, p, d }) => ({ n: String(n).slice(0, 20), p, d }));
+
+// ---- using it ----
+
+/** After something was really done: the waiting time and points. */
+function used(slot, wait) {
+  const owned = ownPower();
+  if (owned) {
+    P.fx['move' + slot] = wait * (1.1 - owned.level * 0.05);
+    gainXp(owned, POINTS);
+  }
+}
+
+const me = () => ({ id: NET.me, uid: playerId(), name: nickname() });
+
+/** Z: potion { n, effects } for a player of playersHere(). */
+export function brew(potion, player) {
+  if (NET.client) {
+    netSend({ k: 'brew', t: player.id, l: potion.effects, n: potion.n.slice(0, 40) });
+  } else {
+    brewForPlayer(me(), player.id, potion.effects, potion.n);
+  }
+  used(0, 4);
+}
+
+/** X: send a player to one of marksHere(). */
+export function sendTo(mark, player) {
+  if (NET.client) {
+    netSend({ k: 'send', t: player.id, p: mark.p, n: mark.n });
+  } else {
+    sendForPlayer(me(), player.id, mark.p, mark.n);
+  }
+  used(1, 3);
+}
+
+/** H: make a player a Demon. player/demon.js ends it. */
+export function makeDemon(player) {
+  if (singularityLevel() < MAX_LEVEL) {
+    return;
+  }
+  if (NET.client) {
+    netSend({ k: 'demon', t: player.uid, v: 1 });
+  } else {
+    demonForPlayer(me(), player.uid);
+  }
+  used(3, DEMON_WAIT);
+}
+
+// ---- on the host, for whoever used it: { id, uid, name } ----
+
+/** The player this is for, unless they are gone or a ghost: then `who` hears why not. */
+function reach(who, test) {
+  const player = playersHere().find(test);
+  if (!player || player.mode === 'spectator') {
+    tellPlayer(who.id, player ? `${player.name} is a ghost now. Nothing reaches them.` : 'They have left.');
+    return null;
+  }
+  return player;
+}
+
+export function brewForPlayer(who, peerId, list, name) {
+  const player = reach(who, ({ id }) => id === peerId);
+  const effects = cleanEffects(list);
+  if (!player || !effects.length) {
+    return;
+  }
+  const by = player.id === who.id ? '' : who.name;
+  if (player.id === NET.me) {
+    bePotioned(by, effects, name);
+  } else {
+    netSend({ k: 'potion', to: player.id, l: effects, n: name, b: by });
+  }
+  if (by) {
+    tellPlayer(who.id, `${player.name} got the potion of ${name}: ${listEffects(effects)}.`);
+  }
+}
+
+export function sendForPlayer(who, peerId, p, name) {
+  const player = reach(who, ({ id }) => id === peerId);
+  if (!player) {
+    return;
+  }
+  const by = player.id === who.id ? '' : who.name;
+  if (player.id === NET.me) {
+    beSent(by, p, name);
+  } else {
+    netSend({ k: 'sent', to: player.id, p, n: name, b: by });
+  }
+  if (by) {
+    tellPlayer(who.id, `${player.name} is at \u201c${name}\u201d now.`);
+  }
+}
+
+export function demonForPlayer(who, uid) {
+  const player = reach(who, (other) => other.uid === uid);
+  if (!player) {
+    return;
+  }
+  if (isDemon(uid)) {
+    tellPlayer(who.id, `${player.id === who.id ? 'You are' : `${player.name} is`} a Demon already.`);
+    return;
+  }
+  setDemon(uid, player.name, true, who.name);
+  if (player.id !== who.id) {
+    tellPlayer(who.id, `${player.name} is a Demon until they are knocked out.`);
+  }
+}
+
+// ---- being on the other end ----
+
+const listEffects = (effects) => effects.map((key) => EFFECTS[key].n.toLowerCase()).join(', ');
+
+export function bePotioned(by, effects, name) {
+  if (G.mode === 'spectator') {
+    return;
+  }
+  say(
+    `${by ? `${by} gave you a potion of ${name}` : `You drink the potion of ${name}`}: ${listEffects(effects)}.`,
+  );
+  giveEffects(effects, POTION_SECONDS, by ? `${by}\u2019s potion of ${name}` : 'your own potion');
+}
+
+export function beSent(by, p, name) {
+  if (G.mode === 'spectator') {
+    return;
+  }
+  endRide();
+  burst(P.p.clone().setY(P.p.y + 1), COLORS, 40, 5);
+  P.p.set(...p);
+  P.v.set(0, 0, 0);
+  P.fx.safe = Math.max(P.fx.safe || 0, 1);
+  const realm = W.realms.find(({ id }) => id === P.caught);
+  if (realm && realm.p.distanceTo(P.p) > realm.r) {
+    // A realm doesn't pull anybody back who was taken out of it.
+    P.freed = realm.id;
+    P.caught = 0;
+  }
+  unstickPlayer();
+  burst(P.p.clone().setY(P.p.y + 1), COLORS, 40, 5);
+  tone(300, 0.5, 'triangle', 1100);
+  say(by ? `${by} sent you to \u201c${name}\u201d.` : `Whoosh! This is \u201c${name}\u201d.`);
+}

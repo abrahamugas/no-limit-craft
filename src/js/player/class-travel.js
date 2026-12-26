@@ -29,10 +29,10 @@ export function goToClass(entry) {
   }
   stopDuel();
   const spot = classSpot(school, index);
-  P.p.set(spot.x, spot.y + 0.1, spot.z - 10);
+  P.p.set(spot.x, spot.y + 0.1, spot.z - 10 * spot.way);
   P.v.set(0, 0, 0);
   P.fly = false;
-  P.yaw = 0;
+  P.yaw = spot.way > 0 ? 0 : Math.PI;
   P.pitch = 0;
   tone(300, 0.3, 'triangle', 700);
   return `${entry.n}. ${entry.who} is over there.`;

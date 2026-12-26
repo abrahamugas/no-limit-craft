@@ -132,6 +132,10 @@ export const MOVE_KINDS = {
   loadmiddle: { own: 1, wait: 0.3, load: 1 },
   loadheavy: { own: 1, wait: 0.3, load: 2 },
   giantrocket: { own: 1, big: 1 },
+  potions: { own: 1, wait: 4 },
+  marks: { own: 1, wait: 3 },
+  foresight: { own: 1, wait: 120 },
+  demon: { own: 1, big: 1 },
 };
 
 const BIG_WAIT = 60;
