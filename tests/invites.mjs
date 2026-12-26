@@ -137,7 +137,7 @@ check('inviting works while playing', await until(alex, 'G.on', 60000));
 await quit(alex);
 
 // ---- taking an invitation back ----
-await host.page.click('#invguests .pl:has-text("Sam") button');
+await host.page.click('#invguests .pl:has-text("Sam") button:has-text("Remove")');
 check(
   'a removed friend no longer sees the world',
   await until(sam, `!document.querySelector('#hosts button') && !store.invites.length`),
@@ -153,10 +153,11 @@ await quit(host);
 check('quitting closes it', await until(sam, `!document.querySelector('#hosts button')`));
 
 // ---- quitting while it is still opening ----
-await value(
-  host,
-  '(window.__nlc.store.worlds[0] && document.querySelector("#quick").click(), window.__nlc.quitToMenu(), 1)',
-);
+await host.page.evaluate(async () => {
+  const { playWorld } = await import('/js/session.js');
+  playWorld(window.__nlc.store.worlds[0]);
+  window.__nlc.quitToMenu();
+});
 await host.page.waitForTimeout(800);
 check('a world left at once is not left open', await value(host, '!NET.hosting && !NET.room'));
 

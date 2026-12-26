@@ -77,7 +77,12 @@ export function createBus() {
 }
 
 /** Runs in the page. */
-function pageSide([myId, account]) {
+function pageSide([firstId, account]) {
+  // Like the real service: a page that is loaded again is somebody new, and the one before it is gone.
+  const loads = Number(sessionStorage.getItem('fakeRoomLoads')) || 0;
+  sessionStorage.setItem('fakeRoomLoads', loads + 1);
+  const idOf = (load) => (load ? `${firstId}~${load}` : firstId);
+  const myId = idOf(loads);
   const rooms = new Map();
   const accounts = new Map([[myId, account]]);
 
@@ -164,7 +169,13 @@ function pageSide([myId, account]) {
     return room;
   }
 
-  window.__fakeRoomReceive = (message) => rooms.get(message.room)?.receive(message);
+  window.__fakeRoomReceive = (message) =>
+    (message.room ? [rooms.get(message.room)] : [...rooms.values()]).forEach((room) =>
+      room?.receive(message),
+    );
+  if (loads) {
+    window.__fakeRoomPost({ room: null, kind: 'leave', peer: idOf(loads - 1), by: account });
+  }
   const call = async (...args) => {
     const { result, error } = await window.__fakeStore(...args);
     if (error) {

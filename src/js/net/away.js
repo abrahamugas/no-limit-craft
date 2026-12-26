@@ -196,7 +196,7 @@ export async function openOwn(world) {
         old = await keepBackup(at, sharedPart(world), old, newest.guest.n);
         await within(at.update({ old }));
         takeIn(world, base, newest.shared);
-        news = `${newest.guest.n} built here while you were away. The version from before is under Invite player on the start menu.`;
+        news = `${newest.guest.n} built here while you were away. The version from before is under Invite friends on the start menu.`;
       }
     }
     const v = Math.max(card?.v ?? 0, known);

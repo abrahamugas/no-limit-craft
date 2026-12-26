@@ -136,6 +136,8 @@ export function sendWorldTo(peerId) {
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
+  // They may have been here before this world was loaded, which starts the list of ranks anew.
+  G.roles[peerId] ||= newcomerRank(peerId);
   broadcastRoles();
 }
 

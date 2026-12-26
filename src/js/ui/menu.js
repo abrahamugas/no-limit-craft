@@ -1,7 +1,7 @@
 /*
  * The start menu.
  *
- * What: the five tabs shown before a world is entered: Worlds, New world, Join a friend, Invite player,
+ * What: the five tabs shown before a world is entered: Worlds, New world, Join a friend, Invite friends,
  *   Settings.
  * How: showTab() switches tabs and redraws the one being shown. The world list comes from
  *   store.worlds (newest first). Picking a terrain on the New world tab regenerates the backdrop

@@ -180,9 +180,6 @@ await quit(alex);
 // ---- a page that closes without saying goodbye ----
 await put(sam, H, 1);
 await save(sam);
-await sam.page.evaluate(() => {
-  window.__fakeRoomPost({ room: 'lobby', kind: 'leave', peer: 'sam-2', by: 'u_sam' });
-});
 await sam.page.reload();
 await goIn(alex);
 check('the next one gets in anyway, with the last save', await until(alex, `G.on && ${at(H)} === 1`, 60000));
