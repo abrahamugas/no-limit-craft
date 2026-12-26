@@ -267,6 +267,11 @@ const off = await inside(
 check('without Future Sight hits land again', off === true);
 
 // ---- a teacher ----
+await say('take me to the singularity class');
+check(
+  '"take me to the singularity class" goes there and takes no power away',
+  await state('P.p.y < 12 && P.powers.length > 0'),
+);
 const lesson =
   await inside(`const { goToClass } = ${mod('player/class-travel.js')}; const { startDuel } = ${mod('player/duel.js')};
   const teacher = E.teachers.find(({ entry }) => entry.key === 'singularity'); goToClass(teacher.entry); window.__nlc.step(0.05);

@@ -70,7 +70,7 @@ function drawEffectList() {
   }
   shownList = list;
   $('effects').replaceChildren(
-    ...(demon ? [el('b', { textContent: 'Demon' })] : []),
+    ...(demon ? [el('b', { textContent: 'Demon: every good effect' })] : []),
     ...rows.map(([key, textContent]) =>
       el('span', { className: EFFECTS[key].good ? '' : 'bad', style: `--c:${EFFECTS[key].c}`, textContent }),
     ),

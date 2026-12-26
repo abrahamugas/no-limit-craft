@@ -20,7 +20,7 @@ import { S, P } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { playerId } from '../core/identity.js';
 import { BLOCKS } from '../data/blocks.js';
-import { BAD, EFFECTS, GOOD } from '../data/effects.js';
+import { BAD, EFFECTS } from '../data/effects.js';
 import { blockAt } from '../entities/physics.js';
 import { burst } from '../entities/particles.js';
 import { heal } from './body.js';
@@ -133,8 +133,6 @@ const inWater = () => {
   return !!block?.liquid && !block.fx.includes('hurt');
 };
 
-/** What friends see and the screen lists, as keys. */
-export const shownEffects = () => [
-  ...(isDemon(playerId()) ? GOOD : []),
-  ...Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isDemon(playerId()))),
-];
+/** What the screen lists, as keys. A Demon has all the good ones anyway. */
+export const shownEffects = () =>
+  Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isDemon(playerId())));

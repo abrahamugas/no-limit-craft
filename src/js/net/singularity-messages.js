@@ -18,7 +18,7 @@
  *   them. It is checked against the host's own list (ownsPower), which only a headmaster's command can fill for this power. messages.js
  *   has already checked that the sender is at least a member, and that answers come from the host.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { WORLD_Y } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
 import { cleanEffects } from '../data/effects.js';
@@ -34,10 +34,12 @@ const PAUSE = { brew: 1500, send: 1000, demon: 300, foresaw: 250 };
 
 const isPoint = (value) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const text = (value, length) => String(value ?? '').slice(0, length);
+/** How far away a place can be. player/movement.js keeps everybody inside the world, however big it is. */
+const FURTHEST = 1e6;
 const inside = ([x, y, z]) => [
-  clamp(x, 1, WORLD_X - 1),
+  clamp(x, -FURTHEST, FURTHEST),
   clamp(y, 0.1, WORLD_Y + 20),
-  clamp(z, 1, WORLD_Z - 1),
+  clamp(z, -FURTHEST, FURTHEST),
 ];
 
 function tooSoon(sender, what) {

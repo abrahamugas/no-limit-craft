@@ -8,6 +8,7 @@
 | [Thornbloom](thornbloom.md)                           | Poison ivy, growing things, healing, a domain       |
 | [Rocket Fists](rocket-fists.md)                       | Three rockets, holes, the giant rocket              |
 | [Stormcaller](storm.md)                               | Tornadoes, a lightning serpent, fear, a storm cloud |
+| [Singularity](singularity.md)                         | Potions, marks, Future Sight, Demons, by headmaster |
 | [Gloomroot](gloomroot.md)                             | Moss, guardians, the blast, headmasters only        |
 | [PowerSchool](powerschool.md)                         | Choosing powers for good, the building, challenges  |
 | [Classes and teachers](teachers.md)                   | A teacher for every power, questions, battles       |

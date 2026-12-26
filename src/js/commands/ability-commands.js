@@ -64,7 +64,7 @@ const ALL_POWERS = [...Object.keys(BOOSTS), ...RESERVED_POWERS, ...SCHOOL_POWERS
 const TOPIC = /\b(powers?|abilit(y|ies)|energy eye|singularity)\b/;
 const VERB =
   /^(give|grant|teach|let|make|take|remove|delete|clear|strip|change|switch|swap|replace|set|get|i want|i need|max)\b/;
-const NOT_THIS = /\b(block|weapon|school|suit|fruit)s?\b/;
+const NOT_THIS = /\b(block|weapon|school|suit|fruit|class|classe|teacher|professor)s?\b/;
 
 export const isAbilityCommand = (text) => TOPIC.test(text) && VERB.test(text) && !NOT_THIS.test(text);
 
