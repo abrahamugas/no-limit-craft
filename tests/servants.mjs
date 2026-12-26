@@ -23,7 +23,8 @@ const holdC = async (ticks = 12) => {
 };
 const zombie = "E.mobs.find((m) => m.k === 'zombie')";
 const me = 'window.__me';
-await run(`import('/js/core/identity.js').then((m) => (window.__me = m.playerId()));`);
+await run(`import('/js/core/identity.js').then((m) => (window.__me = m.playerId()));
+  import('/js/entities/creatures.js').then((m) => (window.__hurt = m.hurtCreature));`);
 
 // ---- a creature in the trap ----
 await spawn('zombie', 200.5, 206.5);
@@ -57,8 +58,7 @@ const now = await state(`${zombie}.p.toArray()`);
 check('it takes orders with the golems', Math.hypot(stood[0] - now[0], stood[2] - now[2]) < 4, [stood, now]);
 
 // ---- how tough it is ----
-const hurt = (how) =>
-  run(`import('/js/entities/creatures.js').then((m) => m.hurtCreature(${zombie}, 500, ${how}));`);
+const hurt = (how) => run(`window.__hurt(${zombie}, 500, ${how});`);
 await hurt('undefined');
 await tick(3);
 check('a big hit does nothing', await state(`${zombie}?.hp === ${zombie}?.t.hp`));
@@ -162,9 +162,7 @@ await key('KeyC');
 await tick(40);
 check('and are not hurt', await state('P.hp === 20 && !!P.turned'), before);
 await run('W.realms = [];');
-await run(
-  `import('/js/entities/creatures.js').then((m) => { const b = ${body}; for (let i = 0; i < 5; i++) m.hurtCreature(b, 1, 'spark'); });`,
-);
+await run(`{ const b = ${body}; for (let i = 0; i < 5; i++) window.__hurt(b, 1, 'spark'); }`);
 await tick(4);
 check('you are back when the body is broken', await state('!P.turned && P.hp === 20'), await said());
 check('the body is gone', await state("!E.mobs.some((m) => m.k === 'mossbody')"));
