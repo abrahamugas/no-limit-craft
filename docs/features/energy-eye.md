@@ -2,10 +2,10 @@
 
 **What it does.** Comes with energy, or from a headmaster ("give me the energy eye").
 
-- **Danger.** Just before anything hits you, everything within 30 blocks gets 1,000 times slower for 10 seconds, so it hangs nearly still, and a red marker points at the danger. You keep moving, building, shooting and using powers at full speed. The power panel counts the seconds. After that the attack goes on: it hits if you are still in its way. **Every single hit** gets its own 10 seconds first, also when several come together or straight after each other. While time is slow nothing can hurt you, not even if you walk into it.
+- **Danger.** Just before anything hits you, everything within 30 blocks gets 1,000 times slower for 10 seconds, so it hangs nearly still, and a red marker points at the danger. You keep moving, building and using powers at full speed. What you shoot hangs in the air too, rockets included, and flies on when slow motion is over. The power panel counts the seconds. After that the attack goes on: it hits if you are still in its way. **Every single hit** gets its own 10 seconds first, also when several come together or straight after each other. While time is slow nothing can hurt you, not even if you walk into it.
   - **Shots** by creatures and teachers, half a second before they arrive. If you step back into the way of one that you dodged, you get slow motion again.
   - **Bites,** every one of them, the moment a creature reaches you. An angry creature within about 5 blocks only gets a marker.
-  - **Rockets** of [Rocket Fists](rocket-fists.md) and **explosions** (bombs too): get out of their reach and they miss.
+  - **Rockets** of [Rocket Fists](rocket-fists.md), friends' **party rockets** and other **explosions** (bombs too): get out of their reach and they miss.
   - **Teachers in a battle,** when they mark a place, throw something or send a wave.
   - **Other players:** a hit, bursting golems, Snowcrown's freeze, poison ivy, the ice of a Frost Realm, the plants of a Plant Domain and Stormcaller's lightning only reach you after the slow motion. Get 2.5 blocks away in that time and they miss.
   - **A Frost Realm or Plant Domain** warns before it catches you. It reaches 156 blocks, so you only get out if you were near its edge or are fast.
@@ -18,6 +18,6 @@
 
 `toggleEye()` in `player/eye.js` is what J does; `player/input.js` decides between the eye and the ice.
 
-**Adding an attack.** Whatever can hurt a player must ask the eye in the game of the one who is hit: `seeComing(name, land, area)` for what hits at once, or `foresee(key, news)` for something that touches them. The eye then holds it back until it had its slow motion. A friend's shot that can hurt the local player needs `threat: 1`. Things that move by themselves multiply their time by `speedAt(point)`, or `sharedSpeedAt(point)` when the host runs them for everybody.
+**Adding an attack.** Whatever can hurt a player must ask the eye in the game of the one who is hit: `seeComing(name, land, area)` for what hits at once, or `foresee(key, news)` for something that touches them. The eye then holds it back until it had its slow motion. A friend's shot that can hurt the local player needs `threat: 1`, and `blast: 1` if it explodes (`x: 1` in the "shot" message). Things that move by themselves multiply their time by `speedAt(point)`, or `sharedSpeedAt(point)` when the host runs them for everybody.
 
 **Limits.** The day, the weather and growing moss are not slowed down. Friends hear about slow motion about a tenth of a second late. Friends who are held can still look around. These can't be dodged: the cold inside a Frost Realm once it has caught you, being frozen or poisoned already, and ice that steals an item. Lava, prickly blocks and falling out of the world are no attacks and give no warning. With an angry creature on your heels time is slow most of the time, for friends nearby too. The finder searches the dimension you are in. `npm run test:eye` checks all of this.

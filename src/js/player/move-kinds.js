@@ -154,7 +154,14 @@ export const KINDS = {
       onHit: () => gainXp(owned, 3),
     });
     const short = (vector, digits) => vector.toArray().map((value) => +value.toFixed(digits));
-    netSend({ k: 'shot', p: short(origin, 1), v: short(direction, 2), s: speed, c: info.c });
+    netSend({
+      k: 'shot',
+      p: short(origin, 1),
+      v: short(direction, 2),
+      s: speed,
+      c: info.c,
+      x: move.fx === 'boom' ? 1 : 0,
+    });
   },
 
   // ---- one creature ----
