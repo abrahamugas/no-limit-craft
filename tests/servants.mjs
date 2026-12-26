@@ -124,7 +124,7 @@ await arena();
 await run(`const body = new THREE.Group();
   body.userData.legs = [];
   window.__nlc.NET.others.set('x', { id: 'x', uid: 4242, name: 'Sam', p: new THREE.Vector3(230, 61, 230),
-    to: new THREE.Vector3(230, 61, 230), g: body, mode: 'survival', hp: 20, powers: [] });
+    to: new THREE.Vector3(230, 61, 230), g: body, mode: 'survival', hp: 20, powers: [], effects: [] });
   W.realms = [{ id: 77, kind: 'gloom', uid: 4242, p: new THREE.Vector3(200.5, 61, 200.5), r: 312, left: 1e9,
     before: new Map(), queue: [], heart: -1 }]; P.caught = 0; P.hp = 20;`);
 const keepAlive = async (ticks) => {
