@@ -30,6 +30,7 @@ import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
 import { hitFoe } from './duel.js';
+import { seeComing } from './eye.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
 import { heal } from './body.js';
 import { drainPlayer } from './status.js';
@@ -122,8 +123,7 @@ export function freezePlayer(friend) {
   addRush();
 }
 
-/** Somebody froze you. */
-export function beFrozen(name, seconds) {
+function freezeMe(name, seconds) {
   if (G.mode === 'spectator' || P.fx.core > 0) {
     return;
   }
@@ -138,6 +138,11 @@ export function beFrozen(name, seconds) {
       ? `${name} froze you from the inside! A healing tile can save you.`
       : `${name} froze you from the inside! You are slow for ${seconds} seconds.`,
   );
+}
+
+/** Somebody freezes you. The energy eye gives you a moment to get away. */
+export function beFrozen(name, seconds) {
+  seeComing(name, () => freezeMe(name, seconds));
 }
 
 function frozenOne(owned, position) {

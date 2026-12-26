@@ -14,7 +14,7 @@
  *   A power stays with a friend who leaves the world, but not a fruit or a power lent by Mimic. If a
  *   headmaster takes a power from somebody who is away, G.world.revoked remembers it until they are back.
  *   While the creator plays with a lower rank, their own powers count as taken too.
- * Exports: powerNames, takenBy, takenMessage, holderFor, claimFor, revokeFrom, checkPowers, dropLent,
+ * Exports: powerNames, takenBy, takenMessage, holderFor, ownsPower, claimFor, revokeFrom, checkPowers, dropLent,
  *   awayOwners, startClaims, stepClaims, sendClaims, readClaims, losePower.
  * Careful: the first one the host hears from wins, also in worlds from before this rule. Each game runs its
  *   own powers, so a friend who changes the game's code could still use a power without telling the host.
@@ -86,6 +86,10 @@ export function holderFor(uid, names) {
   const name = names.find((candidate) => has(claims, candidate) && claims[candidate].u !== uid);
   return name ? claims[name] : null;
 }
+
+/** Does this friend (an entry of NET.others) have the power with this key? The headmaster's powers are not in the list. */
+export const ownsPower = (friend, key) =>
+  (NET.client && friend.id === NET.hostId) || (!!friend.uid && allClaims()[key]?.u === friend.uid);
 
 /** Who has this power, when that means that the local player can't. An empty text when it is free. */
 export function takenBy(power) {

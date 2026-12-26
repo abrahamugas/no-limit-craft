@@ -7,6 +7,7 @@
  *   refreshHand() rebuilds the model only when the held item, the graphics mode or the suit changed
  *   (compared through S.handKey). Weapons come from entities/weapon-art.js as one solid piece, blocks are
  *   a small textured cube. animateHand() bobs and swings it.
+ *   With Rocket Fists raised it shows both arms with their gauntlets instead.
  * Exports: handGroup, refreshHand, animateHand, renderHand.
  * Careful: set S.handKey = '' to force a rebuild. Arm parts must be taken out of modelParts when they are
  *   replaced or they leak. renderHand() must run right after the world was rendered.
@@ -19,6 +20,8 @@ import { CREATURES } from '../data/creatures.js';
 import { addPart, modelParts } from '../entities/models.js';
 import { buildWeaponMesh } from '../entities/weapon-art.js';
 import { buildBlockMesh, disposeOwnMesh } from '../entities/block-model.js';
+import { buildGauntlet } from '../entities/gauntlets.js';
+import { rocketSlot } from './rocket-fists.js';
 import { wornSuit, wornSuitKey } from './body.js';
 
 const handScene = new THREE.Scene();
@@ -61,9 +64,21 @@ function disposeModel(object) {
   disposeOwnMesh(object);
 }
 
+/** Both arms with a gauntlet. handGroup sits on the right, so the left one is this far away from it. */
+function raiseFists(group, slot) {
+  addPart(group, wornSuit()?.col || BARE_ARM, 0.13, 0.13, 0.5, -0.84, -0.05, 0.12);
+  for (const x of [0, -0.84]) {
+    const glove = buildGauntlet(slot);
+    glove.position.set(x, -0.04, -0.04);
+    glove.rotation.y = x ? -0.12 : 0.12;
+    group.add(glove);
+  }
+}
+
 export function refreshHand() {
   const itemKey = P.bar[P.sel] || '';
-  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '');
+  const slot = rocketSlot();
+  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '') + '/' + slot;
   if (cacheKey === S.handKey) {
     return;
   }
@@ -75,6 +90,10 @@ export function refreshHand() {
   const group = new THREE.Group();
   handGroup.add(group);
   addPart(group, wornSuit()?.col || BARE_ARM, 0.13, 0.13, 0.5, 0, -0.05, 0.12);
+  if (slot >= 0) {
+    raiseFists(group, slot);
+    return;
+  }
   const id = itemKey.slice(2);
   if (itemKey[0] === 'w' && WEAPONS[id]) {
     group.add(weaponModel(WEAPONS[id]));
@@ -96,7 +115,14 @@ export function animateHand(dt, clock) {
   handGroup.visible = !S.third && !P.form?.bare && (G.mode !== 'spectator' || !!P.bar[P.sel]);
   const bob = Math.sin(clock * 7) * Math.min(0.02, Math.hypot(P.v.x, P.v.z) * 0.004);
   handGroup.position.set(0.42, -0.36 + bob, -0.72);
-  handGroup.rotation.x = -Math.sin(S.swing * 3.14) * 0.9;
+  const swing = Math.sin(S.swing * 3.14);
+  if (rocketSlot() >= 0) {
+    // Fists kick back a little instead of swinging.
+    handGroup.position.z += swing * 0.1;
+    handGroup.rotation.x = swing * 0.06;
+  } else {
+    handGroup.rotation.x = -swing * 0.9;
+  }
 }
 
 /** Draw the hand on top of the finished world. `daylight` dims it at night. */

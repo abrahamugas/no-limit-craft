@@ -2,9 +2,17 @@
 
 **What it does.** Comes with energy, or from a headmaster ("give me the energy eye").
 
-- **Danger.** When a shot is about to hit you, or an angry creature is within about 5 blocks, the world slows to a third of its speed for 1.8 seconds and a red marker points at the danger. It then rests for 6 seconds.
+- **Danger.** When an attack is about to hit you, everything within 30 blocks slows to a third of its speed and a red marker points at the danger. You keep moving, building and shooting at full speed, so you can step out of the way. It stays slow until the attack has landed or missed.
+  - **Shots** by creatures and teachers, when they are about a second away.
+  - **Rockets** of [Rocket Fists](rocket-fists.md) that will come close enough to hurt you.
+  - **Teachers in a battle,** from the moment they get an attack ready.
+  - **Other players:** a hit, bursting golems, Snowcrown's freeze and the ice of a Frost Realm take 1.2 seconds to reach you. Get 2.5 blocks away in that time and they miss.
+  - **Angry creatures** within about 5 blocks, for 1.8 seconds. The same creature counts again 4 seconds later.
+- **With friends.** Everybody within 30 blocks of you is slowed down too, and gets a message that says why. Somebody further away notices nothing, and neither does anyone else who has the eye. Slow motion in a battle with a teacher is only yours.
 - **Finding.** Press I and type what you want: a place, a player, a chest, a creature, a block, fruit or a portal. A marker shows the direction and distance until you choose "Stop looking".
 
-**How it works.** `player/eye.js` watches for danger and searches. `ui/finder.js` is the box to type in. `ui/markers.js` draws the pointers.
+**How it works.** `player/eye.js` watches for danger and searches. `player/slow-time.js` slows things down: each game tells the others that its eye sees danger (`e` in the presence, `net/sync.js`), and slows the part it runs itself. `ui/finder.js` is the box to type in. `ui/markers.js` draws the pointers.
 
-**Limits.** With friends connected the warning shows, but time does not slow down, because everybody shares one world. It searches the dimension you are in.
+**Adding an attack.** Whatever lets a player hurt another at once must go through `seeComing(name, land)` in the game of the one who is hit. A friend's shot that can hurt the local player needs `threat: 1`. Things that move by themselves multiply their time by `speedAt(point)`, or `sharedSpeedAt(point)` when the host runs them for everybody.
+
+**Limits.** The day, the weather and growing moss are not slowed down. Friends hear about slow motion about a tenth of a second late. Wearing down over time, such as in a Frost Realm, can't be dodged. The finder searches the dimension you are in. `npm run test:eye` checks all of this.

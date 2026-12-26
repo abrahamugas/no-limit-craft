@@ -19,7 +19,9 @@ import { playerId } from '../core/identity.js';
 import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
+import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
+import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
 
@@ -50,7 +52,10 @@ function publishPresence() {
         f: P.form?.key || '',
         w: lendablePowers(),
         s: snowcrownLevel(),
+        r: rocketLevel(),
+        l: rocketSlot(),
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
+        e: isSlowing() ? 1 : 0,
       })
       .catch(() => {});
   }

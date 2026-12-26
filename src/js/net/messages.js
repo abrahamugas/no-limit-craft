@@ -43,6 +43,7 @@
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
+ *     rocket { t kind, p, v direction }   somebody shot a rocket with Rocket Fists
  *     look { t type, p, v direction, s size, d seconds, c colours, f follows the sender }   a power move
  * Exports: handleMessage, sendWorldTo.
  * Careful: never trust a message. Every field is type-checked and clamped here, and what a sender may
@@ -70,8 +71,9 @@ import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../w
 import { sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
 import { growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer } from '../player/gloomroot.js';
+import { friendsRocket } from '../player/rocket-fists.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
-import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
+import { checkPowers, holderFor, losePower, ownsPower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
 import { runWorldCommand } from '../commands/world-commands.js';
 import { say } from '../ui/log.js';
@@ -298,6 +300,9 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   if (message.k === 'crownfall') {
     showFriendsCrownfall(message);
   }
+  if (message.k === 'rocket' && mayBuild) {
+    friendsRocket(from, message);
+  }
   const isShot =
     message.k === 'shot' &&
     Array.isArray(message.p) &&
@@ -306,8 +311,10 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
     message.p.length === 3 &&
     message.v.length === 3;
   if (isShot) {
+    const friend = NET.others.get(from);
     shoot(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 60), {
       ghost: 1,
+      free: !!friend && ownsPower(friend, 'eye'),
       dmg: 0,
       col: /^#[0-9a-f]{6}$/i.test(message.c) ? message.c : '#ffffff',
     });

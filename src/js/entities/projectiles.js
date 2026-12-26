@@ -5,10 +5,12 @@
  * How: a shot is { m mesh, p position, v velocity, l seconds left, dmg, fx, col, mob, ghost }.
  *     mob    fired by a creature: can only hit the local player.
  *     ghost  a copy of another player's shot: drawn, but hits nothing (their browser decides hits).
+ *     threat set this on a ghost that can hurt the local player, so that the energy eye sees it coming.
+ *     free   shot by a friend with the energy eye, so slow motion does not touch it.
  *   stepShots() moves each shot in sub-steps of at most 0.35 blocks, checks creatures and blocks, and on
  *   impact bursts, and for "boom" shots explodes. explode() pushes and hurts the local player and,
  *   on the machine that simulates creatures, launches every creature in range.
- * Exports: shoot, stepShots, clearShots, explode.
+ * Exports: shoot, stepShots, clearShots, explode, creatureHitBy.
  * Careful: explosions are announced over the network by the caller with two different messages:
  *   "bomb" from a client asks the host to apply it to creatures, "boom" from the host only shows it.
  *   Shots with the fan effect (bubbles) fall slowly.
@@ -20,6 +22,7 @@ import { netSend } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { hurtPlayer } from '../player/status.js';
 import { hitFoe } from '../player/duel.js';
+import { shotSpeed } from '../player/slow-time.js';
 import { burst, CONFETTI } from './particles.js';
 import { hurtCreature, hitCreature, targets } from './creatures.js';
 
@@ -73,8 +76,9 @@ const touchesPlayer = (shot) =>
 
 const shotHitsPlayer = (shot) => playerIsTarget() && touchesPlayer(shot);
 
-function creatureHitBy(shot) {
-  for (const creature of targets()) {
+/** The creature that a point (shot.p) touches, or null. */
+export function creatureHitBy(shot, list = targets()) {
+  for (const creature of list) {
     const size = creature.t.s * creature.s;
     const radius = 0.55 * size + 0.25;
     const centreY = creature.p.y + 0.8 * size;
@@ -102,10 +106,11 @@ function finishShot(shot) {
   shot.m.material.dispose();
 }
 
-export function stepShots(dt) {
+export function stepShots(frameTime) {
   const shots = E.shots;
   for (let i = shots.length; i--;) {
     const shot = shots[i];
+    const dt = frameTime * shotSpeed(shot);
     shot.l -= dt;
     shot.v.y -= (shot.fx === 'fan' ? 1 : 7) * dt;
     const steps = Math.ceil((shot.v.length() * dt) / 0.35);

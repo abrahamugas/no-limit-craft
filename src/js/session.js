@@ -30,6 +30,7 @@ import { loadWorld } from './world/loader.js';
 import { spawnCreature, clearCreatures } from './entities/creatures.js';
 import { clearLooks } from './entities/power-looks.js';
 import { clearCrownfalls } from './entities/crownfall.js';
+import { clearRockets } from './entities/rockets.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
@@ -47,6 +48,7 @@ import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { cleanWins, stopDuel } from './player/duel.js';
+import { clearDanger } from './player/eye.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -78,6 +80,8 @@ function placeOf(world, dimension) {
 function leavePlace() {
   clearCreatures();
   clearShots();
+  clearRockets();
+  P.fists = null;
   stopSpawning();
   stopChallenge();
   stopDuel();
@@ -89,7 +93,7 @@ function leavePlace() {
   P.freed = 0;
   P.fx.core = 0;
   S.target = null;
-  S.danger = null;
+  clearDanger();
   G.undo = [];
 }
 
