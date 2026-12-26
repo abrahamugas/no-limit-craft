@@ -374,7 +374,7 @@ for (const look of [0, 1]) {
   ]) {
     await arena({}, [tool]);
     await inPage(
-      "setBlocks([[voxelIndex(200, 61, 202), id('Crafting table')], [voxelIndex(201, 61, 203), id('Spark ore')], [voxelIndex(199, 61, 203), id('Sparkstone')], [voxelIndex(198, 61, 203), id('Trunk')]]); P.pitch = -0.55; G.time = 0.35;",
+      "setBlocks([[voxelIndex(200, 61, 202), id('Crafting table')], [voxelIndex(201, 61, 203), id('Spark ore')], [voxelIndex(199, 61, 203), id('Sparkstone')], [voxelIndex(198, 61, 203), id('Trunk')]]); P.pitch = -0.55; (await import('/js/ui/hud.js')).drawHud();",
     );
     await tick(12);
     await page.screenshot({ path: path.join(OUTPUT, `crafting-${look ? 'real' : 'pixel'}-${name}.png`) });
