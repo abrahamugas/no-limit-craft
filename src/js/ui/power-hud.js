@@ -166,6 +166,7 @@ export function updatePowerHud() {
   const fading = P.powers.filter((owned) => owned.left);
   const realm = ownRealm();
   const garden = ownRealm('garden');
+  const gloom = ownRealm('gloom');
   const ice = panel.querySelector('.ice');
   if (ice) {
     ice.hidden = !realm;
@@ -182,6 +183,7 @@ export function updatePowerHud() {
     ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
+    gloom ? 'Gloom Domain is open. Press H to close it.' : '',
     slowText(),
     rushText(),
     burstText(),

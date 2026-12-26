@@ -15,7 +15,7 @@
  * Exports: roomsNear, groupOf, shownGroups, openSide, isIndoors.
  * Careful: this is only about drawing. Collisions, aiming and saving use the blocks as always.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { cellOf } from './voxels.js';
 import { W } from '../core/state.js';
 import { STOREY, fromGroup, groupFor, storeysOf } from './landmarks/big-school-plan.js';
 import { schoolSite, siteEdge } from './sites.js';
@@ -39,8 +39,7 @@ export function groupOf(rooms, x, y, z) {
 /** Does any of these saved positions fall in or on the school? */
 const touchesSchool = (cells) =>
   cells.some(([index]) => {
-    const x = index % WORLD_X;
-    const z = Math.floor(index / WORLD_X) % WORLD_Z;
+    const [x, , z] = cellOf(index);
     return W.rooms.some((room) => x > room.x0 - 3 && x < room.x1 + 3 && z > room.z0 - 3 && z < room.z1 + 3);
   });
 

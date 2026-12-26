@@ -207,11 +207,12 @@ await say('give me gloomroot powers level 10');
 await key('KeyH');
 await tick();
 check(
-  'Overgrowth holds creatures in moss',
-  (await state('E.mobs.filter((m) => m.trap).length')) >= 4,
+  'Gloomroot opens its domain',
+  await state(`W.realms.length === 1 && W.realms[0].kind === 'gloom'`),
   await said(),
 );
-await say('clear my moss');
+await tick(10);
+await key('KeyH');
 await arena();
 await say('give me mimic powers level 10');
 await key('KeyH');

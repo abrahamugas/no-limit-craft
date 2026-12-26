@@ -24,7 +24,8 @@
  *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { cellOf } from '../world/voxels.js';
+import { eachFarPiece } from '../world/far-land.js';
 import { G, P, W, E, S, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, CHEST, PORTAL, SHRINE } from '../data/blocks.js';
@@ -355,27 +356,26 @@ const PLACES = [
   [/\b(spawn|home|start)\b/, 'spawn'],
 ];
 
+/** The nearest one in the middle of the world, or in the land around the players. */
 function nearestBlock(id) {
-  let best = -1;
+  let best = null;
   let bestDistance = Infinity;
-  for (let index = W.vox.indexOf(id); index >= 0; index = W.vox.indexOf(id, index + 1)) {
-    const x = (index % WORLD_X) + 0.5 - P.p.x;
-    const z = (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5 - P.p.z;
-    const y = Math.floor(index / WORLD_X / WORLD_Z) + 0.5 - P.p.y;
-    const distance = x * x + y * y + z * z;
+  const consider = (x, y, z) => {
+    const distance = (x + 0.5 - P.p.x) ** 2 + (y + 0.5 - P.p.y) ** 2 + (z + 0.5 - P.p.z) ** 2;
     if (distance < bestDistance) {
       bestDistance = distance;
-      best = index;
+      best = [x, y, z];
     }
+  };
+  for (let index = W.vox.indexOf(id); index >= 0; index = W.vox.indexOf(id, index + 1)) {
+    consider(...cellOf(index));
   }
-  if (best < 0) {
-    return null;
-  }
-  return new THREE.Vector3(
-    (best % WORLD_X) + 0.5,
-    Math.floor(best / WORLD_X / WORLD_Z) + 0.5,
-    (Math.floor(best / WORLD_X) % WORLD_Z) + 0.5,
-  );
+  eachFarPiece((data, x, z) => {
+    for (let place = data.indexOf(id); place >= 0; place = data.indexOf(id, place + 1)) {
+      consider(x + (place & 15), place >> 8, z + ((place >> 4) & 15));
+    }
+  });
+  return best && new THREE.Vector3(...best.map((value) => value + 0.5));
 }
 
 const blockTarget = (id, name) => {

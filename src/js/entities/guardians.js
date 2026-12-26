@@ -17,20 +17,21 @@
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
  * Exports: MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
- *   dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
+ *   raiseHunter, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
  * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
- *   other. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
+ *   other, except the hunters of a Gloom Domain (raiseHunter), who go after everybody caught in it. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { WORLD_Y } from '../core/constants.js';
 import { clamp, rnd } from '../core/utils.js';
 import { G, P, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
-import { isSolid } from '../world/voxels.js';
+import { isSolid, onLand, middleOf, readCell } from '../world/voxels.js';
 import { luckySparkstones, sparkReport, SPARK_PLACE } from '../world/sparkstone.js';
 import { setBlocks, placeWithUndo } from '../world/edits.js';
+import { strike as strikePlayer } from '../player/golem-burst.js';
 import { gainItem } from '../player/inventory.js';
 import { performForGuardian, digCells, joinTask } from '../commands/guardian-tasks.js';
 import { say } from '../ui/log.js';
@@ -46,6 +47,9 @@ const STRIKE = 40;
 const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
+/** What the golems of a Gloom Domain do to a player with one hit, and seconds between two hits. */
+const HUNT_DAMAGE = 3;
+const HUNT_PAUSE = 1.6;
 const GROUP_WIND_UP = 0.8;
 /** Guardians near their owner stand on rings, this far from the owner and from each other. */
 const FIRST_RING = 4.5;
@@ -66,8 +70,8 @@ export function tellPlayer(peerId, text) {
 
 /** Somewhere to stand in this column, close to height y, or null. */
 function standingSpot(x, y, z) {
-  x = clamp(x, 2, WORLD_X - 3);
-  z = clamp(z, 2, WORLD_Z - 3);
+  x = onLand(x, 2);
+  z = onLand(z, 2);
   const free = (cy) => !isSolid(Math.floor(x), cy, Math.floor(z));
   for (let cy = Math.min(WORLD_Y, Math.floor(y) + 3); cy > 0; cy--) {
     if (!free(cy - 1) && free(cy) && free(cy + 1)) {
@@ -89,9 +93,9 @@ function spotAround(centre, place, inner = FIRST_RING) {
   }
   const angle = (left / room) * Math.PI * 2 + radius;
   return new THREE.Vector3(
-    clamp(centre.x + Math.cos(angle) * radius, 3, WORLD_X - 4),
+    onLand(centre.x + Math.cos(angle) * radius, 3),
     centre.y,
-    clamp(centre.z + Math.sin(angle) * radius, 3, WORLD_Z - 4),
+    onLand(centre.z + Math.sin(angle) * radius, 3),
   );
 }
 
@@ -201,6 +205,25 @@ export function raiseFromMoss(owner, spot, push) {
   joinTask(guardian);
 }
 
+/** A golem of an open Gloom Domain climbs out of the ground next to its prey: { creature } or { player peer id }. */
+export function raiseHunter(owner, domain, prey, position) {
+  const angle = rnd(0, Math.PI * 2);
+  const away = rnd(2.5, 4.5);
+  const spot = standingSpot(
+    position.x + Math.sin(angle) * away,
+    position.y,
+    position.z + Math.cos(angle) * away,
+  );
+  if (!spot || Math.abs(spot.y - position.y) > 8) {
+    return null;
+  }
+  const guardian = spawnCreature('cairnroot', spot.x, spot.y, spot.z, { owner, born: 1 });
+  guardian.domain = domain;
+  guardian.jobs = [{ do: 'climb' }, { do: 'hunt', ...prey }];
+  riseAt(guardian, spot);
+  return guardian;
+}
+
 /** "golems come back": all of them drop what they do and rise around their owner. Returns the message. */
 export function callGuardians(owner, position) {
   const own = guardiansOf(owner);
@@ -235,7 +258,7 @@ const jobsToTake = ({ jobs = [] }) =>
 
 /** Before everybody travels: take the guardians out of this place. Trapped ones stay in their trap. */
 export function takeAlong() {
-  const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap);
+  const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap && !creature.domain);
   removeCreatures(leaving);
   return leaving.map((guardian) => {
     const { owner, hp, s, slot, born, group } = guardian;
@@ -512,12 +535,9 @@ const JOBS = {
     load.begun = true;
     if (job.cell !== undefined) {
       const index = job.cell;
-      const point = new THREE.Vector3(
-        (index % WORLD_X) + 0.5,
-        Math.floor(index / WORLD_X / WORLD_Z),
-        (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
-      );
-      if (W.vox[index] !== job.block || W.moss.has(index)) {
+      const point = middleOf(index);
+      point.y -= 0.5;
+      if (readCell(index) !== job.block || W.moss.has(index)) {
         job.cell = undefined;
       } else if (walkTo(context, point, 3)) {
         work(guardian);
@@ -585,9 +605,9 @@ const JOBS = {
       const angle = rnd(0, Math.PI * 2);
       const away = rnd(8, 20);
       job.spot = new THREE.Vector3(
-        clamp(owner.p.x + Math.cos(angle) * away, 3, WORLD_X - 4),
+        onLand(owner.p.x + Math.cos(angle) * away, 3),
         owner.p.y,
-        clamp(owner.p.z + Math.sin(angle) * away, 3, WORLD_Z - 4),
+        onLand(owner.p.z + Math.sin(angle) * away, 3),
       );
       job.left = undefined;
     }
@@ -659,6 +679,23 @@ const JOBS = {
     plan.speed = 0;
     guardian.st.dance = 0.3;
     return forSeconds(job, dt, 8);
+  },
+  /** In a Gloom Domain (gloom-golems.js): go after a creature or a player, { p, id }, until the domain has another. */
+  hunt(context, job) {
+    const { guardian, players } = context;
+    const prey = job.creature || players.find(({ id, target }) => id === job.player && target);
+    if (!prey || prey.gone) {
+      return true;
+    }
+    if (job.creature) {
+      strike(context, prey);
+    } else if (walkTo(context, prey.p, 2.2) && Math.abs(prey.p.y - guardian.p.y) < 3 && guardian.cd < 0) {
+      guardian.cd = HUNT_PAUSE;
+      work(guardian);
+      thud(95, 0.12, 'square', 55);
+      strikePlayer(prey.id, HUNT_DAMAGE, 'a Cairnroot');
+    }
+    return false;
   },
   leave({ guardian }) {
     burst(guardian.p, EARTH_COLORS, 26, 3);

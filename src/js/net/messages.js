@@ -58,7 +58,7 @@ import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { TERRAINS } from '../data/terrains.js';
-import { writeBlock } from '../world/voxels.js';
+import { writeBlock, isCell, readCell } from '../world/voxels.js';
 import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
 import {
@@ -115,7 +115,7 @@ function applyEdits(edits, allowed) {
       continue;
     }
     const [index, block] = edit;
-    const validIndex = Number.isInteger(index) && index >= 0 && index < W.vox.length;
+    const validIndex = isCell(index);
     const validBlock = Number.isInteger(block) && (block === 0 || BLOCKS[block]);
     if (validIndex && validBlock && !W.moss.has(index) && (!allowed || allowed(index, block))) {
       writeBlock(index, block);
@@ -131,6 +131,7 @@ export function sendWorldTo(peerId) {
     s: G.world.seed,
     t: G.world.terrain,
     z: G.world.size || SMALL_WORLD,
+    g: 1,
     d: W.dimension,
     c: W.castles ? 1 : 0,
     h: G.world.school || 1,
@@ -206,6 +207,7 @@ function handleHostMessage(message) {
     const size = Array.isArray(message.z) && message.z[0] === BIG_WORLD[0] ? BIG_WORLD : SMALL_WORLD;
     loadWorld(message.s | 0, TERRAINS[message.t] ? message.t : 'isles', null, null, {
       size,
+      grown: message.g === 1,
       dimension: message.d,
       castles: message.c !== 0,
       school: [2, 3, 4].includes(message.h) ? message.h : 1,
@@ -314,7 +316,7 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
     applyEdits(message.e);
   }
   if (message.k === 'door') {
-    applyEdits(message.e, (index, block) => BLOCKS[W.vox[index]]?.door && BLOCKS[block]?.door);
+    applyEdits(message.e, (index, block) => BLOCKS[readCell(index)]?.door && BLOCKS[block]?.door);
   }
   if (message.k === 'cust' && (mayBuild || fromHost) && message.d && message.d.n) {
     addCustomBlock(message.d);
@@ -389,7 +391,7 @@ function handleGloomroot(from, message, role) {
     const creature = E.mobs.find((candidate) => candidate.id === message.c);
     if (creature && creature.p.distanceTo(who.p) < 60) {
       growForPlayer(who, { creature });
-    } else if (Number.isInteger(message.i) && W.vox[message.i] && isNumber(message.r)) {
+    } else if (readCell(message.i) && isNumber(message.r)) {
       growForPlayer(who, { index: message.i }, clamp(message.r, 1, 3));
     }
   }

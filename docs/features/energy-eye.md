@@ -8,7 +8,7 @@
   - **Rockets** of [Rocket Fists](rocket-fists.md), friends' **party rockets** and other **explosions** (bombs too): get out of their reach and they miss.
   - **Teachers in a battle,** when they mark a place, throw something or send a wave.
   - **Other players:** a hit, bursting golems, Snowcrown's freeze, poison ivy, the ice of a Frost Realm, the plants of a Plant Domain and Stormcaller's lightning only reach you after the slow motion. Get 2.5 blocks away in that time and they miss.
-  - **A Frost Realm or Plant Domain** warns before it catches you. It reaches 156 blocks, so you only get out if you were near its edge or are fast.
+  - **A Frost Realm, Plant Domain or Gloom Domain** warns before it catches you. They reach 156 blocks, the Gloom Domain 312, so you only get out if you were near its edge or are fast.
   - **Tornadoes** of [Stormcaller](storm.md): you see them early, and roots hold you to the ground until they have passed.
 - **With Future Sight** of [Singularity](singularity.md) you jump behind the attacker and time slows down in the same moment.
 - **On and off.** J, or the button under the eye in the power panel, turns it on or off. It stays that way until you press J again, without a time limit or a waiting time, and is saved with the world. It starts on. While it is off, attacks hit you like everybody else, nothing slows down for your friends, and no roots hold you in a tornado. Slow motion that is going on ends at once. I still finds things, Stormcaller still can't scare you, and somebody else's slow motion still doesn't touch you. In your own Frost Realm J is for [orders to the ice](snowcrown.md), so press Shift+J there.

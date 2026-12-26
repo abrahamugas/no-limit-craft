@@ -12,12 +12,11 @@
  * Careful: damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
  *   player flying only when going to spectator, or staying in creative while already flying.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
-import { clamp } from '../core/utils.js';
+import { WORLD_Y } from '../core/constants.js';
 import { G, P, W, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { WATER, LAVA, ICE } from '../data/blocks.js';
-import { getBlock, topY, groundY } from '../world/voxels.js';
+import { getBlock, topY, groundY, onLand } from '../world/voxels.js';
 import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
 import { collides } from '../entities/physics.js';
 import { hasPower } from './abilities.js';
@@ -68,8 +67,8 @@ export function goToSpawn() {
   for (let radius = 0; radius < 44; radius++) {
     let found = false;
     for (let step = 0; step < 16; step++) {
-      const x = clamp(Math.round(startX + Math.cos(step * 0.4) * radius), 2, WORLD_X - 3);
-      const z = clamp(Math.round(startZ + Math.sin(step * 0.4) * radius), 2, WORLD_Z - 3);
+      const x = onLand(Math.round(startX + Math.cos(step * 0.4) * radius), 2);
+      const z = onLand(Math.round(startZ + Math.sin(step * 0.4) * radius), 2);
       const y = topY(x, z);
       const block = getBlock(x, y, z);
       if (y > 0 && block !== WATER && block !== LAVA && block !== ICE) {

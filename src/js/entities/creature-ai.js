@@ -20,12 +20,12 @@
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
  *   and stops. The order of the stages and of the random calls is what keeps behaviour stable.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { WORLD_Y } from '../core/constants.js';
 import { clamp, rnd, pick } from '../core/utils.js';
-import { G, P, E, W, gravityScale } from '../core/state.js';
+import { G, P, E, gravityScale } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
-import { voxelIndex, groundY } from '../world/voxels.js';
+import { voxelIndex, groundY, onLand, readCell } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { moveAndSlide, blockAt, touchedEffects } from './physics.js';
 import { creatureBox, pushAway, shapesFor } from './bumping.js';
@@ -148,7 +148,7 @@ function triggerBombUnder(creature) {
     Math.floor(creature.p.y - 0.08),
     Math.floor(creature.p.z),
   );
-  if (BLOCKS[W.vox[index]]?.fx.includes('boom')) {
+  if (BLOCKS[readCell(index)]?.fx.includes('boom')) {
     setBlocks([[index, 0]]);
     const centre = creature.p.clone();
     netSend({ k: 'boom', p: centre.toArray().map((value) => +value.toFixed(1)) });
@@ -178,8 +178,8 @@ function reactToTouchedBlocks(creature, touched, dt) {
     }
     if (effect === 'tele' && !(status.tp > 0)) {
       status.tp = 2;
-      const x = clamp(creature.p.x + rnd(-40, 40), 4, WORLD_X - 5);
-      const z = clamp(creature.p.z + rnd(-40, 40), 4, WORLD_Z - 5);
+      const x = onLand(creature.p.x + rnd(-40, 40), 4);
+      const z = onLand(creature.p.z + rnd(-40, 40), 4);
       creature.p.set(x, groundY(x, z) + 1, z);
     }
     if (effect === 'heal') {

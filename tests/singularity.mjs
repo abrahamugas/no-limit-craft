@@ -201,6 +201,24 @@ check(
 await page.locator('#modal button:text-is("Farm")').first().click();
 await tick(2);
 check('tapping a spot is enough', near(await state('P.p.x'), 230.5), await state('P.p'));
+// Far out, where the land is made in pieces.
+await say('teleport to -900 70 1500');
+await box('KeyX');
+await page.fill('#mark-name', 'Edge');
+await press('Mark it');
+const edge = await state('P.marks.at(-1).p');
+await run('P.p.set(200.5, 61, 200.5)');
+await tick(2);
+await box('KeyX');
+await page.fill('#mark-where', 'edge');
+await press('Send');
+check(
+  'a spot far out in the big world works too',
+  near(edge[0], -900, 2) && near(await state('P.p.x'), edge[0]) && near(await state('P.p.z'), edge[2]),
+  [edge, await state('P.p')],
+);
+await tick(2);
+await run('P.marks.pop(); P.p.set(230.5, 61, 210.5)');
 const saved =
   await run(`window.__nlc.saveWorld(); const { world } = G; window.__nlc.quitToMenu(); window.__nlc.playWorld(world);
   return P.marks.map((m) => m.n).join();`);

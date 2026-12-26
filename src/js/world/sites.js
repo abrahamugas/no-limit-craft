@@ -9,14 +9,19 @@
  *   the sea) before the landmark builders in world/landmarks/ put the blocks down.
  *   A world has a school version: 1 is the small school of worlds made before teachers came, 2 the big one, 3 the
  *   big one with a basement, 4 the one with a class more down there (world/school-version.js decides which).
- * Exports: SCHOOL_VERSION, sitesFor, siteEdge, shapeGround, siteAt, nearestSite, schoolSite, WORLD_MIDDLE.
+ *   The land around the middle has places too: it is divided into squares of FAR_SQUARE columns, and most squares
+ *   have a castle, a camp or an island somewhere inside (farSitesFor(), kept in W.farSites). A place never reaches
+ *   over the edge of its square, so farSiteNear() has to look at one square only.
+ * Exports: SCHOOL_VERSION, sitesFor, farSitesFor, farSiteNear, siteEdge, shapeGround, siteAt, nearestSite,
+ *   schoolSite, WORLD_MIDDLE.
  * Careful: positions are part of how a world is generated. Moving a site changes everybody's saved
  *   worlds, so add new sites instead of moving old ones. Small (old) worlds have no sites. Castles stay in
  *   the list when they are switched off, so the land is the same; only their blocks are skipped.
  */
-import { BIG_WORLD, SEA_LEVEL } from '../core/constants.js';
+import { BIG_WORLD, SEA_LEVEL, WORLD_X, WORLD_Y, LAND_FROM, LAND_TO } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { W } from '../core/state.js';
+import { hash2 } from './noise.js';
 import { PADS } from './landmarks/big-school-plan.js';
 
 const PAD = SEA_LEVEL + 4;
@@ -56,6 +61,48 @@ export function sitesFor(isBig, dimension, school = 1) {
   return isBig ? SITES_BY_SCHOOL[school] || HOME_SITES : [];
 }
 
+const FAR_SQUARE = 192;
+const squareOf = (x, z) => Math.floor(x / FAR_SQUARE) + ',' + Math.floor(z / FAR_SQUARE);
+/** One of these stands in a square of far land. The empty ones leave it as wild land. */
+const FAR_KINDS = [
+  { type: 'castle', n: 'Pink castle', r: 38, y: PAD },
+  { type: 'camp', n: 'Giant camp', r: 32, y: PAD },
+  { type: 'castle', n: 'Pink castle', r: 38, y: PAD },
+  { type: 'camp', n: 'Giant camp', r: 32, y: PAD },
+  { type: 'island', n: 'Prism island', r: 46, y: PAD + 2, style: 'prism' },
+  { type: 'island', n: 'Bloom island', r: 40, y: PAD + 2, style: 'bloom' },
+  { type: 'island', n: 'Hollow island', r: 40, y: PAD + 2, style: 'hollow' },
+  null,
+];
+
+/** The places outside the middle, by square. Low worlds have none, because a castle doesn't fit in. Uses W.seed. */
+export function farSitesFor() {
+  const found = new Map();
+  if (LAND_FROM === 0 || WORLD_Y < BIG_WORLD[1]) {
+    return found;
+  }
+  const [from, to] = [Math.floor(LAND_FROM / FAR_SQUARE), Math.ceil(LAND_TO / FAR_SQUARE)];
+  const middle = WORLD_X / FAR_SQUARE;
+  for (let a = from; a < to; a++) {
+    for (let b = from; b < to; b++) {
+      const kind = FAR_KINDS[Math.floor(hash2(a, b, 901) * FAR_KINDS.length)];
+      if (!kind || (a >= 0 && b >= 0 && a < middle && b < middle)) {
+        continue;
+      }
+      // The land changes up to 16 columns around a place.
+      const room = FAR_SQUARE / 2 - kind.r - 18;
+      const place = (square, salt) =>
+        Math.round((square + 0.5) * FAR_SQUARE + (hash2(a, b, salt) * 2 - 1) * room);
+      const [x, z] = [place(a, 902), place(b, 903)];
+      found.set(squareOf(x, z), { ...kind, x, z });
+    }
+  }
+  return found;
+}
+
+/** The only far place that can have to do with this column, or null. */
+export const farSiteNear = (x, z) => W.farSites.get(squareOf(x, z)) || null;
+
 /** Blocks from a position to a site's edge. Below 0 inside. */
 export function siteEdge(site, x, z) {
   if (!site.pads) {
@@ -81,24 +128,24 @@ function levelled(site, height, distance) {
 }
 
 /** Adjust a column's natural height for the sites around it. Also returns the island it belongs to. */
-export function shapeGround(x, z, height) {
-  const school = schoolSite();
+export function shapeGround(x, z, height, sites = W.sites) {
+  const school = sites === W.sites ? schoolSite() : null;
   if (!school) {
-    return shapeRound(x, z, height);
+    return shapeRound(x, z, height, sites);
   }
   // The big school comes on top of whatever the places around it did to the land.
   const distance = siteEdge(school, x, z);
   if (distance <= 0) {
     return { height: school.y, island: null };
   }
-  const land = shapeRound(x, z, height);
+  const land = shapeRound(x, z, height, sites);
   return distance < SLOPE && !land.island
     ? { height: levelled(school, land.height, distance), island: null }
     : land;
 }
 
-function shapeRound(x, z, height) {
-  for (const site of W.sites) {
+function shapeRound(x, z, height, sites) {
+  for (const site of sites) {
     if (site.pads) {
       continue;
     }
@@ -122,12 +169,15 @@ function shapeRound(x, z, height) {
 }
 
 /** The site a position is inside, or null. */
-export const siteAt = (x, z) => W.sites.find((site) => siteEdge(site, x, z) < 2) || null;
+export function siteAt(x, z) {
+  const far = farSiteNear(x, z);
+  return W.sites.find((site) => siteEdge(site, x, z) < 2) || (far && siteEdge(far, x, z) < 2 ? far : null);
+}
 
 /** The closest site of a type. Switched-off castles do not count. */
 export function nearestSite(type, x, z) {
   return (
-    W.sites
+    [...W.sites, ...W.farSites.values()]
       .filter((site) => site.type === type && (type !== 'castle' || W.castles))
       .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null
   );

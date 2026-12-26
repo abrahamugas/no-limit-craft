@@ -31,7 +31,7 @@ import { activePower, gainXp } from './abilities.js';
 import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
-import { bloomburst, overgrowth, raise } from './gloomroot.js';
+import { bloomburst, gloomDomain, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
 import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
@@ -50,7 +50,8 @@ const strength = (level) => 0.6 + level * 0.14;
 const OWN_KINDS = {
   bloom: bloomburst,
   raise,
-  overgrowth,
+  // Looked up when used, like those of the plant power.
+  gloomdomain: (cast) => gloomDomain(cast),
   copy({ owned }) {
     if (!copyLooked(owned)) {
       return '';

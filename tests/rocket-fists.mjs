@@ -90,7 +90,8 @@ for (const [code, type] of [
   await key(code);
   await key('KeyQ');
   await tick(30);
-  hurtBy[type] = await state('E.mobs.filter((m) => m.k === "bear" && m.hp < 400).length');
+  // wild bears walk by now and then; they have far less health than the four above
+  hurtBy[type] = await state('E.mobs.filter((m) => m.k === "bear" && m.hp > 300 && m.hp < 400).length');
   check(
     `the ${type} rocket explodes and does not hurt you`,
     (await state('P.hp')) === 20 && !(await flying()),

@@ -6,11 +6,13 @@
  *   height-mapped column (surface, two blocks of subsoil, slate with gold and crystal specks, then sea).
  *   A second pass adds trees and crystal spikes, then the starter hut, then the landmarks of big worlds
  *   and dimensions (world/sites.js says where, world/landmarks/ says what).
- * Exports: generate.
+ *   generatePiece() does the same for 16 x 16 columns of the land around the middle, when somebody comes near.
+ *   It draws trees from just outside the piece too, so that crowns are whole, and landmarks from a "stamp".
+ * Exports: generate, generatePiece.
  * Careful: generation must give the same result for the same seed and terrain every time, because a
  *   saved world stores only its edits on top of it. Do not use Math.random here; use world/noise.js.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, SEA_LEVEL } from '../core/constants.js';
+import { WORLD_X, WORLD_Y, WORLD_Z, LAND_FROM, LAND_TO, CHUNK_SIZE, SEA_LEVEL } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { W } from '../core/state.js';
 import { DIMENSIONS } from '../data/dimensions.js';
@@ -33,11 +35,13 @@ import {
   PLANK,
   GLOOMROOT,
   GLOOMGLOW,
+  LEAF,
+  LOG,
 } from '../data/blocks.js';
-import { voxelIndex, inWorld, getBlock, topY } from './voxels.js';
+import { voxelIndex, inMiddle, getBlock, topY } from './voxels.js';
 import { hash2, fractalNoise } from './noise.js';
 import { buildHut, buildTree } from './structures.js';
-import { schoolSite, shapeGround, siteAt, siteEdge } from './sites.js';
+import { farSiteNear, schoolSite, shapeGround, siteEdge } from './sites.js';
 import { lib } from './landmarks/shapes.js';
 import { buildSchool } from './landmarks/school.js';
 import { buildBigSchool } from './landmarks/big-school.js';
@@ -75,17 +79,27 @@ const HUT = [
   [207, 184],
 ];
 
-function put(x, y, z, block) {
-  if (inWorld(x, y, z)) {
-    W.vox[voxelIndex(x, y, z)] = block;
-  }
-}
+/*
+ * The steps below work on a `land`: { put(x, y, z, block), get(x, y, z), topOf(x, z), sites(x, z) }.
+ * sites() gives the places that can have to do with a column.
+ */
+const MIDDLE = {
+  put(x, y, z, block) {
+    if (inMiddle(x, z) && y >= 0 && y < WORLD_Y) {
+      W.vox[voxelIndex(x, y, z)] = block;
+    }
+  },
+  get: getBlock,
+  topOf: topY,
+  sites: () => W.sites,
+};
 
 /** Dream world: two layers of floating islands, with a guaranteed island under the spawn area. */
-function generateDreamColumn(x, z) {
+function generateDreamColumn(x, z, { put, sites: sitesAt }) {
   // Landmarks float on a solid island of their own. The big school reaches into the edges of its neighbours.
-  const school = schoolSite();
-  const sites = school && siteEdge(school, x, z) < 3 ? [school] : W.sites;
+  const near = sitesAt(x, z);
+  const school = near === W.sites ? schoolSite() : null;
+  const sites = school && siteEdge(school, x, z) < 3 ? [school] : near;
   for (const site of sites) {
     const inside = 3 - siteEdge(site, x, z);
     if (inside > 0) {
@@ -118,10 +132,20 @@ function generateDreamColumn(x, z) {
   }
 }
 
+const LIQUIDS = { ember: LAVA, frost: ICE };
 const AMPLITUDE = { frost: 34, dunes: 14, tide: 13, peaks: 44, umbra: 20 };
 
+/** Columns to the nearest shore: the edge of the middle, or of the world. Below 0 on the other side of it. */
+function toShore(x, z) {
+  if (inMiddle(x, z)) {
+    return Math.min(x, z, WORLD_X - 1 - x, WORLD_Z - 1 - z);
+  }
+  const toMiddle = Math.max(-1 - x, -1 - z, x - WORLD_X, z - WORLD_Z);
+  return Math.min(toMiddle, x - LAND_FROM, z - LAND_FROM, LAND_TO - 1 - x, LAND_TO - 1 - z);
+}
+
 function columnHeight(x, z, terrain) {
-  const distanceToEdge = Math.min(x, z, WORLD_X - 1 - x, WORLD_Z - 1 - z);
+  const distanceToEdge = toShore(x, z);
   const edgeFade = clamp(distanceToEdge / 14, 0, 1);
   let height;
   if (terrain === 'flat') {
@@ -135,8 +159,11 @@ function columnHeight(x, z, terrain) {
   return clamp(height, 2, WORLD_Y - 12);
 }
 
-function generateColumn(x, z, terrain, surface, liquid) {
-  const { height, island } = shapeGround(x, z, columnHeight(x, z, terrain));
+function generateSolidColumn(x, z, { put, sites }) {
+  const terrain = W.terrain;
+  const surface = SURFACE[terrain];
+  const liquid = LIQUIDS[terrain] || WATER;
+  const { height, island } = shapeGround(x, z, columnHeight(x, z, terrain), sites(x, z));
   for (let y = 0; y <= height; y++) {
     let block;
     if (island && y > height - 12) {
@@ -161,18 +188,31 @@ function generateColumn(x, z, terrain, surface, liquid) {
   }
 }
 
+const generateColumn = (x, z, land) =>
+  (W.terrain === 'dream' ? generateDreamColumn : generateSolidColumn)(x, z, land);
+
 const SPIKES = { candy: RAINBOW, umbra: GLOOMGLOW };
 
-function scatterTreesAndSpikes(terrain, surface) {
-  for (let x = 4; x < WORLD_X - 4; x++) {
-    for (let z = 4; z < WORLD_Z - 4; z++) {
-      const chance = hash2(x, z, 9);
-      const y = topY(x, z);
-      if (getBlock(x, y, z) !== surface[0] || (W.sites.length && siteAt(x, z))) {
+/** Trees grow only here, if the ground is right. */
+const mayHoldTree = (x, z) =>
+  hash2(x, z, 9) < (W.terrain === 'flat' ? 0.002 : 0.012) && !TREELESS.includes(W.terrain);
+
+function scatterTreesAndSpikes(x0, z0, x1, z1, land) {
+  const { put, get } = land;
+  const terrain = W.terrain;
+  const surface = SURFACE[terrain];
+  for (let x = x0; x < x1; x++) {
+    for (let z = z0; z < z1; z++) {
+      if (toShore(x, z) < 4) {
         continue;
       }
-      if (chance < (terrain === 'flat' ? 0.002 : 0.012) && !TREELESS.includes(terrain)) {
-        buildTree(x, y + 1, z, put);
+      const chance = hash2(x, z, 9);
+      const y = land.topOf(x, z);
+      if (get(x, y, z) !== surface[0] || land.sites(x, z).some((site) => siteEdge(site, x, z) < 2)) {
+        continue;
+      }
+      if (mayHoldTree(x, z)) {
+        buildTree(x, y + 1, z, put, get);
       } else if (chance > 0.997) {
         for (let i = 1; i < 3 + ((chance * 1000) % 3); i++) {
           put(x, y + i, z, SPIKES[terrain] || CRYSTAL);
@@ -187,31 +227,132 @@ function placeHut(terrain) {
   const [x, z] = HUT[W.sites.length ? 1 : 0];
   const y = topY(x + 2, z + 2);
   if (y > SEA_LEVEL || terrain === 'dream' || terrain === 'flat') {
-    buildHut(x, Math.max(y, 1), z, put, PLANK);
+    buildHut(x, Math.max(y, 1), z, MIDDLE.put, PLANK);
   }
 }
 
+/** Fill the middle of the world. */
 export function generate() {
   W.vox.fill(0);
-  const terrain = W.terrain;
-  const surface = SURFACE[terrain];
-  const liquid = terrain === 'ember' ? LAVA : terrain === 'frost' ? ICE : WATER;
   for (let x = 0; x < WORLD_X; x++) {
     for (let z = 0; z < WORLD_Z; z++) {
-      if (terrain === 'dream') {
-        generateDreamColumn(x, z);
-      } else {
-        generateColumn(x, z, terrain, surface, liquid);
-      }
+      generateColumn(x, z, MIDDLE);
     }
   }
-  scatterTreesAndSpikes(terrain, surface);
+  scatterTreesAndSpikes(0, 0, WORLD_X, WORLD_Z, MIDDLE);
   if (!DIMENSIONS[W.dimension]?.terrain) {
-    placeHut(terrain);
+    placeHut(W.terrain);
   }
   for (const site of W.sites) {
     if (site.type !== 'castle' || W.castles) {
-      BUILDERS[site.type]?.(put, site);
+      BUILDERS[site.type]?.(MIDDLE.put, site, topY);
+    }
+  }
+  stamps = new Map();
+}
+
+// ---- the land around the middle, in pieces ----
+
+const farSites = (x, z) => {
+  const site = farSiteNear(x, z);
+  return site ? [site] : [];
+};
+
+/** A box of blocks in memory to draw on. What is put outside it gets lost. */
+function drawingBoard(x0, z0, side, empty = 0) {
+  const data = new Uint16Array(side * side * WORLD_Y).fill(empty);
+  const has = (x, y, z) => x >= x0 && z >= z0 && x < x0 + side && z < z0 + side && y >= 0 && y < WORLD_Y;
+  const placeOf = (x, y, z) => x - x0 + (z - z0) * side + y * side * side;
+  return {
+    get: (x, y, z) => (has(x, y, z) ? data[placeOf(x, y, z)] : empty),
+    put(x, y, z, block) {
+      if (has(x, y, z)) {
+        data[placeOf(x, y, z)] = block;
+      }
+    },
+  };
+}
+
+/** Trees reach two columns into the next piece, so a piece is made with this much land around it. */
+const MARGIN = 3;
+
+/** Nothing was drawn here. */
+const UNTOUCHED = 65535;
+const MOST_STAMPS = 6;
+/** Landmarks reach a little over their radius. */
+const STAMP_MARGIN = 10;
+/** Site -> a drawing board with only the landmark on it. A landmark covers many pieces, so it is kept for a while. */
+let stamps = new Map();
+
+function stampOf(site) {
+  let stamp = stamps.get(site);
+  if (!stamp) {
+    const reach = site.r + STAMP_MARGIN;
+    stamp = drawingBoard(site.x - reach, site.z - reach, reach * 2 + 1, UNTOUCHED);
+    const topOf = (x, z) => {
+      let ground = -1;
+      generateColumn(x, z, {
+        sites: farSites,
+        put: (cellX, y) => (ground = Math.max(ground, y)),
+      });
+      for (let y = WORLD_Y - 1; y >= 0; y--) {
+        const drawn = stamp.get(x, y, z);
+        if (drawn === UNTOUCHED ? y <= ground : drawn) {
+          return y;
+        }
+      }
+      return -1;
+    };
+    BUILDERS[site.type](stamp.put, site, topOf);
+    if (stamps.size >= MOST_STAMPS) {
+      stamps.delete(stamps.keys().next().value);
+    }
+    stamps.set(site, stamp);
+  }
+  return stamp;
+}
+/** Fill `data` with the 16 x 16 columns from (x0, z0). See world/far-land.js. */
+export function generatePiece(x0, z0, data) {
+  const board = drawingBoard(x0 - MARGIN, z0 - MARGIN, CHUNK_SIZE + 2 * MARGIN);
+  const land = {
+    ...board,
+    sites: farSites,
+    topOf(x, z) {
+      for (let y = WORLD_Y - 1; y >= 0; y--) {
+        const block = board.get(x, y, z);
+        if (block && block !== LEAF && block !== LOG) {
+          return y;
+        }
+      }
+      return -1;
+    },
+  };
+  const [from, to] = [-MARGIN, CHUNK_SIZE + MARGIN];
+  for (let x = x0 + from; x < x0 + to; x++) {
+    for (let z = z0 + from; z < z0 + to; z++) {
+      const isInside = x >= x0 && z >= z0 && x < x0 + CHUNK_SIZE && z < z0 + CHUNK_SIZE;
+      // Around the piece only the columns matter that a tree may stand on.
+      if ((isInside || mayHoldTree(x, z)) && toShore(x, z) >= 0 && !inMiddle(x, z)) {
+        generateColumn(x, z, land);
+      }
+    }
+  }
+  scatterTreesAndSpikes(x0 + from, z0 + from, x0 + to, z0 + to, land);
+  const site = farSiteNear(x0, z0);
+  const middle = CHUNK_SIZE / 2;
+  const isClose =
+    site &&
+    (site.type !== 'castle' || W.castles) &&
+    Math.max(Math.abs(x0 + middle - site.x), Math.abs(z0 + middle - site.z)) < site.r + STAMP_MARGIN + middle;
+  const stamp = isClose ? stampOf(site) : null;
+  let place = 0;
+  for (let y = 0; y < WORLD_Y; y++) {
+    for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
+      for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+        const drawn = stamp ? stamp.get(x, y, z) : UNTOUCHED;
+        data[place] = drawn === UNTOUCHED ? board.get(x, y, z) : drawn;
+        place++;
+      }
     }
   }
 }
