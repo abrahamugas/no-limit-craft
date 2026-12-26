@@ -9,6 +9,7 @@
 | Shift                               | Down while flying, sprint on the ground                           |
 | Left click or Q                     | Hit or break                                                      |
 | Right click or R                    | Place, open, wear or eat                                          |
+| Right click on one piece of wood    | Turn it into a crafting table. With Shift, build against it       |
 | T, or Control twice                 | Type a command                                                    |
 | Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
 | E                                   | Your chest. Click it to see your things                           |

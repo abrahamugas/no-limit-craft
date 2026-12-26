@@ -40,7 +40,7 @@
 - One block of rock in 220,000 trillion hides it, so nobody will find it by digging. That goes for friends' golems too: they look through some rock and then say that they found nothing.
 - The headmaster's golems know where it is and always bring it. Travel to Emberdeep and say "get me 100 spark stone", in one word or two. Near misses from typing or dictation count too: "park stone", "spork stone", "sparks tone" (`spellSparkstone()` in `world/sparkstone.js`). There is no limit: any number works, and "keep getting me spark stone" or "unlimited" goes on until you say "golems, stop". Without a number every golem brings one. The rock closes behind them, so there are no holes.
 - Held in the hand, Sparkstone beats anything in one hit: every creature, also a safe Tickler, a teacher in a battle, and a player who can be hurt (no armour helps). The one exception is a golem.
-- Put one down and break it, or right-click it, and you have the **Sparkstone pickaxe**. It also beats anything in one hit, and it is the only thing that breaks a golem, in five hits. A friend who gets a Sparkstone from the headmaster can do the same.
+- Put one down and break it, or right-click it, and you have **spark ore**. Three of those on a [crafting table](crafting.md) make a sword, a spear or, with wood, the **Sparkstone pickaxe**, the only thing that breaks a golem, in five hits. A friend who gets a Sparkstone from the headmaster can do the same.
 - It isn't in the Items screen or in chests, and no command gives it. Mimic can't copy the pickaxe.
 - The story: when lightning strikes a lava lake, the splinter cools from the outside in and the lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is what makes roots let go.
 

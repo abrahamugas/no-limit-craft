@@ -15,6 +15,7 @@
 | [Places](places.md)                                   | Pink castles, camps, islands, where you start       |
 | [Dimensions](dimensions.md)                           | The six other places and their shrines              |
 | [Blocks, weapons and graphics](blocks-and-weapons.md) | The block library, looks, the held weapon           |
+| [Crafting](crafting.md)                               | The crafting table, shapes, spark tools             |
 | [Controls](controls.md)                               | Keys, touch, flying, command history                |
 | [Modes and ranks](modes-and-ranks.md)                 | Creative to spectator, headmaster to visitor        |
 | [Commands](commands.md)                               | How plain words become actions                      |
