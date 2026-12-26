@@ -22,7 +22,7 @@ import { getBlock, groundY, inMiddle, onLand } from '../world/voxels.js';
 import { schoolSite, siteEdge } from '../world/sites.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 
-const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot'];
+const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot', 'mossbody'];
 const WILD_NEARBY = 14;
 const NEARBY = 70;
 const FORGOTTEN = 130;

@@ -113,7 +113,11 @@ export function refreshHand() {
 export function animateHand(dt, clock) {
   S.swing = Math.max(0, S.swing - dt * 4);
   handGroup.visible =
-    !S.third && P.storm?.kind !== 2 && !P.form?.bare && (G.mode !== 'spectator' || !!P.bar[P.sel]);
+    !S.third &&
+    !P.turned &&
+    P.storm?.kind !== 2 &&
+    !P.form?.bare &&
+    (G.mode !== 'spectator' || !!P.bar[P.sel]);
   const bob = Math.sin(clock * 7) * Math.min(0.02, Math.hypot(P.v.x, P.v.z) * 0.004);
   handGroup.position.set(0.42, -0.36 + bob, -0.72);
   const swing = Math.sin(S.swing * 3.14);

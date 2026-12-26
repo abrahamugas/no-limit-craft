@@ -46,6 +46,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds             |
 | `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles           |
 | `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it         |
+| `npm run test:servants`      | Creatures and players that turn into servants, alone and with a friend     |
 | `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains |
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                        |
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend          |
@@ -186,7 +187,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `gloom-golems.js`    | The golems that rise next to enemies inside a Gloom Domain, and sending them away when it closes.                                                                        |
 | `form-model.js`      | Builds and draws the shape of a player changed by Mimic.                                                                                                                 |
 | `models.js`          | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
-| `moss-trap.js`       | Grows a cage of moss around a creature.                                                                                                                                  |
+| `moss-trap.js`       | Grows a cage of moss around a creature or a player.                                                                                                                      |
+| `servants.js`        | Creatures and players that Gloomroot corrupts: when they turn, whom they serve and how they go free.                                                                     |
+| `servant-look.js`    | The moss that grows on whoever is being corrupted.                                                                                                                       |
 | `particles.js`       | Confetti bursts (hits, pops, explosions) and short words that float up from creatures.                                                                                   |
 | `person-model.js`    | Builds the blocky person shown for other players and for yourself in third person.                                                                                       |
 | `physics.js`         | Moves a body through the block world without entering solid blocks, and reports which block effects it is touching.                                                      |
@@ -222,6 +225,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `form.js`             | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
 | `frost-rush.js`       | The one-minute boosts for freezing somebody.                                                                                                                                                                   |
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
+| `corruption.js`       | What happens to you in somebody else's moss: being held, turning, watching from a moss body and coming back.                                                                                                   |
 | `golem-burst.js`      | Holding X: all golems burst. Also every hit on another player, after a burst or with Sparkstone.                                                                                                               |
 | `hand.js`             | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
 | `ice-actions.js`      | What the ice of a Frost Realm does to creatures and players when it is told to.                                                                                                                                |
@@ -278,6 +282,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `invites.js`        | Inviting a waiting player by name, and who may always come back.                                            |
 | `link.js`           | Queueing a message for friends, listing the other players, and describing "who is acting".                  |
 | `messages.js`       | Decides what to do with every message that arrives in the shared room.                                      |
+| `moss-messages.js`  | The messages about players who are trapped in moss, turn or go free.                                        |
 | `peers.js`          | Keeps NET.others, the list of friends in the room with their body models, up to date.                       |
 | `plant-messages.js` | Healing friends and the giant plants of the domain.                                                         |
 | `snow-messages.js`  | The messages of the Snowcrown power, and the checks on them.                                                |

@@ -6,10 +6,11 @@
  *   H opens the Gloom Domain. Also breaking your own moss, "clear my moss", and telling a guardian what to do.
  * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
  *   second. A creature in the way is trapped (entities/moss-trap.js); anything else is covered
- *   (world/moss.js). The host or single player does it at once; a friend's game asks the host with a
+ *   (world/moss.js). A friend in the way is trapped too, and whoever stays trapped turns into a servant
+ *   (entities/servants.js). The host or single player does it at once; a friend's game asks the host with a
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
- * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss,
+ * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss, wantsToLetGo,
  *   taskForAll, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
@@ -27,6 +28,7 @@ import { voxelIndex, isSolid, getBlock } from '../world/voxels.js';
 import { MAX_MOSS, growPatch, breakMoss, clearMoss } from '../world/moss.js';
 import { hitCreature, targets } from '../entities/creatures.js';
 import { trapCreature } from '../entities/moss-trap.js';
+import { isServant, letGo, snarePlayer } from '../entities/servants.js';
 import {
   raiseGuardians,
   callGuardians,
@@ -46,7 +48,7 @@ import { hitFoe, noteUse } from './duel.js';
 import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
 import { keysDown, isTyping } from './input.js';
-import { raycastBlock, aimCreature } from './tools.js';
+import { raycastBlock, aimCreature, aimPlayer } from './tools.js';
 
 const REACH = 48;
 const GROW_EVERY = 0.12;
@@ -61,11 +63,14 @@ export const localWho = () => ({ ...actor(), mayCommand: canUseCommands() });
 
 // ---- C: moss ----
 
-/** Do it for any player. target is { creature } or { index }. */
+/** Do it for any player. target is { creature }, { player peer id } or { index }. */
 export function growForPlayer(who, target, radius) {
   const players = everyone();
   if (target.creature) {
     return trapCreature(target.creature, who.uid, players);
+  }
+  if (target.player) {
+    return snarePlayer(who, target.player);
   }
   if (W.moss.size >= MAX_MOSS) {
     tellPlayer(who.id, 'This world can\u2019t hold more moss. Say: clear my moss');
@@ -78,6 +83,15 @@ function growWhereLooking(owned) {
   const block = raycastBlock(REACH, true);
   const aimed = aimCreature(REACH);
   const creature = aimed && (!block || aimed.t < block.t + 0.3) ? aimed.m : null;
+  const friend = aimPlayer(Math.min(REACH, block ? block.t + 0.3 : REACH, creature ? aimed.t : REACH));
+  if (friend) {
+    if (NET.client) {
+      netSend({ k: 'grow', p: friend.m.id });
+    } else if (growForPlayer(localWho(), { player: friend.m.id })) {
+      gainXp(owned, 3);
+    }
+    return;
+  }
   const mine = creature?.owner === playerId();
   if (creature?.foe) {
     // Moss doesn't stay on a teacher; it scratches and slows them down.
@@ -248,6 +262,16 @@ export function golemOrder(text) {
   return ORDER_NAMES[ORDER_PATTERNS.findIndex((pattern) => pattern.test(plain))];
 }
 
+const LET_GO =
+  /^(?:please )?(?:(?:let|set) (.+?) (?:go|free|loose)|(?:free|release|let go(?: of)?) (.+?))(?: now| again| please)*$/;
+
+/** "let sam go", "free my servants": who, in words, or null. Only with servants of your own. */
+export function wantsToLetGo(text) {
+  const match = text.replace(/[!.?]+$/, '').match(LET_GO);
+  const own = match && E.mobs.some((creature) => creature.owner === playerId() && isServant(creature));
+  return own ? match[1] || match[2] : null;
+}
+
 const TO_ALL =
   /^\s*(?:please\s+)?(?:(?:tell|make|have|let|ask|order|get|i want|i need)\s+)?(?:all\s+)?(?:of\s+)?(?:(?:my|the|these|those)\s+)?(?:golems|guardians|cairn ?roots)\b\s*[,:]?\s*(?:(?:to|should|must|will|please|now|all|go and)\s+)*(\S.*)$/i;
 const FETCH_OR_STOP =
@@ -268,13 +292,15 @@ export function taskForAll(raw) {
 }
 
 /** Do it for any player. */
-export function orderForPlayer(who, order) {
+export function orderForPlayer(who, order, words = '') {
   if (order === 'call') {
     tellPlayer(who.id, callGuardians(who.uid, who.p));
   } else if (order === 'still' || order === 'grow') {
     tellPlayer(who.id, setMossGolems(who.uid, order === 'grow'));
   } else if (order === 'burst') {
     burstForPlayer(who);
+  } else if (order === 'free') {
+    tellPlayer(who.id, letGo(who.uid, words));
   } else if (order === 'leave') {
     // Otherwise the moss would go on making new ones right away.
     setMossGolems(who.uid, false);
@@ -286,11 +312,11 @@ export function orderForPlayer(who, order) {
   }
 }
 
-export function giveGolemOrder(order) {
+export function giveGolemOrder(order, words = '') {
   if (NET.client) {
-    netSend({ k: 'raise', c: order });
+    netSend({ k: 'raise', c: order, t: words });
   } else {
-    orderForPlayer(localWho(), order);
+    orderForPlayer(localWho(), order, words);
   }
 }
 

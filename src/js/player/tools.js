@@ -173,7 +173,7 @@ const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
-  if (P.fx.dread > 0 || rideHit()) {
+  if (P.turned || P.fx.dread > 0 || rideHit()) {
     return;
   }
   if (P.cool > 0) {
@@ -361,7 +361,7 @@ function placeBlock(itemKey, x, y, z) {
 
 /** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
 export function use(held = false) {
-  if (P.fx.dread > 0 || rideUse()) {
+  if (P.turned || P.fx.dread > 0 || rideUse()) {
     return;
   }
   S.swing = 1;

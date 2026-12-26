@@ -39,6 +39,7 @@ const EXAMPLES = [
   'golems come back',
   'stop growing golems',
   'send my golems away',
+  'let my servants go',
   'give me mimic powers',
   'turn me into a dragon',
   'change back',
@@ -62,7 +63,7 @@ const CONTROLS =
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: turn the energy eye on or off (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
-  'Gloomroot: hold C to grow moss, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again\n' +
+  'Gloomroot: hold C to grow moss, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant: say "let sam go" to free them\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'Snowcrown: Z lets you type what to build, then right-click. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
   'Stormcaller: Z throws a tornado, X calls the lightning serpent (W flies where you look, left click strikes), C scares everybody stiff, H makes you a storm cloud (left click lightning, right click tornado)\n' +

@@ -7,9 +7,11 @@
  *   a floor, a low ring, pillars with gaps to look through, and a roof. The creature gets
  *   trap (the number its pieces share, see world/moss.js) and pin (where it is held). creature-ai.js
  *   keeps a creature with a trap at its pin.
- * Exports: trapCreature.
+ *   growCage() does the same around a player. Whoever is held long enough turns (entities/servants.js).
+ * Exports: trapCreature, growCage.
  * Careful: host only. Cells with a player in them stay open. A guardian cannot be trapped by its owner.
  */
+import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { voxelIndex, isSolid } from '../world/voxels.js';
 import { mayGrowInto, placeMoss, newTrap } from '../world/moss.js';
@@ -54,6 +56,8 @@ export function trapCreature(creature, owner, players) {
     return false;
   }
   creature.trap = trap;
+  creature.trapBy = owner;
+  creature.spared = 0;
   creature.wild = 0;
   creature.v.set(0, 0, 0);
   if (!isSolid(Math.floor(x), Math.floor(creature.p.y + 0.1), Math.floor(z))) {
@@ -64,4 +68,18 @@ export function trapCreature(creature, owner, players) {
   burst(creature.p, MOSS_COLORS, 24, 3);
   tone(130, 0.3, 'triangle', 70);
   return true;
+}
+
+/** A cage around a player who stands here: { trap, cell one of its pieces, pin where they are held }, or null. */
+export function growCage(position, owner, players) {
+  const body = { t: { s: 1, look: 'biped' }, s: 1, p: position };
+  const { cells, x, z } = cageCells(body, players);
+  const trap = newTrap();
+  if (!placeMoss(owner, cells, trap)) {
+    return null;
+  }
+  const free = !isSolid(Math.floor(x), Math.floor(position.y + 0.1), Math.floor(z));
+  const pin = free ? new THREE.Vector3(x, position.y, z) : position.clone();
+  const cell = cells.find((index) => W.moss.get(index)?.t === trap);
+  return { trap, cell, pin };
 }

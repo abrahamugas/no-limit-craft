@@ -20,7 +20,8 @@ import { P, NET } from '../core/state.js';
 import { BEATS_ALL } from '../data/weapons.js';
 import { netSend, everyone, nickname } from '../net/link.js';
 import { removeCreatures } from '../entities/creatures.js';
-import { guardiansOf, tellPlayer } from '../entities/guardians.js';
+import { tellPlayer } from '../entities/guardians.js';
+import { golemsOf } from '../entities/servants.js';
 import { setCount, showRootburst } from '../entities/rootburst.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
@@ -50,7 +51,7 @@ const lastStrike = new Map();
 
 /** Do it for any player. */
 export function burstForPlayer(who) {
-  const own = guardiansOf(who.uid);
+  const own = golemsOf(who.uid);
   if (!own.length) {
     tellPlayer(who.id, 'You have no Cairnroots to burst.');
     return;

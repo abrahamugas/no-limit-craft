@@ -13,6 +13,7 @@
  *   So that a crowd of them doesn't stand in one spot, every guardian has a slot: a place in rings around its
  *   owner, or around the spot that a whole group was sent to (spotAround). One that makes no progress sinks into the ground and rises near
  *   its goal, so walls and water never stop a task.
+ *   Creatures and players that the moss has corrupted (servants.js) have an owner too and do the same jobs.
  *   Guardians with `born` climbed out of the moss by themselves (moss-golems.js).
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
@@ -38,12 +39,14 @@ import { say } from '../ui/log.js';
 import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
 import { trapCreature } from './moss-trap.js';
+import { golemsOf, isServant, letGo, letOneGo } from './servants.js';
 
 /** This many can be made with X. Those out of the moss don't count. */
 export const MOST_GUARDIANS = 100;
 const AT_ONCE = 2;
 /** Enough to knock out most creatures in one or two blows. */
 const STRIKE = 40;
+const SERVANT_STRIKE = 15;
 const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
@@ -261,25 +264,40 @@ export function takeAlong() {
   const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap && !creature.domain);
   removeCreatures(leaving);
   return leaving.map((guardian) => {
-    const { owner, hp, s, slot, born, group } = guardian;
+    const { k, id, soul, owner, hp, s, slot, born, group } = guardian;
     const jobs = jobsToTake(guardian);
-    return { owner, hp, s, slot, born, group, jobs, tasked: !!guardian.tasked && jobs.length > 0 };
+    return {
+      k,
+      id,
+      soul,
+      owner,
+      hp,
+      s,
+      slot,
+      born,
+      group,
+      jobs,
+      tasked: !!guardian.tasked && jobs.length > 0,
+    };
   });
 }
 
 /** After travelling: they rise around the point of arrival and go on with what they were told. */
 export function arriveWith(travellers, position) {
-  travellers.forEach(({ owner, hp, s, born, ...rest }, i) => {
+  travellers.forEach(({ k, id, owner, hp, s, born, ...rest }, i) => {
     const spot = spotAround(position, i);
     const { x, y, z } = standingSpot(spot.x, spot.y, spot.z) || position;
-    Object.assign(spawnCreature('cairnroot', x, y, z, { owner, hp, s, born }), rest);
+    Object.assign(spawnCreature(k, x, y, z, { id, owner, hp, s, born }), rest);
   });
 }
 
-/** All of one player's guardians go. Returns how many. */
-export function dismissGuardians(owner) {
-  const leaving = guardiansOf(owner);
+/** All of one player's Cairnroots go, and with `servants` those are set free. Returns how many went. */
+export function dismissGuardians(owner, servants = false) {
+  const leaving = golemsOf(owner);
   sendOff(leaving);
+  if (servants) {
+    letGo(owner);
+  }
   return leaving.length;
 }
 
@@ -327,7 +345,12 @@ function strike(context, enemy) {
     guardian.cd = 0.8;
     work(guardian);
     thud(95, 0.12, 'square', 55);
-    hurtCreature(enemy, STRIKE, null, enemy.p.clone().sub(guardian.p).setY(0).normalize());
+    hurtCreature(
+      enemy,
+      isServant(guardian) ? SERVANT_STRIKE : STRIKE,
+      null,
+      enemy.p.clone().sub(guardian.p).setY(0).normalize(),
+    );
   }
 }
 
@@ -698,6 +721,10 @@ const JOBS = {
     return false;
   },
   leave({ guardian }) {
+    if (isServant(guardian)) {
+      letOneGo(guardian);
+      return true;
+    }
     burst(guardian.p, EARTH_COLORS, 26, 3);
     removeCreatures([guardian]);
     return true;

@@ -75,6 +75,9 @@ export const P = {
   still: 0, // seconds without moving, counted while in another shape
   rush: [], // seconds left of each boost for freezing somebody, see player/frost-rush.js
   fists: null, // { slot, sel } while a rocket is loaded, see player/rocket-fists.js
+  moss: null, // the moss cage that holds you, and the two after it: player/corruption.js
+  rot: 0, // seconds the moss has worked on you
+  turned: null, // { id of your moss body, name of your master } while you are somebody's servant
   caught: 0, // id of the Frost Realm of somebody else that holds you, see player/snowcrown.js
   freed: 0, // id of the realm that has knocked you out already
   storm: null, // what the storm power lets you ride, see player/storm.js
@@ -154,4 +157,5 @@ export const isNight = () => G.time > 0.6 && G.time < 0.97;
 export const gravityScale = () => G.g * (W.terrain === 'dream' ? 0.45 : 1);
 
 /** True when creatures may attack the local player. */
-export const playerIsTarget = () => G.on && (G.mode === 'survival' || G.mode === 'adventure') && P.hp > 0;
+export const playerIsTarget = () =>
+  G.on && (G.mode === 'survival' || G.mode === 'adventure') && P.hp > 0 && !P.turned;

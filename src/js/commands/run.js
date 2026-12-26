@@ -17,7 +17,7 @@
  *   message, so nothing is shown here for that case. `noAI` stops Claude's own commands from asking
  *   Claude again.
  */
-import { G, W, NET } from '../core/state.js';
+import { G, P, W, NET } from '../core/state.js';
 import { netSend, otherPlayers, actor } from '../net/link.js';
 import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { say } from '../ui/log.js';
@@ -34,6 +34,7 @@ import {
   isClearMoss,
   clearOwnMoss,
   golemOrder,
+  wantsToLetGo,
   giveGolemOrder,
   taskForAll,
   sendTask,
@@ -81,6 +82,12 @@ export async function runCommand(raw, noAI) {
   if (!whole) {
     return;
   }
+  if (P.turned) {
+    say(
+      `You are ${P.turned.name}\u2019s servant. You can only watch until you are free. To leave the world, press M.`,
+    );
+    return;
+  }
   const ownRank = whole.match(OWN_RANK) || whole.match(OWN_RANK_SHORT);
   if (ownRank) {
     if (G.owner) {
@@ -106,6 +113,11 @@ export async function runCommand(raw, noAI) {
   const order = hasPower('gloomroot') && G.role !== 'visitor' && golemOrder(whole);
   if (order) {
     giveGolemOrder(order);
+    return;
+  }
+  const captive = G.role !== 'visitor' && wantsToLetGo(whole);
+  if (captive) {
+    giveGolemOrder('free', captive);
     return;
   }
   const task = hasPower('gloomroot') && G.role !== 'visitor' && taskForAll(raw);

@@ -37,6 +37,7 @@ import { gardenCells } from './garden-plan.js';
 import { gloomCells } from './gloom-plan.js';
 import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
+import { rot } from '../entities/servants.js';
 import { voxelIndex, inWorld, isSolid, cellOf, readCell } from './voxels.js';
 import { setBlocks } from './edits.js';
 
@@ -359,6 +360,9 @@ function stepCaught(realm, dt) {
         creature.p.addScaledVector(away.normalize(), realm.r - 0.4 - distance);
       }
       creature.gp = null;
+    }
+    if (realm.kind === 'gloom') {
+      rot(creature, realm.uid, dt);
     }
     if (drains && !(creature.k === 'tickler' && G.set.tickSafe) && !creature.owner) {
       creature.hp -= creature.t.hp * CREATURE_DRAIN * dt;

@@ -192,7 +192,7 @@ function rememberGloomroot(change, target) {
     G.world.gloom = without;
     if (uid) {
       clearMoss(uid);
-      dismissGuardians(uid);
+      dismissGuardians(uid, true);
     }
   }
 }

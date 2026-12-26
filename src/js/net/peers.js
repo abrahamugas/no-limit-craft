@@ -8,7 +8,8 @@
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
  *   q [level of an active storm power, what they are riding, see STORM_STATES],
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
- *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
+ *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
+ *   x how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
@@ -138,6 +139,7 @@ export function handlePeers(change) {
     other.plants = Number.isInteger(presence.t) ? clamp(presence.t, 0, MAX_LEVEL) : 0;
     other.ivy = !!presence.y;
     other.herbs = !!presence.b;
+    other.moss = Number.isFinite(presence.x) ? clamp(presence.x, 0, 1) : 0;
     other.cloaked = !!presence.h;
     const [storm, riding] = Array.isArray(presence.q) ? presence.q : [];
     other.storm = Number.isInteger(storm) ? clamp(storm, 0, MAX_LEVEL) : 0;
