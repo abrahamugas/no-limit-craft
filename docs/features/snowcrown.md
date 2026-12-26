@@ -7,7 +7,7 @@
 | Z   | Build in snow      | Type anything, then right-click where you want it. It builds itself out of snow, layer by layer        |
 | X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out |
 | C   | Frost Realm        | A huge dome with an ice castle around you for 10 minutes. C again closes it                            |
-| J   | Tell the ice       | Only inside your own realm: type an order and the ice does it                                          |
+| J   | Tell the ice       | Only inside your own realm: type an order and the ice does it (Shift+J is the energy eye)              |
 | H   | Crownfall          | Level 10: a crown as wide as a house drops where you look, throws what it hits and freezes up to 20    |
 
 **Healing.** Whoever owns Snowcrown gets 1 health back every 2 seconds, everywhere.

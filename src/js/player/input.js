@@ -26,7 +26,9 @@ import { openPause } from '../ui/pause.js';
 import { hit, use } from './tools.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
-import { cyclePower, activePower } from './abilities.js';
+import { cyclePower, activePower, hasPower } from './abilities.js';
+import { toggleEye } from './eye.js';
+import { ownRealm } from './snowcrown.js';
 import { toggleFly } from './status.js';
 
 export const keysDown = {};
@@ -163,6 +165,15 @@ function onControlPressed() {
   }
 }
 
+/** J: the energy eye goes on or off. In your own Frost Realm it is for the ice, and Shift + J for the eye. */
+function pressEyeOrIce(shift) {
+  if (hasPower('eye') && (shift || !ownRealm())) {
+    toggleEye();
+  } else {
+    openIceBox();
+  }
+}
+
 const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyH'];
 
 function onKeyDown(event) {
@@ -222,7 +233,7 @@ function onKeyDown(event) {
   }
   if (code === 'KeyJ') {
     event.preventDefault();
-    openIceBox();
+    pressEyeOrIce(event.shiftKey);
   }
   if (code === 'KeyI') {
     event.preventDefault();

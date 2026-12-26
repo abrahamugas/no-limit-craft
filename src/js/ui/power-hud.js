@@ -13,7 +13,7 @@ import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
-import { slowText } from '../player/eye.js';
+import { eyeIsOn, slowText, toggleEye } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { rideText } from '../player/storm.js';
@@ -102,7 +102,12 @@ export function drawPowerHud() {
   panel.hidden = !P.powers.length;
   const content = [];
   if (hasPower('eye')) {
-    content.push(drawEye());
+    const button = el('button', { className: 'mv see' }, el('b', { textContent: 'J' }), el('span'));
+    button.onpointerdown = (event) => {
+      event.preventDefault();
+      toggleEye();
+    };
+    content.push(drawEye(), button);
   }
   if (owned) {
     const info = powerInfo(owned);
@@ -164,6 +169,13 @@ export function updatePowerHud() {
   const ice = panel.querySelector('.ice');
   if (ice) {
     ice.hidden = !realm;
+  }
+  const see = panel.querySelector('.see');
+  if (see) {
+    // In your own Frost Realm J alone is for the ice (player/input.js).
+    see.querySelector('b').textContent = realm ? 'Shift + J' : 'J';
+    see.querySelector('span').textContent = eyeIsOn() ? 'Eye is on' : 'Eye is off';
+    panel.classList.toggle('blind', !eyeIsOn());
   }
   const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const text = [
