@@ -226,6 +226,29 @@ if (part !== 'friends') {
   );
   check('a creature that is held still cannot bite', bite.held === 20 && bite.after < 20, bite);
 
+  const roots = await run(
+    solo,
+    `rest(); rest();
+   const tornado = { id: 9, uid: 4242, p: P.p.clone(), v: new THREE.Vector3(1, 0, 0), r: 4, left: 60, big: false,
+     age: 0, turn: 0, caught: new Set(), told: 0, news: false };
+   W.tornadoes.push(tornado);
+   P.fx.rooted = 0;
+   tick(3);
+   const held = P.fx.rooted > 0;
+   await shootAt({ mob: 1 });
+   tick(40);
+   tornado.p.copy(P.p);
+   tick(2);
+   const slow = { is: await isSlow(), rooted: P.fx.rooted > 0 };
+   W.tornadoes.length = 0;
+   return { held, slow };`,
+  );
+  check(
+    'roots hold the owner in a tornado, but not while slow motion holds the tornado',
+    roots.held && roots.slow.is && !roots.slow.rooted,
+    roots,
+  );
+
   const duel = await run(
     solo,
     `rest(); runCommand('creative mode'); runCommand('give me fire powers');

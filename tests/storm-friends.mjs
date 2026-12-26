@@ -207,11 +207,15 @@ const zapAlex = () => send(sam, { k: 'zap', p: [200.5, 61, 220.5] });
 await zapAlex();
 check('the energy eye sees lightning coming', await until(alex, "S.danger?.n === 'Sam!'", 4000));
 await run(alex, 'P.p.x += 4;');
-await pause(1700);
+await until(alex, '!S.danger', 40000);
+await pause(500);
 check('and stepping aside dodges it', (await value(alex, 'P.hp')) === 20, await value(alex, 'P.hp'));
 await stand(alex, 200.5, 220.5);
+// The two slow motions take longer than the cloud lasts.
+await run(sam, 'if (P.storm) P.storm.left = 45;');
 await zapAlex();
-check('standing still does not', await until(alex, 'P.hp < 16', 4000), await value(alex, 'P.hp'));
+check('standing still does not', await until(alex, 'P.hp < 16', 40000), await value(alex, 'P.hp'));
+await run(sam, 'if (P.storm) P.storm.left = 45;');
 await stand(alex, 200.5, 220.5);
 await send(sam, { k: 'twist', p: [195.5, 61, 200], v: [1, 0], b: 1 });
 await until(host, 'W.tornadoes.length > 0');
@@ -222,7 +226,7 @@ const before = await clocks();
 await pause(500);
 const after = await clocks();
 const pace = (before[0] - after[0]) / (after[1] - before[1]);
-check('its slow motion slows tornadoes down', pace > 0.1 && pace < 0.6, pace);
+check('its slow motion slows tornadoes down', pace >= 0 && pace < 0.05, pace);
 
 for (const [name, game] of Object.entries({ host, sam, alex })) {
   check(`no errors for ${name}`, !game.errors.length, game.errors);
