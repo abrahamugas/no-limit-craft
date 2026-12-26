@@ -152,7 +152,7 @@ await place(192.5, 17.2, 223);
 await run('P.pitch = -0.35;');
 await tick(4);
 await key('KeyR');
-check('the register opens at the front desk', (await page.locator('#modal .pc').count()) === 8);
+check('the register opens at the front desk', (await page.locator('#modal .pc').count()) === 9);
 await page.click('.pc:has-text("Water")');
 await tick();
 check('other powers start at level 1', (await powers()) === 'water1', await powers());

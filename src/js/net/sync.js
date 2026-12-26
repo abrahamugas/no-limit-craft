@@ -21,6 +21,7 @@ import { lendablePowers } from '../player/form.js';
 import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stepClaims } from '../player/claims.js';
+import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
 
@@ -55,6 +56,7 @@ function publishPresence() {
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
         y: P.fx.core > 0 && P.coreIvy ? 1 : 0,
         b: P.fx.herbs > 0 ? 1 : 0,
+        e: isSlowing() ? 1 : 0,
       })
       .catch(() => {});
   }

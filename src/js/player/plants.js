@@ -25,6 +25,7 @@ import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { heal } from './body.js';
 import { hitFoe } from './duel.js';
+import { seeComing } from './eye.js';
 import { coreFrost, frostRealm } from './snowcrown.js';
 import { hurtPlayer } from './status.js';
 import { aimPlayer, raycastBlock } from './tools.js';
@@ -112,8 +113,12 @@ export function plantDomain() {
   return problem ?? (closing ? '' : undefined);
 }
 
-/** A giant plant of somebody's domain got you. */
+/** A giant plant of somebody's domain bites. The energy eye gives you a moment to get away. */
 export function beBitten(name) {
+  seeComing(name, () => biteMe(name));
+}
+
+function biteMe(name) {
   if (G.mode === 'spectator') {
     return;
   }

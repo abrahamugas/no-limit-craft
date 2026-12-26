@@ -104,7 +104,7 @@ const before = await state('hash()');
 await key('KeyH');
 check('the domain needs level 10', /level 10/.test(await said()), await said());
 await run('P.powers[0].level = 10; P.fx.move3 = 0');
-await spawn('cow', 200.5, 208);
+await spawn('cow', 194.5, 204);
 await spawn('zombie', 206.5, 204);
 await run(`window.__cow = E.mobs.find((m) => m.k === 'cow'); window.__zombie = E.mobs.find((m) => m.k === 'zombie');
   window.__zombie.order = { do: 'stay' }; window.__full = window.__zombie.hp;`);

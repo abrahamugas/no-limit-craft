@@ -40,6 +40,7 @@ import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
 import { hitFoe } from './duel.js';
+import { seeComing } from './eye.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
 import { heal } from './body.js';
 import { drainPlayer } from './status.js';
@@ -139,8 +140,7 @@ export function freezePlayer(friend, ivy = false) {
   }
 }
 
-/** Somebody froze you, or wound poison ivy around you. */
-export function beFrozen(name, seconds, ivy = false) {
+function freezeMe(name, seconds, ivy) {
   if (G.mode === 'spectator' || P.fx.core > 0) {
     return;
   }
@@ -157,6 +157,11 @@ export function beFrozen(name, seconds, ivy = false) {
       ? `${name} ${what}! A healing tile can save you.`
       : `${name} ${what}! You are slow for ${seconds} seconds.`,
   );
+}
+
+/** Somebody freezes you, or winds poison ivy around you. The energy eye gives you a moment to get away. */
+export function beFrozen(name, seconds, ivy = false) {
+  seeComing(name, () => freezeMe(name, seconds, ivy));
 }
 
 function frozenOne(owned, position, ivy) {
