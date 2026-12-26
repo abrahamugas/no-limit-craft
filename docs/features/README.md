@@ -22,4 +22,6 @@
 | [Commands](commands.md)                               | How plain words become actions                       |
 | [Creatures](creatures.md)                             | Spawning without a limit, orders                     |
 | [Inviting players](invites.md)                        | Inviting by name, coming back                        |
+| [Links and public worlds](links-and-public-worlds.md) | Short links, private or public, removing a player    |
+| [Worlds as files](world-files.md)                     | Saving a world to a file and opening it              |
 | [Multiplayer and saving](multiplayer-and-saving.md)   | Friends, hosts, saved worlds                         |

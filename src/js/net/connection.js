@@ -2,19 +2,20 @@
  * Opening, joining and leaving a shared world.
  *
  * What: connects this browser to friends through the page's "room" service.
- * How: the hosted game page provides `window.claude.use('room')`. Everyone on the page sits in one
+ * How: core/service.js provides `room`, on the Claude page and at the game's own address. Everyone on the page sits in one
  *   lobby; a host advertises an open world in their lobby presence as { h: { c code, n world name,
  *   w host nickname, id world id, i invited player ids, g their accounts, f players called in just now, o 1 when
  *   open to everybody } } (net/invites.js explains i, g and f; net/away.js adds k, a and ow) and opens a second room named "ww-<code>". A friend who picks that world
  *   joins the same room and keeps sending "hello" every three seconds until the host answers with the
  *   world ("init", handled in net/messages.js). The host simulates creatures; everyone shares blocks.
  * Exports: getLobby, hostWorld, announceWorld, welcomeGuests, joinNote, joinWorld, leaveWorld.
- * Careful: outside the hosted page there is no room service and all of this quietly does nothing.
+ * Careful: elsewhere there is no room service and all of this quietly does nothing.
  *   The "ww-" prefix and the presence shape are shared with other players' browsers; do not rename
  *   them. leaveWorld() must undo everything open/host/join set up, because the same page can host or
  *   join again later.
  */
 import { $ } from '../core/utils.js';
+import { hasServices, isOwnAddress, useService } from '../core/service.js';
 import { G, NET } from '../core/state.js';
 import { removeModel } from '../entities/models.js';
 import { playerId } from '../core/identity.js';
@@ -23,6 +24,7 @@ import { refreshInvites } from '../ui/invite-screen.js';
 import { say } from '../ui/log.js';
 import { announceWaiting } from './invites.js';
 import { runInfo, yieldIfAsked } from './away.js';
+import { beSentOut } from './removing.js';
 import { nickname } from './link.js';
 import { handleMessage } from './messages.js';
 import { handlePeers } from './peers.js';
@@ -41,7 +43,7 @@ export async function getLobby() {
     return NET.lobby;
   }
   try {
-    NET.lobby = (await window.claude?.use?.('room')) || null;
+    NET.lobby = await useService('room');
   } catch (error) {
     // No room service here.
   }
@@ -66,8 +68,10 @@ export async function getLobby() {
   return NET.lobby;
 }
 
-async function openRoom(code) {
-  NET.room = await NET.lobby.join('ww-' + code);
+/** key says which world it is, for the server at the game's own address. */
+async function openRoom(code, key) {
+  NET.out.clear();
+  NET.room = isOwnAddress() ? await NET.lobby.join('ww-' + code, key) : await NET.lobby.join('ww-' + code);
   NET.unsubscribe = [
     NET.room.on('g', (message) => {
       if (!message.sameTab && message.data && typeof message.data === 'object') {
@@ -79,6 +83,7 @@ async function openRoom(code) {
       }
     }),
     NET.room.onPeers((change) => handlePeers(change)),
+    ...(NET.room.onOut ? [NET.room.onOut(beSentOut)] : []),
   ];
 }
 
@@ -88,8 +93,16 @@ export function announceWorld() {
     return Promise.resolve();
   }
   const { id, name, guests = [] } = G.world;
-  const world = { c: NET.code, n: name.slice(0, 24), w: nickname(), id, i: guests.map((guest) => guest.u) };
-  const accounts = guests.map((guest) => guest.a).filter(Boolean);
+  const world = {
+    c: NET.code,
+    n: name.slice(0, 24),
+    w: nickname(),
+    id,
+    i: isOwnAddress() ? [] : guests.map((guest) => guest.u),
+  };
+  // At the game's own address the server knows who is invited, and tells nobody else about the world.
+  const invited = isOwnAddress() ? [] : guests;
+  const accounts = invited.map((guest) => guest.a).filter(Boolean);
   const how = { g: accounts, f: NET.called, o: NET.openToAll ? 1 : 0, ...runInfo() };
   return NET.lobby.presence({ h: { ...world, ...how } });
 }
@@ -111,6 +124,9 @@ async function openWorld(world, everybody) {
   if (!lobby) {
     return 'Friends can\u2019t join from here. Open the game\u2019s own page while signed in, and share it with them.';
   }
+  if (isOwnAddress() && !runInfo().k) {
+    return 'The game\u2019s server can\u2019t be reached, so friends can\u2019t come in right now.';
+  }
   const stillPlaying = () => G.on && G.world === world && !NET.client;
   if (!stillPlaying()) {
     return 'You left the world.';
@@ -119,7 +135,7 @@ async function openWorld(world, everybody) {
     if (!NET.hosting) {
       const code = Math.random().toString(36).slice(2, 8);
       learnOwnPeerId(lobby);
-      await openRoom(code);
+      await openRoom(code, runInfo().k);
       if (!stillPlaying()) {
         leaveWorld();
         return 'You left the world.';
@@ -139,7 +155,7 @@ async function openWorld(world, everybody) {
 /** A world with invited players opens for them by itself whenever its owner plays it. */
 export async function welcomeGuests(world) {
   const callingSomebody = NET.called.length > 0;
-  if (!world.guests?.length || (!window.claude?.use && !callingSomebody)) {
+  if (!(world.guests?.length || world.access) || (!hasServices() && !callingSomebody)) {
     return;
   }
   const result = await hostWorld(false);
@@ -170,7 +186,7 @@ export async function joinWorld(host) {
     announceWaiting(false);
     NET.hostId = host.peer;
     NET.joined = host.h || null;
-    await openRoom(host.c);
+    await openRoom(host.c, host.h?.k);
     NET.waiting = true;
     const askForWorld = () => {
       if (!NET.waiting || !NET.room) {
@@ -178,7 +194,9 @@ export async function joinWorld(host) {
       }
       NET.room.emit('g', { k: 'hello', u: playerId() }).catch(() => {
         failToJoin(
-          'You may look at this page but not play together yet. Ask your friend to share it with you as Editor.',
+          isOwnAddress()
+            ? 'Couldn\u2019t join. Try again in a minute.'
+            : 'You may look at this page but not play together yet. Ask your friend to share it with you as Editor.',
         );
       });
       NET.retryTimer = setTimeout(askForWorld, 3000);

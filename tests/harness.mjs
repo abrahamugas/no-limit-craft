@@ -86,10 +86,14 @@ function deterministicPage(realTime) {
  * Open the game served from `folder`. Returns { browser, page, errors, close }.
  * `errors` collects uncaught page errors and console errors (blocked fonts are ignored).
  * Options: realTime keeps the frame loop and timers running (needed for multiplayer);
+ * site is a running server ({ url, close }) to use instead of serving `folder`, path an address on it;
  * beforeLoad(page) runs before the game is loaded, to add scripts or bindings.
  */
-export async function openGame(folder, { width = 960, height = 600, realTime = false, beforeLoad } = {}) {
-  const site = await serve(folder);
+export async function openGame(
+  folder,
+  { width = 960, height = 600, realTime = false, beforeLoad, site: other, path: start = '' } = {},
+) {
+  const site = other || (await serve(folder));
   const browser = await chromium.launch({
     args: [
       '--use-gl=angle',
@@ -121,7 +125,7 @@ export async function openGame(folder, { width = 960, height = 600, realTime = f
   if (beforeLoad) {
     await beforeLoad(page);
   }
-  await page.goto(site.url, { waitUntil: 'load' });
+  await page.goto(site.url + start, { waitUntil: 'load' });
   return {
     browser,
     page,

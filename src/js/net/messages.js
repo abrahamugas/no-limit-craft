@@ -36,6 +36,7 @@
  *     rootburst { l [[x, y, z], ...] }             the look of golems that burst
  *     thorns { x extra damage }                    your hits on players hurt for a while
  *     struck { d damage, c cause }                 a player or their golems hurt you
+ *     out { p peer id }                            the owner removed this player (net/removing.js)
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
@@ -87,6 +88,7 @@ import { netSend, everyone } from './link.js';
 import { handleMossAnswer, handleMossReport } from './moss-messages.js';
 import { mayEnter } from './invites.js';
 import { accountOf, newcomerRank } from './away.js';
+import { handleOut, isOut } from './removing.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
 import { STORM_REQUESTS, handleStormAnswer, handleStormRequest, showFriendsBolt } from './storm-messages.js';
 import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
@@ -213,6 +215,10 @@ function handleHostMessage(message) {
       visit: String(message.w ?? '').slice(0, 30),
     });
     say('You joined ' + G.world.name + '.');
+  }
+  if (message.k === 'out') {
+    handleOut(message.p);
+    return;
   }
   if (message.k === 'ed') {
     applyEdits(message.e);
@@ -489,6 +495,9 @@ function handleClientRequest(from, message, role) {
 }
 
 export function handleMessage(from, message) {
+  if (isOut(from)) {
+    return;
+  }
   const fromHost = from === NET.hostId && NET.client;
   const role = fromHost ? 'headmaster' : G.roles[from] || newcomerRank(from);
   const mayBuild = RANK[role] > 0;

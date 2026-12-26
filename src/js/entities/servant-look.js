@@ -22,7 +22,7 @@ function build(width, height) {
     const angle = i * 2.4;
     const bud = i % 6 === 4;
     const piece = new THREE.Mesh(cubeGeometry, bud ? BUD : GREENS[i % 3]);
-    const size = bud ? 0.09 : 0.16 + (i % 4) * 0.05;
+    const size = bud ? 0.08 : 0.11 + (i % 4) * 0.035;
     piece.scale.set(size * 1.3, size, size * 1.3);
     const out = width * (t > 0.85 ? 0.5 : 1);
     piece.position.set(Math.sin(angle) * out, 0.1 + t * height, Math.cos(angle) * out);

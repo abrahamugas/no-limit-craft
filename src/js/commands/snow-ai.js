@@ -11,6 +11,7 @@
  *   wrong, and the caller then builds what the game knows by itself.
  */
 import { askForJson } from '../core/claude.js';
+import { canAskClaude } from '../core/service.js';
 import { clamp } from '../core/utils.js';
 import { SNOW, PACKEDSNOW, SNOWBRICK, BERRYSNOW, SNOWGLASS, SNOWLAMP } from '../data/blocks.js';
 import { PLANT_MATERIALS } from './plant-designs.js';
@@ -77,7 +78,7 @@ function readReply(reply, style) {
 }
 
 /** Can this page ask Claude at all? */
-export const canAskForSnow = () => !!window.claude?.use;
+export const canAskForSnow = canAskClaude;
 
 /** matter is 'snow' or 'plants'. */
 export async function askForSnow(text, matter = 'snow') {

@@ -34,8 +34,9 @@ import { dropLent } from '../player/claims.js';
 import { say } from '../ui/log.js';
 import { showTab } from '../ui/menu.js';
 import { joinNote } from './connection.js';
-import { followRun, newcomerRank } from './away.js';
+import { accountOf, followRun, newcomerRank } from './away.js';
 import { isAccount, keyOf } from './online.js';
+import { isBlocked, isOut, sendOut } from './removing.js';
 import { quitToMenu } from '../session.js';
 
 function removeDeparted(leftPeers) {
@@ -101,12 +102,16 @@ function addPlayer(peerId, name, suitKey, position, look) {
 export function handlePeers(change) {
   removeDeparted(change.left);
   for (const peer of change.peers) {
-    if (peer.sameTab || peer.kind === 'agent') {
+    if (peer.sameTab || peer.kind === 'agent' || isOut(peer.peer)) {
       continue;
     }
     const presence = peer.presence || {};
     const valid = Array.isArray(presence.p) && presence.p.length === 4 && presence.p.every(Number.isFinite);
     if (!valid) {
+      continue;
+    }
+    if (NET.hosting && isBlocked(G.world, presence.u, accountOf(peer.peer))) {
+      sendOut(peer.peer);
       continue;
     }
     const position = presence.p;

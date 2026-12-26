@@ -16,6 +16,7 @@
 import { $, el, rnd } from '../core/utils.js';
 import { BIG_WORLD } from '../core/constants.js';
 import { store, persist } from '../core/storage.js';
+import { hasServices, isOwnAddress } from '../core/service.js';
 import { NET } from '../core/state.js';
 import { TERRAINS } from '../data/terrains.js';
 import { loadWorld } from '../world/loader.js';
@@ -24,10 +25,13 @@ import { clearCreatures } from '../entities/creatures.js';
 import { spawnMenuCreatures } from '../entities/population.js';
 import { getLobby, joinNote, joinWorld } from '../net/connection.js';
 import { announceWaiting, answerCall, myInvites, openWorlds } from '../net/invites.js';
-import { comeIn, forgetOnline, openOwn, saveOnline } from '../net/away.js';
+import { comeIn, forgetOnline, isShared, openOwn, saveOnline } from '../net/away.js';
+import { forgetSharing, watchGuests } from '../net/sharing.js';
 import { isAccount, keyOf } from '../net/online.js';
 import { say } from './log.js';
 import { drawInviteTab } from './invite-screen.js';
+import { drawOpenWorlds } from './join-screen.js';
+import { openWorldFile, saveToFile } from './world-file.js';
 import { playWorld } from '../session.js';
 import { buildSettings } from './settings.js';
 
@@ -54,7 +58,7 @@ function createWorldRecord(name, terrain, mode) {
 
 /** Play a world of this player. One with invited players first gets what they built in the meantime. */
 function startWorld(world, text) {
-  if (world.guests?.length || world.online) {
+  if (isShared(world)) {
     startOnlineWorld(world, text);
   } else {
     playWorld(world);
@@ -85,7 +89,11 @@ function worldRow(world) {
         store.worlds = store.worlds.filter((other) => other !== world);
         persist();
         drawWorlds();
-        forgetOnline(world).catch(() => {});
+        if (isOwnAddress() && isShared(world)) {
+          forgetSharing(world);
+        } else {
+          forgetOnline(world).catch(() => {});
+        }
       } else {
         deleteButton.dataset.s = 1;
         deleteButton.textContent = 'Really delete?';
@@ -97,6 +105,11 @@ function worldRow(world) {
     'div',
     { className: 'w' },
     el('button', { onclick: () => startWorld(world) }, world.name, el('small', { textContent: details })),
+    el('button', {
+      textContent: 'Save to file',
+      'aria-label': `Save ${world.name} to a file`,
+      onclick: async () => menuNote(await saveToFile(world)),
+    }),
     deleteButton,
   );
 }
@@ -160,7 +173,7 @@ function hostButton({ peer, h: host }) {
 export async function drawHosts() {
   const list = $('hosts');
   const note = (text) => list.replaceChildren(el('p', { textContent: text }));
-  if (!window.claude?.use) {
+  if (!hasServices()) {
     note('Joining friends works on the game\u2019s shared page.');
     return;
   }
@@ -176,6 +189,10 @@ export async function drawHosts() {
   }
   if (NET.client) {
     note('Joining\u2026');
+    return;
+  }
+  if (isOwnAddress()) {
+    drawOpenWorlds();
     return;
   }
   const worlds = openWorlds();
@@ -243,6 +260,7 @@ export function showTab(name) {
 
 export function initMenu() {
   if (store.invites?.length || store.worlds.some((world) => world.online)) {
+    watchGuests();
     // The lobby needs a moment to say who is here.
     getLobby();
   }
@@ -253,6 +271,11 @@ export function initMenu() {
     startWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
   $('quick').onclick = () =>
     startWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
+  $('openfile').onclick = () =>
+    openWorldFile((text) => {
+      drawWorlds();
+      menuNote(text);
+    });
   $('nick').value = store.nick || 'Player ' + Math.floor(rnd(10, 99));
   $('nick').oninput = () => {
     store.nick = $('nick').value.trim().slice(0, 16);
