@@ -1,0 +1,61 @@
+# The game's own web address
+
+The same game runs in two places, and both get every update:
+
+|                                | Claude page                                  | Own address                                                             |
+| ------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
+| Address                        | The private game page                        | `play.nolimitcraft.workers.dev`                                         |
+| Who can open it                | People the owner shared the page with        | Anybody                                                                 |
+| Runs on                        | Claude's page services                       | Cloudflare, free plan                                                   |
+| Friends come in by             | [An invitation by name](features/invites.md) | [A short link, or the public list](features/links-and-public-worlds.md) |
+| Commands the game doesn't know | Ask Claude                                   | Not available, and the game says so                                     |
+| Changing it                    | Publish to the page                          | Every push to `main` publishes, once the repository is connected        |
+
+A world made at one address isn't at the other. It moves [as a file](features/world-files.md).
+
+## The parts
+
+- `wrangler.jsonc` tells Cloudflare what to run.
+- `server/worker.js` answers every page request. It sends `src/index.html` with two lines added (`<base href="/">`, so that `/k7m2qx9d` finds its files, and `<meta name="game-server">`, which is how the game knows where it is), and passes `/live` on to the hub.
+- `server/hub.js` is one Durable Object: every open game has a WebSocket to it. It passes messages between players and keeps the online saves in its own SQLite database.
+- `server/rules.js` decides who may enter, build and change settings. This is the lock. The browser only shows the same rules.
+- In the game, `core/service.js` chooses between Claude's services and this server. `net/cloud.js` is the browser's end of the line and looks to the rest of the game just like Claude's `room`, `db` and `user`.
+
+**Who is who.** There is no login. The browser makes a secret the first time and keeps it (`no-limit-craft-key`). The account is a hash of it, so nobody can pretend to be somebody else. Clearing the browser's data makes a new account, and the old one can't come back.
+
+## Run it on a computer
+
+`npm run dev:server` (needs Node.js; it fetches Cloudflare's tool `wrangler` by itself), then open the address it prints. Saves go to `.wrangler/`. `npm run test:server` tests an owner and three friends on a copy like that. `WRANGLER=<path>` uses a wrangler that is already installed.
+
+## Publish it
+
+**Set up once,** by whoever owns the Cloudflare account:
+
+1. In the Cloudflare dashboard choose the account's `workers.dev` name: `nolimitcraft`.
+2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. The production branch is `main`.
+
+After that every push to `main` publishes by itself. Without that connection, `npm run deploy` does it from a computer that is signed in to Cloudflare.
+
+Players who are in a world stay in: their game connects again by itself, and blocks placed meanwhile are sent afterwards.
+
+**Your own domain later:** add the domain to the same Cloudflare account and give it to the Worker under Settings, Domains & Routes. No code changes. Links always show the address the page was opened at. Worlds in the browser belong to the address, so move them as files, or keep both addresses.
+
+## What is free
+
+Cloudflare's free plan, checked in December 2026. The counts start again at midnight UTC. When one is used up, the game's own address stops until then; nothing is charged.
+
+|                       | Free every day | What the game uses                                                                                                               |
+| --------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Requests              | 100,000        | One per page. 20 messages from a player count as one, messages to players are free. About 55 hours of play, all players added up |
+| Time the hub is awake | 13,000 GB-s    | About 11,000 if somebody is on all day                                                                                           |
+| Rows written          | 100,000        | A save every 20 seconds writes a few                                                                                             |
+| Storage               | 5 GB in all    | 60 MB for each player and 4 GB in all, set in `server/hub.js`                                                                    |
+
+The game's own files (`/js`, `/css`) are free and without a limit. "About 55 hours" is worked out from how often the game sends, not measured with real players. If it gets tight, send less often in `net/sync.js`, or take the paid plan.
+
+## Limits to know
+
+- 40 players in one world, 600 open games in all, 12 links and 300 returning guests for each world, 60 online worlds for each player.
+- Nobody checks the names of public worlds and players for bad words.
+- Everything goes through one hub. That is simple, and enough for hundreds of players. For more, give each world its own hub.
+- Nothing personal is stored: a nickname, a hash and the worlds. Invitation emails are written in the player's own mail app; the server never sees an email address.

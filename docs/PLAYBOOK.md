@@ -9,6 +9,7 @@ How any team picks up, changes and hands over this game. Read this first, then t
 | Working code and documents              | `no-limit-craft` in the project's shared files, until the Mac copy exists                                                         |
 | Where it should live                    | `no-limit-craft` inside the `code` folder on the owner's computer. Not copied yet                                                 |
 | Live game                               | The private game page. Ask the owner for the link (always update this page, never make a new one)                                 |
+| Live game for everybody                 | `play.nolimitcraft.workers.dev`, see `docs/HOSTING.md`. The newest handoff says whether it is on                                  |
 | Full change history                     | `history.bundle` in the project's shared files, not in this repository. Restore it with `git clone history.bundle no-limit-craft` |
 | How the code fits together              | `docs/ARCHITECTURE.md`                                                                                                            |
 | What each feature does and how it works | `docs/features/`, one file per feature area                                                                                       |
@@ -79,12 +80,12 @@ While waiting for an answer, work on parts that no answer could change. Anything
 
 ## 4. Before updating the live game
 
-1. Run the tests: `npm test`, `npm run test:features`, `npm run test:eye`, `npm run test:gloomroot`, `npm run test:mimic`, `npm run test:snowcrown`, `npm run test:realm`, `npm run test:school`, `npm run test:singularity`, `npm run test:powers`, `npm run test:multiplayer`, `npm run test:invites`, `npm run test:away` and `npm run test:owners`. All must pass.
+1. Run the tests: `npm test`, `npm run test:features`, `npm run test:eye`, `npm run test:gloomroot`, `npm run test:mimic`, `npm run test:snowcrown`, `npm run test:realm`, `npm run test:school`, `npm run test:singularity`, `npm run test:powers`, `npm run test:multiplayer`, `npm run test:invites`, `npm run test:away`, `npm run test:files`, `npm run test:server` and `npm run test:owners`. All must pass.
 2. Play it for a few minutes in both graphics modes, and try the new feature.
 3. Open a world saved by the previous version and check that nothing is missing.
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.
 5. Publish to the existing page, then open it once to make sure it starts.
-6. Merge the finished work into `main` on GitHub and push it, every time. The owner runs `git pull` to get it, so `main` must always start.
+6. Merge the finished work into `main` on GitHub and push it, every time. That also updates the game's own address (`docs/HOSTING.md`), so open that once too. The owner runs `git pull` to get it, so `main` must always start.
 
 ## 5. Handoffs
 

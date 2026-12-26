@@ -2,7 +2,8 @@
 
 A multiplayer block world that runs in the browser with no setup.
 
-- **Play:** the game page is private. Ask the owner for the link.
+- **Play:** ask the owner for a link.
+- **Host it yourself or change the address:** `docs/HOSTING.md`
 - **Run it on your computer:** see below
 - **Continue the work:** read `docs/PLAYBOOK.md`, then the newest file in `docs/handoffs/`
 - **Understand the code:** `docs/ARCHITECTURE.md` and `docs/features/`
@@ -18,4 +19,4 @@ A multiplayer block world that runs in the browser with no setup.
 
 **To update:** `main` always has the newest version. Run `git pull` in the folder, then refresh the browser.
 
-Two things work only on the hosted game page: playing with friends, and asking Claude for commands the game doesn't know. Worlds are saved in the browser separately for each address, so worlds from the game page don't appear here.
+This way you play alone. `npm run dev:server` also starts the server, so that several browsers can play together. Asking Claude for commands the game doesn't know works only on the Claude page. Worlds are saved in the browser separately for each address; "Save to file" moves them.
