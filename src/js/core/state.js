@@ -128,6 +128,7 @@ export const NET = {
   hosting: false,
   code: '', // host: the name of our room without its "ww-"
   openToAll: false, // host: everybody on the page may come in, not only invited players
+  out: new Set(), // peer ids that the owner removed (net/removing.js)
   called: [], // host: players invited just now, [[peer id, stamp]] (net/invites.js)
   room: null,
   lobby: null,

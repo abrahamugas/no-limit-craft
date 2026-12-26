@@ -16,7 +16,7 @@
  *   world then saves, goes to the menu and follows them in.
  *   Cards (net/online.js): worlds/... { n name, w owner's nickname, v, g guests, old backups [{ s, c, t, by }] }
  *   and away/... { b, k, n nickname }. The owner's record remembers online: { o account, v, old }.
- * Exports: standingOf, accountOf, newcomerRank, runInfo, openOwn, endRun, comeIn, followRun, changeGuests,
+ * Exports: standingOf, accountOf, newcomerRank, runInfo, isRunning, isShared, openOwn, endRun, comeIn, followRun, changeGuests,
  *   goBack, startOnline, forgetOnline, yieldIfAsked, saveOnline, startOnlineTimer.
  * Careful: standing comes from the account that the page service vouches for (`by`), never from what a player
  *   says. If the online store can't be reached, the owner plays the copy in their browser and nothing is saved
@@ -24,6 +24,7 @@
  */
 import { $ } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
+import { isOwnAddress } from '../core/service.js';
 import { persist } from '../core/storage.js';
 import { buildText, replaceShared, sharedPart, takeIn } from '../core/world-parts.js';
 import { setOwnRole } from '../ranks.js';
@@ -65,7 +66,7 @@ const lobbyPeers = () => NET.lobby?.peers() || [];
 
 // ---- who may do what ----
 
-/** 2 the owner, 1 may build, 0 may look around, -1 not invited. */
+/** 2 the owner, 1 may build, 0 may look around, -1 not invited or (c) not without the owner. */
 export function standingOf(account, owner, guests) {
   if (!isAccount(account)) {
     return -1;
@@ -74,7 +75,7 @@ export function standingOf(account, owner, guests) {
     return 2;
   }
   const guest = (Array.isArray(guests) ? guests : []).find((other) => other.a === account);
-  return guest ? (guest.b ? 1 : 0) : -1;
+  return guest && !guest.c ? (guest.b ? 1 : 0) : -1;
 }
 
 /** The account behind an open page, or null. */
@@ -83,11 +84,20 @@ export const accountOf = (peerId) => lobbyPeers().find((peer) => peer.peer === p
 /** Host: the rank of somebody who comes in. */
 export function newcomerRank(peerId) {
   const away = G.world?.away;
-  return away && standingOf(accountOf(peerId), away.o, G.world.guests) < 1 ? 'visitor' : 'member';
+  const account = accountOf(peerId);
+  if (away) {
+    return standingOf(account, away.o, G.world.guests) < 1 ? 'visitor' : 'member';
+  }
+  // Only links and the public list make visitors (net/sharing.js).
+  const guest = account && G.world?.guests?.find((other) => other.a === account);
+  return guest?.r === 0 || (isOwnAddress() && !guest) ? 'visitor' : 'member';
 }
 
 /** Host: what the lobby is told about the world this page runs. */
 export const runInfo = () => (run ? { k: run.key, a: run.o, ow: run.world.away?.w || nickname() } : {});
+
+/** Is this page running this world, which others can come into? */
+export const isRunning = (world, key = run?.key) => !!run && run.world === world && run.key === key;
 
 // ---- taking over ----
 
@@ -150,6 +160,9 @@ async function keepBackup(at, shared, old, by) {
   return all.slice(0, BACKUPS);
 }
 
+/** Does this world have an online copy, or need one? */
+export const isShared = (world) => !!(world.guests?.length || world.online || world.access);
+
 /**
  * Owner: get a world ready to play or change. Returns a line of news for the player, or an empty text.
  * Worlds without invited players stay in the browser and need nothing.
@@ -157,7 +170,7 @@ async function keepBackup(at, shared, old, by) {
 export async function openOwn(world) {
   await ending;
   run = null;
-  if (!world.guests?.length && !world.online) {
+  if (!isShared(world)) {
     return '';
   }
   const online = await getOnline();
@@ -406,11 +419,14 @@ async function tryToComeIn({ id, o, n, w }) {
       return '';
     }
     const rank = card ? standingOf(online.me, o, card.g) : -1;
-    if (rank < 0) {
-      return `${w} has to be playing ${n}, or invite you again.`;
-    }
+    const isClosed = rank < 0 && !!card?.g.some((guest) => guest.a === online.me);
     const host = lobbyPeers().find((peer) => !peer.sameTab && peer.presence?.h?.k === key);
-    const hostRank = host ? standingOf(host.by, o, card.g) : -1;
+    const hostRank = host && card ? standingOf(host.by, o, card.g) : -1;
+    if (rank < 0 && !(isClosed && hostRank === 2)) {
+      return isClosed
+        ? `${n} is closed while ${w} is away.`
+        : `${w} has to be playing ${n}, or invite you again.`;
+    }
     if (hostRank > 0 || (hostRank === 0 && rank === 0)) {
       joinWorld({ peer: host.peer, c: host.presence.h.c, h: host.presence.h });
       return '';
@@ -470,20 +486,23 @@ async function runAway({ id, o, key, at, rank, me }) {
 /** Owner: change who is invited. Builds by friends are taken in first, so that nothing they made gets lost. */
 export async function changeGuests(world, change) {
   if (run?.world === world && isPlayingRun()) {
-    change();
+    await change();
     persist();
     await announceWorld();
     run.sent = '';
     await queueSave(run, false);
     return '';
   }
-  const news = world.online && !G.on ? await openOwn(world) : '';
-  change();
-  persist();
-  await announceWorld();
-  if (run?.world === world && !G.on) {
-    run.sent = '';
-    await endRun();
+  const news = (world.online || world.access) && !G.on ? await openOwn(world) : '';
+  try {
+    await change();
+    persist();
+    await announceWorld();
+  } finally {
+    if (run?.world === world && !G.on) {
+      run.sent = '';
+      await endRun();
+    }
   }
   return news;
 }

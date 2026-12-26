@@ -90,6 +90,7 @@ import { updateHudEveryFrame } from './ui/hud.js';
 import { initCommandBar } from './ui/modal.js';
 import { initHudButtons } from './ui/pause.js';
 import { initMenu, showTab, drawTerrainChoices, MENU_SEED } from './ui/menu.js';
+import { openInviteLink } from './ui/join-screen.js';
 import { saveWorld, playWorld, quitToMenu, travelTo, startAutosave } from './session.js';
 import { updateMarkers } from './ui/markers.js';
 import { updateDuelHud } from './ui/duel-hud.js';
@@ -379,6 +380,7 @@ loadWorld(MENU_SEED, 'isles');
 spawnMenuCreatures();
 drawTerrainChoices();
 showTab('play');
+openInviteLink();
 setGraphics(G.set.story ? 1 : 0);
 requestAnimationFrame(frame);
 

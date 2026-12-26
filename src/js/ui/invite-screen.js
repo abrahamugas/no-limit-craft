@@ -8,14 +8,17 @@
  *   and starts it with the invitation; the pause screen invites into the world being played.
  *   Each friend has a button for whether they may build while the owner is away. The start menu also lists the
  *   backups from before friends built (net/away.js).
+ *   At the game's own web address the form of ui/share-screen.js, with links, takes its place.
  * Exports: drawInviteTab, refreshInvites, inviteForm.
  * Careful: the rules are in net/invites.js. Names come from other browsers: only ever set them as text.
  */
 import { $, el } from '../core/utils.js';
 import { store } from '../core/storage.js';
+import { isOwnAddress } from '../core/service.js';
 import { changeGuests, goBack } from '../net/away.js';
 import { getLobby } from '../net/connection.js';
 import { invitePlayer, removeGuest, waitingPlayers } from '../net/invites.js';
+import { blockedRows, shareForm } from './share-screen.js';
 
 /** The form on the screen, if any. */
 let shown = null;
@@ -90,16 +93,35 @@ function backupRow(world, backup, report) {
   );
 }
 
+function backupRows(world, report) {
+  const old = world?.online?.old || [];
+  return old.length
+    ? [
+        el('p', { textContent: 'Versions from before your friends built:' }),
+        ...old.map((backup) => backupRow(world, backup, report)),
+      ]
+    : [];
+}
+
 /**
  * chosenWorld() is the world whose invitations are listed, or undefined when there is none yet.
  * worldToInvite() is the world to invite into, made if needed. onInvited(world, text) runs afterwards.
  */
 export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '', withBackups }) {
+  if (isOwnAddress()) {
+    shown = shareForm({
+      ...{ chosenWorld, picker, worldToShare: worldToInvite },
+      backups: (world, report) => (withBackups ? backupRows(world, report) : []),
+    });
+    getLobby().then(refreshInvites);
+    return shown;
+  }
   const name = el('input', { maxLength: 16, id: 'invname', autocomplete: 'off' });
   const note = el('p', { role: 'status', id: 'invsay' });
   const waiting = el('div', { className: 'row', id: 'invwait' });
   const guests = el('div', { className: 'form', id: 'invguests' });
   const backups = el('div', { className: 'form', id: 'invbackups' });
+  const blocked = el('div', { className: 'form', id: 'invblocked' });
   const mayBuild = el('input', { type: 'checkbox', id: 'invbuild' });
   const report = (text) => {
     note.textContent = text;
@@ -139,6 +161,7 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '',
     send,
     note,
     guests,
+    blocked,
     backups,
   );
   form.refresh = () => {
@@ -163,12 +186,15 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '',
       el('p', { textContent: `Invited to ${world?.name}. They can come in whenever they want:` }),
       ...list.map((guest) => guestRow(world, guest, report)),
     );
-    const old = (withBackups && world?.online?.old) || [];
+    const old = withBackups ? backupRows(world, report) : [];
     backups.hidden = !old.length;
-    backups.replaceChildren(
-      el('p', { textContent: 'Versions from before your friends built:' }),
-      ...old.map((backup) => backupRow(world, backup, report)),
-    );
+    backups.replaceChildren(...old);
+    const removed = blockedRows(world, async (work) => {
+      report(await work());
+      refreshInvites();
+    });
+    blocked.hidden = !removed.length;
+    blocked.replaceChildren(...removed);
   };
   shown = form;
   form.refresh();
@@ -180,7 +206,7 @@ export function inviteForm({ chosenWorld, worldToInvite, onInvited, picker = '',
 export function drawInviteTab(start, createWorld) {
   const select = el(
     'select',
-    { id: 'invworld', onchange: refreshInvites },
+    { id: 'invworld', onchange: () => (shown.load || refreshInvites)() },
     ...store.worlds.map((world, index) => el('option', { value: index, textContent: world.name })),
   );
   const chosenWorld = () => store.worlds[+select.value || 0];

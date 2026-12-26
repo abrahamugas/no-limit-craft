@@ -33,12 +33,25 @@
 }
 #worlds .w {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 8px;
 }
 #worlds .w button:first-child {
   text-align: left;
 }
+#hosts .world {
+  text-align: left;
+}
+#hosts h3 {
+  margin: 6px 0 0;
+}
+.link input {
+  flex: 1 1 100%;
+}
+.link small {
+  flex: 1;
+}
+#hosts small,
 #worlds small {
   display: block;
   color: #d9c7ea;

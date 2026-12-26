@@ -18,10 +18,12 @@
  *   Only the account decides who may do what while the owner is away (net/away.js).
  */
 import { NET } from '../core/state.js';
+import { isOwnAddress } from '../core/service.js';
 import { store, persist } from '../core/storage.js';
 import { playerId } from '../core/identity.js';
 import { nickname } from './link.js';
 import { isAccount } from './online.js';
+import { isBlocked } from './removing.js';
 
 const MAX_GUESTS = 40;
 const MAX_CALLS = 20;
@@ -35,6 +37,9 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Tell the lobby whether this player is waiting on "Join a friend". */
 export function announceWaiting(waiting) {
+  if (isOwnAddress()) {
+    return; // Strangers are on this page too, and links work without names.
+  }
   NET.lobby?.presence({ j: waiting ? { n: nickname(), u: playerId() } : null }).catch(() => {});
 }
 
@@ -93,7 +98,9 @@ export function removeGuest(world, guest) {
 
 /** Host: may this player come into the open world? */
 export const mayEnter = (world, uid, account) =>
-  NET.openToAll || (world.guests || []).some((guest) => guest.u === uid || (guest.a && guest.a === account));
+  !isBlocked(world, uid, account) &&
+  (NET.openToAll ||
+    (world.guests || []).some((guest) => (guest.u && guest.u === uid) || (guest.a && guest.a === account)));
 
 export const isInviteOnly = (host) => host.o !== 1;
 

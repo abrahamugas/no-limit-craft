@@ -1,8 +1,9 @@
 # Inviting players
 
+This is how it works on the Claude page. At [the game's own address](../HOSTING.md) friends come in by [link](links-and-public-worlds.md); playing while the owner is away is the same in both.
 **What it does.** The big **Invite friends** button on the start menu brings a friend into your world by name. The friend opens the game, picks **Join a friend** and types a name. You type the same name, choose the world and press Invite. Your world starts and your friend comes in by themselves. The pause menu (M) has the same form for the world you are playing.
 
-**An invitation lasts.** Whenever you play that world, it opens by itself for the players you invited, and they get a button on Join a friend. They are not pulled in a second time. Remove takes an invitation back; a friend who is in the world at that moment stays until they leave.
+**An invitation lasts.** Whenever you play that world, it opens by itself for the players you invited, and they get a button on Join a friend. They are not pulled in a second time. Remove in this form takes an invitation back; a friend who is in the world at that moment stays until they leave. [Remove in the pause menu](links-and-public-worlds.md) sends them out for good.
 
 **Who sees the world.** Only invited players. "Open this world to friends" in the pause menu still opens it to everybody who can open the game page, until you quit. Everybody enters as a member.
 
@@ -28,6 +29,7 @@ For playing without the owner, `net/away.js` decides who runs a world and hands 
   "sample": {},
   "ui": { "claims": "all" },
   "user": {},
+  "downloads": true,
   "db": {
     "rules": [
       { "path": "worlds", "read": "interact", "write": "owner" },

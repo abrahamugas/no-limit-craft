@@ -38,6 +38,7 @@ h3 {
   margin: 0;
 }
 button,
+.button,
 input,
 select {
   font:
@@ -51,17 +52,26 @@ select {
   color: var(--ink);
   padding: 8px 14px;
 }
-button {
+button,
+.button {
   cursor: pointer;
 }
-button:hover {
+button:hover,
+.button:hover {
   background: #573a75;
 }
 button:focus-visible,
+.button:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: 2px;
+}
+.button {
+  color: var(--ink);
+  text-decoration: none;
+  display: inline-grid;
+  place-items: center;
 }
 button.go {
   background: var(--coral);

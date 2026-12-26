@@ -1,0 +1,18 @@
+// The game at its own web address, on Cloudflare. docs/HOSTING.md explains it.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "play",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./src",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    // Only pages pass through the program. The game's own files are sent directly, which costs nothing.
+    "run_worker_first": ["/*", "!/js/*", "!/css/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }]
+}

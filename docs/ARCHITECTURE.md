@@ -34,7 +34,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 
 ## Playing with friends
 
-One player hosts. The host owns the world, moves creatures and decides what each rank may do. Friends send requests and the host checks each one (`net/messages.js`). The link uses the hosted page's `room` service. It works only on the live page, so tests use `tests/fake-room.mjs`.
+One player hosts. The host owns the world, moves creatures and decides what each rank may do. Friends send requests and the host checks each one (`net/messages.js`). The link uses the Claude page's `room` service, or our own server at the game's own address ([HOSTING.md](HOSTING.md)); `core/service.js` chooses. Most tests use `tests/fake-room.mjs`, and `tests/server.mjs` the real server.
 
 ## Tests
 
@@ -60,6 +60,8 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:school`        | The big school, every class and teacher, battles, older worlds                   |
 | `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                 |
 | `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling              |
+| `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                |
+| `npm run test:files`         | Worlds as files, and removing a player on the Claude page                        |
 | `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power             |
 | `npm run test:screenshots`   | Pictures to look at                                                              |
 
@@ -95,6 +97,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `constants.js`   | World size, chunk size, sea level, the save key and the rank ladder.                                          |
 | `identity.js`    | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
 | `renderer.js`    | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
+| `service.js`     | Finds the services the page has: Claude's, or our own server's.                                               |
 | `state.js`       | The mutable objects that more than one module reads or changes.                                               |
 | `pack.js`        | Makes a world small enough for the online store, in pieces, and reads it back.                                |
 | `storage.js`     | Loads everything the game remembers (settings, nickname, the list of worlds) and writes it back.              |
@@ -290,6 +293,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                      | What it does                                                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `away.js`                 | Playing in a world while its owner is away: who runs it, handing it over, and taking in what friends built. |
+| `cloud.js`                | The line to our own server; looks like Claude's room, db and user services.                                 |
+| `removing.js`             | The owner sends somebody out for good, and lets them back in.                                               |
+| `sharing.js`              | Links, private and public worlds, at our own address.                                                       |
 | `connection.js`           | Connects this browser to friends through the page's "room" service.                                         |
 | `online.js`               | Reads and writes worlds in the page's online store, and sees to it that one page at a time runs a world.    |
 | `invites.js`              | Inviting a waiting player by name, and who may always come back.                                            |
@@ -303,6 +309,14 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `singularity-messages.js` | The messages of Singularity, and the checks on them.                                                        |
 | `alchemy-messages.js`     | The messages of Alchemy, and the checks on them.                                                            |
 | `sync.js`                 | Three timers that keep friends in step.                                                                     |
+
+### `server/`: The game's own web address
+
+| File        | What it does                                          |
+| ----------- | ----------------------------------------------------- |
+| `worker.js` | Answers page requests and passes live connections on. |
+| `hub.js`    | Connections, rooms and online saves.                  |
+| `rules.js`  | Who may enter, build and change settings.             |
 
 ### `src/js/ui/`: Screens and on-screen information
 
@@ -318,6 +332,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `icons.js`             | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                                             |
 | `crafting-screen.js`   | The crafting table: nine spots, what they make, the materials and the list of shapes.                                                                                                                                                                                                                |
 | `inventory-screen.js`  | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival says how to make a crafting table, and players who may build and use commands get the "Invent a block" box. |
+| `join-screen.js`       | Join a friend at our own address: the public list, and coming in by link.                                                                                                                                                                                                                            |
+| `share-screen.js`      | Invite friends at our own address: private or public, links, email, guests.                                                                                                                                                                                                                          |
+| `world-file.js`        | Saving a world to a file and opening one.                                                                                                                                                                                                                                                            |
 | `invite-screen.js`     | The "Invite friends" form of the start menu and the pause screen.                                                                                                                                                                                                                                    |
 | `keep-powers.js`       | A friend who has more than two powers, from before the limit, picks the two they keep.                                                                                                                                                                                                               |
 | `log.js`               | Say() shows a short line of text to the player.                                                                                                                                                                                                                                                      |

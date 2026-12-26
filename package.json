@@ -10,6 +10,8 @@
   },
   "scripts": {
     "dev": "node tools/dev.mjs",
+    "dev:server": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy",
     "test": "node tests/smoke.mjs",
     "test:features": "node tests/features.mjs",
     "test:crafting": "node tests/crafting.mjs",
@@ -32,8 +34,10 @@
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:invites": "node tests/invites.mjs",
     "test:away": "node tests/away.mjs",
+    "test:files": "node tests/world-file.mjs",
+    "test:server": "node tests/server.mjs",
     "test:owners": "node tests/owners.mjs",
     "test:screenshots": "node tests/screenshots.mjs",
-    "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\""
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\" \"server/*.js\""
   }
 }
