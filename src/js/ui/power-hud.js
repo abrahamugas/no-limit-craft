@@ -13,7 +13,7 @@ import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
-import { eyeIsOn, slowText, toggleEye } from '../player/eye.js';
+import { isSlowByHand, slowText, toggleSlowTime } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
@@ -106,7 +106,7 @@ export function drawPowerHud() {
     const button = el('button', { className: 'mv see' }, el('b', { textContent: 'J' }), el('span'));
     button.onpointerdown = (event) => {
       event.preventDefault();
-      toggleEye();
+      toggleSlowTime();
     };
     content.push(drawEye(), button);
   }
@@ -175,8 +175,8 @@ export function updatePowerHud() {
   if (see) {
     // In your own Frost Realm J alone is for the ice (player/input.js).
     see.querySelector('b').textContent = realm ? 'Shift + J' : 'J';
-    see.querySelector('span').textContent = eyeIsOn() ? 'Eye is on' : 'Eye is off';
-    panel.classList.toggle('blind', !eyeIsOn());
+    see.querySelector('span').textContent = isSlowByHand() ? 'End slow time' : 'Slow down time';
+    see.classList.toggle('slowing', isSlowByHand());
   }
   const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const text = [

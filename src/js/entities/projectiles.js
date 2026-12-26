@@ -27,6 +27,9 @@ import { ownSpeed, shotSpeed } from '../player/slow-time.js';
 import { burst, CONFETTI } from './particles.js';
 import { hurtCreature, hitCreature, targets } from './creatures.js';
 
+/** Shots pile up while somebody slows down time. Beyond this many the oldest disappear. */
+const MOST_SHOTS = 200;
+
 const ballGeometry = new THREE.SphereGeometry(0.16, 8, 6);
 
 const roundedArray = (vector) => vector.toArray().map((value) => +value.toFixed(1));
@@ -38,6 +41,11 @@ export function shoot(origin, direction, speed, options) {
   mesh.scale.setScalar(options.size || 1);
   mesh.position.copy(origin);
   scene.add(mesh);
+  if (E.shots.length >= MOST_SHOTS) {
+    const oldest = E.shots.shift();
+    scene.remove(oldest.m);
+    oldest.m.material.dispose();
+  }
   E.shots.push({ m: mesh, p: origin.clone(), v: direction.clone().multiplyScalar(speed), l: 3, ...options });
 }
 

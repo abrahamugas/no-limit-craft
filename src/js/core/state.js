@@ -69,7 +69,6 @@ export const P = {
   powers: [], // owned powers, see player/abilities.js
   active: 0, // position of the power that Z, X and C use
   played: 0, // seconds played in this world
-  eyeOff: false, // the energy eye is switched off, see player/eye.js
   wins: {}, // battles won against teachers, by class key, see player/duel.js
   form: null, // the shape taken with Mimic, see player/form.js
   still: 0, // seconds without moving, counted while in another shape

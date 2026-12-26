@@ -127,72 +127,117 @@ if (part !== 'friends') {
 
   const byHand = await run(
     solo,
-    `const { eyeIsOn } = await use('player/eye.js');
-   const { saveWorld } = await use('session.js');
+    `const { isSlowByHand } = await use('player/eye.js');
    const press = (options) => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', ...options }));
-   const shotHits = async () => {
-     rest();
-     await shootAt({ mob: 1 });
-     let slow = false;
-     for (let i = 0; i < 60; i++) { tick(); slow = slow || (await isSlow()); }
-     return { slow, hp: P.hp };
-   };
+   P.eyeOff = true; // An older world may have been saved with the eye off.
    rest();
-   const first = eyeIsOn();
-   press();
-   const off = await shotHits();
-   for (let i = 0; i < 1000; i++) tick();
-   const stays = !eyeIsOn();
-   saveWorld();
-   const saved = G.world.eyeOff;
-   press();
-   const on = await shotHits();
-   // Off in the middle of slow motion.
+   const before = await isSlow();
    press(); tick(1);
+   const atOnce = await isSlow();
+   // Far longer than the eye's own 10 seconds, with a creature, a shot of the player and the player walking.
+   const beast = spawn('zombie', P.p.x + 6, P.p.y, P.p.z);
+   const mine = await shootAt({}); mine.p.y += 6;
+   const [bx, sx, z] = [beast.p.x, mine.p.x, P.p.z];
+   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+   tick(20);
+   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+   const walked = Math.abs(P.p.z - z);
+   for (let i = 0; i < 1500; i++) tick();
+   const lasts = await isSlow();
+   const moved = [Math.abs(beast.p.x - bx), Math.abs(mine.p.x - sx)];
+   // The same button in the panel ends it.
+   (await use('ui/power-hud.js')).drawPowerHud(); tick(1);
+   const button = document.querySelector('#pow .see');
+   const words = [button.textContent];
+   button.dispatchEvent(new Event('pointerdown', { cancelable: true }));
+   tick(1);
+   words.push(document.querySelector('#pow .see').textContent);
    const ended = !(await isSlow());
+   tick(5);
+   const flies = Math.abs(mine.p.x - sx) > 1;
+   // Pressed during the eye's own slow motion it lasts, and the attack goes on after it without another one.
+   rest();
+   await shootAt({ mob: 1 });
+   while (!(await isSlow())) tick();
    press();
+   for (let i = 0; i < 700; i++) tick();
+   const kept = { slow: await isSlow(), hp: P.hp };
+   press();
+   let again = false;
+   for (let i = 0; i < 60; i++) { tick(); again = again || (await isSlow()); }
+   const landed = { again, hp: P.hp };
+   // An attack from the last moment before the end gets its own slow motion.
+   rest();
+   press(); tick(5);
+   await shootAt({ mob: 1 });
+   tick(5); press(); tick(3);
+   const late = { slow: await isSlow(), byHand: isSlowByHand(), hp: P.hp };
+   // A hit that was told during it waits, and misses whoever left.
+   const { beStruck } = await use('player/golem-burst.js');
+   const struck = async (away) => {
+     rest(); rest();
+     press(); tick(2);
+     beStruck(5, 'Sam');
+     for (let i = 0; i < 300; i++) tick();
+     const held = P.hp;
+     P.p.x += away;
+     press(); tick(40);
+     return [held, P.hp];
+   };
+   const hits = { stay: await struck(0), go: await struck(3) };
    // In an own Frost Realm J is for the ice. The realm is made up, so it is gone before time goes on.
    rest();
    const { playerId } = await use('core/identity.js');
    P.powers.push({ key: 'snowcrown', name: '', level: 10, xp: 0, at: 0 });
    W.realms.push({ id: 77, uid: playerId(), kind: 'frost', p: P.p.clone(), r: 40, left: 90, queue: [], before: new Map() });
    press();
-   const ice = !!document.getElementById('ice') && eyeIsOn();
+   const ice = !!document.getElementById('ice') && !isSlowByHand();
    (await use('ui/modal.js')).closeModal();
    press({ shiftKey: true });
-   const shifted = !eyeIsOn();
+   const shifted = isSlowByHand();
    W.realms.length = 0; P.powers.pop();
-   (await use('ui/power-hud.js')).drawPowerHud();
-   tick(1);
-   const button = document.querySelector('#pow .see');
-   const words = [button.textContent];
-   button.dispatchEvent(new Event('pointerdown', { cancelable: true }));
-   tick(1);
-   words.push(document.querySelector('#pow .see').textContent);
-   return { first, off, stays, saved, on, ended, ice, shifted, words, back: eyeIsOn() };`,
+   press();
+   // Shots don't pile up without end.
+   press();
+   for (let i = 0; i < 260; i++) await shootAt({});
+   const pile = E.shots.length;
+   press();
+   E.shots.slice().forEach((shot) => { shot.l = 0; });
+   rest();
+   return { before, atOnce, lasts, walked, moved, words, ended, flies, kept, landed, late, hits, ice, shifted, pile };`,
   );
+  check('J slows down time at once, without any danger', !byHand.before && byHand.atOnce, byHand);
   check(
-    'the eye starts on, and J turns it off',
-    byHand.first && !byHand.off.slow && byHand.off.hp < 20,
+    'for as long as you like, for creatures and your own shots, but not for you',
+    byHand.lasts && byHand.walked > 0.5 && byHand.moved.every((way) => way < 0.7),
     byHand,
   );
-  check('it stays off, also in the saved world', byHand.stays && byHand.saved === true, byHand);
   check(
-    'J turns it on again, and it catches attacks by itself',
-    byHand.on.slow && byHand.on.hp === 20,
+    'the button shows it and ends it, and everything flies on',
+    /End/.test(byHand.words[0]) && /Slow down/.test(byHand.words[1]) && byHand.ended && byHand.flies,
     byHand,
   );
-  check('turning it off ends slow motion', byHand.ended, byHand);
+  check(
+    "J makes the eye's own slow motion last, and the attack hits after it",
+    byHand.kept.slow && byHand.kept.hp === 20 && !byHand.landed.again && byHand.landed.hp < 20,
+    byHand,
+  );
+  check(
+    'an attack from the last moment gets slow motion of its own',
+    byHand.late.slow && !byHand.late.byHand && byHand.late.hp === 20,
+    byHand,
+  );
+  check(
+    'a hit waits until J ends it, and misses whoever left',
+    byHand.hits.stay[0] === 20 && byHand.hits.stay[1] < 20 && byHand.hits.go[1] === 20,
+    byHand,
+  );
   check(
     'in your own Frost Realm J is for the ice, Shift + J for the eye',
     byHand.ice && byHand.shifted,
     byHand,
   );
-  check(
-    'the button shows it and turns it on',
-    /off/.test(byHand.words[0]) && /on$/.test(byHand.words[1]) && byHand.back,
-    byHand,
-  );
+  check('at most 200 shots hang in the air', byHand.pile <= 200, byHand);
 
   const own = await run(
     solo,
@@ -681,13 +726,23 @@ if (part !== 'alone') {
   await until(sam, '!S.danger');
   check('and misses when you get away', (await run(sam, 'return P.hp;')) === 20);
 
+  // By hand: longer than 10 seconds for everybody nearby, and over when Sam says so.
+  await stand(alex, -10);
+  const calm = await Promise.all([host, alex].map(speeds));
   await sam.page.keyboard.press('KeyJ');
-  await run(sam, 'P.hp = 20; P.fx.safe = 0;');
-  await hit();
-  const plain = await until(sam, 'P.hp < 20', 8000);
-  const nobody = await run(host, `return ![...NET.others.values()].some((o) => o.slows);`);
-  check('with the eye off a hit lands at once and nobody is slowed down', plain && nobody, { plain, nobody });
+  await Promise.all([slowed(host), slowed(alex)]);
+  await host.page.waitForTimeout(13000);
+  const long = await Promise.all(everybody.map(speeds));
+  check(
+    'J slows down friends nearby too, for longer than 10 seconds',
+    calm.every(([, speed]) => speed === 1) && long[0][1] < 1 && long[2][1] < 1 && long[1][1] === 1,
+    { calm, long },
+  );
   await sam.page.keyboard.press('KeyJ');
+  const free = await Promise.all(
+    [host, alex].map((game) => until(game, `![...NET.others.values()].some((o) => o.slows)`, 5000)),
+  );
+  check('and lets them go when J is pressed again', free.every(Boolean), free);
 
   // A friend's party rocket: slow before it explodes, in both games, and only once.
   await run(sam, 'P.hp = 20; P.fx.safe = 0; P.v.set(0, 0, 0);');

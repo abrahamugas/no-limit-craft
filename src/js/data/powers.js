@@ -254,7 +254,7 @@ export const BOOSTS = {
     n: 'Energy eye',
     c: '#38e0c8',
     c2: '#ffffff',
-    note: 'danger comes in slow motion, J turns that on and off, and I finds anything',
+    note: 'danger comes in slow motion, J slows down time whenever you like, and I finds anything',
     words: /^(eye|energy eye|vision|sight)$/,
     moves: [],
   },

@@ -14,7 +14,7 @@
 | Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
 | E                                   | Your chest. Click it to see your things                           |
 | I                                   | Ask the energy eye, or open Items without the eye                 |
-| J, with the energy eye              | Turn it on or off. In your own Frost Realm: Shift+J               |
+| J, with the energy eye              | Slow down time, until J again. In your own Frost Realm: Shift+J   |
 | Z X C, and B                        | Power moves, and next power                                       |
 | H                                   | Your power's huge move, from level 10                             |
 | C held, with Gloomroot              | Grow moss on what you look at                                     |

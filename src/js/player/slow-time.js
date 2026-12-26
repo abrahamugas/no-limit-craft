@@ -1,10 +1,10 @@
 /*
  * Slow motion, shared by everybody in a world.
  *
- * What: while somebody's energy eye sees an attack coming, everything within SLOW_REACH blocks of them runs at
+ * What: while somebody's energy eye sees an attack coming, or they slowed down time with J, everything within SLOW_REACH blocks of them runs at
  *   SLOW_FACTOR, except players who have the eye themselves. Those move, build and use powers at full
  *   speed, but what they shoot hangs in the air like every other shot.
- * How: player/eye.js calls setOwnSlow() while the local player is in danger. net/sync.js publishes that as `e`
+ * How: player/eye.js calls setOwnSlow() while the local player is in danger or slows down time by hand. net/sync.js publishes that as `e`
  *   in the presence, and net/peers.js sets `slows` on the friend's entry in NET.others. Every game then slows
  *   down the part that it runs itself:
  *     the host        creatures, each by where it stands: sharedSpeedAt(creature.p)

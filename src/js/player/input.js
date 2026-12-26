@@ -27,7 +27,7 @@ import { hit, use } from './tools.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
 import { cyclePower, activePower, hasPower } from './abilities.js';
-import { toggleEye } from './eye.js';
+import { toggleSlowTime } from './eye.js';
 import { ownRealm } from './snowcrown.js';
 import { toggleFly } from './status.js';
 
@@ -165,10 +165,10 @@ function onControlPressed() {
   }
 }
 
-/** J: the energy eye goes on or off. In your own Frost Realm it is for the ice, and Shift + J for the eye. */
+/** J: the energy eye slows down time or ends that. In your own Frost Realm it is for the ice, and Shift + J for the eye. */
 function pressEyeOrIce(shift) {
   if (hasPower('eye') && (shift || !ownRealm())) {
-    toggleEye();
+    toggleSlowTime();
   } else {
     openIceBox();
   }

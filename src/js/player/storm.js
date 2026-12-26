@@ -41,7 +41,7 @@ import { say } from '../ui/log.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
 import { creaturesNear, spotAhead } from './casting.js';
 import { DREAD_SECONDS, shake } from './dread.js';
-import { eyeIsOn, seeComing } from './eye.js';
+import { seeComing } from './eye.js';
 import { isHeld, sharedSpeedAt, speedAt } from './slow-time.js';
 import { drainPlayer, hurtPlayer, unstickPlayer } from './status.js';
 import { raycastBlock } from './tools.js';
@@ -552,7 +552,7 @@ function stepWind(dt) {
   const others = W.tornadoes.filter((tornado) => tornado.uid !== playerId());
   let inside = false;
   if (others.length && G.mode !== 'spectator' && !P.storm) {
-    if (eyeIsOn()) {
+    if (hasPower('eye')) {
       const coming = others
         // One that hangs still in slow motion can wait: the eye's owner must be free to move.
         .filter((tornado) => reachesOut(tornado, P.p, EYE_MARGIN) && !isHeld(tornado.p))

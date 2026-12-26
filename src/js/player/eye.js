@@ -16,10 +16,12 @@
  *   `marked` are the attacks that this slow motion is for. When it ends they are `ready` and may hit, until the player
  *   gets out of their way: then they need slow motion again. An attack first seen in the last moments gets its own.
  *   S.danger points at the danger. An angry creature close by only gets this marker; its bite gets slow motion.
- *   All of this only happens while the eye is on: toggleEye() (J) sets P.eyeOff, which is saved with the powers.
+ *   J calls toggleSlowTime(): time is slow from then on, danger or not, until J is pressed again. Attacks noticed
+ *   meanwhile are `marked` as well, so they had their slow motion when J ends it. Only one first seen in the last
+ *   TOO_LATE seconds gets 10 seconds of its own after that.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
  *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, eyeIsOn, toggleEye, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
+ * Exports: stepEye, isSlowByHand, toggleSlowTime, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
  * Careful: anything new that can hurt a player must go through foresee() or seeComing() in the game of the one who
  *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
@@ -65,6 +67,10 @@ const DODGE_DISTANCE = 2.5;
 
 let slowLeft = 0;
 let markerLeft = 0;
+/** J was pressed: time stays slow until it is pressed again. */
+let byHand = false;
+/** Seconds played, to know how long ago an attack was marked (danger.seenAt). */
+let clock = 0;
 /** This slow motion is only in the player's own game. */
 let alone = false;
 /** Attacks that this slow motion is for, and those that had theirs: key -> danger (see findDangers). */
@@ -79,6 +85,7 @@ let seenShots = new WeakSet();
 
 /** Forget all danger, when leaving a place. */
 export function clearDanger() {
+  byHand = false;
   slowLeft = 0;
   markerLeft = 0;
   marked = new Map();
@@ -90,10 +97,12 @@ export function clearDanger() {
   setOwnSlow(false);
 }
 
-/** Does the local player have the eye, and is it switched on? */
-export const eyeIsOn = () => hasPower('eye') && !P.eyeOff;
+const canSee = () => hasPower('eye') && G.on && G.mode !== 'spectator';
 
-const canSee = () => eyeIsOn() && G.on && G.mode !== 'spectator';
+const isSlowNow = () => byHand || slowLeft > 0;
+
+/** Did the local player slow down time with J? */
+export const isSlowByHand = () => byHand;
 
 /**
  * Something touches the local player and is about to hurt them. May it do so now?
@@ -172,7 +181,7 @@ export const isComing = (key) => coming.some((attack) => attack.key === key);
 
 function stepComing(dt) {
   // They wait for the end of slow motion, like everything else.
-  if (slowLeft > 0) {
+  if (isSlowNow()) {
     return;
   }
   const due = [];
@@ -281,8 +290,8 @@ export function canBite(creature) {
 
 export function stepEye(dt) {
   if (!canSee()) {
-    if (slowLeft || S.danger || coming.length || ready.size) {
-      // The eye is gone or off: what was held back lands now.
+    if (isSlowNow() || S.danger || coming.length || ready.size) {
+      // The eye is gone: what was held back lands now.
       const late = coming;
       clearDanger();
       if (G.on && G.mode !== 'spectator') {
@@ -292,6 +301,7 @@ export function stepEye(dt) {
     setOwnSlow(false);
     return;
   }
+  clock += dt;
   if (slowLeft > 0) {
     slowLeft = Math.max(0, slowLeft - dt);
     if (!slowLeft) {
@@ -299,7 +309,7 @@ export function stepEye(dt) {
       marked = new Map();
     }
   }
-  if (!slowLeft) {
+  if (!isSlowNow()) {
     ready.forEach((danger, key) => danger.stays() || ready.delete(key));
   }
   stepComing(dt);
@@ -307,13 +317,14 @@ export function stepEye(dt) {
   const fresh = dangers.filter(({ key }) => !marked.has(key) && !ready.has(key));
   const isShared = fresh.some((danger) => !danger.alone);
   // Danger for everybody also takes over from slow motion that was only the player's own.
-  if (fresh.length && (!slowLeft || (alone && isShared))) {
+  if (fresh.length && !byHand && (!slowLeft || (alone && isShared))) {
     slowLeft = SLOW_SECONDS;
     alone = !isShared;
     tone(700, 0.5, 'sine', 220);
   }
-  if (slowLeft > TOO_LATE) {
+  if (byHand || slowLeft > TOO_LATE) {
     fresh.forEach((danger) => {
+      danger.seenAt = clock;
       marked.set(danger.key, danger);
       if (danger.key.v) {
         seenShots.add(danger.key);
@@ -328,25 +339,49 @@ export function stepEye(dt) {
   } else if (markerLeft <= 0) {
     S.danger = null;
   }
-  setOwnSlow(slowLeft > 0, alone);
+  // In a battle with a teacher slow motion is always the player's own.
+  setOwnSlow(isSlowNow(), byHand ? !!E.duel : alone);
 }
 
-/** J: the eye goes on or off, until it is pressed again. Switched off it catches nothing, and slow motion ends at once. */
-export function toggleEye() {
-  if (!hasPower('eye') || G.mode === 'spectator') {
+/** Time goes on. What was marked long enough ago may hit now; the rest is noticed again and gets its own slow motion. */
+function endSlowTime() {
+  byHand = false;
+  marked.forEach((danger, key) => {
+    if (clock - danger.seenAt > TOO_LATE) {
+      ready.set(key, danger);
+    } else {
+      seenShots.delete(key);
+    }
+  });
+  marked = new Map();
+}
+
+/** J: slows down time at once, and ends that when pressed again. During the eye's own slow motion it makes that last. */
+export function toggleSlowTime() {
+  if (!canSee()) {
     return;
   }
-  P.eyeOff = !P.eyeOff;
-  tone(P.eyeOff ? 400 : 500, 0.3, 'sine', P.eyeOff ? 200 : 900);
+  if (byHand) {
+    endSlowTime();
+  } else {
+    byHand = true;
+    slowLeft = 0;
+  }
+  tone(byHand ? 700 : 300, 0.5, 'sine', byHand ? 220 : 800);
   say(
-    P.eyeOff
-      ? 'Your energy eye is off. Attacks hit you like everybody else. Press J to turn it on.'
-      : 'Your energy eye is on. It catches every attack by itself.',
+    byHand
+      ? 'You slow down time. It stays slow until you press J again.'
+      : 'Time goes on. Your energy eye still catches attacks by itself.',
   );
 }
 
 /** A line for the power panel, or an empty text. */
-export const slowText = () => (slowLeft > 0 ? `Slow motion: ${Math.ceil(slowLeft)} s` : '');
+export function slowText() {
+  if (byHand) {
+    return 'Time is slow';
+  }
+  return slowLeft > 0 ? `Slow motion: ${Math.ceil(slowLeft)} s` : '';
+}
 
 const PLACES = [
   [/\bschool\b/, 'school'],
