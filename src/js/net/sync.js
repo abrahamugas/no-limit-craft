@@ -18,6 +18,7 @@ import { G, P, E, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
+import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stepClaims } from '../player/claims.js';
 import { nickname } from './link.js';
@@ -50,7 +51,10 @@ function publishPresence() {
         f: P.form?.key || '',
         w: lendablePowers(),
         s: snowcrownLevel(),
+        l: plantLevel(),
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
+        y: P.fx.core > 0 && P.coreIvy ? 1 : 0,
+        b: P.fx.herbs > 0 ? 1 : 0,
       })
       .catch(() => {});
   }

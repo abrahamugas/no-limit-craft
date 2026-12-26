@@ -11,10 +11,12 @@
  *     P.caught     id of somebody else's Frost Realm you can't leave, or 0
  *     P.freed      the realm that knocked you out; it can't hold you a second time
  *     P.fx.realmRest   seconds until you can open the next realm
+ *   The plant power shares X and C with other looks: `ivy` is poison ivy instead of cold (P.coreIvy), and a realm
+ *   of the kind "garden" is its domain, which neither slows nor drains (player/plants.js).
  *   Whoever has the power heals 1 health every two seconds, everywhere.
  *   Inside your own realm you hit twice as hard, your moves are ready twice as fast and X works twice as fast.
  * Exports: coreFrost, frostRealm, crownfall, useRealmHeart, freezeForPlayer, freezeFriend, freezeManyForPlayer,
- *   freezeMany, freezePlayer, ownRealm, beFrozen, stepSnowcrown, clearSnowcrown, frostSlow, realmPower, snowDamage, snowcrownLevel, CROWNFALL_LIMIT.
+ *   freezeMany, freezePlayer, ownRealm, beFrozen, caughtKind, stepSnowcrown, clearSnowcrown, frostSlow, realmPower, snowDamage, snowcrownLevel, CROWNFALL_LIMIT.
  * Careful: creative and spectating players lose no health. A healing tile gives back more than the freeze
  *   takes. Being knocked out frees you from both.
  */
@@ -25,7 +27,15 @@ import { netSend, actor, nickname } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { CORE_SECONDS, CORE_SLOW, freezeCore } from '../entities/core-frost.js';
 import { showCrownfall } from '../entities/crownfall.js';
-import { REALM_SLOW, realmOf, toggleRealm, endRealm, endRealmByHeart } from '../world/frost-realm.js';
+import {
+  REALM_KINDS,
+  REALM_SLOW,
+  realmAt,
+  realmOf,
+  toggleRealm,
+  endRealm,
+  endRealmByHeart,
+} from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
@@ -44,6 +54,7 @@ const REALM_DRAIN = 0.5;
 /** At most this many creatures are frozen by one Crownfall. */
 export const CROWNFALL_LIMIT = 20;
 const FLAKES = ['#ffffff', '#cfe6e0', '#e9c6cf'];
+const IVY = ['#2f5a24', '#47762c', '#7a3226'];
 
 /** The level of your active Snowcrown, 0 without it. Friends see it as the crown on your head. */
 export const snowcrownLevel = () => {
@@ -51,10 +62,10 @@ export const snowcrownLevel = () => {
   return owned?.key === 'snowcrown' ? owned.level : 0;
 };
 
-/** Your own Frost Realm while you stand in it, otherwise null. */
-export function ownRealm() {
+/** Your own realm of this kind while you stand in it, otherwise null. */
+export function ownRealm(kind = 'frost') {
   const own = W.realms.length ? realmOf(playerId()) : null;
-  return own && own.p.distanceTo(P.p) < own.r ? own : null;
+  return own?.kind === kind && own.p.distanceTo(P.p) < own.r ? own : null;
 }
 
 /** 2 inside your own Frost Realm, otherwise 1. */
@@ -63,33 +74,37 @@ export const realmPower = () => (ownRealm() ? 2 : 1);
 /** What every hit of the player is multiplied by. */
 export const snowDamage = () => frostRush().damage * realmPower();
 
+/** The kind of realm that holds you. */
+export const caughtKind = () => W.realms.find(({ id }) => id === P.caught)?.kind || 'frost';
+
 /** Share of your speed that is left while frozen from inside or caught. */
-export const frostSlow = () => (P.fx.core > 0 ? CORE_SLOW : 1) * (P.caught ? REALM_SLOW : 1);
+export const frostSlow = () =>
+  (P.fx.core > 0 ? CORE_SLOW : 1) * (P.caught && REALM_KINDS[caughtKind()].drains ? REALM_SLOW : 1);
 
 // ---- X: freezing from the inside out ----
 
 const secondsFor = (uid, position) => {
   const realm = realmOf(uid);
-  return realm && realm.p.distanceTo(position) < realm.r ? CORE_SECONDS / 2 : CORE_SECONDS;
+  return realm?.kind === 'frost' && realm.p.distanceTo(position) < realm.r ? CORE_SECONDS / 2 : CORE_SECONDS;
 };
 
-/** Host: `who` { uid, p } freezes a creature. */
-export const freezeForPlayer = (who, creature) =>
-  creature.owner !== who.uid && freezeCore(creature, secondsFor(who.uid, creature.p));
+/** Host: `who` { uid, p } freezes a creature, or winds poison ivy around it. */
+export const freezeForPlayer = (who, creature, ivy = false) =>
+  creature.owner !== who.uid && freezeCore(creature, secondsFor(who.uid, creature.p), ivy);
 
 /** Host: Crownfall of `who` landed on these. Returns how many were frozen. */
 export const freezeManyForPlayer = (who, creatures) =>
   creatures.slice(0, CROWNFALL_LIMIT).filter((creature) => freezeForPlayer(who, creature)).length;
 
 /** Host: freeze the player with this peer id. */
-export function freezeFriend(who, peerId, name) {
+export function freezeFriend(who, peerId, name, ivy = false) {
   if (peerId === NET.me) {
-    beFrozen(name, secondsFor(who.uid, P.p));
+    beFrozen(name, secondsFor(who.uid, P.p), ivy);
     return;
   }
   const friend = NET.others.get(peerId);
   if (friend) {
-    netSend({ k: 'cored', to: peerId, n: name, s: secondsFor(who.uid, friend.p) });
+    netSend({ k: 'cored', to: peerId, n: name, s: secondsFor(who.uid, friend.p), v: ivy ? 1 : 0 });
   }
 }
 
@@ -112,42 +127,46 @@ export function freezeMany(creatures) {
   return frozen;
 }
 
-/** Freeze a friend, by their entry in NET.others. */
-export function freezePlayer(friend) {
+/** Freeze a friend, by their entry in NET.others. Only cold gives a boost, poison ivy doesn't. */
+export function freezePlayer(friend, ivy = false) {
   if (NET.client) {
-    netSend({ k: 'core', p: friend.id });
+    netSend({ k: 'core', p: friend.id, v: ivy ? 1 : 0 });
   } else {
-    freezeFriend(actor(), friend.id, nickname());
+    freezeFriend(actor(), friend.id, nickname(), ivy);
   }
-  addRush();
+  if (!ivy) {
+    addRush();
+  }
 }
 
-/** Somebody froze you. */
-export function beFrozen(name, seconds) {
+/** Somebody froze you, or wound poison ivy around you. */
+export function beFrozen(name, seconds, ivy = false) {
   if (G.mode === 'spectator' || P.fx.core > 0) {
     return;
   }
   P.fx.core = seconds;
   P.coreTime = seconds;
   P.coreBy = name;
+  P.coreIvy = ivy;
   P.coreRate = (P.form ? P.form.hp : P.hp) / (seconds - 0.4);
   tone(900, 0.7, 'sine', 120);
-  burst(P.p, FLAKES, 20, 2);
+  burst(P.p, ivy ? IVY : FLAKES, 20, 2);
+  const what = ivy ? 'wound poison ivy around you' : 'froze you from the inside';
   say(
     playerIsTarget()
-      ? `${name} froze you from the inside! A healing tile can save you.`
-      : `${name} froze you from the inside! You are slow for ${seconds} seconds.`,
+      ? `${name} ${what}! A healing tile can save you.`
+      : `${name} ${what}! You are slow for ${seconds} seconds.`,
   );
 }
 
-function frozenOne(owned, position) {
+function frozenOne(owned, position, ivy) {
   gainXp(owned, 3);
   tone(1100, 0.5, 'sine', 240);
-  burst(position, FLAKES, 18, 2);
+  burst(position, ivy ? IVY : FLAKES, 18, 2);
 }
 
 /** Returns a message when there was nobody to freeze. */
-export function coreFrost({ owned }) {
+export function coreFrost({ owned }, ivy = false) {
   const reach = REACH + owned.level;
   const wall = raycastBlock(reach);
   const near = (aimed) => (aimed && (!wall || aimed.t < wall.t + 0.3) ? aimed : null);
@@ -155,54 +174,59 @@ export function coreFrost({ owned }) {
   const friend = near(aimPlayer(reach));
   if (friend && (!creature || friend.t < creature.t)) {
     if (friend.m.frost > 0) {
-      return 'They are already frozen.';
+      return friend.m.ivy ? 'They are already poisoned.' : 'They are already frozen.';
     }
-    freezePlayer(friend.m);
-    frozenOne(owned, friend.m.p);
+    freezePlayer(friend.m, ivy);
+    frozenOne(owned, friend.m.p, ivy);
     return undefined;
   }
   if (!creature) {
-    return 'Look at a creature or a player to freeze them.';
+    return `Look at a creature or a player to ${ivy ? 'poison' : 'freeze'} them.`;
   }
   const { m } = creature;
+  const refusal = `That one can\u2019t be ${ivy ? 'poisoned' : 'frozen'} now.`;
   if (m.owner === playerId()) {
     return 'That is your own guardian.';
   }
   if (m.foe) {
     // Nobody freezes a teacher for good, but it hurts.
-    hitFoe(9 * (0.6 + owned.level * 0.14), 'freeze', null, true);
+    hitFoe(9 * (0.6 + owned.level * 0.14), ivy ? 'spin' : 'freeze', null, true);
   } else if (NET.client) {
     if (m.flags & 256 || (m.k === 'tickler' && G.set.tickSafe)) {
-      return 'That one can\u2019t be frozen now.';
+      return refusal;
     }
-    netSend({ k: 'core', i: m.id });
-  } else if (!freezeForPlayer(actor(), m)) {
-    return 'That one can\u2019t be frozen now.';
+    netSend({ k: 'core', i: m.id, v: ivy ? 1 : 0 });
+  } else if (!freezeForPlayer(actor(), m, ivy)) {
+    return refusal;
   }
-  addRush();
-  frozenOne(owned, m.p);
+  if (!ivy) {
+    addRush();
+  }
+  frozenOne(owned, m.p, ivy);
   return undefined;
 }
 
 // ---- C: Frost Realm ----
 
-export function frostRealm() {
+/** Opens or closes your realm of this kind. The plant power uses it too (player/plants.js). */
+export function frostRealm(kind = 'frost') {
   const open = realmOf(playerId());
   if (!open && P.fx.realmRest > 0) {
-    return `Your next Frost Realm is ready in ${Math.ceil(P.fx.realmRest)} seconds.`;
+    return `Your next ${REALM_KINDS[kind].n} is ready in ${Math.ceil(P.fx.realmRest)} seconds.`;
   }
   tone(open ? 500 : 110, 1.2, 'triangle', open ? 90 : 520);
   if (NET.client) {
-    netSend({ k: 'realm' });
+    netSend({ k: 'realm', v: kind === 'garden' ? 1 : 0 });
   } else {
-    say(toggleRealm(actor()));
+    say(toggleRealm(actor(), kind));
   }
   return undefined;
 }
 
 /** Right click on the heart of a realm: it ends for everybody. */
 export function useRealmHeart() {
-  say('The heart goes out, and the Frost Realm with it.');
+  const { n } = REALM_KINDS[realmAt(P.p)?.kind || 'frost'];
+  say(`The heart goes out, and the ${n} with it.`);
   if (NET.client) {
     netSend({ k: 'heart' });
   } else {
@@ -239,15 +263,16 @@ function stepCaught(dt) {
   if (!realm || G.mode === 'spectator') {
     if (P.caught) {
       P.caught = 0;
-      say('You are out of the Frost Realm.');
+      say('You are out.');
     }
     return;
   }
+  const kind = REALM_KINDS[realm.kind];
   if (P.caught !== realm.id) {
     P.caught = realm.id;
     const steps = Math.round(realm.p.distanceTo(P.p));
     say(
-      `You are caught in a Frost Realm! Right-click the glowing heart in the ice castle to break it. The castle is ${steps} blocks away.`,
+      `You are caught in a ${kind.n}! ${kind.warning} Right-click the glowing heart in the ${kind.home} to break it. The ${kind.home} is ${steps} blocks away.`,
     );
     tone(110, 1.2, 'triangle', 520);
   }
@@ -261,7 +286,9 @@ function stepCaught(dt) {
       P.v.addScaledVector(away, -outward);
     }
   }
-  drainPlayer(REALM_DRAIN * dt, 'a Frost Realm');
+  if (kind.drains) {
+    drainPlayer(REALM_DRAIN * dt, `a ${kind.n}`);
+  }
 }
 
 let hadRealm = false;
@@ -272,7 +299,7 @@ export function stepSnowcrown(dt) {
     heal(HEAL * dt);
   }
   if (P.fx.core > 0) {
-    drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s cold`);
+    drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s ${P.coreIvy ? 'poison ivy' : 'cold'}`);
   }
   stepCaught(dt);
   const hasRealm = !!realmOf(playerId());

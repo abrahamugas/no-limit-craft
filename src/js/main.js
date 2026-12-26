@@ -51,6 +51,9 @@ import { stepTeachers } from './entities/teachers.js';
 import { stepGloomroot } from './player/gloomroot.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
+import { stepPlants } from './player/plants.js';
+import { stepSprouts } from './entities/garden-plants.js';
+import { drawVines } from './entities/vines.js';
 import { stepRealms } from './world/frost-realm.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepCrownfalls } from './entities/crownfall.js';
@@ -178,7 +181,10 @@ function animateFriends(dt) {
       continue;
     }
     wearCrown(friend.g, friend.crown > 0);
-    drawCore(friend.g, friend.frost > 0 ? 1.05 - friend.frost / CORE_SECONDS : 0);
+    const wound = friend.frost > 0 && friend.ivy ? 'ivy' : friend.herbs ? 'herbs' : '';
+    friend.vines = wound ? (friend.vines || 0) + dt : 0;
+    drawVines(friend.g, wound, friend.vines);
+    drawCore(friend.g, friend.frost > 0 && !friend.ivy ? 1.05 - friend.frost / CORE_SECONDS : 0);
     friend.g.position.copy(friend.p);
     friend.g.rotation.y = friend.yaw;
     friend.w += distance * blend * 4;
@@ -192,7 +198,9 @@ function drawOwnBody(dt) {
     S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
   }
   wearCrown(S.me, snowcrownLevel() > 0);
-  drawCore(S.me, P.fx.core > 0 ? 1.05 - P.fx.core / P.coreTime : 0);
+  const poisoned = P.fx.core > 0 && P.coreIvy;
+  drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
+  drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
   const groundSpeed = Math.hypot(P.v.x, P.v.z);
@@ -277,6 +285,7 @@ function step(dt) {
     stepTempBlocks(dt);
     stepSnow(dt);
     stepSnowcrown(dt);
+    stepPlants(dt);
     stepRealms(dt);
     stepCrownfalls(dt);
     stepShots(dt * speed);
@@ -297,6 +306,7 @@ function step(dt) {
   stepBlooms(dt);
   stepRootbursts(dt);
   stepLooks(dt);
+  stepSprouts(dt);
   drawRealms(dt);
   if (G.on) {
     placeGameCamera(dt);

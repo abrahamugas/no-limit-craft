@@ -486,6 +486,68 @@ check(
   'the crown goes with the power',
   await until(host, `!(${seen()}.crown > 0) && !${seen()}.g.userData.crown`),
 );
+
+// ---- Thornbloom between players ----
+await say(host, 'give sam thornbloom powers');
+await until(friend, `m.P.powers.some((p) => p.key === 'plant')`);
+const plantSay = 'window.__said.slice(-3).join(" | ")';
+await value(
+  host,
+  '(m.P.p.set(200.5, 61, 206.5), m.P.v.set(0, 0, 0), (m.P.hp = 20), (m.P.fx.core = 0), (m.P.freed = 0), 1)',
+);
+await value(
+  friend,
+  '(m.P.p.set(200.5, 61, 200.5), m.P.v.set(0, 0, 0), (m.P.yaw = 0), (m.P.pitch = -0.1), 1)',
+);
+await until(host, `Math.abs(${seen()}.p.z - 200.5) < 0.5 && ${seen()}.plants > 0`);
+await until(friend, `Math.abs(${seen()}.p.z - 206.5) < 0.5 && Math.abs(${seen()}.p.x - 200.5) < 0.5`);
+await value(friend, '(m.P.fx.move0 = 0, 1)');
+await friend.page.keyboard.press('KeyZ');
+check(
+  "a friend's poison ivy hurts the host",
+  await until(host, 'm.P.fx.core > 0 && m.P.coreIvy && m.P.hp < 19'),
+  [await value(host, plantSay), await value(friend, plantSay)],
+);
+check('everybody sees the ivy', await until(friend, `${seen()}.ivy && !!${seen()}.g.userData.vines`));
+await value(friend, '(m.P.fx.move2 = 0, 1)');
+await friend.page.keyboard.press('KeyC');
+check(
+  "the friend's medicine ends it and heals",
+  await until(host, '!(m.P.fx.core > 0) && m.P.fx.herbs > 0'),
+  await value(host, plantSay),
+);
+await value(friend, `m.queue({ k: 'realm', v: 1 })`);
+await friend.page.waitForTimeout(900);
+check('below level 10 the host opens no domain', await value(host, `${realms}.length === 0`));
+await say(host, "make sam's thornbloom level 10");
+await value(
+  friend,
+  `(m.P.powers.forEach((p) => (p.level = 10)), (m.P.fx.move3 = 0), (m.P.fx.realmRest = 0), 1)`,
+);
+await until(host, `${seen()}.plants === 10`);
+await friend.page.waitForTimeout(1600);
+await friend.page.keyboard.press('KeyH');
+check(
+  "the friend's garden stands in both games",
+  (await until(friend, `${realms}[0]?.kind === 'garden'`)) &&
+    (await until(host, `${realms}[0]?.kind === 'garden' && ${realms}[0].queue.length < 2`)),
+  await value(friend, plantSay),
+);
+await value(host, '(m.P.hp = 20, 1)');
+await host.page.waitForTimeout(4000);
+check('somebody just healed is not bitten', await value(host, 'm.P.caught > 0 && m.P.hp === 20'));
+await host.page.evaluate(async () => {
+  const { markAlly } = await import('/js/entities/garden-plants.js');
+  const { NET } = await import('/js/core/state.js');
+  const { playerId } = await import('/js/core/identity.js');
+  // As if the two minutes were over.
+  markAlly([...NET.others.values()][0].uid, playerId(), -1);
+});
+check('anybody else is', await until(host, 'm.P.hp < 19'), await value(host, plantSay));
+await value(friend, `m.queue({ k: 'herbs', l: 'nobody' })`);
+await value(friend, `m.queue({ k: 'realm', v: 1 })`);
+check('and the garden can be closed', await until(host, `${realms}.length === 0`));
+await say(host, "take away sam's thornbloom powers");
 await say(host, 'creative mode');
 
 // ---- power moves between players ----

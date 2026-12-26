@@ -12,14 +12,16 @@
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p }    the ice of somebody's realm did something to you
  *     realms { r rows }                   the open realms, see world/frost-realm.js
+ *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
  * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
- * Careful: a request only counts from somebody whose active power is Snowcrown (seen in their presence), when
+ * Careful: a request only counts from somebody whose active power is Snowcrown, or the plant power for `v: 1` (seen in their presence), when
  *   nobody else in the world has claimed it (player/claims.js), who is not spectating, near enough, and not faster than the power allows. messages.js has already checked that
  *   the sender is at least a member, and that answers come from the host.
  */
 import { clamp } from '../core/utils.js';
 import { E, NET } from '../core/state.js';
+import { MAX_LEVEL } from '../data/powers.js';
 import { showCrownfall } from '../entities/crownfall.js';
 import { CORE_SECONDS } from '../entities/core-frost.js';
 import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
@@ -65,16 +67,19 @@ export function handleSnowRequest(from, message) {
     }
     return;
   }
+  // `v` asks for the plant power's version of the freeze or the realm.
+  const plants = !!message.v;
   const mayUse =
-    sender.crown > 0 &&
+    (plants ? sender.plants : sender.crown) > 0 &&
     sender.mode !== 'spectator' &&
-    !holderFor(sender.uid, powerNames({ key: 'snowcrown' }));
+    !holderFor(sender.uid, powerNames({ key: plants ? 'plant' : 'snowcrown' }));
   const who = { id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw };
   const tell = (text) => netSend({ k: 'tell', to: from, t: text });
   if (message.k === 'realm') {
     // Closing always works, also after changing to another power or being knocked out.
-    if (realmOf(who.uid) || (mayUse && !tooSoon(sender, 'realm'))) {
-      tell(toggleRealm(who));
+    const mayOpen = mayUse && (!plants || sender.plants >= MAX_LEVEL);
+    if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'realm'))) {
+      tell(toggleRealm(who, plants ? 'garden' : 'frost'));
     }
     return;
   }
@@ -82,23 +87,27 @@ export function handleSnowRequest(from, message) {
     return;
   }
   const near = (thing) => thing.p.distanceTo(who.p) < FAR;
-  if (message.k === 'core' && message.l) {
+  if (message.k === 'core' && message.l && !plants) {
     if (!tooSoon(sender, 'many')) {
       freezeManyForPlayer(who, creaturesOf(message.l).filter(near));
     }
   } else if (message.k === 'core' && !tooSoon(sender, 'core')) {
     const [creature] = creaturesOf([message.i]);
     if (creature && near(creature)) {
-      freezeForPlayer(who, creature);
+      freezeForPlayer(who, creature, plants);
     } else if (message.p === NET.me || (NET.others.has(message.p) && message.p !== from)) {
-      freezeFriend(who, message.p, sender.name);
+      freezeFriend(who, message.p, sender.name, plants);
     }
   }
-  if (message.k === 'ice' && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
+  if (realmOf(who.uid)?.kind === 'garden') {
+    // Only ice takes orders.
+    return;
+  }
+  if (message.k === 'ice' && !plants && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
     const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
     iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
   }
-  if (message.k === 'steal' && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
+  if (message.k === 'steal' && !plants && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
     const problem = startSteal(who, sender.name, message.p, message.t.slice(0, 60));
     if (problem) {
       tell(problem);
@@ -115,7 +124,7 @@ export function handleSnowAnswer(message) {
   }
   const name = String(message.n || 'Somebody').slice(0, 16);
   if (message.k === 'cored' && Number.isFinite(message.s)) {
-    beFrozen(name, clamp(message.s, 1, CORE_SECONDS));
+    beFrozen(name, clamp(message.s, 1, CORE_SECONDS), !!message.v);
   }
   if (message.k === 'iced' && ICE_ACTIONS.includes(message.a)) {
     const spot = isNumberList(message.p) && message.p.length === 3 ? new THREE.Vector3(...message.p) : null;

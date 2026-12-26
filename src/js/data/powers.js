@@ -124,6 +124,18 @@ export const POWERS = {
       ['Crownfall', 'crownfall'],
     ],
   },
+  plant: {
+    n: 'Thornbloom',
+    c: '#5f9a3a',
+    c2: '#e58fb0',
+    alias: /^(thorn ?bloom|plants?|nature|poison ivy)$/,
+    moves: [
+      ['Poison ivy twist', 'ivy'],
+      ['Plant creation', 'plantbuild'],
+      ['Medicine twist', 'medicine'],
+      ['Plant domain', 'garden'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -205,7 +217,17 @@ export const RESERVED_POWERS = ['gloomroot', 'mimic'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */
-export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'snowcrown', 'energy'];
+export const SCHOOL_POWERS = [
+  'fire',
+  'wind',
+  'ice',
+  'water',
+  'earth',
+  'shadow',
+  'snowcrown',
+  'plant',
+  'energy',
+];
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];

@@ -89,7 +89,7 @@ export const W = {
   dimension: 'home', // which dimension is loaded (data/dimensions.js)
   customs: [], // invented block descriptions, in id order
   moss: new Map(), // voxelIndex -> { o owner, b block before, t trap }, see world/moss.js
-  realms: [], // open Frost Realms, see world/frost-realm.js
+  realms: [], // open Frost Realms and plant domains, see world/frost-realm.js
   lastTrap: 0, // highest trap number in use
   special: new Set(), // voxel indices of blocks that act on a timer (pie cannons)
 };
@@ -122,7 +122,8 @@ export const NET = {
   queue: [], // outgoing messages, sent one at a time by net/sync.js
   hostId: null,
   others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
-  //   crown level of an active Snowcrown, frost seconds left of being frozen from inside }
+  //   crown level of an active Snowcrown, frost seconds left of being frozen from inside,
+  //   plants level of an active plant power, ivy that freeze is poison, herbs is being healed }
   unsubscribe: [],
   claims: {}, // client: who has which power, from the host (player/claims.js)
   waiting: false, // client is waiting for the host's first "init" message

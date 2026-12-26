@@ -9,8 +9,10 @@
  *   built, places the next blocks ten times a second. A higher level builds faster.
  *   Every build is remembered as { index, before, after } for each block, so that melting and "undo" put
  *   back exactly what was there.
+ *   The plant power builds the same way out of plants (X). MATTERS says what differs, and "clear my plants"
+ *   takes those builds away.
  *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm.
- * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, meltSnow.
+ * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, isClearPlants, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
@@ -19,7 +21,19 @@ import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { G, P, S, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
-import { BLOCKS, CHEST, BERRYSNOW, SNOWGLASS, SNOWLAMP } from '../data/blocks.js';
+import {
+  BLOCKS,
+  CHEST,
+  BERRYSNOW,
+  SNOWGLASS,
+  SNOWLAMP,
+  LIVEHEDGE,
+  VINEWOOD,
+  PETALS,
+  SUNPETALS,
+  DEWPANE,
+  GLOWBUD,
+} from '../data/blocks.js';
 import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, isSolid } from '../world/voxels.js';
 import { holdsSomebody } from '../world/frost-realm.js';
@@ -28,6 +42,7 @@ import { setBlocks, rememberForUndo } from '../world/edits.js';
 import { cubeGeometry } from '../entities/models.js';
 import { burst } from '../entities/particles.js';
 import { findDesign, letterDesign } from '../commands/snow-designs.js';
+import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
@@ -36,7 +51,33 @@ import { raycastBlock } from './tools.js';
 
 const REACH = 70;
 const STEP_SECONDS = 0.1;
-const FLAKES = ['#ffffff', '#eef0f2', '#e9c6cf'];
+/** The two things to build with. `find` and `letters` turn words into a design. */
+const MATTERS = {
+  snow: {
+    power: 'snowcrown',
+    key: 'Z',
+    flakes: ['#ffffff', '#eef0f2', '#e9c6cf'],
+    find: (words) => findDesign(words),
+    letters: (words) => letterDesign(words),
+    dreaming: 'in snow',
+    busy: 'Your snow is still building',
+    remove: 'melt my snow',
+    gone: 'Your snow has melted, and everything is back as it was.',
+    none: 'You have no snow builds here.',
+  },
+  plants: {
+    power: 'plant',
+    key: 'X',
+    flakes: ['#4c7a34', '#7fae3c', '#cf6f93'],
+    find: (words) => findPlantDesign(words),
+    letters: (words) => plantLetters(words),
+    dreaming: 'in plants',
+    busy: 'Your plants are still growing',
+    remove: 'clear my plants',
+    gone: 'Your plants have gone back into the ground, and everything is as it was.',
+    none: 'You have no plant builds here.',
+  },
+};
 
 /** The design waiting for a place: { name, cells, mesh }. */
 let plan = null;
@@ -48,7 +89,17 @@ let builds = [];
 let wish = 0;
 
 const ghostMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false });
-const GHOST_COLORS = { [BERRYSNOW]: '#c9607a', [SNOWGLASS]: '#a9d6cc', [SNOWLAMP]: '#ffcf80' };
+const GHOST_COLORS = {
+  [BERRYSNOW]: '#c9607a',
+  [SNOWGLASS]: '#a9d6cc',
+  [SNOWLAMP]: '#ffcf80',
+  [LIVEHEDGE]: '#6fae4a',
+  [VINEWOOD]: '#9a8a50',
+  [PETALS]: '#e58fb0',
+  [SUNPETALS]: '#f0c050',
+  [DEWPANE]: '#c8f0d0',
+  [GLOWBUD]: '#ffe9a0',
+};
 
 function dropPlan() {
   if (plan) {
@@ -98,33 +149,37 @@ function aimedCell() {
   return target && [target.x + target.n[0], target.y + target.n[1], target.z + target.n[2]];
 }
 
-const canPlace = () =>
-  activePower()?.key === 'snowcrown' && G.mode !== 'spectator' && G.role !== 'visitor' && canBuild();
+const canPlace = (matter) =>
+  activePower()?.key === MATTERS[matter].power &&
+  G.mode !== 'spectator' &&
+  G.role !== 'visitor' &&
+  canBuild();
 
 /** Find a design for the typed words and hold it ready. Tells the player what happens. */
-export async function planSnow(text) {
+export async function planSnow(text, matter = 'snow') {
+  const { find, letters, dreaming, key } = MATTERS[matter];
   const words = text.replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!words) {
     return;
   }
   const mine = ++wish;
   dropPlan();
-  const own = findDesign(words);
+  const own = find(words);
   let design = own?.exact && own.cells ? own : null;
   if (!design && canAskForSnow()) {
-    say(`Dreaming up \u201c${words}\u201d in snow\u2026`);
-    design = await askForSnow(words);
-    if (mine !== wish || !canPlace()) {
+    say(`Dreaming up \u201c${words}\u201d ${dreaming}\u2026`);
+    design = await askForSnow(words, matter);
+    if (mine !== wish || !canPlace(matter)) {
       return;
     }
   }
-  design = design || (own?.cells ? own : null) || letterDesign(words);
+  design = design || (own?.cells ? own : null) || letters(words);
   if (!design) {
     say('Type something with letters in it, like: castle');
     return;
   }
-  plan = { ...design, mesh: ghostOf(design.cells) };
-  say(`${design.name} is ready. Right-click where you want it. Press Z to type something else.`);
+  plan = { ...design, matter, mesh: ghostOf(design.cells) };
+  say(`${design.name} is ready. Right-click where you want it. Press ${key} to type something else.`);
 }
 
 /** Blocks that a build leaves alone. */
@@ -139,14 +194,14 @@ export function placeSnow() {
   if (!plan) {
     return false;
   }
-  if (!canPlace()) {
+  if (!canPlace(plan.matter)) {
     dropPlan();
     return false;
   }
   // Holding the button must not go on to place the block in your hand.
   delete buttonsDown[2];
   if (job) {
-    say('Your snow is still building. Wait until it is finished.');
+    say(`${MATTERS[job.matter].busy}. Wait until it is finished.`);
     return true;
   }
   const spot = aimedCell();
@@ -180,8 +235,10 @@ function startBuild(design, spot, mayFill) {
     return false;
   }
   const owned = activePower();
+  record.matter = design.matter || 'snow';
   job = {
     name: design.name,
+    matter: record.matter,
     cells,
     perStep: Math.max(6, Math.ceil(cells.length / (100 - owned.level * 6))),
     timer: 0,
@@ -199,7 +256,7 @@ function startBuild(design, spot, mayFill) {
 
 /** Build in front of the player, only in free cells inside `realm`. Returns the message to show. */
 export function buildHere(design, realm) {
-  if (!canPlace()) {
+  if (!canPlace('snow')) {
     return 'You can\u2019t build here.';
   }
   if (job) {
@@ -251,11 +308,11 @@ function stepJob(dt) {
       Math.floor(index / WORLD_X / WORLD_Z) + 0.5,
       (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
     );
-    burst(spot, FLAKES, 3, 1.6);
+    burst(spot, MATTERS[job.matter].flakes, 3, 1.6);
   }
   tone(500 + Math.random() * 500, 0.07, 'sine', 900);
   if (!job.cells.length) {
-    say(`${job.name} is finished. Say \u201cmelt my snow\u201d to take it away.`);
+    say(`${job.name} is finished. Say \u201c${MATTERS[job.matter].remove}\u201d to take it away.`);
     gainXp(job.owned, 4);
     tone(520, 0.6, 'triangle', 1040);
     job = null;
@@ -265,7 +322,7 @@ function stepJob(dt) {
 /** Every frame: move the picture to where you look, and go on building. */
 export function stepSnow(dt) {
   if (plan) {
-    if (!canPlace()) {
+    if (!canPlace(plan.matter)) {
       dropPlan();
     } else {
       const spot = aimedCell();
@@ -295,18 +352,25 @@ export const isMeltSnow = (text) =>
     text,
   );
 
-/** "melt my snow": put back what was there, except where somebody has changed it since. */
-export function meltSnow() {
-  job = null;
+export const isClearPlants = (text) =>
+  /^(clear|remove|delete|undo|erase|cut|take away|get rid of)\b.*\b(my|the|all)\b.*\bplants?( ?(builds?|buildings?|creations?|stuff|things?))?$/.test(
+    text,
+  );
+
+/** "melt my snow" or "clear my plants": put back what was there, except where somebody has changed it since. */
+export function meltSnow(matter = 'snow') {
+  if (job?.matter === matter) {
+    job = null;
+  }
   let count = 0;
   // Newest first, so that overlapping builds end with what was there before the first one.
-  for (const record of builds.reverse()) {
+  for (const record of builds.filter((build) => build.matter === matter).reverse()) {
     const edits = record
       .filter(([index, before, after]) => W.vox[index] === after && before !== after)
       .map(([index, before]) => [index, before]);
     count += edits.length;
     setBlocks(edits, 1);
   }
-  builds = [];
-  return count ? 'Your snow has melted, and everything is back as it was.' : 'You have no snow builds here.';
+  builds = builds.filter((build) => build.matter !== matter);
+  return count ? MATTERS[matter].gone : MATTERS[matter].none;
 }

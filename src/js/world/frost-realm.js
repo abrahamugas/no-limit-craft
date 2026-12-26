@@ -1,16 +1,16 @@
 /*
- * Frost Realms: the C move of the Snowcrown power.
+ * Frost Realms, the C move of the Snowcrown power, and plant domains, the H move of the plant power.
  *
  * What: for ten minutes a huge dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
  *   it, except its maker and their guardians, can't leave, is slower and loses health the whole time.
- * How: W.realms lists the open ones: { id, uid maker, p middle, r radius, left seconds }. The host also keeps
+ * How: W.realms lists the open ones: { id, kind, uid maker, p middle, r radius, left seconds }. The host also keeps
  *   `before` (what each castle block replaced), `queue` (blocks still to grow), `heart` (its position).
  *   Every change of the list is sent to friends as "realms" { r: rows }. The host deals with creatures in
  *   stepRealms(); every player's own game deals with that player (player/snowcrown.js); entities/realm-look.js
  *   draws the dome.
  *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
  *   uses or breaks the glowing heart in the castle.
- * Exports: REALM_SECONDS, REALM_SLOW, REALM_RADIUS, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
+ * Exports: REALM_KINDS, REALM_SECONDS, REALM_SLOW, REALM_RADIUS, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
  *   holdsSomebody, sendRealms, applyRealmRows, editsWithoutRealms.
  * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
@@ -19,8 +19,11 @@ import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
-import { REALMICE, DEEPICE, REALMHEART, BERRYSNOW, SNOWLAMP } from '../data/blocks.js';
-import { netSend, everyone } from '../net/link.js';
+import { REALMICE, DEEPICE, REALMHEART, BERRYSNOW, SNOWLAMP, GARDENHEART, VINEWOOD } from '../data/blocks.js';
+import { playerId } from '../core/identity.js';
+import { netSend, everyone, nickname, otherPlayers } from '../net/link.js';
+import { stepGardenFight } from '../entities/garden-plants.js';
+import { gardenCells } from './garden-plan.js';
 import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { voxelIndex, inWorld, isSolid } from './voxels.js';
@@ -41,6 +44,36 @@ const CREATURE_DRAIN = 0.025;
 const GROW_STEPS = 32;
 const STEP_SECONDS = 0.1;
 const FLAKES = ['#ffffff', '#cfe6e0', '#e0607f'];
+
+/**
+ * The two kinds of realm. `n` is its name, `home` where the heart is, `drains` whether it slows and wears down
+ * everybody inside. In a garden the plants fight instead (entities/garden-plants.js).
+ */
+export const REALM_KINDS = {
+  frost: {
+    n: 'Frost Realm',
+    home: 'ice castle',
+    key: 'C',
+    drains: true,
+    warning: 'The cold wears you down.',
+    cells: () => castleCells(),
+    foot: DEEPICE,
+    heart: REALMHEART,
+    flakes: FLAKES,
+  },
+  garden: {
+    n: 'Plant Domain',
+    home: 'garden',
+    key: 'H',
+    drains: false,
+    warning: 'Giant plants bite whoever stands still.',
+    cells: () => gardenCells(PAVILION),
+    foot: VINEWOOD,
+    heart: GARDENHEART,
+    flakes: ['#4c7a34', '#cf6f93', '#e0ab35'],
+  },
+};
+const KIND_KEYS = Object.keys(REALM_KINDS);
 
 let nextId = 1;
 let castle = null;
@@ -127,6 +160,7 @@ const rowOf = (realm) => [
   ...realm.p.toArray().map((value) => +value.toFixed(1)),
   realm.r,
   Math.round(realm.left),
+  KIND_KEYS.indexOf(realm.kind),
 ];
 
 export const sendRealms = (to) => netSend({ k: 'realms', ...(to ? { to } : {}), r: W.realms.map(rowOf) });
@@ -138,9 +172,10 @@ export function applyRealmRows(rows) {
   }
   W.realms = rows
     .slice(0, 40)
-    .filter((row) => Array.isArray(row) && row.length === 7 && row.every(Number.isFinite))
-    .map(([id, uid, x, y, z, r, left]) => ({
+    .filter((row) => Array.isArray(row) && row.length === 8 && row.every(Number.isFinite))
+    .map(([id, uid, x, y, z, r, left, kind]) => ({
       id,
+      kind: KIND_KEYS[kind] || 'frost',
       uid,
       p: new THREE.Vector3(x, y, z),
       r: clamp(r, 1, REALM_RADIUS),
@@ -161,14 +196,15 @@ export function holdsSomebody(x, y, z, bodies) {
   );
 }
 
-function openRealm(who) {
+function openRealm(who, kind) {
+  const { n, cells, foot, key, heart: heartBlock } = REALM_KINDS[kind];
   const p = new THREE.Vector3(
     Math.floor(who.p.x) + 0.5,
     Math.floor(who.p.y + 0.1),
     Math.floor(who.p.z) + 0.5,
   );
   if (W.realms.some((other) => other.p.distanceTo(p) < other.r + REALM_RADIUS)) {
-    return 'Another Frost Realm is too close.';
+    return `Another realm is too close for your ${n}.`;
   }
   const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(p) < CASTLE_REACH)];
   const wanted = new Map();
@@ -179,11 +215,11 @@ function openRealm(who) {
     }
     return false;
   };
-  for (const [dx, dy, dz, block] of castleCells()) {
+  for (const [dx, dy, dz, block] of cells()) {
     const [x, y, z] = [Math.floor(p.x) + dx, p.y + dy, Math.floor(p.z) + dz];
     add(x, y, z, block);
     // On a slope the lowest blocks grow down to the ground.
-    for (let deeper = 1; dy === 0 && deeper < 12 && add(x, y - deeper, z, DEEPICE); deeper++);
+    for (let deeper = 1; dy === 0 && deeper < 12 && add(x, y - deeper, z, foot); deeper++);
   }
   // There is always a heart, even where the pavilion stands in a hill: it is the way out.
   const [heartX, heartZ] = [Math.floor(p.x), Math.floor(p.z) + PAVILION];
@@ -193,7 +229,7 @@ function openRealm(who) {
   }
   const heart = voxelIndex(heartX, heartY, heartZ);
   if (inWorld(heartX, heartY, heartZ) && !isSolid(heartX, heartY, heartZ)) {
-    wanted.set(heart, REALMHEART);
+    wanted.set(heart, heartBlock);
   }
   const before = new Map();
   for (const [index, block] of wanted) {
@@ -202,6 +238,7 @@ function openRealm(who) {
   const queue = [...wanted].sort((a, b) => a[0] - b[0]);
   W.realms.push({
     id: nextId++,
+    kind,
     uid: who.uid,
     p,
     r: REALM_RADIUS,
@@ -213,7 +250,7 @@ function openRealm(who) {
     heart,
   });
   sendRealms();
-  return `Your Frost Realm is open for ${REALM_SECONDS / 60} minutes. Press C again to close it.`;
+  return `Your ${n} is open for ${REALM_SECONDS / 60} minutes. Press ${key} again to close it.`;
 }
 
 /** Host: put everything back. */
@@ -233,19 +270,19 @@ export function endRealm(realm) {
       W.edits.delete(index);
     }
   }
-  burst(realm.p, FLAKES, 90, 10);
+  burst(realm.p, REALM_KINDS[realm.kind].flakes, 90, 10);
   tone(700, 1.1, 'triangle', 90);
   sendRealms();
 }
 
-/** Host: C was pressed by `who` { uid, p }. Returns the message to show them. */
-export function toggleRealm(who) {
+/** Host: `who` { uid, p } opens a realm of this kind, or closes the one they have. Returns the message to show them. */
+export function toggleRealm(who, kind = 'frost') {
   const open = realmOf(who.uid);
   if (open) {
     endRealm(open);
-    return 'Your Frost Realm is gone, and everything is back as it was.';
+    return `Your ${REALM_KINDS[open.kind].n} is gone, and everything is back as it was.`;
   }
-  return openRealm(who);
+  return openRealm(who, kind);
 }
 
 /** Host: somebody at `position` used the heart. */
@@ -258,6 +295,7 @@ export function endRealmByHeart(position) {
 
 /** Hold, slow down and drain the creatures inside. */
 function stepCaught(realm, dt) {
+  const { drains } = REALM_KINDS[realm.kind];
   for (const creature of [...E.mobs]) {
     if (creature.owner === realm.uid || creature.gone) {
       continue;
@@ -269,7 +307,9 @@ function stepCaught(realm, dt) {
     } else if (creature.caught !== realm.id || distance > realm.r + 20) {
       continue;
     }
-    creature.st.realm = 0.3;
+    if (drains) {
+      creature.st.realm = 0.3;
+    }
     if (distance > realm.r - 0.8) {
       // The wall of the dome: slide along it, but never through.
       const flat = away.clone().setY(0).normalize();
@@ -282,7 +322,7 @@ function stepCaught(realm, dt) {
       }
       creature.gp = null;
     }
-    if (!(creature.k === 'tickler' && G.set.tickSafe) && !creature.owner) {
+    if (drains && !(creature.k === 'tickler' && G.set.tickSafe) && !creature.owner) {
       creature.hp -= creature.t.hp * CREATURE_DRAIN * dt;
       if (creature.hp <= 0) {
         burst(creature.p, FLAKES, 30, 4);
@@ -311,7 +351,7 @@ function grow(realm, dt) {
     const free = W.vox[index] === realm.before.get(index).was && !holdsSomebody(x, y, z, bodies);
     if (!free && index === realm.heart && W.vox[index] === realm.before.get(index).was) {
       // Somebody stands in the way. Try again until they move.
-      later.push([index, REALMHEART]);
+      later.push([index, REALM_KINDS[realm.kind].heart]);
     } else if (!free) {
       realm.before.delete(index);
     }
@@ -337,13 +377,21 @@ export function stepRealms(dt) {
   for (const realm of [...W.realms]) {
     grow(realm, dt);
     const heartGrown = realm.before.has(realm.heart) && !realm.queue.some(([index]) => index === realm.heart);
-    const broken = heartGrown && W.vox[realm.heart] !== REALMHEART;
+    const broken = heartGrown && W.vox[realm.heart] !== REALM_KINDS[realm.kind].heart;
     if (realm.left <= 0 || broken || !here.has(realm.uid)) {
       endRealm(realm);
       continue;
     }
     stepCaught(realm, dt);
   }
+  stepGardenFight(
+    W.realms.filter(({ kind }) => kind === 'garden'),
+    dt,
+    (uid) =>
+      uid === playerId()
+        ? nickname()
+        : otherPlayers().find((friend) => friend.uid === uid)?.name || 'Somebody',
+  );
 }
 
 /** The edits to save (W.edits, or a list of them), as if no castle were standing. */
