@@ -25,7 +25,8 @@
         <h1>No Limit Craft</h1>
         <div class="tabs row">
           <button data-tab="play" aria-pressed="true">Worlds</button><button data-tab="new">New world</button
-          ><button data-tab="join">Join a friend</button><button data-tab="set">Settings</button>
+          ><button data-tab="join">Join a friend</button><button data-tab="invite">Invite player</button
+          ><button data-tab="set">Settings</button>
         </div>
         <section class="panel" id="t-play">
           <div id="worlds"></div>
@@ -48,8 +49,10 @@
         </section>
         <section class="panel form" id="t-join" hidden>
           <label>Your name in the game<input id="nick" maxlength="16" /></label>
-          <div id="hosts"></div>
+          <p id="joinsay" role="status" hidden></p>
+          <div id="hosts" class="form"></div>
         </section>
+        <section class="panel" id="t-invite" hidden></section>
         <section class="panel form" id="t-set" hidden><div class="sets form"></div></section>
         <p class="row"><claude-share></claude-share></p>
       </div>

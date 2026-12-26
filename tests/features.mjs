@@ -372,7 +372,7 @@ for (const name of ['Frosthold', 'Skyreach', 'Tidehollow', 'Stoneheart', 'Umbra'
 await say('go home');
 await run('window.__nlc.quitToMenu();');
 await page.reload();
-await page.click('#menu button:has-text("Play")');
+await page.click('#quick');
 await tick();
 check(
   'powers survive a reload',

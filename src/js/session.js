@@ -53,8 +53,8 @@ import { cleanWins, stopDuel } from './player/duel.js';
 import { clearDanger } from './player/eye.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
-import { otherPlayers } from './net/link.js';
-import { leaveWorld } from './net/connection.js';
+import { friendsAreHere, otherPlayers } from './net/link.js';
+import { leaveWorld, welcomeGuests } from './net/connection.js';
 import { sendWorldTo } from './net/messages.js';
 import { say } from './ui/log.js';
 import { drawHud } from './ui/hud.js';
@@ -222,6 +222,7 @@ export function playWorld(world) {
   if (isNew && !W.sites.length) {
     say('Press T to type a command, E for items, M for the menu.');
   }
+  welcomeGuests(world);
 }
 
 /** Stand at the start of the place that was just loaded, keeping everything the player carries. */
@@ -253,7 +254,7 @@ export function travelTo(dimension) {
 
 /** The castle setting changed: build the world again with or without castles. */
 export function reloadCastles() {
-  if (!G.on || NET.room || W.dimension !== 'home' || !W.sites.length) {
+  if (!G.on || friendsAreHere() || W.dimension !== 'home' || !W.sites.length) {
     return;
   }
   reloadHome();
@@ -267,8 +268,8 @@ export function resizeSchool(bigger) {
   if (!!schoolSite() === bigger) {
     return bigger ? 'The PowerSchool is big already.' : 'The PowerSchool is small already.';
   }
-  if (NET.room) {
-    return 'Friends are here. Close the world to friends first, because the land is built again.';
+  if (friendsAreHere()) {
+    return 'Friends are here. Wait until they have left, because the land is built again.';
   }
   reloadHome(bigger ? growSchool : shrinkSchool);
   return bigger
