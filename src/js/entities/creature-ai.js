@@ -15,7 +15,7 @@
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 a gold statue).
+ *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 a gold statue, 2048 turning into a servant).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -28,12 +28,14 @@ import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
 import { voxelIndex, groundY, onLand, readCell } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
+import { trapOwner } from '../world/moss.js';
 import { moveAndSlide, blockAt, touchedEffects } from './physics.js';
 import { creatureBox, pushAway, shapesFor } from './bumping.js';
 import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
+import { rot } from './servants.js';
 import { CORE_SLOW, stepCore } from './core-frost.js';
 import { GOLD_FLAG } from './gold.js';
 import { REALM_SLOW } from '../world/frost-realm.js';
@@ -199,7 +201,8 @@ const packFlags = (status, ivy) =>
   (status.work > 0 ? 64 : 0) |
   (status.rise > 0 ? 128 : 0) |
   (status.core > 0 ? 256 : 0) |
-  (status.core > 0 && ivy ? 512 : 0);
+  (status.core > 0 && ivy ? 512 : 0) |
+  (status.rot > 0 ? 2048 : 0);
 
 /** Gold stands where it is, or falls down. Its other states wait until it is free. */
 function stepStatue(creature, dt) {
@@ -259,7 +262,9 @@ export function stepCreature(creature, dt, players) {
     creature.pin = creature.pin || creature.p.clone();
     creature.p.copy(creature.pin);
     creature.v.set(0, 0, 0);
+    creature.trapBy = creature.trapBy || trapOwner(creature.trap);
     creature.flags = packFlags(status, creature.ivy) | 4;
+    rot(creature, creature.trapBy, dt);
     return;
   }
 

@@ -43,10 +43,11 @@ check(
   'golems rise around whoever is caught',
   await state(`${golems}.length > 0 && ${golems}.every((g) => g.owner && g.born)`),
 );
+// After ten seconds they are servants instead, see tests/servants.mjs.
+check('the moss drains animals too', await state(`!E.mobs.some((m) => m.k === 'cow' && m.hp === m.t.hp)`));
 await tick(160);
 check('they and the moss beat an enemy', await state(`!E.mobs.some((m) => m.k === 'zombie')`));
 check('the health goes to you', await state('P.hp > 9'), await state('P.hp'));
-check('the moss drains animals too', await state(`!E.mobs.some((m) => m.k === 'cow' && m.hp === m.t.hp)`));
 await run('window.__nlc.saveWorld();');
 check(
   'the domain and its golems are not saved',

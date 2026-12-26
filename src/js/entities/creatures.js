@@ -22,6 +22,8 @@
  *   gone is set when a creature is removed, home is a point it keeps close to, wild marks creatures that
  *   appeared by themselves and may vanish again when nobody is near, life is seconds until a training
  *   dummy vanishes (0 for ever).
+ *   rot is how many seconds moss has worked on it, soul the name of the player inside a moss body, see
+ *   entities/servants.js. An owner on any other type than a Cairnroot makes it a servant.
  *   gold is the hits that a gold statue still takes, 0 for a living creature (entities/gold.js).
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
@@ -293,7 +295,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
   if (creature.owner && !isStatue && effect !== 'spark' && !(P.fx.golemNote > 0)) {
     P.fx.golemNote = 8;
     say(
-      'That does nothing to a Cairnroot. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.',
+      `That does nothing to a ${creature.k === 'cairnroot' ? 'Cairnroot' : 'servant of the moss'}. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.`,
     );
   }
   damage *= snowDamage() * hitFactor();

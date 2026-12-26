@@ -7,7 +7,7 @@
  *   creature (entities/moss-trap.js): breaking one piece takes the whole trap away and frees the creature.
  *   Every change is made by the host and collected in `pending`; flushMoss() sends it to friends as "moss"
  *   rows [index, block, owner, trap], where owner 0 means "this is no longer moss".
- * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, newTrap, flushMoss, stepMoss,
+ * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, openTrap, trapOwner, newTrap, flushMoss, stepMoss,
  *   sendMossTo, applyMossRows, packMoss, unpackMoss.
  * Careful: setBlocks() and received edits skip moss (world/edits.js, net/messages.js), which is what makes
  *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss and breaks as usual.
@@ -106,6 +106,9 @@ export function growPatch(owner, index, radius, players) {
   return placeMoss(owner, cells);
 }
 
+/** Who grew this trap. Only for creatures that were loaded with the world. */
+export const trapOwner = (trap) => [...W.moss.values()].find((piece) => piece.t === trap)?.o || -1;
+
 export const newTrap = () => ++W.lastTrap;
 
 function restore(index, block) {
@@ -114,7 +117,7 @@ function restore(index, block) {
 }
 
 /** Take a whole trap away and let its creature go. */
-function openTrap(trap) {
+export function openTrap(trap) {
   for (const [index, piece] of [...W.moss]) {
     if (piece.t === trap) {
       restore(index, piece.b);

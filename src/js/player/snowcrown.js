@@ -280,6 +280,9 @@ function beCaught(realm, kind) {
 
 /** Somebody else's realm: you can't walk out, and it wears you down. */
 function stepCaught(dt) {
+  if (P.turned) {
+    return;
+  }
   const mine = playerId();
   const realm = W.realms.find((candidate) => {
     const held = REALM_KINDS[candidate.kind].sealed ? Infinity : candidate.r + 25;
@@ -362,6 +365,9 @@ export function stepSnowcrown(dt) {
 /** After being knocked out, or in another world: nothing holds you any more, and your own realm ends. */
 export function clearSnowcrown() {
   P.fx.core = 0;
+  // Moss that held you stays behind, empty.
+  P.moss = null;
+  P.rot = 0;
   if (P.caught && REALM_KINDS[caughtKind()].sealed) {
     // There is no way out of that one, but it leaves you alone for a moment.
     P.fx.breath = BREATH_SECONDS;

@@ -22,6 +22,7 @@ const COLD_CREATURES = [
   'bogblob',
   'dummy',
   'cairnroot',
+  'mossbody',
 ];
 const BURNING = /\b(lava|magma|fire|campfire|torch|ember)\b/i;
 

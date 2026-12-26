@@ -152,7 +152,7 @@ export function revokeFrom(uid, power) {
 function forgetGloomroot(uid) {
   if (G.world.gloom?.includes(uid)) {
     G.world.gloom = G.world.gloom.filter((id) => id !== uid);
-    dismissGuardians(uid);
+    dismissGuardians(uid, true);
   }
 }
 

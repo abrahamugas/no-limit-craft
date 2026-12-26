@@ -32,6 +32,7 @@ const FOR_ALL = [
   ['Stop growing golems', 'still'],
   ['Start growing golems', 'grow'],
   ['Send them all away', 'leave'],
+  ['Let my servants go', 'free'],
 ];
 
 export function openTaskBox(guardian) {

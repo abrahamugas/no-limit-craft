@@ -194,6 +194,10 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
+  if (P.turned && !['KeyM', 'KeyT', 'Slash', 'Enter'].includes(code)) {
+    // A servant of the moss can only look around.
+    return;
+  }
   if (/^(Arrow|Space|Tab)/.test(code)) {
     event.preventDefault();
   }
@@ -273,6 +277,9 @@ function wireTouchButton(button) {
   const action = button.dataset.a;
   button.onpointerdown = (event) => {
     event.preventDefault();
+    if (P.turned) {
+      return;
+    }
     if (heldKey) {
       keysDown[heldKey] = 1;
       if (heldKey === 'Space') {

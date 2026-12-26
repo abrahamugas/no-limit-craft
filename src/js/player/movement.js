@@ -66,6 +66,10 @@ function takeBitesAndHeal(dt) {
 }
 
 export function stepPlayer(dt) {
+  if (P.turned) {
+    // A servant only watches: player/corruption.js moves them along with their body.
+    return;
+  }
   const spectating = G.mode === 'spectator';
   const suit = wornSuit() || {};
   const touched = spectating ? new Set() : touchedEffects(P.p);

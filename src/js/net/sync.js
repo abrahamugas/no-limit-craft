@@ -9,8 +9,8 @@
  *                   With more than 144 creatures one full pass takes several rounds.
  *     every 250 ms  tell each other who has which power, if that changed (player/claims.js).
  * Exports: startNetworkTimers.
- * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags, owner]; flag bit 32 means "angry"
- *   and owner is only there for guardians.
+ * Careful: a creature row is [id, type key, x, y, z, yaw, size, flags, owner, soul]; flag bit 32 means "angry"
+ *   and owner is only there for guardians and servants, and soul (a player's name) for moss bodies.
  *   Chunks carry `o` (offset of the first row) and `l` (true on the last chunk) so clients can remove
  *   creatures that were not mentioned in a full pass. An empty world still sends one empty chunk.
  */
@@ -21,6 +21,7 @@ import { lendablePowers } from '../player/form.js';
 import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stormLevel, stormState } from '../player/storm.js';
+import { mossGrowth } from '../player/corruption.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
 import { singularityLevel } from '../player/singularity.js';
@@ -51,7 +52,8 @@ function publishPresence() {
         n: nickname(),
         p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
         a: P.armor,
-        m: G.mode,
+        m: P.turned ? 'spectator' : G.mode,
+        d: +mossGrowth().toFixed(1),
         h: isHidden() ? 1 : 0,
         u: playerId(),
         f: P.form?.key || '',
@@ -92,6 +94,7 @@ function broadcastCreatures() {
     +creature.s.toFixed(2),
     (creature.flags || 0) | (creature.mad > 0 ? 32 : 0),
     ...(creature.owner ? [creature.owner] : []),
+    ...(creature.soul ? [creature.soul] : []),
   ];
   let messages = 0;
   do {

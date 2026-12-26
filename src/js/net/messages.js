@@ -11,8 +11,9 @@
  *     egg { m type, p [x, y, z], l }               spawn a creature (l: a training dummy that vanishes)
  *     bomb { p, d }                                my explosion, apply it to creatures
  *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
+ *     grow { p peer id }                           my moss closes around this player
  *     unmoss { i index } or { all }                break my moss, or clear all of it
- *     raise { c call, still, grow, leave or burst }   two more guardians, or an order for all of mine
+ *     raise { c call, still, grow, leave, burst or free, t whom }   two more guardians, or an order for all of mine
  *     strike { p peer id, d damage, f effect }     I hit a player (player/golem-burst.js)
  *     task { i creature id, t text, b both }       a task for my guardians
  *     cmd { t text }                               run this world command for me
@@ -41,7 +42,7 @@
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
  *   Snowcrown's messages are listed in net/snow-messages.js, the storm's in net/storm-messages.js and those of
  *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
- *   alchemy in net/alchemy-messages.js.
+ *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js.
  *   From anyone:
  *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
@@ -71,6 +72,7 @@ import {
   curseIfDemon,
 } from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
+import { isTurned } from '../entities/servants.js';
 import { showBloom } from '../entities/bloom.js';
 import { setCount } from '../entities/rootburst.js';
 import { beStruck, beThorny, showRootbursts, strikeForPlayer } from '../player/golem-burst.js';
@@ -90,7 +92,8 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
 import { beginPlaying, arrive } from '../session.js';
-import { netSend } from './link.js';
+import { netSend, everyone } from './link.js';
+import { handleMossAnswer, handleMossReport } from './moss-messages.js';
 import { mayEnter } from './invites.js';
 import { accountOf, newcomerRank } from './away.js';
 import { handleOut, isOut } from './removing.js';
@@ -176,10 +179,10 @@ function applyCreatureRows(message) {
   }
   const byId = new Map(E.mobs.map((creature) => [creature.id, creature]));
   for (const row of message.m) {
-    if (!Array.isArray(row) || !CREATURES[row[1]] || !row.slice(2).every(isNumber)) {
+    if (!Array.isArray(row) || !CREATURES[row[1]] || !row.slice(2, 9).every(isNumber)) {
       continue;
     }
-    const [id, key, x, y, z, yaw, size, flags, owner] = row;
+    const [id, key, x, y, z, yaw, size, flags, owner, soul] = row;
     NET.seenMobIds?.add(id);
     let creature = byId.get(id);
     if (!creature) {
@@ -194,8 +197,9 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | GOLD_FLAG);
+    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | 2048 | GOLD_FLAG);
     creature.owner = owner || 0;
+    creature.soul = typeof soul === 'string' ? soul.slice(0, 16) : '';
     creature.mad = flags & 32 ? 1 : 0;
   }
   if (message.l && NET.seenMobIds) {
@@ -275,6 +279,7 @@ function handleHostMessage(message) {
   handleSnowAnswer(message);
   handleStormAnswer(message);
   handlePlantAnswer(message);
+  handleMossAnswer(message);
   handleSingularityAnswer(message);
   handleAlchemyAnswer(message);
   if (message.to === NET.me) {
@@ -422,13 +427,18 @@ function handleGloomroot(from, message, role) {
     const creature = E.mobs.find((candidate) => candidate.id === message.c);
     if (creature && creature.p.distanceTo(who.p) < 60) {
       growForPlayer(who, { creature });
+    } else if (NET.others.has(message.p) || message.p === NET.me) {
+      const prey = everyone().find(({ id }) => id === message.p);
+      if (message.p !== from && prey.p.distanceTo(who.p) < 60) {
+        growForPlayer(who, { player: message.p });
+      }
     } else if (readCell(message.i) && isNumber(message.r)) {
       growForPlayer(who, { index: message.i }, clamp(message.r, 1, 3));
     }
   }
   if (message.k === 'raise') {
     if (message.c) {
-      orderForPlayer(who, message.c);
+      orderForPlayer(who, message.c, String(message.t ?? '').slice(0, 60));
     } else {
       raiseForPlayer(who);
     }
@@ -555,9 +565,17 @@ export function handleMessage(from, message) {
     checkPowers(NET.others.get(from), message.l);
     return;
   }
+  if (NET.hosting && ['snared', 'turned'].includes(message.k)) {
+    handleMossReport(from, message);
+    return;
+  }
   // So can visitors be Demons, who are knocked out like everybody else.
   if (message.k === 'undemon' && NET.hosting) {
     handleSingularityRequest(from, message, role);
+    return;
+  }
+  if (NET.hosting && isTurned(from)) {
+    // A servant of the moss can only watch.
     return;
   }
   if (NET.hosting && handleStealAnswer(from, message)) {

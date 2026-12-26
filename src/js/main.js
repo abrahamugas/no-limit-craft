@@ -58,6 +58,9 @@ import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
 import { stepStorm } from './player/storm.js';
 import { drawStorms } from './entities/storm-look.js';
+import { mossGrowth, stepCorruption } from './player/corruption.js';
+import { stepServants } from './entities/servants.js';
+import { drawMoss } from './entities/servant-look.js';
 import { stepPlants } from './player/plants.js';
 import { stepAlchemy } from './player/alchemy.js';
 import { stepGolden } from './player/golden.js';
@@ -202,6 +205,7 @@ function animateFriends(dt) {
     friend.vines = wound ? (friend.vines || 0) + dt : 0;
     drawVines(friend.g, wound, friend.vines);
     drawCore(friend.g, friend.frost > 0 && !friend.ivy ? 1.05 - friend.frost / CORE_SECONDS : 0);
+    drawMoss(friend.g, friend.moss || 0);
     drawEffects(friend.g, isDemon(friend.uid), friend.effects, clockAround);
     drawGold(friend.g, friend.gold);
     friend.g.position.copy(friend.p);
@@ -221,6 +225,7 @@ function drawOwnBody(dt) {
   const poisoned = P.fx.core > 0 && P.coreIvy;
   drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
+  drawMoss(S.me, mossGrowth());
   drawEffects(S.me, isDemon(playerId()), Object.keys(P.effects), S.clock);
   drawGold(S.me, !!P.gold);
   S.me.position.copy(P.p);
@@ -255,7 +260,7 @@ function placeGameCamera(dt) {
   eye.y += eyeHeight();
   camera.rotation.order = 'YXZ';
   camera.rotation.set(P.pitch, P.yaw + Math.PI, 0);
-  const showBody = S.third && G.mode !== 'spectator';
+  const showBody = S.third && G.mode !== 'spectator' && !P.turned;
   if (showBody) {
     thirdPersonView(eye, dt);
   }
@@ -313,6 +318,7 @@ function step(dt) {
     stepTempBlocks(dt);
     stepSnow(own);
     stepSnowcrown(own);
+    stepCorruption(own);
     stepPlants(own);
     stepAlchemy(dt);
     stepRealms(dt);
@@ -323,6 +329,7 @@ function step(dt) {
     if (!NET.client) {
       stepSpawnQueue(dt);
       simulateWorld(dt);
+      stepServants();
       stepMoss(dt);
     } else {
       followHostCreatures(dt);

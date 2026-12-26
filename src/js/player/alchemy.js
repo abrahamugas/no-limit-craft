@@ -222,7 +222,7 @@ export function poundForPlayer(who, peerIds, level) {
 
 export function bePounded(name, damage) {
   seeComing(name, () => {
-    if (G.mode === 'spectator' || P.gold) {
+    if (G.mode === 'spectator' || P.gold || P.turned) {
       return;
     }
     if (!P.fly) {
@@ -350,7 +350,7 @@ function stepWave(wave, dt) {
 
 /** The golden circle reached the local player. The energy eye gives them time to get out of it. */
 export function beGilded(name, p) {
-  if (P.gold || G.mode === 'spectator') {
+  if (P.gold || P.turned || G.mode === 'spectator') {
     return;
   }
   seeComing(name, () => turnMeToGold(name), { p, isHit: () => inWave(P.p, p, GILD_REACH) });

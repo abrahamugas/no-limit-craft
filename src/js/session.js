@@ -46,6 +46,7 @@ import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.j
 import { SCHOOL_VERSION } from './world/sites.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
+import { forgetServants } from './entities/servants.js';
 import { clearPlants } from './player/plants.js';
 import { clearAlchemy } from './player/alchemy.js';
 import { forgetBroken } from './world/broken.js';
@@ -106,6 +107,8 @@ function leavePlace() {
   forgetSnow();
   P.caught = 0;
   P.freed = 0;
+  P.moss = null;
+  P.rot = 0;
   P.fx.core = 0;
   clearPlants();
   clearSprouts();
@@ -145,6 +148,7 @@ export function beginPlaying(world) {
     fx: {},
     form: null,
     storm: null,
+    turned: null,
     still: 0,
     rush: [],
     powers: cleanPowers(own.powers),
@@ -156,6 +160,7 @@ export function beginPlaying(world) {
     marks: cleanMarks(own.marks),
   });
   S.third = false;
+  forgetServants();
   leavePlace();
   const position = placeOf(world, W.dimension).pos;
   if (position) {
@@ -368,8 +373,8 @@ export function saveWorld() {
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
-      // Those of a Gloom Domain go with it, and the domain isn't saved.
-      ...E.mobs.filter((creature) => creature.owner && !creature.domain),
+      // Those of a Gloom Domain go with it, and the domain isn't saved. Players in a moss body are free next time.
+      ...E.mobs.filter((creature) => creature.owner && !creature.domain && !creature.soul),
     ].map((creature) => [
       creature.was || creature.k,
       +creature.p.x.toFixed(1),

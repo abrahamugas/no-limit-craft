@@ -4,12 +4,22 @@
 
 | Key    | Does                                                                                                                                                                                            |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature is trapped in moss and does not change                                                   |
+| Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature or another player is trapped in moss, and turns into your servant after 10 seconds       |
 | X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                  |
 | Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
 | H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again                                                                                                          |
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
+
+**Servants.** Whoever is held by your moss for 10 seconds, in a trap from C or in your Gloom Domain, is corrupted: moss creeps over them and then they serve you.
+
+- **Creatures** keep their own kind and grow mossy. You can have 100 of them; more are only held. Straw dummies, a safe Tickler and teachers don't turn. They are saved with the world and travel with you.
+- **Players** become a moss body with their name above it. They see through its eyes and can look around, but can't walk, fight, use powers or give commands. The menu still works, so they can leave the world, and the body goes with them. A moss body isn't saved.
+- **They work like golems.** Servants guard you, fight your enemies and take the same tasks: punch one, or say "golems, dance". A servant hits for 15. They don't attack players. The burst and "send my golems away" leave them alone.
+- **They are as tough as golems.** Only the Sparkstone pickaxe breaks one, in five hits. When a moss body breaks, its player starts again at their starting place with full health.
+- **Letting go:** "let sam go", "free the zombies" or "let my servants go", or the button in the task box. There is no time limit. Leaving the world, losing the power or giving up the power also frees them. A creature you let go isn't turned by the domain again, only by a new trap.
+- **The headmaster never turns.** A friend with Gloomroot can hold them, not more. Players in creative or spectator mode can't be trapped.
+- The [energy eye](energy-eye.md) gives its owner time to step away before the moss closes. The moss on somebody shrinks again when they get out in time.
 
 **Golems out of the moss.** A patch of your own moss of 5 by 5 blocks, on the ground or on a wall, makes one more Cairnroot every 10 seconds. There is no limit, and they don't count towards the 100 of X.
 
@@ -77,6 +87,7 @@ Anything else is tried as a normal command, which needs permission for commands:
 - `player/gloomroot.js` reads the keys and does the work for any player.
 - `world/moss.js` keeps who grew each piece and what was there before. `world/edits.js` skips those cells, which is what makes them unbreakable.
 - `entities/moss-trap.js` builds a trap. `entities/creature-ai.js` holds a trapped creature in place.
+- `entities/servants.js` decides who turns and who goes free. `player/corruption.js` is what happens to a player in their own game, `net/moss-messages.js` the messages and `entities/servant-look.js` the moss on them.
 - `entities/guardians.js` carries out tasks and `commands/guardian-tasks.js` understands them. `ui/task-box.js` is the box.
 - `entities/moss-golems.js` looks for patches and lets golems climb out. `entities/golem-herd.js` draws the nearest 110 together in a few draw calls, and `entities/crowd.js` draws the others as three boxes.
 - Golems near you stand on rings around you, so that a crowd doesn't stand in one spot.
@@ -86,4 +97,4 @@ Anything else is tried as a normal command, which needs permission for commands:
 - `core/identity.js` gives each browser a lasting number, so moss and guardians still know their owner after a reload.
 - With friends, the host does everything and checks each request (`net/messages.js`). `G.world.gloom` lists the players it was given to.
 
-**Limits.** At most 20,000 pieces of moss in one place. Other players can't be trapped. Golems travel along to other dimensions, except trapped ones. There is no limit to golems from moss, so a very large number slows the game down in the end. Measured in a test browser: the game's own work for each frame took 0.4 ms with 100 golems, 1.5 ms with 1,000, 3 ms with 3,000 and 10 ms with 10,000 (16 ms is the most for 60 frames a second). A slow computer can take several times longer, so expect it to be felt somewhere from 2,000 to 3,000 there. The graphics card was not measured. Friends get new positions for about 500 creatures a second, so with 1,000 golems each one moves only every 2 seconds on a friend's screen. No moss in adventure mode. Someone who opens the game in another browser counts as another player and can't break their old moss.
+**Limits.** At most 20,000 pieces of moss in one place. Golems travel along to other dimensions, except trapped ones. There is no limit to golems from moss, so a very large number slows the game down in the end. Measured in a test browser: the game's own work for each frame took 0.4 ms with 100 golems, 1.5 ms with 1,000, 3 ms with 3,000 and 10 ms with 10,000 (16 ms is the most for 60 frames a second). A slow computer can take several times longer, so expect it to be felt somewhere from 2,000 to 3,000 there. The graphics card was not measured. Friends get new positions for about 500 creatures a second, so with 1,000 golems each one moves only every 2 seconds on a friend's screen. No moss in adventure mode. Someone who opens the game in another browser counts as another player and can't break their old moss.

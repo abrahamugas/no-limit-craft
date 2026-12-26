@@ -11,6 +11,9 @@
  */
 import { CORE_SECONDS, drawCore } from './core-frost.js';
 import { drawVines } from './vines.js';
+import { ROT_SECONDS, isServant } from './servants.js';
+import { drawMoss, nameServant } from './servant-look.js';
+import { P } from '../core/state.js';
 import { GOLD_FLAG, drawGold } from './gold.js';
 
 export function drawCreature(creature, dt, clock) {
@@ -60,6 +63,14 @@ export function drawCreature(creature, dt, clock) {
   drawCore(group, ivy ? 0 : coldFor / CORE_SECONDS, upright ? 0.5 : 0.7, upright ? 1.6 : 0.9);
   drawVines(group, ivy ? 'ivy' : '', coldFor / 2, upright ? 0.45 : 0.75, upright ? 1.6 : 0.9);
 
+  const data = group.userData;
+  data.rot = flags & 2048 ? Math.min(1, (data.rot || 0) + dt / ROT_SECONDS) : 0;
+  if (look !== 'cairn') {
+    drawMoss(group, isServant(creature) ? 1 : data.rot, upright ? 0.34 : 0.42, upright ? 1.6 : 1);
+    nameServant(group, creature.soul);
+  }
+  // Nobody sees the body they look out of.
+  group.visible = creature.id !== P.turned?.id;
   const isGold = !!(flags & GOLD_FLAG);
   drawGold(group, isGold);
   if (isGold) {
