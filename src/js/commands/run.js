@@ -29,6 +29,7 @@ import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
+import { isDemonCommand, runDemonCommand } from '../player/demon.js';
 import { isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import {
   isClearMoss,
@@ -119,6 +120,13 @@ export async function runCommand(raw, noAI) {
   }
   if (isClearPlants(whole) && G.role !== 'visitor') {
     say(meltSnow('plants'));
+    return;
+  }
+  if (isDemonCommand(whole)) {
+    const answer = runDemonCommand(whole);
+    if (answer) {
+      say(answer);
+    }
     return;
   }
   // Using your own power in words needs no permission either.

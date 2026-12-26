@@ -2,7 +2,7 @@
  * The heads-up display.
  *
  * What: the hotbar, the name of the held item, the health bar, the world info in the corner, the
- *   red flash when hurt and the frost around the screen (Snowcrown).
+ *   red flash when hurt, the frost around the screen (Snowcrown) and the potions and curses you are under.
  * How: drawHud() rebuilds the nine hotbar buttons from P.bar and is called whenever the inventory,
  *   selection, mode or rank changes. updateHudEveryFrame() only touches the cheap, always-changing
  *   bits (info text, health width, hurt flash).
@@ -10,11 +10,15 @@
  * Careful: drawHud() does nothing while the menu is showing (G.on is false). Item counts are hidden in
  *   creative mode and for weapons and suits. The health bar is only shown when the player can be hurt.
  */
-import { $ } from '../core/utils.js';
+import { $, el } from '../core/utils.js';
+import { playerId } from '../core/identity.js';
 import { G, P, playerIsTarget } from '../core/state.js';
+import { EFFECTS } from '../data/effects.js';
 import { otherPlayers } from '../net/link.js';
 import { itemName, isInfinite } from '../player/inventory.js';
 import { refreshHand } from '../player/hand.js';
+import { isDemon } from '../player/demon.js';
+import { shownEffects } from '../player/effects.js';
 import { challengeStatus } from '../player/challenges.js';
 import { makeIcon } from './icons.js';
 import { caughtKind } from '../player/snowcrown.js';
@@ -51,6 +55,28 @@ export function drawHud() {
   refreshHand();
 }
 
+let shownList = '';
+
+/** The potions and curses on the player, at the top right. Only drawn again when a text changes. */
+function drawEffectList() {
+  const rows = shownEffects().map((key) => {
+    const left = P.effects[key];
+    return [key, left > 0 ? `${EFFECTS[key].n} ${Math.ceil(left)} s` : EFFECTS[key].n];
+  });
+  const demon = isDemon(playerId());
+  const list = JSON.stringify([demon, rows]);
+  if (list === shownList) {
+    return;
+  }
+  shownList = list;
+  $('effects').replaceChildren(
+    ...(demon ? [el('b', { textContent: 'Demon' })] : []),
+    ...rows.map(([key, textContent]) =>
+      el('span', { className: EFFECTS[key].good ? '' : 'bad', style: `--c:${EFFECTS[key].c}`, textContent }),
+    ),
+  );
+}
+
 export function updateHudEveryFrame() {
   const friends = otherPlayers().length;
   const modeName = G.mode[0].toUpperCase() + G.mode.slice(1);
@@ -64,5 +90,7 @@ export function updateHudEveryFrame() {
   $('frost').classList.toggle('ivy', !!byPlants);
   $('frost').style.opacity = P.fx.core > 0 ? 1.1 - (P.fx.core / P.coreTime) * 0.6 : P.caught ? 0.35 : 0;
   $('dread').style.opacity = P.fx.dread > 0 ? Math.min(1, P.fx.dread) : 0;
+  $('blind').style.opacity = P.effects.blind > 0 ? Math.min(1, P.effects.blind) : 0;
+  drawEffectList();
   $('hurt').style.opacity = Math.max(0, P.fx.red || 0) * 0.8;
 }

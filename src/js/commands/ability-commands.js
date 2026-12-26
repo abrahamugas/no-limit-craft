@@ -6,7 +6,7 @@
  * How: isAbilityCommand() recognises the sentence. runAbilityCommand() works out who is meant (me, a
  *   friend's name or everyone) and what should happen, then calls applyAbilityChange() for the local
  *   player or sends friends a "pw" message that makes their game call it.
- *   Gloomroot and Mimic are for headmasters, and this is the only way for somebody else to get them. For
+ *   Gloomroot, Mimic and Singularity are for headmasters, and this is the only way for somebody else to get them. For
  *   Gloomroot the host keeps the
  *   player ids it was given to in G.world.gloom, because it carries out their moss and guardians. Taking
  *   it away also clears that player's moss and guardians.
@@ -61,7 +61,7 @@ import { dismissGuardians, tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 
 const ALL_POWERS = [...Object.keys(BOOSTS), ...RESERVED_POWERS, ...SCHOOL_POWERS];
-const TOPIC = /\b(powers?|abilit(y|ies)|energy eye)\b/;
+const TOPIC = /\b(powers?|abilit(y|ies)|energy eye|singularity)\b/;
 const VERB =
   /^(give|grant|teach|let|make|take|remove|delete|clear|strip|change|switch|swap|replace|set|get|i want|i need|max)\b/;
 const NOT_THIS = /\b(block|weapon|school|suit|fruit)s?\b/;

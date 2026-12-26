@@ -7,8 +7,8 @@
  *   sharedPart() copies the fields below. takeIn() merges three versions: `base`, which the owner last
  *   saved online, `mine`, the owner's record now, and `theirs`, what friends made of `base`. Blocks and
  *   chests come from friends, except those the owner changed since `base`: these stay the owner's.
- *   Creatures, moss, time and power claims come from friends. replaceShared() goes back to an older version.
- * Exports: sharedPart, takeIn, replaceShared, buildText.
+ *   Creatures, moss, time, power claims and Demons come from friends. replaceShared() goes back to an older version.
+ * Exports: sharedPart, takeIn, cleanDemons, replaceShared, buildText.
  * Careful: `theirs` was written by another browser. cleanPlace() lets only well-formed values through, and
  *   everything else about the world (name, land, rules, inventions) is always the owner's.
  */
@@ -17,7 +17,7 @@ import { CREATURES } from '../data/creatures.js';
 
 const WORLD_FIELDS = [
   ...['name', 'terrain', 'mode', 'seed', 'size', 'school', 'schoolHoles', 'custom', 'weapons', 'time'],
-  ...['where', 'claims', 'revoked', 'gloom', 'ranked', 'castles'],
+  ...['where', 'claims', 'revoked', 'gloom', 'demons', 'ranked', 'castles'],
 ];
 const PLACE_FIELDS = ['edits', 'chests', 'moss', 'mobs'];
 
@@ -108,6 +108,13 @@ function cleanClaims(claims) {
   );
 }
 
+/** [[player id, name], ...], see player/demon.js. */
+export const cleanDemons = (rows) =>
+  list(rows)
+    .filter((row) => Array.isArray(row) && Number.isSafeInteger(row[0]))
+    .slice(0, 200)
+    .map(([uid, name]) => [uid, String(name ?? '').slice(0, 16)]);
+
 /** `theirs`, with everything that differs between `base` and `mine` put on top. */
 function mergeMaps(base, mine, theirs) {
   const merged = new Map(theirs);
@@ -138,6 +145,7 @@ export function takeIn(mine, base, theirs) {
     place.mobs = clean.mobs || place.mobs;
   }
   mine.claims = cleanClaims(theirs.claims);
+  mine.demons = cleanDemons(theirs.demons);
   if (Number.isFinite(theirs.time)) {
     mine.time = Math.abs(theirs.time) % 1;
   }

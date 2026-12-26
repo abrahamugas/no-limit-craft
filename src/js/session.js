@@ -13,7 +13,7 @@
  *   saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
  *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner, born]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
- *   lack any field, so every read has a default. A client saves only its own powers, under the world's id
+ *   lack any field, so every read has a default. A client saves only its own powers and marked spots, under the world's id
  *   in store.visits, because the world belongs to the host. At most MAX_SAVED_CREATURES are saved, and all
  *   guardians.
  *   Guardians travel along with everybody (entities/guardians.js).
@@ -50,6 +50,7 @@ import { clearPlants } from './player/plants.js';
 import { clearSprouts } from './entities/garden-plants.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
+import { cleanMarks } from './player/singularity.js';
 import { cleanWins, stopDuel } from './player/duel.js';
 import { clearStorm } from './player/storm.js';
 import { clearTornadoes } from './world/tornadoes.js';
@@ -146,6 +147,8 @@ export function beginPlaying(world) {
     played: +own.played || 0,
     wins: cleanWins(own.wins),
     start: own.start || null,
+    effects: {},
+    marks: cleanMarks(own.marks),
   });
   S.third = false;
   leavePlace();
@@ -309,7 +312,14 @@ function saveVisit(world) {
   if (!world.visit) {
     return;
   }
-  const entry = { powers: P.powers, active: P.active, played: P.played, wins: P.wins, start: P.start };
+  const entry = {
+    powers: P.powers,
+    active: P.active,
+    played: P.played,
+    wins: P.wins,
+    start: P.start,
+    marks: P.marks,
+  };
   const others = Object.entries(store.visits || {}).filter(([id]) => id !== world.visit);
   store.visits = Object.fromEntries([...others, [world.visit, entry]].slice(-MAX_VISITS));
   persist();
@@ -342,6 +352,7 @@ export function saveWorld() {
     played: Math.round(P.played),
     wins: P.wins,
     start: P.start,
+    marks: P.marks,
     where: W.dimension,
   });
   Object.assign(placeOf(world, W.dimension), {

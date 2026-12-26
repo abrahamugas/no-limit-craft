@@ -100,9 +100,9 @@ const SETUPS = {
     P.p.set(...start);
     addNextRing();
   },
-  aim({ stand, target }) {
+  aim({ stand, target, yaw = 0 }) {
     P.p.set(...stand);
-    P.yaw = 0;
+    P.yaw = yaw;
     P.pitch = 0.35;
     for (let i = 0; i < CHALLENGES.aim.goal; i++) {
       const spot = new THREE.Vector3();

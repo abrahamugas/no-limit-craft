@@ -160,6 +160,23 @@ const STYLES = {
       addPart(g, look.trim, 0.27, 0.24, 0.3, x, 0.98, 0);
     }
   },
+  // A brass ring with small planets around a bun, and a row of flasks on the belt.
+  orrery(g, look) {
+    hairCap(g, look);
+    addPart(g, look.hair, 0.2, 0.18, 0.2, 0, 1.92, -0.06);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const [x, z] = [Math.cos(angle) * 0.42, Math.sin(angle) * 0.42];
+      addPart(g, look.trim, 0.13, 0.035, 0.13, x, 1.98 + x * 0.25, z);
+      if (i % 4 === 1) {
+        addPart(g, ['#7a5cff', '#e0785a', '#6fc0b8'][(i - 1) / 4], 0.15, 0.15, 0.15, x, 2.03 + x * 0.25, z);
+      }
+    }
+    addPart(g, look.trim, 0.57, 0.06, 0.34, 0, 0.76, 0);
+    [-0.18, 0, 0.18].forEach((x, i) => {
+      addPart(g, ['#7fae3c', '#ff8fb4', '#7fe3ff'][i], 0.11, 0.14, 0.09, x, 0.68, 0.2);
+    });
+  },
 };
 
 export function buildTeacher(look) {

@@ -6,6 +6,8 @@
  * How: buildBigSchool() draws it around the front door, with the sizes from big-school-plan.js. The front faces
  *   -z, towards spawn. SIDE_ROOMS furnishes the rooms left and right of the hall, two per storey.
  *   A site with `cellar` also gets a basement with three more classrooms, built just like the other storeys.
+ *   One with `vault` has a class more in the wing of the basement (vaultClass), instead of the hall and the
+ *   trophy room there.
  *   Teachers are not blocks; entities/teachers.js puts them in the rooms. World version 1 keeps the small
  *   school in school.js.
  * Exports: buildBigSchool.
@@ -43,6 +45,8 @@ import {
   GYM,
   REGISTER_SPOT,
   CELLAR,
+  VAULT,
+  VAULT_CLASS,
   classCount,
   storeyFloor,
   storeyOfClass,
@@ -304,10 +308,105 @@ const SIDE_ROOMS = [
   },
 ];
 
+/**
+ * The class under the entrance hall, entered from the corridor behind it: a dark observatory with a brass model of the
+ * planets under the ceiling, and benches full of flasks.
+ */
+function vaultClass(b, entry, { wall, plaster, trim, pillar }) {
+  const y = storeyFloor(CELLAR);
+  const { x0, x1, z0, z1, x: middle, z: centre } = VAULT;
+  const accent = lib(entry.room.accent);
+  const art = lib(entry.room.art);
+  const brass = lib('Brass plate');
+  const bench = lib('Walnut panel');
+  const side = (_, high) => (high === y + 7 ? trim : high < y + 3 ? wall : plaster);
+
+  b.box(x0, y, z0, x1, y, z1, (x, _, z) => {
+    const edge = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+    return edge < 1 || edge === 2 ? accent : lib('Navy concrete');
+  });
+  b.disc(middle, y, centre, 9, (x, z) => (Math.hypot(x, z) > 7.6 ? brass : lib(entry.room.rug)));
+  // The rest of the hall is closed off. The boiler room keeps its door to the stairs.
+  b.box(x0 - 1, y + 1, z0, x0 - 1, y + 8, z1, side);
+  b.box(x1 + 1, y + 1, z0, x1 + 1, y + 8, z1, side);
+  b.box(x0 - 1, y + 1, WING[3], x1 + 1, y + 8, WING[3], (x, high) => {
+    const out = Math.abs(x - middle);
+    if (out < 3 && high < y + 6) {
+      return 0;
+    }
+    return out < 5 ? accent : (x - middle) % 11 === 0 ? pillar : side(x, high);
+  });
+
+  // The teacher's end.
+  b.box(middle - 8, y + 2, z0, middle + 8, y + 6, z0, (x, high) =>
+    Math.abs(x - middle) === 8 || high === y + 2 || high === y + 6 ? bench : CHALKBOARD,
+  );
+  b.box(x0, y + 1, z0, x0 + 6, y + 5, z0, BOOKSHELF);
+  b.box(x1 - 6, y + 1, z0, x1, y + 5, z0, BOOKSHELF);
+
+  // Benches with flasks along the right wall, desks on the left.
+  const flasks = ['Lime', 'Pink', 'Teal', 'Orange', 'Purple', 'Yellow'].map((dye) =>
+    lib(dye + ' stained glass'),
+  );
+  b.box(x1 - 2, y + 1, 5, x1 - 1, y + 1, 21, bench);
+  for (let i = 0; i < 9; i++) {
+    b.set(x1 - 1 - (i % 2), y + 2, 5 + i * 2, i === 4 ? LAMP : flasks[i % flasks.length]);
+  }
+  for (const z of [6, 11, 16, 21]) {
+    b.box(x0 + 3, y + 1, z, x0 + 6, y + 1, z, lib('Maple panel'));
+    b.box(x0 + 3, y + 1, z + 1, x0 + 6, y + 1, z + 1, lib('Maple slab'));
+  }
+  for (const x of [x0 + 1, x1 - 1]) {
+    b.set(x, y + 1, z1 - 1, pillar);
+    b.set(x, y + 2, z1 - 1, art);
+  }
+
+  // The planets: a lamp in the middle, two rings and a ball on each.
+  b.set(middle, y + 7, centre, LAMP);
+  b.set(middle, y + 8, centre, brass);
+  for (let i = 0; i < 48; i++) {
+    const angle = (i / 48) * Math.PI * 2;
+    for (const [reach, high] of [
+      [3, 7],
+      [6, 8],
+    ]) {
+      b.set(
+        middle + Math.round(Math.cos(angle) * reach),
+        y + high,
+        centre + Math.round(Math.sin(angle) * reach),
+        brass,
+      );
+    }
+  }
+  b.set(middle + 3, y + 7, centre, lib('Amethyst cluster'));
+  b.set(middle - 6, y + 7, centre, lib('Orange concrete'));
+  b.set(middle, y + 7, centre + 6, lib('Teal concrete'));
+  for (const x of [x0 + 3, x1 - 3]) {
+    for (const z of [5, 13, 21]) {
+      b.set(x, y + 8, z, LAMP);
+    }
+  }
+  b.set(middle, y + 8, 3, LAMP);
+  b.set(middle, y + 8, 23, LAMP);
+}
+
+/** The class board, where you pick a class to go to. */
+function classBoard(b, y, z) {
+  b.box(-6, y + 1, z, -4, y + 1, z, lib('Walnut panel'));
+  b.box(-6, y + 2, z, -4, y + 3, z, CLASSBOARD);
+}
+
 function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
   const y = storeyFloor(storey);
   const [near, far, z0, z1] = SIDE_ROOM;
+  const isVault = site.vault && storey === CELLAR;
   for (const side of [-1, 1]) {
+    for (const z of [5, 14]) {
+      b.set(side * 34, y + 8, z, LAMP);
+    }
+    if (isVault && side > 0) {
+      continue;
+    }
     const x0 = side * near;
     const x1 = side * far;
     const [low, high] = [Math.min(x0, x1), Math.max(x0, x1)];
@@ -323,8 +422,16 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
     SIDE_ROOMS.at(storey * 2 + (side > 0 ? 1 : 0))(brush(put, site.x + side * 20, site.y + y, site.z + z0));
     for (const z of [5, 14]) {
       b.set(side * 20, y + 8, z, LAMP);
-      b.set(side * 34, y + 8, z, LAMP);
     }
+  }
+  // Out of the stairs to the corridor.
+  for (const side of [-1, 1]) {
+    b.box(Math.min(side * 30, side * 40), y + 1, WING[3], Math.max(side * 30, side * 40), y + 7, WING[3], 0);
+  }
+  if (isVault) {
+    vaultClass(b, CLASSES[VAULT_CLASS], { wall, plaster, trim, pillar });
+    classBoard(b, y, WING[3] + 1);
+    return;
   }
   // Hall: carpet, lamps and pillars. The back opens to the corridor.
   b.box(-2, y, 1, 2, y, WING[3] + 6, lib('Crimson wool'));
@@ -337,12 +444,9 @@ function wingStorey(put, site, b, storey, { plaster, wall, trim, pillar }) {
   b.set(0, y + 8, 18, LAMP);
   b.box(-10, y + 1, WING[3], 10, y + 7, WING[3], 0);
   for (const side of [-1, 1]) {
-    b.box(Math.min(side * 30, side * 40), y + 1, WING[3], Math.max(side * 30, side * 40), y + 7, WING[3], 0);
     b.box(side * 10, y + 1, WING[3], side * 10, y + 8, WING[3], pillar);
   }
-  // The class board, where you pick a class to go to.
-  b.box(-6, y + 1, 21, -4, y + 1, 21, lib('Walnut panel'));
-  b.box(-6, y + 2, 21, -4, y + 3, 21, CLASSBOARD);
+  classBoard(b, y, 21);
 }
 
 /** Dig out the basement: walls without windows, a floor, and a ceiling under the ground floor. */
@@ -409,7 +513,10 @@ export function buildBigSchool(put, site) {
     }
     wingStorey(put, site, b, storey, blocks);
   }
-  CLASSES.slice(0, classCount(site)).forEach((entry, index) => classroom(b, entry, index, blocks));
+  // The one after these is part of the wing.
+  CLASSES.slice(0, Math.min(VAULT_CLASS, classCount(site))).forEach((entry, index) =>
+    classroom(b, entry, index, blocks),
+  );
   for (const storey of storeys) {
     stairs(b, -1, storey, blocks);
     stairs(b, 1, storey, blocks);

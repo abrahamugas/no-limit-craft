@@ -142,6 +142,36 @@
 #frost.ivy {
   background: radial-gradient(ellipse at center, transparent 48%, #47762c88 78%, #2f5a24dd);
 }
+/* Blindness from a potion or a Demon: only a small circle in the middle is left. */
+#blind {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at center, #0a0712b3 0, #0a0712f2 16vmin, #07050c 34vmin);
+}
+/* The potions and curses on you. */
+#effects {
+  position: absolute;
+  right: 12px;
+  top: 66px;
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 800;
+}
+#effects span,
+#effects b {
+  padding: 1px 9px;
+  border-right: 5px solid var(--c, #ff6a2a);
+  background: #1c102acc;
+}
+#effects b {
+  color: #ffb37a;
+}
+#effects .bad {
+  color: #ffc0b8;
+}
 #hurt {
   position: absolute;
   inset: 0;

@@ -6,12 +6,16 @@
  *   block. The building is a long main block with three classrooms on each of its five storeys, and a wing
  *   in front of it with the entrance hall, the stairs and the shared rooms.
  *     classSpot(site, index)   where class `index` is in the world: { x, y, z middle of its floor,
- *                              box [x0, z0, x1, z1] of the free floor, teacher { x, y, z }, door { x, y, z } }
+ *                              box [x0, z0, x1, z1] of the free floor, teacher { x, y, z }, door { x, y, z },
+ *                              sign { z } its height is up to entities/teachers.js, way }
  *     roomsOf(site)            the box of every storey of both parts, for drawing (world/indoors.js)
  *   Class numbers follow the order of CLASSES in data/classes.js: three on each storey, from the ground up, and
  *   the last three in the basement. Storey numbers start at 0 on the ground floor; the basement is -1.
  *   The basement came later: only sites with `cellar` have it (school version 3).
- * Exports: STOREYS, STOREY, CELLAR, MAIN, WING, PADS, CLASS_X, CLASS_WALLS, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
+ *   With `vault` (version 4) there is one more class in the basement, where the hall and a side room of the wing
+ *   were. It is the only one that is entered from the other side, so its spot has way -1: the teacher stands at
+ *   the front and looks towards +z. Everywhere else way is 1.
+ * Exports: STOREYS, STOREY, CELLAR, MAIN, WING, PADS, VAULT, VAULT_CLASS, CLASS_X, CLASS_WALLS, ROOM_Z, STAIR, SIDE_ROOM, GYM, REGISTER_SPOT,
  *   storeyFloor, storeysOf, storeyOfClass, classCount, classSpot,
  *   groupFor, fromGroup, roomsOf.
  * Careful: this is part of how worlds are generated. Changing a number changes everybody's school, so add a new
@@ -39,6 +43,10 @@ export const CLASS_WALLS = [-33, 33];
 /** The corridor is in front of ROOM_Z[0] and the classrooms go from there to ROOM_Z[1]. */
 export const ROOM_Z = [34, 60];
 
+/** The class in the wing of the basement: its free floor, and the middle of it. */
+export const VAULT = { x0: -10, x1: 28, z0: 1, z1: 25, x: 9, z: 13 };
+export const VAULT_CLASS = 18;
+
 /** Stairs at both ends of the wing: `x` is the outer side, they climb from z0 to z1. */
 export const STAIR = { x: 38, wide: 4, z0: 4, z1: 21, open: 13 };
 /** The rooms left and right of the hall in the wing: [nearest x, furthest x, z0, z1]. */
@@ -55,9 +63,28 @@ export const storeysOf = (site) => [...(site.cellar ? [CELLAR] : []), 0, 1, 2, 3
 export const storeyOfClass = (index) => (index < STOREYS * 3 ? Math.floor(index / 3) : CELLAR);
 
 /** How many classrooms a school has. */
-export const classCount = (site) => storeysOf(site).length * 3;
+export const classCount = (site) => storeysOf(site).length * 3 + (site.vault ? 1 : 0);
+
+/** The class that is entered from the corridor on the other side. */
+function vaultSpot(site) {
+  const x = site.x + VAULT.x + 0.5;
+  const y = site.y + storeyFloor(CELLAR) + 1;
+  const at = (z) => ({ x, y, z: site.z + z + 0.5 });
+  return {
+    ...at(VAULT.z),
+    storey: CELLAR,
+    box: [site.x + VAULT.x0, site.z + VAULT.z0 + 1, site.x + VAULT.x1 + 1, site.z + VAULT.z1],
+    teacher: at(5),
+    door: at(30),
+    sign: { z: site.z + WING[3] + 1.03 },
+    way: -1,
+  };
+}
 
 export function classSpot(site, index) {
+  if (index === VAULT_CLASS) {
+    return vaultSpot(site);
+  }
   const storey = storeyOfClass(index);
   const middle = CLASS_X[index % 3];
   const x = site.x + middle + 0.5;
@@ -69,6 +96,8 @@ export function classSpot(site, index) {
     box: [x - 29, site.z + ROOM_Z[0] + 1, x + 29, site.z + 57],
     teacher: at(0, 54),
     door: at(0, 30),
+    sign: { z: site.z + ROOM_Z[0] - 1.03 },
+    way: 1,
   };
 }
 

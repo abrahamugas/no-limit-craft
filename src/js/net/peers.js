@@ -8,7 +8,8 @@
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
  *   q [level of an active storm power, what they are riding, see STORM_STATES],
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
- *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
+ *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
+ *   i level of Singularity, o keys of the potions and curses they are under (data/effects.js) }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
@@ -21,6 +22,7 @@
 import { clamp } from '../core/utils.js';
 import { G, S, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
+import { cleanEffects } from '../data/effects.js';
 import { MAX_LEVEL } from '../data/powers.js';
 import { readForm } from '../data/forms.js';
 import { removeModel, makeLabel } from '../entities/models.js';
@@ -143,6 +145,8 @@ export function handlePeers(change) {
     other.storm = Number.isInteger(storm) ? clamp(storm, 0, MAX_LEVEL) : 0;
     other.riding = Number.isInteger(riding) ? clamp(riding, 0, 4) : 0;
     other.slows = presence.e === 1;
+    other.singular = Number.isInteger(presence.i) ? clamp(presence.i, 0, MAX_LEVEL) : 0;
+    other.effects = cleanEffects(presence.o);
     // Whoever is the eye of the storm is only a cloud.
     other.g.visible = presence.m !== 'spectator' && other.riding !== 2;
   }

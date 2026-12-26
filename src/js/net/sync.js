@@ -23,6 +23,7 @@ import { snowcrownLevel } from '../player/snowcrown.js';
 import { stormLevel, stormState } from '../player/storm.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
+import { singularityLevel } from '../player/singularity.js';
 import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
@@ -62,6 +63,8 @@ function publishPresence() {
         y: P.fx.core > 0 && P.coreIvy ? 1 : 0,
         b: P.fx.herbs > 0 ? 1 : 0,
         e: isSlowing() ? 1 : 0,
+        i: singularityLevel(),
+        o: Object.keys(P.effects),
       })
       .catch(() => {});
   }

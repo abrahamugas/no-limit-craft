@@ -31,7 +31,7 @@ const ballGeometry = new THREE.SphereGeometry(0.16, 8, 6);
 
 const roundedArray = (vector) => vector.toArray().map((value) => +value.toFixed(1));
 
-/** options: { dmg, fx, col, mob, ghost, by name of the creature that fired it, size, onHit(creature) for a power move,
+/** options: { dmg, fx, col, mob, ghost, by name of the creature that fired it, from that creature, size, onHit(creature) for a power move,
  * byPower 'form' for a shape's own shot, onPlayer() for a teacher's } */
 export function shoot(origin, direction, speed, options) {
   const mesh = new THREE.Mesh(ballGeometry, new THREE.MeshBasicMaterial({ color: options.col }));

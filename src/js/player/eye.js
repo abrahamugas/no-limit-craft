@@ -8,6 +8,8 @@
  *                             first time it may not: slow motion starts, and it hits after that if it still touches.
  *     seeComing(by, land, area)   something that would hit at once, like another player's move or an explosion. It
  *                             lands shortly after slow motion, unless the player got away.
+ *   Both ask sidestep() first, with or without the eye: with Singularity's Future Sight a hit misses. seeComing() is also
+ *   where a hit of a Demon brings its curse (player/demon.js), just before it lands.
  *   stepEye() runs every frame, at normal speed. It collects those, and also what it can see early: shots and rockets
  *   half a second away and a teacher getting ready to attack (duelDanger in player/duel.js). Anything new starts
  *   SLOW_SECONDS of slow motion: player/slow-time.js slows down everything but the player, also for friends.
@@ -16,7 +18,7 @@
  *   S.danger points at the danger. An angry creature close by only gets this marker; its bite gets slow motion.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
  *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, foresee, seeComing, isComing, clearDanger, slowText, findTarget.
+ * Exports: stepEye, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
  * Careful: anything new that can hurt a player must go through foresee() or seeComing() in the game of the one who
  *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
@@ -33,7 +35,9 @@ import { nearestSite } from '../world/sites.js';
 import { findBlock, findCreatureKey } from '../commands/parse.js';
 import { floatWord } from '../entities/particles.js';
 import { hasPower } from './abilities.js';
+import { beCursed, isDemonNamed } from './demon.js';
 import { duelDanger } from './duel.js';
+import { dodgeHit } from './future-sight.js';
 import { setOwnSlow } from './slow-time.js';
 
 /** How long everything else stays slow, counted from when danger is seen. */
@@ -86,6 +90,9 @@ const canSee = () => hasPower('eye') && G.on && G.mode !== 'spectator';
  * stays() whether it is still about to hit }.
  */
 export function foresee(key, news) {
+  if (sidestep(key, news.n, news)) {
+    return false;
+  }
   if (!canSee()) {
     return true;
   }
@@ -103,7 +110,18 @@ export function foresee(key, news) {
  * area (optional): p where it is, isHit() whether the player is still in it, and key, a rocket or an id that may
  * have had its slow motion already. Without isHit it misses anybody who left the place where they stood.
  */
-export function seeComing(by, land, { p, isHit, key } = {}) {
+export function seeComing(by, hit, { p, isHit, key } = {}) {
+  // Wearing somebody down inside a realm is no hit.
+  const isRealm = typeof key === 'string' && key.startsWith('realm');
+  if (!isRealm && (!isHit || isHit()) && sidestep(key, by, { p })) {
+    return;
+  }
+  const land = () => {
+    if (isDemonNamed(by)) {
+      beCursed(by);
+    }
+    hit();
+  };
   if (!canSee() || (key && ready.has(key))) {
     ready.delete(key);
     land();
@@ -119,6 +137,22 @@ export function seeComing(by, land, { p, isHit, key } = {}) {
     isHit: isHit || (() => P.p.distanceTo(start) < DODGE_DISTANCE),
     key,
   });
+}
+
+/**
+ * Future Sight (player/future-sight.js): makes a hit miss and puts the player behind whoever it came from. The energy
+ * eye acts in the same moment: its slow motion starts now instead of before the hit.
+ */
+export function sidestep(key, by, news = {}) {
+  const from = dodgeHit(key, by);
+  if (!from) {
+    return false;
+  }
+  if (from.p && canSee()) {
+    ready.delete(key);
+    contacts.push({ key: {}, p: from.p, n: `${from.n || by}`, alone: news.alone, stays: () => false });
+  }
+  return true;
 }
 
 /** Is the attack with this key still on its way? */
@@ -194,8 +228,10 @@ function findDangers() {
   }));
   dangers.push(...contacts);
   contacts = [];
-  dangers.push(...incomingShots().map(shotDanger));
-  const attack = duelDanger();
+  // With Future Sight there is no warning. Slow motion starts when a hit is dodged.
+  const isSafe = P.fx.foresight > 0;
+  dangers.push(...(isSafe ? [] : incomingShots().map(shotDanger)));
+  const attack = isSafe ? null : duelDanger();
   if (attack) {
     dangers.push({
       key: attack.key,

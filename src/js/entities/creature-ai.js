@@ -131,7 +131,13 @@ function chasePlayers(creature, players, plan) {
     aimAt.y += 1.2;
     const from = creature.p.clone();
     from.y += 1.4;
-    shoot(from, aimAt.sub(from).normalize(), 15, { dmg: 3, col: '#efe6d2', mob: 1, by: 'a ' + type.n });
+    shoot(from, aimAt.sub(from).normalize(), 15, {
+      dmg: 3,
+      col: '#efe6d2',
+      mob: 1,
+      by: 'a ' + type.n,
+      from: creature,
+    });
   }
 }
 

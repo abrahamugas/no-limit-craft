@@ -32,10 +32,12 @@ import { burst, floatWord, CONFETTI } from '../entities/particles.js';
 import { showLook } from '../entities/power-looks.js';
 import { say } from '../ui/log.js';
 import { activePower, findPower, gainXp, hasPower, levelUp } from './abilities.js';
-import { isHidden, wornSuit } from './body.js';
+import { isCloaked, wornSuit } from './body.js';
 import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
 import { ATTACKS } from './duel-attacks.js';
+import { woundFactor } from './effects.js';
+import { sidestep } from './eye.js';
 
 /** Styles of player/duel-attacks.js that don't hurt. */
 const HARMLESS = ['heal', 'shield'];
@@ -106,9 +108,9 @@ export function startDuel(teacher) {
     max,
     floor: spot.y,
   });
-  P.p.set(spot.x, spot.y + 0.1, spot.z - 9);
+  P.p.set(spot.x, spot.y + 0.1, spot.z - 9 * spot.way);
   P.v.set(0, 0, 0);
-  P.yaw = 0;
+  P.yaw = spot.way > 0 ? 0 : Math.PI;
   P.pitch = 0;
   const duel = {
     foe,
@@ -247,10 +249,10 @@ export function duelDanger() {
 
 function hurt(amount) {
   const { duel } = E;
-  if (!duel || P.fx.safe > 0) {
+  if (!duel || P.fx.safe > 0 || sidestep({ foe: true }, duel.entry.who, { alone: true })) {
     return;
   }
-  duel.hp -= amount * (1 - (wornSuit()?.def || 0)) * (hasPower('tough') ? 0.5 : 1);
+  duel.hp -= amount * (1 - (wornSuit()?.def || 0)) * (hasPower('tough') ? 0.5 : 1) * woundFactor();
   P.fx.safe = 0.5;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
@@ -297,7 +299,7 @@ function stepAttack(duel, dt) {
   }
   duel.wait -= dt;
   // A shadow cloak or a well-chosen shape hides you from teachers too.
-  if (duel.wait > 0 || isHidden()) {
+  if (duel.wait > 0 || isCloaked()) {
     return;
   }
   // Healing only makes sense when hurt.

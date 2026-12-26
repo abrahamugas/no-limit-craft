@@ -5,12 +5,13 @@
  * How: P.form is null, or the shape from player/form.js with its abilities. While changed, your own suit
  *   does nothing: a copied suit or player brings its own. A shape has its own health (P.form.hp), and
  *   heal() mends both that and your own.
- * Exports: bodyHalf, bodyHeight, eyeHeight, wornSuitKey, wornSuit, heal, isHidden.
+ * Exports: bodyHalf, bodyHeight, eyeHeight, wornSuitKey, wornSuit, heal, isCloaked, isHidden.
  * Careful: read sizes and suits through these functions, never P.armor, for anything the player can do.
  *   P.armor stays what is saved.
  */
 import { E, P } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
+import { hasEffect } from './effects.js';
 
 const HALF_WIDTH = 0.3;
 const HEIGHT = 1.7;
@@ -36,5 +37,8 @@ export function heal(amount) {
 }
 
 /** Creatures can't see the player: a shadow cloak, or a block or item that keeps still, or the cloud of the storm power. */
-export const isHidden = () =>
+export const isCloaked = () =>
   P.fx.cloak > 0 || P.storm?.kind === 2 || (!!P.form?.hides && P.still > STILL_SECONDS);
+
+/** The same, or by a potion or being a Demon. Teachers in a battle see through those, because they last so long. */
+export const isHidden = () => isCloaked() || hasEffect('hidden');

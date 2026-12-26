@@ -10,7 +10,8 @@
  *   and can try again at once.
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
  *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
- *   power in player/plants.js and those of Rocket Fists in player/rocket-fists.js. In your own Frost Realm
+ *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
+ *   player/singularity.js. In your own Frost Realm
  *   waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
@@ -25,9 +26,11 @@ import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { openSnowBox } from '../ui/snow-box.js';
 import { openShapeBox } from '../ui/shape-box.js';
+import { openDemonBox, openMarkBox, openPotionBox } from '../ui/singularity-boxes.js';
 import { activePower, gainXp } from './abilities.js';
 import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
+import { futureSight } from './future-sight.js';
 import { bloomburst, overgrowth, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
@@ -72,6 +75,14 @@ const OWN_KINDS = {
   loadmiddle: loadRocket,
   loadheavy: loadRocket,
   giantrocket: giantRocket,
+  potions: () => openPotionBox(),
+  marks: () => openMarkBox(),
+  foresight: (cast) => futureSight(cast),
+  // The waiting time starts when somebody was chosen, see player/singularity.js.
+  demon() {
+    openDemonBox();
+    return '';
+  },
   revert() {
     say(changeBack());
   },
