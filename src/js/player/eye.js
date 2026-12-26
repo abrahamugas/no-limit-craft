@@ -51,6 +51,11 @@ const LINGER = 0.3;
 /** Shots are seen this many seconds before they arrive, if they pass this close. */
 const AHEAD_SECONDS = 0.5;
 const NEAR_MISS = 1.3;
+/** Shots that explode only have to come this close (explode in entities/projectiles.js). */
+const BLAST_REACH = 5.5;
+/** An explosion this close to a shot that had its slow motion belongs to it. It may be told a moment later. */
+const SAME_BLAST = 6;
+const BLAST_FRAMES = 60;
 /** Danger first seen with less slow motion left than this gets slow motion of its own afterwards. */
 const TOO_LATE = 3;
 /** An attack that would hit at once comes this long after slow motion, and misses if you are this far from where you stood. */
@@ -127,6 +132,7 @@ export function seeComing(by, hit, { p, isHit, key } = {}) {
     }
     hit();
   };
+  key ??= p && [...ready.keys()].find((shot) => shot.blast && shot.p.distanceTo(p) < SAME_BLAST);
   if (!canSee() || (key && ready.has(key))) {
     ready.delete(key);
     land();
@@ -195,7 +201,7 @@ function courseOf(shot) {
   return {
     miss: Math.sqrt(Math.max(0, gap.lengthSq() - along * along)),
     seconds: along / speed,
-    near: ROCKETS[shot.type]?.reach ?? NEAR_MISS,
+    near: ROCKETS[shot.type]?.reach ?? (shot.blast ? BLAST_REACH : NEAR_MISS),
   };
 }
 
@@ -216,7 +222,11 @@ const shotDanger = (shot) => ({
   alone: !!shot.onPlayer,
   stays: () => {
     const { miss, near } = courseOf(shot);
-    return miss < near + 0.2 && (E.shots.includes(shot) || E.rockets.includes(shot));
+    if (E.shots.includes(shot) || E.rockets.includes(shot)) {
+      return miss < near + 0.2;
+    }
+    shot.gone = (shot.gone || 0) + 1;
+    return !!shot.blast && shot.gone < BLAST_FRAMES;
   },
 });
 

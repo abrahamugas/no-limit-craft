@@ -200,12 +200,51 @@ if (part !== 'friends') {
    await shootAt({ mob: 1 });
    const mine = await shootAt({});
    mine.p.y += 6;
+   const { launchRocket } = await use('entities/rockets.js');
+   const up = P.p.clone(); up.y += 9;
+   launchRocket({ type: 'quick', p: up, v: new THREE.Vector3(1, 0, 0), onBlast() {} });
+   const rocket = E.rockets.at(-1);
    tick(2);
-   const x = mine.p.x;
+   const [x, far] = [mine.p.x, rocket.p.x];
    tick(10);
-   return (x - mine.p.x) / 0.2;`,
+   const slow = [x - mine.p.x, rocket.p.x - far].map((way) => way / 0.2);
+   while (await isSlow()) tick();
+   const [x2, far2] = [mine.p.x, rocket.p.x];
+   tick(5);
+   const after = [x2 - mine.p.x, rocket.p.x - far2].map((way) => way / 0.1);
+   E.rockets.forEach((one) => { one.left = 0; });
+   tick(1);
+   return { slow, after };`,
   );
-  check("the owner's own shots keep their speed", own > 13, own);
+  check(
+    "the owner's own shots and rockets hang in the air too, and fly on afterwards",
+    own.slow.every((speed) => speed < 0.05) && own.after.every((speed) => speed > 10),
+    own,
+  );
+
+  const blast = await run(
+    solo,
+    `const { explode } = await use('entities/projectiles.js');
+   rest();
+   const shot = await shootAt({ ghost: 1, threat: true, blast: true, dmg: 0 });
+   while (!(await isSlow())) tick();
+   const before = P.hp;
+   while (await isSlow()) tick();
+   while (shot.p.distanceTo(P.p) > 3.5) tick();
+   // It goes off where it is, and its explosion is told by the game of the friend.
+   shot.l = 0;
+   tick(5);
+   explode(shot.p.clone(), 4.5, 6);
+   tick(3);
+   const once = { before, hp: P.hp, slow: await isSlow() };
+   rest();
+   return once;`,
+  );
+  check(
+    'a rocket that explodes gets one slow motion, not two',
+    blast.before === 20 && blast.hp < 20 && !blast.slow,
+    blast,
+  );
 
   const twice = await run(
     solo,
@@ -649,6 +688,54 @@ if (part !== 'alone') {
   const nobody = await run(host, `return ![...NET.others.values()].some((o) => o.slows);`);
   check('with the eye off a hit lands at once and nobody is slowed down', plain && nobody, { plain, nobody });
   await sam.page.keyboard.press('KeyJ');
+
+  // A friend's party rocket: slow before it explodes, in both games, and only once.
+  await run(sam, 'P.hp = 20; P.fx.safe = 0; P.v.set(0, 0, 0);');
+  await stand(sam, 0);
+  await until(sam, '!S.danger');
+  await run(alex, `P.p.set(${sams[0]}, ${sams[1]}, ${sams[2]} - 25);`);
+  await alex.page.waitForTimeout(500);
+  await run(
+    alex,
+    `const { hit } = await use('player/tools.js');
+   const { WEAPONS } = await use('data/weapons.js');
+   P.inv['w:rocket'] = 1; P.bar[0] = 'w:rocket'; P.sel = 0; P.cool = 0; P.yaw = 0; P.pitch = 0;
+   await new Promise((done) => setTimeout(done, 200));
+   P.cool = 0;
+   hit();`,
+  );
+  const party = await run(
+    sam,
+    `const { speedAt } = await use('player/slow-time.js');
+   for (let i = 0; i < 500; i++) {
+     const shot = E.shots.find((one) => one.blast);
+     if (shot && speedAt(P.p) < 1) {
+       const z = shot.p.z;
+       const away = shot.p.distanceTo(P.p);
+       await new Promise((done) => setTimeout(done, 1000));
+       return { moved: Math.abs(shot.p.z - z), away, hp: P.hp };
+     }
+     await new Promise((done) => setTimeout(done, 20));
+   }
+   return { shots: E.shots.length };`,
+  );
+  const theirs = await run(
+    alex,
+    `const { shoot } = await use('entities/projectiles.js');
+   // A new one, because the first may have flown on before the news of slow motion came.
+   shoot(P.p.clone(), new THREE.Vector3(0, 1, 0), 30, { dmg: 0, fx: 'boom', col: '#ffffff' });
+   const shot = E.shots.at(-1);
+   const z = shot?.p.z;
+   await new Promise((done) => setTimeout(done, 1000));
+   return shot ? Math.abs(shot.p.z - z) : null;`,
+  );
+  check(
+    "a friend's party rocket hangs still before it explodes",
+    party.moved < 0.2 && party.away > 3 && party.hp === 20,
+    party,
+  );
+  check('in the game of the friend too', theirs !== null && theirs < 0.2, theirs);
+  await until(sam, '!S.danger && !E.shots.length');
 
   // A battle with a teacher stays private, also for the host.
   await say(host, 'give me the energy eye');

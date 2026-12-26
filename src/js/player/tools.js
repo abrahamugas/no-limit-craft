@@ -213,6 +213,7 @@ export function hit() {
       v: direction.toArray().map((value) => +value.toFixed(2)),
       s: weapon.r,
       c: weapon.col,
+      x: weapon.fx === 'boom' ? 1 : 0,
     });
     tone(420, 0.1, 'triangle', 200);
     return;

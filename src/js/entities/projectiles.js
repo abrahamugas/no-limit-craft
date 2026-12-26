@@ -6,7 +6,7 @@
  *     mob    fired by a creature: can only hit the local player.
  *     ghost  a copy of another player's shot: drawn, but hits nothing (their browser decides hits).
  *     threat set this on a ghost that can hurt the local player, so that the energy eye sees it coming.
- *     free   shot by a friend with the energy eye, so slow motion does not touch it.
+ *     blast  it explodes, so coming close is enough. In a "shot" message this is x: 1.
  *   stepShots() moves each shot in sub-steps of at most 0.35 blocks, checks creatures and blocks, and on
  *   impact bursts, and for "boom" shots explodes. explode() pushes and hurts the local player and,
  *   on the machine that simulates creatures, launches every creature in range.

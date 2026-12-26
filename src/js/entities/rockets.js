@@ -5,7 +5,7 @@
  * How: launchRocket() adds a record to E.rockets:
  *     { type, p position, v direction and speed, left seconds, age, m model, by peer id of who shot it,
  *       onBlast(type, p, rocket) what the explosion does in this game,
- *       ghost, threat and free as for shots (projectiles.js): a friend's, able to hurt you, and not slowed by an energy eye }
+ *       ghost and threat as for shots (projectiles.js): a friend's, and able to hurt you }
  *   stepRockets() moves them in steps of at most 0.35 blocks. A rocket explodes on a block, a
  *   creature, a player or when its time is up.
  *   Every game flies its own copy of a friend's rocket and explodes it by itself. In the game of whoever shot it,
@@ -160,8 +160,8 @@ function buildRocket(type) {
 
 // ---- flying ----
 
-/** options: { type, p, v direction, by, onBlast, threat, free } */
-export function launchRocket({ type, p, v, by = NET.me, onBlast, threat, free }) {
+/** options: { type, p, v direction, by, onBlast, threat } */
+export function launchRocket({ type, p, v, by = NET.me, onBlast, threat }) {
   if (E.rockets.length >= MOST_ROCKETS) {
     removeModel(E.rockets.shift().m);
   }
@@ -178,7 +178,6 @@ export function launchRocket({ type, p, v, by = NET.me, onBlast, threat, free })
     by,
     ghost: by !== NET.me,
     threat,
-    free,
     onBlast,
   };
   E.rockets.push(rocket);

@@ -2,7 +2,8 @@
  * Slow motion, shared by everybody in a world.
  *
  * What: while somebody's energy eye sees an attack coming, everything within SLOW_REACH blocks of them runs at
- *   SLOW_FACTOR, except players who have the eye themselves. Those move, build and shoot at full speed.
+ *   SLOW_FACTOR, except players who have the eye themselves. Those move, build and use powers at full
+ *   speed, but what they shoot hangs in the air like every other shot.
  * How: player/eye.js calls setOwnSlow() while the local player is in danger. net/sync.js publishes that as `e`
  *   in the presence, and net/peers.js sets `slows` on the friend's entry in NET.others. Every game then slows
  *   down the part that it runs itself:
@@ -55,11 +56,8 @@ export const sharedSpeedAt = (point) => speedFrom(sharedSources, point);
 /** How fast the local player's own time goes. */
 export const ownSpeed = () => (sources.length && !hasPower('eye') ? speedAt(P.p) : 1);
 
-/** Shots by somebody with the eye keep their speed; `free` marks those of a friend. */
-export function shotSpeed(shot) {
-  const byMe = !shot.mob && !shot.ghost && !shot.onPlayer;
-  return shot.free || (byMe && hasPower('eye')) ? 1 : speedAt(shot.p);
-}
+/** Every shot slows down, also those of whoever has the eye. They fly on when slow motion is over. */
+export const shotSpeed = (shot) => speedAt(shot.p);
 
 export function stepSlowTime(dt) {
   newsLeft -= dt;
