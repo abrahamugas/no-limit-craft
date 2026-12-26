@@ -200,6 +200,13 @@ const parts = {
       const castle = changes();
       await runCommand('undo');
       const undone = changes();
+      const { digCrater } = await window.mod('world/craters.js');
+      const holes = [
+        [192.5, 17, 260.5],
+        [126.5, 11, 270.5],
+        [230.5, 30, 247.5],
+        [192.5, 15, 180.5],
+      ].map((at) => digCrater(new THREE.Vector3(...at), 3));
       const travel = {};
       for (const [words, key] of [
         ['take me to the fire class', 'fire'],
@@ -217,6 +224,7 @@ const parts = {
       ).length;
       return {
         missing,
+        holes,
         names,
         teachers: E.teachers.length,
         castle,
@@ -238,6 +246,11 @@ const parts = {
       world.castle,
     );
     check('undo takes the castle back', world.undone.total === 0, world.undone);
+    check(
+      'explosions leave the school whole, but not the ground outside',
+      world.holes.slice(0, 3).every((count) => !count) && world.holes[3] > 0,
+      world.holes,
+    );
     check('commands take you to a class', Object.values(world.travel).every(Boolean), world.travel);
     check('no wild creatures live on the school', world.wild === 0, world.wild);
     check('building: no page errors', !game.errors.length, game.errors);
@@ -490,6 +503,7 @@ const parts = {
       out.dash = P.powers[0].level;
       // The Power drill has to be possible with every power.
       const { goToClass } = await window.mod('player/class-travel.js');
+      const rockets = await window.mod('player/rocket-fists.js');
       out.stuck = [];
       for (const teacher of E.teachers.filter((one) => one.entry.key !== 'own')) {
         P.powers = [{ key: teacher.entry.key, name: '', level: 1, xp: 0, at: 0 }];
@@ -497,7 +511,13 @@ const parts = {
         goToClass(teacher.entry);
         startChallenge('drill', classPlace(teacher.spot, teacher.entry.who));
         for (let i = 0; i < 1300 && challengeStatus(); i++) {
-          [0, 1, 2].forEach((slot) => useMove(slot));
+          [0, 1, 2].forEach((slot) => {
+            useMove(slot);
+            // Rocket Fists only load on these keys. The hit button shoots.
+            if (rockets.rocketSlot() === slot) {
+              rockets.shootRocket();
+            }
+          });
           document.querySelector('#modal').hidden = true;
           window.tick(1);
         }

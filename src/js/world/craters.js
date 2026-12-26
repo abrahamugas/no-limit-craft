@@ -6,6 +6,7 @@
  *   setBlocks(), which tells friends and leaves everybody's Gloomroot moss alone.
  *   Things that people can't put back stay too: chests with what is in them, and blocks that do something, such as
  *   portals, shrines, bells and the register. So do water, lava and the lowest layer of the world.
+ *   The rooms, walls and floors of the big PowerSchool stay as well, because lessons and battles happen in there.
  * Exports: digCrater.
  * Careful: call it only in the game of whoever caused the explosion, and only if they may build. "undo" does not
  *   bring the blocks back, because a few shots would push real builds out of its short list.
@@ -19,13 +20,21 @@ import { setBlocks } from './edits.js';
 
 const stays = (block) => !block || block === CHEST || !!BLOCKS[block]?.act || !!BLOCKS[block]?.liquid;
 
+/** In a room of the PowerSchool, or in a wall, floor or ceiling around one. */
+const isSchool = (x, y, z) =>
+  W.rooms.some(
+    ({ x0, y0, z0, x1, y1, z1 }) =>
+      x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1 && z >= z0 - 1 && z <= z1 + 1,
+  );
+
 function craterCells(centre, radius) {
   const cells = new Map();
   const reach = Math.ceil(radius);
   const [cx, cy, cz] = centre.toArray().map(Math.floor);
   const add = (x, y, z) => {
     const index = voxelIndex(x, y, z);
-    if (y > 0 && inWorld(x, y, z) && !stays(getBlock(x, y, z)) && !W.moss.has(index)) {
+    const kept = stays(getBlock(x, y, z)) || W.moss.has(index) || isSchool(x, y, z);
+    if (y > 0 && inWorld(x, y, z) && !kept) {
       cells.set(index, getBlock(x, y, z));
     }
   };
