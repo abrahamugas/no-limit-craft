@@ -4,7 +4,8 @@
  * What: everything you see of Rocket Fists in the air, for your own rockets and those of friends.
  * How: launchRocket() adds a record to E.rockets:
  *     { type, p position, v direction and speed, left seconds, age, m model, by peer id of who shot it,
- *       onBlast(type, p) what the explosion does in this game }
+ *       onBlast(type, p) what the explosion does in this game,
+ *       ghost, threat and free as for shots (projectiles.js): a friend's, able to hurt you, and not slowed by an energy eye }
  *   stepRockets() moves them in steps of at most 0.35 blocks. A rocket explodes on a block, a
  *   creature, a player or when its time is up.
  *   Every game flies its own copy of a friend's rocket and explodes it by itself. In the game of whoever shot it,
@@ -25,6 +26,7 @@ import { isSolid } from '../world/voxels.js';
 import { targets } from './creatures.js';
 import { addPart, cubeGeometry, partMaterial, removeModel } from './models.js';
 import { creatureHitBy } from './projectiles.js';
+import { shotSpeed } from '../player/slow-time.js';
 
 const MOST_ROCKETS = 60;
 const CUBES = 900;
@@ -158,8 +160,8 @@ function buildRocket(type) {
 
 // ---- flying ----
 
-/** options: { type, p, v direction, by, onBlast } */
-export function launchRocket({ type, p, v, by = NET.me, onBlast }) {
+/** options: { type, p, v direction, by, onBlast, threat, free } */
+export function launchRocket({ type, p, v, by = NET.me, onBlast, threat, free }) {
   if (E.rockets.length >= MOST_ROCKETS) {
     removeModel(E.rockets.shift().m);
   }
@@ -174,6 +176,9 @@ export function launchRocket({ type, p, v, by = NET.me, onBlast }) {
     smoke: 0,
     m: buildRocket(type),
     by,
+    ghost: by !== NET.me,
+    threat,
+    free,
     onBlast,
   };
   E.rockets.push(rocket);
@@ -244,9 +249,10 @@ function smokeTrail(rocket, dt) {
   }
 }
 
-export function stepRockets(dt) {
+export function stepRockets(seconds) {
   const done = new Set();
   for (const rocket of E.rockets) {
+    const dt = seconds * shotSpeed(rocket);
     rocket.left -= dt;
     rocket.age += dt;
     const steps = Math.max(1, Math.ceil((rocket.v.length() * dt) / 0.35));
@@ -267,5 +273,5 @@ export function stepRockets(dt) {
     done.forEach((rocket) => removeModel(rocket.m));
     E.rockets = E.rockets.filter((rocket) => !done.has(rocket));
   }
-  stepPuffs(dt);
+  stepPuffs(seconds);
 }

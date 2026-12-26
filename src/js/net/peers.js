@@ -6,7 +6,8 @@
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
- *   r level of active Rocket Fists, l the loaded kind of rocket or -1 }. handlePeers() gets the room's full peer
+ *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
+ *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -124,6 +125,7 @@ export function handlePeers(change) {
     other.fists = [0, 1, 2].includes(presence.l) ? presence.l : -1;
     other.frost = Number.isFinite(presence.z) ? clamp(presence.z, 0, CORE_SECONDS) : 0;
     other.cloaked = !!presence.h;
+    other.slows = presence.e === 1;
     other.g.visible = presence.m !== 'spectator';
   }
 }

@@ -33,7 +33,7 @@ import { creaturesNear, makeCast } from './casting.js';
 import { countMove } from './challenges.js';
 import { noteUse } from './duel.js';
 import { hurtPlayer } from './status.js';
-import { holderFor, powerNames } from './claims.js';
+import { holderFor, ownsPower, powerNames } from './claims.js';
 import { aimCreature, raycastBlock } from './tools.js';
 
 const KEY = 'rocketfists';
@@ -192,6 +192,8 @@ export function friendsRocket(from, { t, p, v }) {
     p: start,
     v: direction,
     by: from,
+    threat: power > 0,
+    free: ownsPower(friend, 'eye'),
     onBlast: (type, spot) => power && hurtMe(name, power, type, spot),
   });
 }

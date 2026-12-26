@@ -33,6 +33,8 @@ In adventure mode and for visitors nothing breaks. "undo" does not bring blocks 
 
 **Players.** Rockets hurt and throw other players in survival and adventure mode, never in creative or spectator mode. Armour helps. Your own rockets never hurt you.
 
+**Energy eye.** Somebody with the energy eye sees a rocket coming at them in slow motion and can step out of the way.
+
 **How it works.**
 
 - `data/rockets.js` has all the numbers. `ROCKETS_HURT_PLAYERS` there turns damage to players off.

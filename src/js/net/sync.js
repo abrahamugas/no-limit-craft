@@ -21,6 +21,7 @@ import { lendablePowers } from '../player/form.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
+import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
 
@@ -54,6 +55,7 @@ function publishPresence() {
         r: rocketLevel(),
         l: rocketSlot(),
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
+        e: isSlowing() ? 1 : 0,
       })
       .catch(() => {});
   }

@@ -111,6 +111,27 @@ check(
   'the host\u2019s giant rocket knocks out the friend',
   await until(friend, 'window.__said.some((t) => /bonked by .*rocket/.test(t))'),
 );
+// ---- the energy eye sees it coming ----
+await together();
+await there(
+  friend,
+  "P.hp = 20; P.powers.push({ key: 'eye', level: 1, xp: 0, from: 'given' }); window.__slow = 0;",
+);
+await there(
+  friend,
+  `const watch = () => { if (E.rockets.some((r) => r.threat) && window.__nlc.S.danger) window.__slow++;
+  requestAnimationFrame(watch); }; watch();`,
+);
+await there(host, 'P.fists = { slot: 2, sel: P.sel }; P.cool = 0;');
+await host.page.keyboard.press('KeyQ');
+check('the energy eye sees a rocket coming', await until(friend, 'window.__slow > 0'));
+await there(friend, 'P.p.x += 12;');
+await until(friend, '!E.rockets.length');
+check(
+  'and there is time to get out of its way',
+  await there(friend, 'return P.hp === 20'),
+  await there(friend, 'return P.hp'),
+);
 await tell(host, 'creative mode');
 await until(friend, "other.mode === 'creative'");
 await together();

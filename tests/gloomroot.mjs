@@ -68,7 +68,7 @@ const register = () => page.evaluate(async () => (await import('/js/ui/power-reg
 await register();
 check(
   'the PowerSchool does not offer Gloomroot to others',
-  (await page.locator('#modal .pc').count()) === 8 &&
+  (await page.locator('#modal .pc').count()) === 9 &&
     !(await page.locator('#modal .pc b').allInnerTexts()).includes('Gloomroot'),
 );
 await page.fill('#modal input', 'gloomroot');
