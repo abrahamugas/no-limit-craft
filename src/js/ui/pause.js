@@ -16,7 +16,10 @@ import { RANK, MODES } from '../core/constants.js';
 import { G, NET } from '../core/state.js';
 import { otherPlayers } from '../net/link.js';
 import { announceWorld, hostWorld } from '../net/connection.js';
-import { changeGuests, startOnline } from '../net/away.js';
+import { accountOf, changeGuests, startOnline } from '../net/away.js';
+import { isOwnAddress } from '../core/service.js';
+import { removePlayer } from '../net/removing.js';
+import { changeSharing } from '../net/sharing.js';
 import { canUseCommands, rankRefusal, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { setMode } from '../player/status.js';
 import { quitToMenu } from '../session.js';
@@ -30,7 +33,7 @@ import { buildSettings } from './settings.js';
 const RANKS_HIGH_TO_LOW = Object.keys(RANK).reverse();
 
 /** One row of the player list. `mayBecome(rank)` says which other ranks the viewer may choose. */
-function playerRow(name, role, mayBecome, onChange, extra) {
+function playerRow(name, role, mayBecome, onChange, ...extra) {
   const ranks = RANKS_HIGH_TO_LOW.filter((rank) => rank === role || mayBecome(rank));
   const select = el(
     'select',
@@ -44,7 +47,15 @@ function playerRow(name, role, mayBecome, onChange, extra) {
     ...ranks.map((rank) => el('option', { value: rank, textContent: rank, selected: rank === role })),
   );
   select.disabled = ranks.length < 2;
-  return el('div', { className: 'pl' }, el('b', { textContent: name, style: 'flex:1' }), select, extra || '');
+  return el('div', { className: 'pl' }, el('b', { textContent: name, style: 'flex:1' }), select, ...extra);
+}
+
+/** At the game's own web address the owner's choice also counts the next time this friend comes. */
+function keepRank({ id }, rank) {
+  const guest = (G.world.guests || []).find((other) => other.a === accountOf(id));
+  if (G.owner && isOwnAddress() && guest && ['member', 'visitor'].includes(rank)) {
+    changeSharing(G.world, 'changeGuest', guest.a, { r: rank === 'member' ? 1 : 0, b: guest.b });
+  }
 }
 
 function friendRow(friend) {
@@ -61,17 +72,35 @@ function friendRow(friend) {
           },
         })
       : '';
+  const removeButton = el('button', {
+    textContent: 'Remove',
+    'aria-label': 'Remove ' + friend.name,
+    async onclick() {
+      if (removeButton.dataset.sure) {
+        removeButton.disabled = true;
+        say(await removePlayer(friend));
+        openPause();
+      } else {
+        removeButton.dataset.sure = 1;
+        removeButton.textContent = 'Really remove?';
+      }
+    },
+  });
   return playerRow(
     friend.name,
     role,
     (rank) => !rankRefusal(G.role, role, rank),
-    (rank) => say(setRank(friend.id, rank)),
+    (rank) => {
+      say(setRank(friend.id, rank));
+      keepRank(friend, rank);
+    },
     commandsButton,
+    G.owner ? removeButton : '',
   );
 }
 
 function friendsSection() {
-  if (!G.owner) {
+  if (!G.owner || isOwnAddress()) {
     return '';
   }
   if (NET.openToAll) {

@@ -2,7 +2,7 @@
  * The online store of the game page.
  *
  * What: saves worlds with invited players online, so that friends can come in while the owner is away.
- * How: the hosted page provides `window.claude.use('db')`, a store of small documents, and `use('user')`, which
+ * How: core/service.js provides `db`, a store of small documents, and `user`, which
  *   gives every signed-in person a lasting id. A save is a "card" plus the pieces of the packed world:
  *     worlds/<owner id>/list/<world id>    the owner's save. Only the owner's account can write it.
  *     away/<friend id>/list/<world key>    what a friend made of it. Only that friend can write it.
@@ -10,13 +10,14 @@
  *   A world key is "<owner id>~<world id>". Cards hold { s name of the pieces, c how many, t when } and more
  *   fields that net/away.js explains. Pieces are written first and the card last, so a save that breaks off
  *   halfway changes nothing.
- * Exports: within, getOnline, isAccount, keyOf, worldCard, awayCard, readCard, writeSave, readSave, dropPieces, claimRun, holdsRun,
+ * Exports: within, getOnline, accountIn, isAccount, keyOf, worldCard, awayCard, readCard, writeSave, readSave, dropPieces, claimRun, holdsRun,
  *   releaseRun.
  * Careful: the page must declare `db` with the rules in docs/features/invites.md and `user`. The rules are what
  *   stops a friend from changing the owner's save, so never write to somebody else's part.
  */
 import { NET } from '../core/state.js';
 import { pack, unpack } from '../core/pack.js';
+import { hasServices, useService } from '../core/service.js';
 
 const WAIT_MS = 10000;
 const MAX_PIECES = 200;
@@ -33,11 +34,11 @@ export function within(promise, ms = WAIT_MS) {
 
 /** { db, me } with me the person's lasting id, or null when nothing can be saved online from here. */
 export async function getOnline() {
-  if (online || !window.claude?.use) {
+  if (online || !hasServices()) {
     return online;
   }
   try {
-    const [db, user] = await within(Promise.all([window.claude.use('db'), window.claude.use('user')]));
+    const [db, user] = await within(Promise.all([useService('db'), useService('user')]));
     const me = db && user && (await within(user.id()));
     online = me ? { db, me } : null;
   } catch (error) {
@@ -45,6 +46,9 @@ export async function getOnline() {
   }
   return online;
 }
+
+/** This person's lasting id, or null. */
+export const accountIn = async () => (await getOnline())?.me ?? null;
 
 export const isAccount = (value) => typeof value === 'string' && /^[\w-]{1,80}$/.test(value);
 export const keyOf = (owner, id) => `${owner}~${id}`;

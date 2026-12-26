@@ -14,6 +14,7 @@
  *   passed as quoted data, not as instructions. Only one request runs at a time.
  */
 import { askForJson } from '../core/claude.js';
+import { canAskClaude } from '../core/service.js';
 import { clamp } from '../core/utils.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
@@ -83,7 +84,7 @@ function boxesToEdits(boxes, originX, originY, originZ) {
  * of the player, and `run` carries out the commands from there.
  */
 export async function askAI(text, spot = null, run = (command) => runCommand(command, true)) {
-  if (busy || !window.claude?.use) {
+  if (busy || !canAskClaude()) {
     return false;
   }
   busy = true;
