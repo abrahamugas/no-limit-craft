@@ -65,10 +65,12 @@ await say('creative mode');
 await say('make me operator');
 await arena();
 const register = () => page.evaluate(async () => (await import('/js/ui/power-register.js')).openRegister());
+const schoolPowers = () =>
+  page.evaluate(async () => (await import('/js/data/powers.js')).SCHOOL_POWERS.length);
 await register();
 check(
   'the PowerSchool does not offer Gloomroot to others',
-  (await page.locator('#modal .pc').count()) === 8 &&
+  (await page.locator('#modal .pc').count()) === (await schoolPowers()) &&
     !(await page.locator('#modal .pc b').allInnerTexts()).includes('Gloomroot'),
 );
 await page.fill('#modal input', 'gloomroot');

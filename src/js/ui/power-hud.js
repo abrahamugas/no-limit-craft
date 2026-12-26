@@ -14,6 +14,7 @@ import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js'
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
+import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
 import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
@@ -164,6 +165,7 @@ export function updatePowerHud() {
     realm ? `Frost Realm: ${minutes}` : '',
     rushText(),
     burstText(),
+    rideText(),
   ]
     .filter(Boolean)
     .join('\n');

@@ -51,6 +51,8 @@ import { stepTeachers } from './entities/teachers.js';
 import { stepGloomroot } from './player/gloomroot.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
+import { stepStorm } from './player/storm.js';
+import { drawStorms } from './entities/storm-look.js';
 import { stepRealms } from './world/frost-realm.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepCrownfalls } from './entities/crownfall.js';
@@ -195,7 +197,7 @@ function drawOwnBody(dt) {
   drawCore(S.me, P.fx.core > 0 ? 1.05 - P.fx.core / P.coreTime : 0);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
-  const groundSpeed = Math.hypot(P.v.x, P.v.z);
+  const groundSpeed = P.storm ? 0 : Math.hypot(P.v.x, P.v.z);
   P.w = (P.w || 0) + groundSpeed * dt * 3;
   swingLimbs(S.me, P.w, Math.min(0.8, groundSpeed * 0.2));
 }
@@ -213,7 +215,7 @@ function thirdPersonView(eye, dt) {
       Math.floor(eye.y + backwards.y * reach),
       Math.floor(eye.z + backwards.z * reach),
     );
-  const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2;
+  const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2 + (P.storm ? 5 : 0);
   while (distance < furthest && !blockedAt(distance + 0.3)) {
     distance += 0.2;
   }
@@ -267,6 +269,7 @@ function step(dt) {
     stepEye(dt);
     // While the energy eye slows the world down, the player stays quicker than everything else.
     const speed = worldSpeed();
+    stepStorm(dt, dt * speed);
     stepPlayer(speed < 1 ? dt * 0.65 : dt);
     stepAbilities(dt);
     stepForm(dt);
@@ -298,6 +301,7 @@ function step(dt) {
   stepRootbursts(dt);
   stepLooks(dt);
   drawRealms(dt);
+  drawStorms(dt);
   if (G.on) {
     placeGameCamera(dt);
   } else {

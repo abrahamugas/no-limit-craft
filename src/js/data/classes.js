@@ -422,6 +422,10 @@ export const OWN_MOVE_SAYS = {
   snowbuild: 'say what you want and it is built out of snow',
   corefrost: 'freezes one creature from the inside out',
   realm: 'an ice castle in a storm that wears down everybody else inside it',
+  stormtwist: 'throws a tornado that sucks up what it meets and grows with everything it catches',
+  serpent: 'you ride a giant snake of lightning that finds its prey by heat',
+  dread: 'everybody around you is too scared to move',
+  stormeye: 'you are a cloud in the sky that sends down lightning and tornadoes',
   crownfall: 'a giant crown falls where you look and freezes what it hits',
 };
 

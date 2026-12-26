@@ -19,6 +19,7 @@ import { playerId } from '../core/identity.js';
 import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
+import { stormLevel, stormState } from '../player/storm.js';
 import { stepClaims } from '../player/claims.js';
 import { nickname } from './link.js';
 import { stepSteals } from './steal-messages.js';
@@ -50,6 +51,7 @@ function publishPresence() {
         f: P.form?.key || '',
         w: lendablePowers(),
         s: snowcrownLevel(),
+        q: [stormLevel(), stormState()],
         z: Math.max(0, +(P.fx.core || 0).toFixed(1)),
       })
       .catch(() => {});

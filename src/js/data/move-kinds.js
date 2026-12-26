@@ -118,6 +118,10 @@ export const MOVE_KINDS = {
   snowbuild: { own: 1, wait: 1 },
   corefrost: { own: 1, wait: 5 },
   realm: { own: 1, wait: 3 },
+  stormtwist: { own: 1, wait: 7 },
+  serpent: { own: 1, wait: 14 },
+  dread: { own: 1, wait: 16 },
+  stormeye: { own: 1, big: 1 },
   crownfall: { own: 1, big: 1, dmg: 9, reach: 9, fx: 'launch' },
 };
 

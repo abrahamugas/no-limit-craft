@@ -132,6 +132,13 @@
   opacity: 0;
   background: radial-gradient(ellipse at center, transparent 48%, #dff1ee88 78%, #f4fbfadd);
 }
+/* Shock and fear: the edges go dark and the colours cold. */
+#dread {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #1b234055 20%, #0a0d1ee6 85%);
+}
 #hurt {
   position: absolute;
   inset: 0;

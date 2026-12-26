@@ -86,6 +86,13 @@ const SHOWS = {
     ['dome', 'self', 6, 3],
     ['rain', 'self', 6, 3],
   ],
+  stormtwist: [['swirl', 'ahead', 2.5, 3]],
+  serpent: [['ray', 'hand', 9, 1]],
+  dread: [
+    ['ring', 'self', 7, 0.8],
+    ['dome', 'self', 5, 1],
+  ],
+  stormeye: [['rain', 'self', 7, 3]],
   crownfall: [['drop', 'ahead', 3, 1.2]],
 };
 

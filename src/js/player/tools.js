@@ -60,6 +60,7 @@ import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss } from './gloomroot.js';
+import { rideHit, rideUse } from './storm.js';
 import { strikePlayer } from './golem-burst.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -163,6 +164,9 @@ export function aimPlayer(maxDistance) {
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
+  if (P.fx.dread > 0 || rideHit()) {
+    return;
+  }
   if (P.cool > 0) {
     return;
   }
@@ -340,6 +344,9 @@ function placeBlock(itemKey, x, y, z) {
 
 /** Right button: open, wear, hatch or place. */
 export function use() {
+  if (P.fx.dread > 0 || rideUse()) {
+    return;
+  }
   S.swing = 1;
   if (placeSnow()) {
     return;

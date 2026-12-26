@@ -23,6 +23,7 @@ import { hasPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { breakForm } from './form.js';
 import { clearSnowcrown } from './snowcrown.js';
+import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 
@@ -95,6 +96,7 @@ function checkKnockOut(cause) {
     say(`You were bonked by ${cause}. Back to the start!`);
     P.hp = 20;
     clearSnowcrown();
+    clearStorm();
     goToSpawn();
   }
 }
@@ -141,7 +143,13 @@ export function setMode(mode) {
 
 /** Creative mode, a "let me fly" command, a flying suit, or a flying power. */
 export const mayFly = () =>
-  G.mode === 'creative' || P.canFly || wornSuit()?.fly || P.form?.fly || P.fx.soar > 0 || hasPower('fly');
+  G.mode === 'creative' ||
+  P.canFly ||
+  wornSuit()?.fly ||
+  P.form?.fly ||
+  P.fx.soar > 0 ||
+  !!P.storm ||
+  hasPower('fly');
 
 export function toggleFly() {
   if (G.mode === 'spectator') {

@@ -124,6 +124,18 @@ export const POWERS = {
       ['Crownfall', 'crownfall'],
     ],
   },
+  storm: {
+    n: 'Stormcaller',
+    c: '#6f8fd8',
+    c2: '#eaf3ff',
+    alias: /^(storm|storms|storm ?caller)$/,
+    moves: [
+      ['Tornado throw', 'stormtwist'],
+      ['Lightning serpent', 'serpent'],
+      ['Shock and fear', 'dread'],
+      ['Eye of the storm', 'stormeye'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -205,7 +217,17 @@ export const RESERVED_POWERS = ['gloomroot', 'mimic'];
 export const isReserved = (key) => RESERVED_POWERS.includes(key);
 
 /** The powers on the PowerSchool's register, in order. A headmaster also sees RESERVED_POWERS there. */
-export const SCHOOL_POWERS = ['fire', 'wind', 'ice', 'water', 'earth', 'shadow', 'snowcrown', 'energy'];
+export const SCHOOL_POWERS = [
+  'fire',
+  'wind',
+  'ice',
+  'water',
+  'earth',
+  'shadow',
+  'snowcrown',
+  'storm',
+  'energy',
+];
 
 /** Choosing energy gives all of these, at full power. Gloomroot only to a headmaster. */
 export const FULL_POWER = ['energy', 'shadow', 'gloomroot', 'eye'];
