@@ -23,7 +23,7 @@ import { BLOCKS } from '../data/blocks.js';
 import { xpForNextLevel } from '../data/powers.js';
 import { netSend, everyone, actor } from '../net/link.js';
 import { canBuild, canUseCommands } from '../ranks.js';
-import { voxelIndex, isSolid } from '../world/voxels.js';
+import { voxelIndex, isSolid, getBlock } from '../world/voxels.js';
 import { MAX_MOSS, growPatch, breakMoss, clearMoss } from '../world/moss.js';
 import { hitCreature, targets } from '../entities/creatures.js';
 import { trapCreature } from '../entities/moss-trap.js';
@@ -357,7 +357,7 @@ function clearPath(from, to) {
   const point = from.clone();
   for (let i = 0; i < steps; i++) {
     const cell = point.toArray().map(Math.floor);
-    if (isSolid(...cell) && !W.moss.has(voxelIndex(...cell)) && !BLOCKS[W.vox[voxelIndex(...cell)]]?.box) {
+    if (isSolid(...cell) && !W.moss.has(voxelIndex(...cell)) && !BLOCKS[getBlock(...cell)]?.box) {
       return false;
     }
     point.add(direction);

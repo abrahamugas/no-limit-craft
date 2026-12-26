@@ -32,7 +32,8 @@ const isInTheWay = (x, z, margin = AROUND) =>
 /** Positions in a saved list count in big-world cells, because small worlds have no school. */
 function inSchoolArea(index) {
   const side = BIG_WORLD[0];
-  return isInTheWay(index % side, Math.floor(index / side) % side);
+  // Higher numbers are cells of the land around the middle.
+  return index < side * side * BIG_WORLD[1] && isInTheWay(index % side, Math.floor(index / side) % side);
 }
 
 /** Changes that nobody would miss: doors that were opened, and fruit that was picked from the school's trees. */

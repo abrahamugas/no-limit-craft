@@ -14,7 +14,7 @@
 import { G, W } from '../core/state.js';
 import { netSend } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
-import { writeBlock } from './voxels.js';
+import { writeBlock, isCell, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
 
 const BATCH = 250;
@@ -24,7 +24,7 @@ export function setBlocks(edits, liftPlayer) {
   const applied = [];
   flushMoss();
   for (const [index, block] of edits) {
-    if (W.moss.has(index) || W.vox[index] === block || !(index >= 0 && index < W.vox.length)) {
+    if (!isCell(index) || W.moss.has(index) || readCell(index) === block) {
       continue;
     }
     writeBlock(index, block);
@@ -47,8 +47,8 @@ export function rememberForUndo(previous) {
 }
 
 export function placeWithUndo(edits) {
-  edits = edits.filter(([index]) => index >= 0 && index < W.vox.length);
-  rememberForUndo(edits.map(([index]) => [index, W.vox[index]]));
+  edits = edits.filter(([index]) => isCell(index));
+  rememberForUndo(edits.map(([index]) => [index, readCell(index)]));
   setBlocks(edits, 1);
 }
 

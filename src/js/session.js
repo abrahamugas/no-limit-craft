@@ -179,6 +179,7 @@ function loadPlace(world, dimension) {
   const place = placeOf(world, dimension);
   loadWorld(world.seed, world.terrain, place.edits, world.custom, {
     size: world.size,
+    grown: true,
     dimension,
     // A friend who plays it while the owner is away needs the owner's land, not their own setting.
     castles: world.away ? world.castles !== false : G.set.castles,

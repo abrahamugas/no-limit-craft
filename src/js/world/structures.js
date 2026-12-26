@@ -5,12 +5,10 @@
  * How: each function calls put(x, y, z, blockId) for every cell. The caller decides what put does:
  *   generation writes straight into the voxel array, the builder collects an undoable edit list.
  * Exports: buildHut, buildTree.
- * Careful: buildTree reads the world to avoid replacing existing blocks with leaves, so it only gives
- *   the intended shape when put writes immediately (as generation does).
+ * Careful: buildTree asks get(x, y, z) for what is there, to avoid replacing existing blocks with leaves, so it
+ *   only gives the intended shape when put writes immediately (as generation does).
  */
-import { W } from '../core/state.js';
 import { BRICK, GLASS, DOOR, CHEST, LAMP, LOG, LEAF } from '../data/blocks.js';
-import { voxelIndex, inWorld } from './voxels.js';
 import { hash2 } from './noise.js';
 
 /** A 6 x 6 hut with foundations, a door, windows, a chest, a lamp and a cleared porch. */
@@ -52,7 +50,7 @@ export function buildHut(originX, originY, originZ, put, wall) {
 }
 
 /** A trunk of 4 to 6 blocks with a rounded crown of leaves. */
-export function buildTree(x, y, z, put) {
+export function buildTree(x, y, z, put, get) {
   const height = 4 + Math.floor(hash2(x, z, 3) * 3);
   for (let i = 0; i < height; i++) {
     put(x, y + i, z, LOG);
@@ -64,12 +62,7 @@ export function buildTree(x, y, z, put) {
         const leafX = x + dx;
         const leafY = y + height + dy;
         const leafZ = z + dz;
-        if (
-          distance < 3.2 &&
-          (dx || dz || dy > 0) &&
-          inWorld(leafX, leafY, leafZ) &&
-          !W.vox[voxelIndex(leafX, leafY, leafZ)]
-        ) {
+        if (distance < 3.2 && (dx || dz || dy > 0) && !get(leafX, leafY, leafZ)) {
           put(leafX, leafY, leafZ, LEAF);
         }
       }

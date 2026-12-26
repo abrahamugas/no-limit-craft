@@ -6,7 +6,8 @@
  *   and emits a quad for each face that is not hidden by an opaque neighbour, into one of four
  *   buckets: o opaque, a see-through, g glowing (unlit), c cut-out (cage bars). Each bucket becomes one
  *   mesh. Big worlds are streamed: rebuildDirtyChunks() meshes dirty chunks around the player, nearest
- *   first and a few per frame, and drops chunks that are far away (they turn dirty again).
+ *   first and a few per frame, and drops chunks that are far away (they turn dirty again). Chunks of the land
+ *   around the middle turn dirty when somebody comes near (findFarChunks), as there are far too many to list.
  *   Inside the PowerSchool each storey is a mesh of its own (world/indoors.js). updateRooms() builds the ones
  *   near you, hides the others, and shows dark panes ("shade", bucket s) in the windows of hidden ones.
  * Exports: VIEW_CHUNKS, blockMaterials, chunkMeshes, rebuildDirtyChunks, updateRooms, clearChunks.
@@ -14,11 +15,11 @@
  *   darkening next to walls), so a block change must mark neighbouring chunks dirty too; markDirty() in
  *   voxels.js does that. There is one material set per graphics mode; graphics.js swaps them.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, CHUNK_SIZE } from '../core/constants.js';
-import { W, S } from '../core/state.js';
+import { WORLD_Y, CHUNK_SIZE, LAND_FROM, LAND_TO } from '../core/constants.js';
+import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
-import { voxelIndex, getBlock, dirtyChunks } from './voxels.js';
+import { getBlock, dirtyChunks, inWorld, inMiddle } from './voxels.js';
 import { groupOf, roomsNear, shownGroups } from './indoors.js';
 import { atlasTextures, tilesFor, TILES_PER_ROW } from './textures.js';
 
@@ -210,6 +211,7 @@ function dropChunk(key) {
 
 /** Remove every mesh. Used when another world loads. */
 export function clearChunks() {
+  centreChunk = '';
   for (const key of [...chunkMeshes.keys()]) {
     dropChunk(key);
   }
@@ -221,7 +223,7 @@ function meshBlocks(chunkX, chunkZ, y0, y1, rooms, group) {
   for (let y = y0; y <= y1; y++) {
     for (let z = chunkZ * CHUNK_SIZE; z < chunkZ * CHUNK_SIZE + CHUNK_SIZE; z++) {
       for (let x = chunkX * CHUNK_SIZE; x < chunkX * CHUNK_SIZE + CHUNK_SIZE; x++) {
-        const id = W.vox[voxelIndex(x, y, z)];
+        const id = getBlock(x, y, z);
         if (id && BLOCKS[id]) {
           addBlockFaces(buckets, x, y, z, id, rooms, group);
         }
@@ -376,6 +378,27 @@ export function updateRooms(view) {
 export const VIEW_CHUNKS = 8;
 const FRAME_BUDGET_MS = 7;
 
+/** The chunk around which findFarChunks() looked last. */
+let centreChunk = '';
+
+/** Mark the chunks of far land dirty that came into view, each time the viewer enters another chunk. */
+function findFarChunks(x, z) {
+  const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
+  if (LAND_FROM === 0 || centreChunk === cx + ',' + cz) {
+    return;
+  }
+  centreChunk = cx + ',' + cz;
+  const reach = VIEW_CHUNKS + 1;
+  for (let a = cx - reach; a <= cx + reach; a++) {
+    for (let b = cz - reach; b <= cz + reach; b++) {
+      const [left, front] = [a * CHUNK_SIZE, b * CHUNK_SIZE];
+      if (inWorld(left, 0, front) && !inMiddle(left, front) && !chunkMeshes.has(a + ',' + b)) {
+        dirtyChunks.add(a + ',' + b);
+      }
+    }
+  }
+}
+
 /**
  * Mesh up to `limit` dirty chunks near (x, z), nearest first, and forget chunks that are far away.
  * Stops early when it has used its share of the frame, but always builds at least one.
@@ -393,6 +416,7 @@ export function rebuildDirtyChunks(limit, x, z) {
       dirtyChunks.add(key);
     }
   }
+  findFarChunks(x, z);
   if (!dirtyChunks.size) {
     return;
   }
@@ -408,7 +432,7 @@ export function rebuildDirtyChunks(limit, x, z) {
   for (const [, key] of waiting.slice(0, limit)) {
     dirtyChunks.delete(key);
     const [chunkX, chunkZ] = key.split(',').map(Number);
-    if (chunkX * CHUNK_SIZE < WORLD_X && chunkZ * CHUNK_SIZE < WORLD_Z) {
+    if (chunkX * CHUNK_SIZE < LAND_TO && chunkZ * CHUNK_SIZE < LAND_TO) {
       buildChunk(chunkX, chunkZ);
     }
     if (performance.now() - started > FRAME_BUDGET_MS && limit < 30) {

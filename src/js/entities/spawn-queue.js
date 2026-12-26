@@ -8,9 +8,8 @@
  * Exports: queueSpawn, stepSpawnQueue, stopSpawning, waitingToSpawn.
  * Careful: only the host or single player calls these. The queue is emptied when the world changes.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
-import { clamp } from '../core/utils.js';
-import { isSolid, groundY } from '../world/voxels.js';
+import { WORLD_Y } from '../core/constants.js';
+import { isSolid, groundY, onLand } from '../world/voxels.js';
 import { burst, CONFETTI } from './particles.js';
 import { spawnCreature } from './creatures.js';
 
@@ -24,8 +23,8 @@ let smoothedFrame = 0.016;
 function spawnOne(request) {
   const angle = Math.random() * Math.PI * 2;
   const reach = Math.sqrt(Math.random()) * request.spread;
-  const x = clamp(request.x + Math.cos(angle) * reach, 2, WORLD_X - 3);
-  const z = clamp(request.z + Math.sin(angle) * reach, 2, WORLD_Z - 3);
+  const x = onLand(request.x + Math.cos(angle) * reach, 2);
+  const z = onLand(request.z + Math.sin(angle) * reach, 2);
   let y = Math.floor(request.y);
   while (y < WORLD_Y && isSolid(Math.floor(x), y, Math.floor(z))) {
     y++;

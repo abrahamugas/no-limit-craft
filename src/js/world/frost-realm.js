@@ -15,7 +15,6 @@
  * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -26,7 +25,7 @@ import { stepGardenFight } from '../entities/garden-plants.js';
 import { gardenCells } from './garden-plan.js';
 import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
-import { voxelIndex, inWorld, isSolid } from './voxels.js';
+import { voxelIndex, inWorld, isSolid, cellOf, readCell } from './voxels.js';
 import { setBlocks } from './edits.js';
 
 export const REALM_SECONDS = 600;
@@ -233,7 +232,7 @@ function openRealm(who, kind) {
   }
   const before = new Map();
   for (const [index, block] of wanted) {
-    before.set(index, { was: W.vox[index], edit: W.edits.get(index), block });
+    before.set(index, { was: readCell(index), edit: W.edits.get(index), block });
   }
   const queue = [...wanted].sort((a, b) => a[0] - b[0]);
   W.realms.push({
@@ -260,13 +259,13 @@ export function endRealm(realm) {
   const edits = [];
   for (const [index, { was, block }] of realm.before) {
     // Leave alone what somebody else has put there in the meantime.
-    if (!placed.has(index) && (W.vox[index] === block || W.vox[index] === 0)) {
+    if (!placed.has(index) && (readCell(index) === block || readCell(index) === 0)) {
       edits.push([index, was]);
     }
   }
   setBlocks(edits, 1);
   for (const [index, { was, edit }] of realm.before) {
-    if (edit === undefined && W.vox[index] === was) {
+    if (edit === undefined && readCell(index) === was) {
       W.edits.delete(index);
     }
   }
@@ -345,11 +344,9 @@ function grow(realm, dt) {
   ];
   const later = [];
   const batch = realm.queue.splice(0, realm.perStep).filter(([index]) => {
-    const x = index % WORLD_X;
-    const y = Math.floor(index / WORLD_X / WORLD_Z);
-    const z = Math.floor(index / WORLD_X) % WORLD_Z;
-    const free = W.vox[index] === realm.before.get(index).was && !holdsSomebody(x, y, z, bodies);
-    if (!free && index === realm.heart && W.vox[index] === realm.before.get(index).was) {
+    const [x, y, z] = cellOf(index);
+    const free = readCell(index) === realm.before.get(index).was && !holdsSomebody(x, y, z, bodies);
+    if (!free && index === realm.heart && readCell(index) === realm.before.get(index).was) {
       // Somebody stands in the way. Try again until they move.
       later.push([index, REALM_KINDS[realm.kind].heart]);
     } else if (!free) {
@@ -377,7 +374,7 @@ export function stepRealms(dt) {
   for (const realm of [...W.realms]) {
     grow(realm, dt);
     const heartGrown = realm.before.has(realm.heart) && !realm.queue.some(([index]) => index === realm.heart);
-    const broken = heartGrown && W.vox[realm.heart] !== REALM_KINDS[realm.kind].heart;
+    const broken = heartGrown && readCell(realm.heart) !== REALM_KINDS[realm.kind].heart;
     if (realm.left <= 0 || broken || !here.has(realm.uid)) {
       endRealm(realm);
       continue;

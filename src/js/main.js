@@ -16,7 +16,6 @@
  *   calling __nlc.step(dt) directly instead of waiting for frames.
  */
 import { $ } from './core/utils.js';
-import { WORLD_X, WORLD_Z } from './core/constants.js';
 import { store, persist } from './core/storage.js';
 import { G, P, W, E, S, NET, isNight } from './core/state.js';
 import { scene, camera, renderer, resizeView, setRenderScale } from './core/renderer.js';
@@ -24,7 +23,7 @@ import { BLOCKS } from './data/blocks.js';
 import { WEAPONS } from './data/weapons.js';
 import { SUITS } from './data/suits.js';
 import { CREATURES } from './data/creatures.js';
-import { getBlock, isSolid } from './world/voxels.js';
+import { getBlock, isSolid, middleOf } from './world/voxels.js';
 import { rebuildDirtyChunks, updateRooms } from './world/chunks.js';
 import { loadWorld } from './world/loader.js';
 import { updateSky } from './world/sky.js';
@@ -102,11 +101,7 @@ let pieCannonTimer = 0;
 /** Every pie cannon throws a harmless pie at the nearest creature within 9 blocks. */
 function firePieCannons() {
   for (const index of W.special) {
-    const centre = new THREE.Vector3(
-      (index % WORLD_X) + 0.5,
-      Math.floor(index / WORLD_X / WORLD_Z) + 0.5,
-      (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
-    );
+    const centre = middleOf(index);
     const target = nearest(centre, E.mobs, (creature) => creature.k !== 'tickler');
     if (target && target.p.distanceTo(centre) < 9) {
       const direction = target.p.clone();

@@ -86,6 +86,7 @@ export const W = {
   seed: 1,
   terrain: 'isles',
   sites: [], // schools, castles, camps, islands, ... in this world (world/sites.js)
+  farSites: new Map(), // the same outside the middle of the world, by square of land
   rooms: [], // indoor spaces that are only drawn when you are near them (world/indoors.js)
   castles: true, // pink castles are generated
   dimension: 'home', // which dimension is loaded (data/dimensions.js)

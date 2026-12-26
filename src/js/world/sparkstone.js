@@ -19,7 +19,7 @@
  *   find it. Nothing else may give the ore or the tools away: `found` in data/weapons.js and `hide` in
  *   data/blocks.js keep them out of the Items screen, chests and commands.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
+import { cellOf, middleOf, readCell } from './voxels.js';
 import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, SPARKSTONE, SPARKORE } from '../data/blocks.js';
@@ -85,13 +85,6 @@ export const wantsSparkTool = (text) =>
 export const SPARK_PICK = 'w:sparkpick';
 const SPARKS = ['#9df3ff', '#ffffff', '#ffb35c'];
 
-const middleOf = (index) =>
-  new THREE.Vector3(
-    (index % WORLD_X) + 0.5,
-    Math.floor(index / WORLD_X / WORLD_Z) + 0.5,
-    (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
-  );
-
 const isLucky = (roll) => ODDS.every((odds, turn) => roll(turn) < odds);
 
 /** How many of this many rocks hold Sparkstone, for guardians that search with everybody's luck. */
@@ -114,13 +107,11 @@ export const sparkReport = ({ known, got, searched }) =>
     : `Your Cairnroots looked through ${searched.toLocaleString('en-US')} rocks and found no Sparkstone. The chance is 1 in 220,000 trillion for each.`;
 
 export function hidesSparkstone(index) {
-  const block = BLOCKS[W.vox[index]];
+  const block = BLOCKS[readCell(index)];
   if (W.dimension !== 'emberdeep' || !block || block.liquid || block.soft || block.box || block.act) {
     return false;
   }
-  const x = index % WORLD_X;
-  const z = Math.floor(index / WORLD_X) % WORLD_Z;
-  const y = Math.floor(index / WORLD_X / WORLD_Z);
+  const [x, y, z] = cellOf(index);
   return !W.edits.has(index) && isLucky((turn) => hash2(x, z, 7919 * (y + 1) + turn * 104729));
 }
 

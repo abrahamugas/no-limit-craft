@@ -17,13 +17,13 @@
  *   use commands until somebody allows it. Building and digging also need a mode that allows building.
  *   Guardians never attack players.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { WORLD_Y } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS, LOG } from '../data/blocks.js';
 import { SPARKSTONE } from '../data/blocks.js';
 import { otherPlayers } from '../net/link.js';
-import { voxelIndex, inWorld, getBlock } from '../world/voxels.js';
+import { voxelIndex, inWorld, getBlock, onLand } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
 import { tellPlayer, hasEnemy } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
@@ -51,11 +51,14 @@ function findCells(block, position, count) {
   const found = [];
   const x0 = Math.floor(position.x);
   const z0 = Math.floor(position.z);
-  for (let x = Math.max(0, x0 - SEARCH); x <= Math.min(WORLD_X - 1, x0 + SEARCH); x++) {
-    for (let z = Math.max(0, z0 - SEARCH); z <= Math.min(WORLD_Z - 1, z0 + SEARCH); z++) {
+  for (let x = onLand(x0 - SEARCH); x <= onLand(x0 + SEARCH); x++) {
+    for (let z = onLand(z0 - SEARCH); z <= onLand(z0 + SEARCH); z++) {
       for (let y = 1; y < WORLD_Y; y++) {
+        if (getBlock(x, y, z) !== block) {
+          continue;
+        }
         const index = voxelIndex(x, y, z);
-        if (W.vox[index] === block && !W.moss.has(index)) {
+        if (!W.moss.has(index)) {
           found.push([Math.hypot(x - position.x, y - position.y, z - position.z), index]);
         }
       }

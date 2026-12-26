@@ -40,7 +40,7 @@ import { SUITS } from '../data/suits.js';
 import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
 import { canBuild } from '../ranks.js';
-import { voxelIndex, inWorld, getBlock, isSolid, writeBlock } from '../world/voxels.js';
+import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, readCell } from '../world/voxels.js';
 import { setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
@@ -248,7 +248,7 @@ export function hit() {
 /** Remove the block a ray cast found (both halves of a door), with effects and survival loot. */
 export function breakBlockAt(target) {
   const index = voxelIndex(target.x, target.y, target.z);
-  const block = W.vox[index];
+  const block = readCell(index);
   const moss = W.moss.get(index);
   if (moss && !breakOwnMoss(target)) {
     return;

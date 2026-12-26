@@ -23,9 +23,7 @@
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
-import { clamp } from '../core/utils.js';
-import { voxelIndex, inWorld, groundY } from '../world/voxels.js';
+import { voxelIndex, inWorld, groundY, onLand } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
@@ -88,8 +86,8 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
       if (onTheSpot) {
         distance = 0;
       }
-      const x = clamp(Math.floor(origin.x + axis[0] * distance), 6, WORLD_X - 7);
-      const z = clamp(Math.floor(origin.z + axis[1] * distance), 6, WORLD_Z - 7);
+      const x = onLand(Math.floor(origin.x + axis[0] * distance), 6);
+      const z = onLand(Math.floor(origin.z + axis[1] * distance), 6);
       let y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : groundY(x, z);
       if (y < 1) {
         y = Math.floor(origin.y);

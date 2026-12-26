@@ -17,7 +17,6 @@
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
  */
-import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { G, P, S, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
@@ -35,7 +34,7 @@ import {
   GLOWBUD,
 } from '../data/blocks.js';
 import { canBuild } from '../ranks.js';
-import { voxelIndex, inWorld, isSolid } from '../world/voxels.js';
+import { voxelIndex, inWorld, isSolid, cellOf, middleOf, readCell } from '../world/voxels.js';
 import { holdsSomebody } from '../world/frost-realm.js';
 import { everyone } from '../net/link.js';
 import { setBlocks, rememberForUndo } from '../world/edits.js';
@@ -184,7 +183,7 @@ export async function planSnow(text, matter = 'snow') {
 
 /** Blocks that a build leaves alone. */
 function isProtected(index) {
-  const id = W.vox[index];
+  const id = readCell(index);
   const block = BLOCKS[id];
   return W.moss.has(index) || id === CHEST || !!block?.door || !!block?.act;
 }
@@ -225,10 +224,10 @@ function startBuild(design, spot, mayFill) {
   for (const [x, y, z, block] of design.cells) {
     const cell = [spot[0] + x * forwardZ + z * forwardX, spot[1] + y, spot[2] - x * forwardX + z * forwardZ];
     const index = voxelIndex(...cell);
-    const free = inWorld(...cell) && cell[1] > 0 && W.vox[index] !== block && !isProtected(index);
+    const free = inWorld(...cell) && cell[1] > 0 && readCell(index) !== block && !isProtected(index);
     if (free && mayFill(cell, index)) {
       cells.push([index, block]);
-      record.push([index, W.vox[index], block]);
+      record.push([index, readCell(index), block]);
     }
   }
   if (!cells.length) {
@@ -294,21 +293,12 @@ function stepJob(dt) {
   job.timer = STEP_SECONDS;
   const bodies = everyone();
   const batch = job.cells.splice(0, job.perStep).filter(([index, block]) => {
-    const [x, y, z] = [
-      index % WORLD_X,
-      Math.floor(index / WORLD_X / WORLD_Z),
-      Math.floor(index / WORLD_X) % WORLD_Z,
-    ];
+    const [x, y, z] = cellOf(index);
     return !block || !holdsSomebody(x, y, z, bodies);
   });
   setBlocks(batch, 1);
   for (const [index] of batch.filter((cell, i) => i % Math.ceil(batch.length / 4 || 1) === 0)) {
-    const spot = new THREE.Vector3(
-      (index % WORLD_X) + 0.5,
-      Math.floor(index / WORLD_X / WORLD_Z) + 0.5,
-      (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
-    );
-    burst(spot, MATTERS[job.matter].flakes, 3, 1.6);
+    burst(middleOf(index), MATTERS[job.matter].flakes, 3, 1.6);
   }
   tone(500 + Math.random() * 500, 0.07, 'sine', 900);
   if (!job.cells.length) {
@@ -366,7 +356,7 @@ export function meltSnow(matter = 'snow') {
   // Newest first, so that overlapping builds end with what was there before the first one.
   for (const record of builds.filter((build) => build.matter === matter).reverse()) {
     const edits = record
-      .filter(([index, before, after]) => W.vox[index] === after && before !== after)
+      .filter(([index, before, after]) => readCell(index) === after && before !== after)
       .map(([index, before]) => [index, before]);
     count += edits.length;
     setBlocks(edits, 1);

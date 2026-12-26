@@ -22,13 +22,13 @@
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
  *   other. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from '../core/constants.js';
+import { WORLD_Y } from '../core/constants.js';
 import { clamp, rnd } from '../core/utils.js';
 import { G, P, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
-import { isSolid } from '../world/voxels.js';
+import { isSolid, onLand, middleOf, readCell } from '../world/voxels.js';
 import { luckySparkstones, sparkReport, SPARK_PLACE } from '../world/sparkstone.js';
 import { setBlocks, placeWithUndo } from '../world/edits.js';
 import { gainItem } from '../player/inventory.js';
@@ -66,8 +66,8 @@ export function tellPlayer(peerId, text) {
 
 /** Somewhere to stand in this column, close to height y, or null. */
 function standingSpot(x, y, z) {
-  x = clamp(x, 2, WORLD_X - 3);
-  z = clamp(z, 2, WORLD_Z - 3);
+  x = onLand(x, 2);
+  z = onLand(z, 2);
   const free = (cy) => !isSolid(Math.floor(x), cy, Math.floor(z));
   for (let cy = Math.min(WORLD_Y, Math.floor(y) + 3); cy > 0; cy--) {
     if (!free(cy - 1) && free(cy) && free(cy + 1)) {
@@ -89,9 +89,9 @@ function spotAround(centre, place, inner = FIRST_RING) {
   }
   const angle = (left / room) * Math.PI * 2 + radius;
   return new THREE.Vector3(
-    clamp(centre.x + Math.cos(angle) * radius, 3, WORLD_X - 4),
+    onLand(centre.x + Math.cos(angle) * radius, 3),
     centre.y,
-    clamp(centre.z + Math.sin(angle) * radius, 3, WORLD_Z - 4),
+    onLand(centre.z + Math.sin(angle) * radius, 3),
   );
 }
 
@@ -512,12 +512,9 @@ const JOBS = {
     load.begun = true;
     if (job.cell !== undefined) {
       const index = job.cell;
-      const point = new THREE.Vector3(
-        (index % WORLD_X) + 0.5,
-        Math.floor(index / WORLD_X / WORLD_Z),
-        (Math.floor(index / WORLD_X) % WORLD_Z) + 0.5,
-      );
-      if (W.vox[index] !== job.block || W.moss.has(index)) {
+      const point = middleOf(index);
+      point.y -= 0.5;
+      if (readCell(index) !== job.block || W.moss.has(index)) {
         job.cell = undefined;
       } else if (walkTo(context, point, 3)) {
         work(guardian);
@@ -585,9 +582,9 @@ const JOBS = {
       const angle = rnd(0, Math.PI * 2);
       const away = rnd(8, 20);
       job.spot = new THREE.Vector3(
-        clamp(owner.p.x + Math.cos(angle) * away, 3, WORLD_X - 4),
+        onLand(owner.p.x + Math.cos(angle) * away, 3),
         owner.p.y,
-        clamp(owner.p.z + Math.sin(angle) * away, 3, WORLD_Z - 4),
+        onLand(owner.p.z + Math.sin(angle) * away, 3),
       );
       job.left = undefined;
     }
