@@ -125,6 +125,75 @@ if (part !== 'friends') {
     whole,
   );
 
+  const byHand = await run(
+    solo,
+    `const { eyeIsOn } = await use('player/eye.js');
+   const { saveWorld } = await use('session.js');
+   const press = (options) => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', ...options }));
+   const shotHits = async () => {
+     rest();
+     await shootAt({ mob: 1 });
+     let slow = false;
+     for (let i = 0; i < 60; i++) { tick(); slow = slow || (await isSlow()); }
+     return { slow, hp: P.hp };
+   };
+   rest();
+   const first = eyeIsOn();
+   press();
+   const off = await shotHits();
+   for (let i = 0; i < 1000; i++) tick();
+   const stays = !eyeIsOn();
+   saveWorld();
+   const saved = G.world.eyeOff;
+   press();
+   const on = await shotHits();
+   // Off in the middle of slow motion.
+   press(); tick(1);
+   const ended = !(await isSlow());
+   press();
+   // In an own Frost Realm J is for the ice. The realm is made up, so it is gone before time goes on.
+   rest();
+   const { playerId } = await use('core/identity.js');
+   P.powers.push({ key: 'snowcrown', name: '', level: 10, xp: 0, at: 0 });
+   W.realms.push({ id: 77, uid: playerId(), kind: 'frost', p: P.p.clone(), r: 40, left: 90, queue: [], before: new Map() });
+   press();
+   const ice = !!document.getElementById('ice') && eyeIsOn();
+   (await use('ui/modal.js')).closeModal();
+   press({ shiftKey: true });
+   const shifted = !eyeIsOn();
+   W.realms.length = 0; P.powers.pop();
+   (await use('ui/power-hud.js')).drawPowerHud();
+   tick(1);
+   const button = document.querySelector('#pow .see');
+   const words = [button.textContent];
+   button.dispatchEvent(new Event('pointerdown', { cancelable: true }));
+   tick(1);
+   words.push(document.querySelector('#pow .see').textContent);
+   return { first, off, stays, saved, on, ended, ice, shifted, words, back: eyeIsOn() };`,
+  );
+  check(
+    'the eye starts on, and J turns it off',
+    byHand.first && !byHand.off.slow && byHand.off.hp < 20,
+    byHand,
+  );
+  check('it stays off, also in the saved world', byHand.stays && byHand.saved === true, byHand);
+  check(
+    'J turns it on again, and it catches attacks by itself',
+    byHand.on.slow && byHand.on.hp === 20,
+    byHand,
+  );
+  check('turning it off ends slow motion', byHand.ended, byHand);
+  check(
+    'in your own Frost Realm J is for the ice, Shift + J for the eye',
+    byHand.ice && byHand.shifted,
+    byHand,
+  );
+  check(
+    'the button shows it and turns it on',
+    /off/.test(byHand.words[0]) && /on$/.test(byHand.words[1]) && byHand.back,
+    byHand,
+  );
+
   const own = await run(
     solo,
     `arena();
@@ -572,6 +641,14 @@ if (part !== 'alone') {
   await run(sam, 'P.p.z -= 4;');
   await until(sam, '!S.danger');
   check('and misses when you get away', (await run(sam, 'return P.hp;')) === 20);
+
+  await sam.page.keyboard.press('KeyJ');
+  await run(sam, 'P.hp = 20; P.fx.safe = 0;');
+  await hit();
+  const plain = await until(sam, 'P.hp < 20', 8000);
+  const nobody = await run(host, `return ![...NET.others.values()].some((o) => o.slows);`);
+  check('with the eye off a hit lands at once and nobody is slowed down', plain && nobody, { plain, nobody });
+  await sam.page.keyboard.press('KeyJ');
 
   // A battle with a teacher stays private, also for the host.
   await say(host, 'give me the energy eye');

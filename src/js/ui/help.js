@@ -60,7 +60,7 @@ const CONTROLS =
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
-  'E: your chest    I: ask the energy eye    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
+  'E: your chest    I: ask the energy eye    J: turn the energy eye on or off (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
   'Gloomroot: hold C to grow moss, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +

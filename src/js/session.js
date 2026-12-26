@@ -145,6 +145,7 @@ export function beginPlaying(world) {
     active: own.active || 0,
     played: +own.played || 0,
     wins: cleanWins(own.wins),
+    eyeOff: !!own.eyeOff,
     start: own.start || null,
   });
   S.third = false;
@@ -309,7 +310,14 @@ function saveVisit(world) {
   if (!world.visit) {
     return;
   }
-  const entry = { powers: P.powers, active: P.active, played: P.played, wins: P.wins, start: P.start };
+  const entry = {
+    powers: P.powers,
+    active: P.active,
+    played: P.played,
+    wins: P.wins,
+    eyeOff: P.eyeOff,
+    start: P.start,
+  };
   const others = Object.entries(store.visits || {}).filter(([id]) => id !== world.visit);
   store.visits = Object.fromEntries([...others, [world.visit, entry]].slice(-MAX_VISITS));
   persist();
@@ -341,6 +349,7 @@ export function saveWorld() {
     active: P.active,
     played: Math.round(P.played),
     wins: P.wins,
+    eyeOff: P.eyeOff,
     start: P.start,
     where: W.dimension,
   });
