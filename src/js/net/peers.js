@@ -5,7 +5,8 @@
  * How: every player publishes a small "presence" about nine times a second (net/sync.js):
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
- *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside }. handlePeers() gets the room's full peer
+ *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
+ *   e 1 while their energy eye slows down time }. handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -121,6 +122,7 @@ export function handlePeers(change) {
     other.crown = Number.isInteger(presence.s) ? clamp(presence.s, 0, MAX_LEVEL) : 0;
     other.frost = Number.isFinite(presence.z) ? clamp(presence.z, 0, CORE_SECONDS) : 0;
     other.cloaked = !!presence.h;
+    other.slows = presence.e === 1;
     other.g.visible = presence.m !== 'spectator';
   }
 }

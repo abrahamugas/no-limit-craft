@@ -44,7 +44,8 @@ import { stepAbilities } from './player/abilities.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
-import { stepEye, worldSpeed } from './player/eye.js';
+import { stepEye } from './player/eye.js';
+import { ownSpeed, sharedSpeedAt, speedAt, stepSlowTime } from './player/slow-time.js';
 import { stepChallenge } from './player/challenges.js';
 import { stepDuel } from './player/duel.js';
 import { stepTeachers } from './entities/teachers.js';
@@ -116,9 +117,9 @@ function simulateWorld(dt) {
       continue;
     }
     if (turns === 1 || (creature.near && creature.g)) {
-      stepCreature(creature, dt, players);
+      stepCreature(creature, dt * sharedSpeedAt(creature.p), players);
     } else if ((creature.id + turnCounter) % turns === 0) {
-      stepCreature(creature, Math.min(0.25, dt * turns), players);
+      stepCreature(creature, Math.min(0.25, dt * turns) * sharedSpeedAt(creature.p), players);
     }
   }
   stepMossGolems(dt, players);
@@ -265,24 +266,26 @@ function step(dt) {
     // A full day lasts ten minutes. Clients advance their own clock between the host's updates.
     G.time = (G.time + dt / 600) % 1;
     stepEye(dt);
-    // While the energy eye slows the world down, the player stays quicker than everything else.
-    const speed = worldSpeed();
-    stepPlayer(speed < 1 ? dt * 0.65 : dt);
-    stepAbilities(dt);
-    stepForm(dt);
-    stepChallenge(dt);
-    stepDuel(dt);
-    stepGloomroot(dt);
-    stepCasting(dt);
+    stepSlowTime(dt);
+    // While an energy eye slows down time, `own` is the player's time and `around` that of things near them.
+    const own = dt * ownSpeed();
+    const around = dt * speedAt(P.p);
+    stepPlayer(own);
+    stepAbilities(own);
+    stepForm(own);
+    stepChallenge(own);
+    stepDuel(around);
+    stepGloomroot(own);
+    stepCasting(own);
     stepTempBlocks(dt);
-    stepSnow(dt);
-    stepSnowcrown(dt);
+    stepSnow(own);
+    stepSnowcrown(own);
     stepRealms(dt);
-    stepCrownfalls(dt);
-    stepShots(dt * speed);
+    stepCrownfalls(around);
+    stepShots(dt);
     if (!NET.client) {
       stepSpawnQueue(dt);
-      simulateWorld(dt * speed);
+      simulateWorld(dt);
       stepMoss(dt);
     } else {
       followHostCreatures(dt);
@@ -290,13 +293,14 @@ function step(dt) {
   } else if (!G.on) {
     animateMenuCreatures(dt);
   }
-  drawCreatures(dt, S.clock);
+  const seen = G.on ? dt * speedAt(P.p) : dt;
+  drawCreatures(seen, S.clock);
   animateFriends(dt);
-  stepTeachers(dt, S.clock);
-  stepParticles(dt);
-  stepBlooms(dt);
-  stepRootbursts(dt);
-  stepLooks(dt);
+  stepTeachers(seen, S.clock);
+  stepParticles(seen);
+  stepBlooms(seen);
+  stepRootbursts(seen);
+  stepLooks(seen);
   drawRealms(dt);
   if (G.on) {
     placeGameCamera(dt);

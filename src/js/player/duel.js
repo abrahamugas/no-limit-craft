@@ -16,7 +16,7 @@
  *                 the win only counts for the teacher, who is tougher next time.
  *     losing      costs nothing. You get some points for your power and can ask again at once.
  *   It ends without a winner when you leave the classroom or after four minutes.
- * Exports: startDuel, stopDuel, stepDuel, hitFoe, noteUse, winsAgainst, foeHealth, cleanWins.
+ * Exports: startDuel, stopDuel, stepDuel, duelDanger, hitFoe, noteUse, winsAgainst, foeHealth, cleanWins.
  * Careful: everything here happens in the player's own game, also for friends of a host; nothing is sent except the
  *   looks. P.wins is saved with the world like P.powers. stopDuel() must run when the player leaves the world.
  */
@@ -37,6 +37,8 @@ import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
 import { ATTACKS } from './duel-attacks.js';
 
+/** Styles of player/duel-attacks.js that don't hurt. */
+const HARMLESS = ['heal', 'shield'];
 const HEALTH = 20;
 const TIME = 240;
 const COUNTDOWN = 3;
@@ -220,6 +222,19 @@ export function hitFoe(damage, effect, direction, byPower) {
   if (foe.hp <= 0) {
     finish(true);
   }
+}
+
+/** The name of an attack that the teacher gets ready or that is still going, for the energy eye. */
+export function duelDanger() {
+  const { duel } = E;
+  if (!duel || duel.countdown > 0) {
+    return '';
+  }
+  if (duel.attack && !HARMLESS.includes(duel.attack.style)) {
+    duel.lastAttack = duel.attack.name;
+    return duel.attack.name;
+  }
+  return duel.going.length ? duel.lastAttack : '';
 }
 
 function hurt(amount) {

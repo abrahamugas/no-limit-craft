@@ -19,6 +19,7 @@ import { burst } from '../entities/particles.js';
 import { raiseBlocks } from '../world/temp-blocks.js';
 import { realmOf } from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
+import { seeComing } from './eye.js';
 import { hurtPlayer } from './status.js';
 
 const MOST = 30;
@@ -116,8 +117,7 @@ export function askIce(action, creatures, friends) {
   return Math.min(MOST, creatures.length) + peers.length;
 }
 
-/** The ice of somebody's realm got you. */
-export function beIced(name, action, spot) {
+function iceMe(name, action, spot) {
   if (G.mode === 'spectator') {
     return;
   }
@@ -154,5 +154,14 @@ export function beIced(name, action, spot) {
   burst(P.p, FLAKES, 14, 3);
   if (lines[action]) {
     say(`${name}\u2019s ice ${lines[action]}.`);
+  }
+}
+
+/** The ice of somebody's realm comes for you. The energy eye gives you a moment to get away, unless it helps. */
+export function beIced(name, action, spot) {
+  if (action === 'free') {
+    iceMe(name, action, spot);
+  } else {
+    seeComing(name, () => iceMe(name, action, spot));
   }
 }

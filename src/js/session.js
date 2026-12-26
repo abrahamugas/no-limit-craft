@@ -47,6 +47,7 @@ import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { cleanWins, stopDuel } from './player/duel.js';
+import { clearDanger } from './player/eye.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
 import { otherPlayers } from './net/link.js';
@@ -89,7 +90,7 @@ function leavePlace() {
   P.freed = 0;
   P.fx.core = 0;
   S.target = null;
-  S.danger = null;
+  clearDanger();
   G.undo = [];
 }
 

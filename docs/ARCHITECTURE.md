@@ -43,6 +43,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run dev`              | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`) |
 | `npm test`                 | Starting, commands, ranks, modes, screens, saving, old worlds        |
 | `npm run test:features`    | New controls, powers, PowerSchool, dimensions, castles, crowds       |
+| `npm run test:eye`         | Slow motion alone and with two friends, dodging, teacher battles     |
 | `npm run test:gloomroot`   | Moss, traps, guardians and their tasks, the blast, who may have it   |
 | `npm run test:snowcrown`   | Snow building, freezing, boosts, healing, Crownfall                  |
 | `npm run test:realm`       | The Frost Realm, its castle, who it holds, orders for the ice        |
@@ -195,6 +196,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `duel-attacks.js`     | The seven ways teachers attack.                                                                                                                                                                                |
 | `class-travel.js`     | Takes you to a class, from the class board or by command.                                                                                                                                                      |
 | `eye.js`              | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
+| `slow-time.js`        | Slow motion within 30 blocks of whoever has the energy eye and is in danger, shared between friends. |
 | `form.js`             | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
 | `frost-rush.js`       | The one-minute boosts for freezing somebody.                                                                                                                                                                   |
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
