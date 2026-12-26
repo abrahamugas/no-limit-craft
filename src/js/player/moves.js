@@ -8,9 +8,10 @@
  *   the top level. Each use earns one point and each creature hit earns three, for five creatures at most.
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
- *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js Mimic's in
- *   player/form.js, Snowcrown's in player/snowcrown.js, those of the plant power in player/plants.js
- *   and those of Rocket Fists in player/rocket-fists.js. In your own Frost Realm waits are halved.
+ *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
+ *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
+ *   power in player/plants.js and those of Rocket Fists in player/rocket-fists.js. In your own Frost Realm
+ *   waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove, moveReady.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
@@ -31,6 +32,7 @@ import { bloomburst, overgrowth, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
 import { coreFrost, crownfall, frostRealm, realmPower } from './snowcrown.js';
+import { dread, endRide, serpent, stormeye, stormtwist } from './storm.js';
 import { medicine, plantDomain, poisonIvy } from './plants.js';
 import { KINDS } from './move-kinds.js';
 import { HUGE_KINDS } from './huge-moves.js';
@@ -57,6 +59,10 @@ const OWN_KINDS = {
   corefrost: coreFrost,
   realm: () => frostRealm(),
   crownfall,
+  stormtwist,
+  serpent,
+  dread,
+  stormeye,
   // Looked up when used, because player/plants.js may load after this file.
   ivy: (cast) => poisonIvy(cast),
   plantbuild: () => openSnowBox('plants'),
@@ -89,7 +95,17 @@ export function useMove(slot) {
     say('You have no powers yet. Eat a power fruit, or choose one at the PowerSchool.');
     return;
   }
-  if (!moveReady(slot) || G.mode === 'spectator' || G.role === 'visitor' || P.fx.freeze > 0) {
+  // The key that called the serpent or the cloud also sends it away.
+  if (endRide(slot)) {
+    return;
+  }
+  if (
+    !moveReady(slot) ||
+    G.mode === 'spectator' ||
+    G.role === 'visitor' ||
+    P.fx.freeze > 0 ||
+    P.fx.dread > 0
+  ) {
     return;
   }
   const info = powerInfo(owned);

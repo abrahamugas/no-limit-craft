@@ -52,6 +52,8 @@ import { stepTeachers } from './entities/teachers.js';
 import { stepGloomroot } from './player/gloomroot.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
+import { stepStorm } from './player/storm.js';
+import { drawStorms } from './entities/storm-look.js';
 import { stepPlants } from './player/plants.js';
 import { stepSprouts } from './entities/garden-plants.js';
 import { drawVines } from './entities/vines.js';
@@ -209,7 +211,7 @@ function drawOwnBody(dt) {
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
   S.me.position.copy(P.p);
   S.me.rotation.y = P.yaw;
-  const groundSpeed = Math.hypot(P.v.x, P.v.z);
+  const groundSpeed = P.storm ? 0 : Math.hypot(P.v.x, P.v.z);
   P.w = (P.w || 0) + groundSpeed * dt * 3;
   swingLimbs(S.me, P.w, Math.min(0.8, groundSpeed * 0.2));
 }
@@ -227,7 +229,7 @@ function thirdPersonView(eye, dt) {
       Math.floor(eye.y + backwards.y * reach),
       Math.floor(eye.z + backwards.z * reach),
     );
-  const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2;
+  const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2 + (P.storm ? 5 : 0);
   while (distance < furthest && !blockedAt(distance + 0.3)) {
     distance += 0.2;
   }
@@ -283,6 +285,7 @@ function step(dt) {
     // While an energy eye slows down time, `own` is the player's time and `around` that of things near them.
     const own = dt * ownSpeed();
     const around = dt * speedAt(P.p);
+    stepStorm(dt, own);
     stepPlayer(own);
     stepAbilities(own);
     stepForm(own);
@@ -319,6 +322,7 @@ function step(dt) {
   stepLooks(seen);
   stepSprouts(dt);
   drawRealms(dt);
+  drawStorms(seen);
   if (G.on) {
     placeGameCamera(dt);
   } else {

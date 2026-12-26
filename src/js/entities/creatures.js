@@ -43,12 +43,13 @@ import { countHit } from '../player/challenges.js';
 import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
 import { BEATS_ALL } from '../data/weapons.js';
+import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
 const SPARK_HITS = 5;
 /** Too heavy, or too much stone, for these. */
-const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire'];
+const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire', 'dread'];
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
 
@@ -181,6 +182,10 @@ export function applyEffect(creature, effect, direction) {
       floatWord(creature.p, 'brrr!');
     }
     status.freeze = 3;
+  }
+  if (effect === 'dread') {
+    status.freeze = Math.max(status.freeze || 0, DREAD_SECONDS);
+    floatWord(creature.p, 'eek!');
   }
   if (effect === 'shrink') {
     creature.s = Math.max(0.35, creature.s * 0.7);

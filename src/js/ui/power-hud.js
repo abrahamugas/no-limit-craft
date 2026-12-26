@@ -15,6 +15,7 @@ import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
+import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
 import { activePower, cyclePower, hasPower } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
@@ -169,6 +170,7 @@ export function updatePowerHud() {
     garden ? `Plant domain: ${minutes(garden)}` : '',
     rushText(),
     burstText(),
+    rideText(),
     rocketText(),
   ]
     .filter(Boolean)

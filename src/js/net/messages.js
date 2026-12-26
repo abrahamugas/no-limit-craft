@@ -38,7 +38,8 @@
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
- *   Snowcrown's messages are listed in net/snow-messages.js, those of the plant power in net/plant-messages.js.
+ *   Snowcrown's messages are listed in net/snow-messages.js, the storm's in net/storm-messages.js and those of
+ *   the plant power in net/plant-messages.js.
  *   From anyone:
  *     set { e edits }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
@@ -82,6 +83,7 @@ import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../comm
 import { beginPlaying, arrive } from '../session.js';
 import { netSend } from './link.js';
 import { handleStealAnswer, handleStealOrder } from './steal-messages.js';
+import { STORM_REQUESTS, handleStormAnswer, handleStormRequest, showFriendsBolt } from './storm-messages.js';
 import { handlePlantAnswer, handlePlantRequest } from './plant-messages.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
@@ -229,6 +231,7 @@ function handleHostMessage(message) {
     applyAbilityChange({ a: message.a, p: message.p || null, l: clamp(+message.l || 0, 0, 10) });
   }
   handleSnowAnswer(message);
+  handleStormAnswer(message);
   handlePlantAnswer(message);
   if (message.to === NET.me) {
     handleStealOrder(message);
@@ -298,6 +301,9 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   }
   if (message.k === 'look') {
     showFriendsLook(from, message);
+  }
+  if (message.k === 'bolt') {
+    showFriendsBolt(message);
   }
   if (message.k === 'crownfall') {
     showFriendsCrownfall(message);
@@ -405,6 +411,9 @@ function handleClientRequest(from, message, role) {
   handlePlantRequest(from, message);
   if (SNOW_REQUESTS.includes(message.k)) {
     handleSnowRequest(from, message);
+  }
+  if (STORM_REQUESTS.includes(message.k)) {
+    handleStormRequest(from, message);
   }
   if (['grow', 'unmoss', 'raise', 'task'].includes(message.k)) {
     handleGloomroot(from, message, role);

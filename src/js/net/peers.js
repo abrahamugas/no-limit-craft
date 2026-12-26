@@ -6,6 +6,7 @@
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
+ *   q [level of an active storm power, what they are riding, see STORM_STATES],
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
  *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
  *   handlePeers() gets the room's full peer
@@ -129,7 +130,11 @@ export function handlePeers(change) {
     other.ivy = !!presence.y;
     other.herbs = !!presence.b;
     other.cloaked = !!presence.h;
+    const [storm, riding] = Array.isArray(presence.q) ? presence.q : [];
+    other.storm = Number.isInteger(storm) ? clamp(storm, 0, MAX_LEVEL) : 0;
+    other.riding = Number.isInteger(riding) ? clamp(riding, 0, 4) : 0;
     other.slows = presence.e === 1;
-    other.g.visible = presence.m !== 'spectator';
+    // Whoever is the eye of the storm is only a cloud.
+    other.g.visible = presence.m !== 'spectator' && other.riding !== 2;
   }
 }

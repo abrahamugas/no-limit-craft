@@ -300,6 +300,7 @@ await value(host, '(m.P.hp = 20) && (m.P.fx.safe = 0, 1)');
 await strike('');
 check('after the burst a hit hurts', await until(host, 'm.P.hp < 20'));
 await host.page.waitForTimeout(700);
+await value(host, '(m.P.fx.safe = 0, 1)');
 await strike('rawspark');
 check('Sparkstone knocks a player out in one hit', await said(host, '/You were bonked by Sam/'));
 await say(host, 'creative mode');

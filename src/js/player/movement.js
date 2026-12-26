@@ -35,6 +35,7 @@ import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './b
 import { applyBlockEffects } from './block-effects.js';
 import { frostRush } from './frost-rush.js';
 import { frostSlow } from './snowcrown.js';
+import { rideVelocity } from './storm.js';
 import { stepMining, stepHeldButtons } from './tools.js';
 
 const WALK_SPEED = 4.7;
@@ -73,7 +74,7 @@ export function stepPlayer(dt) {
   if (P.fly && !spectating && !mayFly()) {
     P.fly = false;
   }
-  if (timers.soar > 0) {
+  if (timers.soar > 0 || P.storm) {
     P.fly = true;
   }
   const flying = P.fly || spectating;
@@ -98,7 +99,11 @@ export function stepPlayer(dt) {
   if (touched.has('goo')) {
     speed *= 0.25;
   }
-  if (timers.freeze > 0) {
+  // Roots leave a little room to walk (the energy eye in a tornado).
+  if (timers.rooted > 0) {
+    speed *= 0.3;
+  }
+  if (timers.freeze > 0 || timers.dread > 0) {
     speed = 0;
   }
   const inputLength = Math.hypot(forward, strafe) || 1;
@@ -114,7 +119,7 @@ export function stepPlayer(dt) {
   P.v.z += (wantedZ - P.v.z) * grip;
 
   const inLiquid = BLOCKS[blockAt(P.p, 0.5)]?.liquid;
-  const goUp = !typing && keysDown.Space;
+  const goUp = !typing && keysDown.Space && !(timers.dread > 0 || timers.rooted > 0);
   const goDown = !typing && (keysDown.ShiftLeft || keysDown.ShiftRight);
   if (flying) {
     const wantedY = ((goUp ? 1 : 0) - (goDown ? 1 : 0)) * 9;
@@ -142,11 +147,15 @@ export function stepPlayer(dt) {
     }
   }
 
-  if (!spectating) {
+  const ride = rideVelocity(forward, strafe);
+  if (ride) {
+    P.v.lerp(ride, Math.min(1, dt * 7));
+  } else if (!spectating) {
     applyBlockEffects(touched, suit, dt);
   }
 
-  if (spectating) {
+  // The eye of the storm rises through roofs and hills.
+  if (spectating || P.storm?.kind === 2) {
     P.p.addScaledVector(P.v, dt);
   } else {
     moveAndSlide(P, dt, bodyHalf(), bodyHeight(), obstaclesForMe(), myBox());

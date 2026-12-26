@@ -6,7 +6,8 @@
   - **Shots** by creatures and teachers, when they are about a second away.
   - **Rockets** of [Rocket Fists](rocket-fists.md) that will come close enough to hurt you.
   - **Teachers in a battle,** from the moment they get an attack ready.
-  - **Other players:** a hit, bursting golems, Snowcrown's freeze and the ice of a Frost Realm take 1.2 seconds to reach you. Get 2.5 blocks away in that time and they miss.
+  - **Other players:** a hit, bursting golems, Snowcrown's freeze, the ice of a Frost Realm and Stormcaller's lightning take 1.2 seconds to reach you. Get 2.5 blocks away in that time and they miss.
+  - **Tornadoes** of [Stormcaller](storm.md): you see them early, and roots hold you to the ground until they have passed.
   - **Angry creatures** within about 5 blocks, for 1.8 seconds. The same creature counts again 4 seconds later.
 - **With friends.** Everybody within 30 blocks of you is slowed down too, and gets a message that says why. Somebody further away notices nothing, and neither does anyone else who has the eye. Slow motion in a battle with a teacher is only yours.
 - **Finding.** Press I and type what you want: a place, a player, a chest, a creature, a block, fruit or a portal. A marker shows the direction and distance until you choose "Stop looking".
