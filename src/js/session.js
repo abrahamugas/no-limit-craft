@@ -30,6 +30,7 @@ import { loadWorld } from './world/loader.js';
 import { spawnCreature, clearCreatures } from './entities/creatures.js';
 import { clearLooks } from './entities/power-looks.js';
 import { clearCrownfalls } from './entities/crownfall.js';
+import { clearStormLooks } from './entities/storm-look.js';
 import { clearRockets } from './entities/rockets.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
@@ -50,6 +51,8 @@ import { clearSprouts } from './entities/garden-plants.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { cleanWins, stopDuel } from './player/duel.js';
+import { clearStorm } from './player/storm.js';
+import { clearTornadoes } from './world/tornadoes.js';
 import { clearDanger } from './player/eye.js';
 import { stopChallenge } from './player/challenges.js';
 import { lockPointer } from './player/input.js';
@@ -90,6 +93,9 @@ function leavePlace() {
   stopCasting();
   clearLooks();
   clearCrownfalls();
+  clearStorm();
+  clearTornadoes();
+  clearStormLooks();
   forgetSnow();
   P.caught = 0;
   P.freed = 0;
@@ -131,6 +137,7 @@ export function beginPlaying(world) {
     sel: 0,
     fx: {},
     form: null,
+    storm: null,
     still: 0,
     rush: [],
     powers: cleanPowers(own.powers),

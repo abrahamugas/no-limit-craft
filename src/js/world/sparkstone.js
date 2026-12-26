@@ -12,7 +12,7 @@
  *   hash2() has only 32 bits, far too coarse for odds like these, so two have to be lucky at once.
  *   player/tools.js asks before it breaks a block by hand, and calls takeSparkstone() for the glowing one.
  *   What the pickaxe does to a Cairnroot is in hurtCreature() (entities/creatures.js).
- * Exports: SPARK_PICK, WANTS_SPARKSTONE, luckySparkstones, SPARK_PLACE, sparkReport,
+ * Exports: SPARK_PICK, spellSparkstone, wantsSparkstone, luckySparkstones, SPARK_PLACE, sparkReport,
  *   hidesSparkstone, showSparkstone, takeSparkstone.
  * Careful: only rock that has never been changed counts, so building walls and breaking them is no way to
  *   find it. Nothing else may give the pickaxe away: `found` in data/weapons.js keeps it out of the Items
@@ -30,8 +30,51 @@ import { hash2 } from './noise.js';
 
 /** 1 in 440 million, and at the same time 1 in 500 million: together 1 in 220,000 trillion. */
 const ODDS = [1 / 440e6, 1 / 500e6];
+/** How many letters have to be changed, added or left out to turn one word into the other. */
+function lettersOff(word, other) {
+  let row = [...Array(other.length + 1).keys()];
+  for (let i = 1; i <= word.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= other.length; j++) {
+      const same = word[i - 1] === other[j - 1] ? 0 : 1;
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + same);
+    }
+    row = next;
+  }
+  return row[other.length];
+}
+
+/** Two letters off is only fine when it starts like it, so that dark stone stays dark stone. */
+function soundsLikeIt(word) {
+  const off = lettersOff(word.replace(/s$/, ''), 'sparkstone');
+  return off < 2 || (off === 2 && /^(sp|park)/.test(word));
+}
+
+/**
+ * The sentence with every way to write Sparkstone, right or nearly right, in one spelling: "park stone",
+ * "sparks tones", "spark-stome" all become "sparkstone". Without this, "stone" would be read as Slate.
+ */
+export function spellSparkstone(text) {
+  const words = text.toLowerCase().split(/[\s-]+/);
+  const result = [];
+  for (let i = 0; i < words.length; i++) {
+    const length = [3, 2, 1].find((n) => {
+      const some = words.slice(i, i + n);
+      // Don't swallow the word before it: "a park stone".
+      return (
+        some.length === n &&
+        some[0].length > (n > 1 ? 2 : 0) &&
+        soundsLikeIt(some.join('').replace(/\W/g, ''))
+      );
+    });
+    result.push(length ? 'sparkstone' : words[i]);
+    i += (length || 1) - 1;
+  }
+  return result.join(' ');
+}
+
 /** Does a sentence ask for Sparkstone? */
-export const WANTS_SPARKSTONE = /spark(s|le)?[ -]?stones?/;
+export const wantsSparkstone = (text) => spellSparkstone(text).includes('sparkstone');
 export const SPARK_PICK = 'w:sparkpick';
 const SPARKS = ['#9df3ff', '#ffffff', '#ffb35c'];
 

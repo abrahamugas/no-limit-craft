@@ -20,6 +20,7 @@ import { isHidden } from '../player/body.js';
 import { lendablePowers } from '../player/form.js';
 import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
+import { stormLevel, stormState } from '../player/storm.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
 import { isSlowing } from '../player/slow-time.js';
@@ -53,6 +54,7 @@ function publishPresence() {
         f: P.form?.key || '',
         w: lendablePowers(),
         s: snowcrownLevel(),
+        q: [stormLevel(), stormState()],
         t: plantLevel(),
         r: rocketLevel(),
         l: rocketSlot(),
