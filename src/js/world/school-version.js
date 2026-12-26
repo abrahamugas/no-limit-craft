@@ -3,10 +3,13 @@
  *
  * What: worlds from before teachers came have a small school. This gives them the big one, without touching
  *   anything that players built.
- * How: a world record has `school`, 1 for the small school and 2 for the big one; new worlds start with 2. The
+ * How: a world record has `school`, 1 for the small school, 2 for the big one and 3 for the big one
+ *   with a basement; new worlds start with 3. The
  *   first time an older world opens, chooseSchool() looks for changed blocks where the big school would stand:
  *     nothing there         it gets the big school. Doors left open and picked fruit don't count.
  *     somebody built there  it keeps the small school, and the player hears how to change that.
+ *   Version 3 adds a basement. A world with version 2 gets it the same way: by itself, unless somebody dug or built
+ *   down there.
  *   "make the powerschool bigger" calls growSchool(): every block that somebody placed stays exactly where it is,
  *   and the holes somebody dug are put aside in world.schoolHoles, so that they don't cut the new building open.
  *   shrinkSchool() brings the small school and the holes back.
@@ -15,6 +18,7 @@
  */
 import { BIG_WORLD } from '../core/constants.js';
 import { BLOCKS, CHEST } from '../data/blocks.js';
+import { MAIN, STOREY, WING } from './landmarks/big-school-plan.js';
 import { SCHOOL_VERSION, sitesFor, siteEdge } from './sites.js';
 
 /** The land changes up to 12 blocks around a site, and trees reach a little further. */
@@ -42,6 +46,11 @@ function isUnimportant([index, block]) {
   return atFruitTrees || atDoor;
 }
 
+/** Saved creatures are [key, x, y, z, ...]. */
+function putOutside(mob) {
+  [mob[1], mob[2], mob[3]] = [FRONT_DOOR[0] - 12 + Math.random() * 24, FRONT_DOOR[1], FRONT_DOOR[2] - 5];
+}
+
 /** Keep chests that hold something, and bring creatures and the player out of the walls. */
 function makeRoom(world) {
   const edits = new Map(world.edits || []);
@@ -57,13 +66,64 @@ function makeRoom(world) {
   }
   for (const mob of world.mobs || []) {
     if (walled(mob[1], mob[2], mob[3])) {
-      [mob[1], mob[2], mob[3]] = [FRONT_DOOR[0] - 12 + Math.random() * 24, FRONT_DOOR[1], FRONT_DOOR[2] - 5];
+      putOutside(mob);
     }
   }
 }
 
+/** The basement and one block around it, which is where version 3 differs from version 2. */
+const inCellar = (() => {
+  const { x: left, y: ground, z: front } = schoolOf(SCHOOL_VERSION);
+  const parts = [MAIN, WING];
+  return (x, y, z) =>
+    y >= ground - STOREY - 1 &&
+    y < ground &&
+    parts.some(
+      ([x0, z0, x1, z1]) =>
+        x >= left + x0 - 1 && x <= left + x1 + 1 && z >= front + z0 - 1 && z <= front + z1 + 1,
+    );
+})();
+
+function isCellarIndex(index) {
+  const side = BIG_WORLD[0];
+  return inCellar(index % side, Math.floor(index / side / side), Math.floor(index / side) % side);
+}
+
+/** Version 2 to 3: only the basement changes, so everything above it is left alone. */
+function addCellar(world) {
+  const edits = world.edits || [];
+  const isHole = ([index, block]) => !block && isCellarIndex(index);
+  world.schoolHoles = [...(world.schoolHoles || []), ...edits.filter(isHole)];
+  world.edits = edits.filter((edit) => !isHole(edit));
+  world.school = SCHOOL_VERSION;
+  if (world.pos && inCellar(...world.pos.map(Math.floor))) {
+    world.pos = [...FRONT_DOOR];
+  }
+  for (const mob of world.mobs || []) {
+    if (inCellar(...mob.slice(1, 4).map(Math.floor))) {
+      putOutside(mob);
+    }
+  }
+}
+
+function chooseCellar(world) {
+  const used = [...(world.edits || []), ...(world.moss?.c || [])].some(([index]) => isCellarIndex(index));
+  if (!used) {
+    addCellar(world);
+    return 'The PowerSchool has a basement now, with three new classes. Take the stairs down, or use a class board.';
+  }
+  if (world.schoolAsked === SCHOOL_VERSION) {
+    return '';
+  }
+  world.schoolAsked = SCHOOL_VERSION;
+  return 'The PowerSchool can have a basement with three new classes. You built down there, so nothing changed. Say: make the powerschool bigger';
+}
+
 /** Decide once for an older world. Returns a message for the player, or an empty text. */
 export function chooseSchool(world) {
+  if (world.school === 2) {
+    return chooseCellar(world);
+  }
   if (world.school || !world.size || world.size[0] < BIG_WORLD[0]) {
     return '';
   }
@@ -79,6 +139,10 @@ export function chooseSchool(world) {
 }
 
 export function growSchool(world) {
+  if (world.school === 2) {
+    addCellar(world);
+    return;
+  }
   const holes = (world.edits || []).filter(([index, block]) => !block && inSchoolArea(index));
   const aside = new Set(holes.map(([index]) => index));
   world.schoolHoles = holes;

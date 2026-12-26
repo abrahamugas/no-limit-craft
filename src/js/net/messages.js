@@ -184,7 +184,7 @@ function handleHostMessage(message) {
       size,
       dimension: message.d,
       castles: message.c !== 0,
-      school: message.h === 2 ? 2 : 1,
+      school: [2, 3].includes(message.h) ? message.h : 1,
     });
     if (!joining) {
       arrive();

@@ -7,8 +7,8 @@
  *   `pads`, rectangles of flat ground around (x, z), which is its front door. siteEdge() measures the
  *   distance to either kind. sitesFor() returns the list for a world; terrain.js asks shapeGround() to flatten the land under each site (or raise an island out of
  *   the sea) before the landmark builders in world/landmarks/ put the blocks down.
- *   A world has a school version: 1 is the small school of worlds made before teachers came, 2 the big one
- *   (world/school-version.js decides which).
+ *   A world has a school version: 1 is the small school of worlds made before teachers came, 2 the big one, 3 the
+ *   big one with a basement (world/school-version.js decides which).
  * Exports: SCHOOL_VERSION, sitesFor, siteEdge, shapeGround, siteAt, nearestSite, schoolSite, WORLD_MIDDLE.
  * Careful: positions are part of how a world is generated. Moving a site changes everybody's saved
  *   worlds, so add new sites instead of moving old ones. Small (old) worlds have no sites. Castles stay in
@@ -37,9 +37,14 @@ const HOME_SITES = [
 ];
 
 /** The school that new worlds get. */
-export const SCHOOL_VERSION = 2;
+export const SCHOOL_VERSION = 3;
 const BIG_SCHOOL = { type: 'school', n: 'PowerSchool', x: 192, z: 214, r: 22, y: PAD, pads: PADS };
-const BIG_SCHOOL_SITES = HOME_SITES.map((site) => (site.type === 'school' ? BIG_SCHOOL : site));
+const withSchool = (school) => HOME_SITES.map((site) => (site.type === 'school' ? school : site));
+const SITES_BY_SCHOOL = {
+  1: HOME_SITES,
+  2: withSchool(BIG_SCHOOL),
+  3: withSchool({ ...BIG_SCHOOL, cellar: true }),
+};
 
 const DIMENSION_SITES = [{ type: 'shrine', n: 'Power shrine', x: 80, z: 80, r: 14, y: 24 }];
 
@@ -47,7 +52,7 @@ export function sitesFor(isBig, dimension, school = 1) {
   if (dimension !== 'home') {
     return DIMENSION_SITES;
   }
-  return isBig ? (school >= 2 ? BIG_SCHOOL_SITES : HOME_SITES) : [];
+  return isBig ? SITES_BY_SCHOOL[school] || HOME_SITES : [];
 }
 
 /** Blocks from a position to a site's edge. Below 0 inside. */
