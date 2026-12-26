@@ -304,7 +304,10 @@ export function raise() {
 export function taskForPlayer(who, creatureId, text, both) {
   const own = guardiansOf(who.uid);
   const told = both ? own : own.filter((guardian) => guardian.id === creatureId);
-  tellPlayer(who.id, assignTask(told, text, who, both));
+  const answer = assignTask(told, text, who, both);
+  if (answer) {
+    tellPlayer(who.id, answer);
+  }
 }
 
 /** What the task box sends. */

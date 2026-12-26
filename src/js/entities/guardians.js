@@ -46,6 +46,7 @@ const STRIKE = 40;
 const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
+const GROUP_WIND_UP = 0.8;
 /** Guardians near their owner stand on rings, this far from the owner and from each other. */
 const FIRST_RING = 4.5;
 const RING_GAP = 3.5;
@@ -226,7 +227,7 @@ function sendOff(leaving) {
 }
 
 /** Jobs that are not about a place or a creature left behind. A command being carried out right now is done. */
-const TRAVELLING_JOBS = ['spark', 'guard', 'come', 'stay', 'dance', 'watch', 'perform', 'dig', 'leave'];
+const TRAVELLING_JOBS = ['spark', 'guard', 'come', 'stay', 'dance', 'perform', 'dig', 'leave'];
 const jobsToTake = ({ jobs = [] }) =>
   jobs
     .filter((job, i) => TRAVELLING_JOBS.includes(job.do) && !(i === 0 && job.do === 'perform'))
@@ -321,6 +322,8 @@ function findCreature({ guardian }, { kind, hostile }, reach = 90) {
   });
   return found && found.p.distanceTo(guardian.p) < reach ? found : null;
 }
+
+export const hasEnemy = (guardian, wanted) => !!findCreature({ guardian }, wanted);
 
 /** Every angry creature. Hundreds of guardians ask, so the list is only made a few times a second. */
 let angry = [];
@@ -611,11 +614,19 @@ const JOBS = {
     }
     return false;
   },
-  /** One of the group carries out a command for all. The others work along until it is done. */
-  watch({ guardian, plan }, job) {
-    plan.speed = 0;
-    work(guardian);
-    return job.shared.done;
+  /** There was only work for a few of the group: go along with one of them and lend a hand until it is done. */
+  help(context, job) {
+    const lead = job.guardian;
+    if (lead.gone || !lead.jobs?.includes(job.job)) {
+      return true;
+    }
+    if (walkTo(context, spotAround(lead.p, job.place % 24, 3), 1.5)) {
+      context.plan.speed = 0;
+    }
+    if (lead.st.work > 0) {
+      work(context.guardian);
+    }
+    return false;
   },
   dig({ guardian, plan, dt }, job) {
     plan.speed = 0;
@@ -635,11 +646,9 @@ const JOBS = {
   perform({ guardian, plan, dt }, job) {
     plan.speed = 0;
     work(guardian);
-    if (!forSeconds(job, dt, WIND_UP)) {
+    // A whole group takes a little longer, so that you see all of them at work.
+    if (!forSeconds(job, dt, job.team > 1 ? GROUP_WIND_UP : WIND_UP)) {
       return false;
-    }
-    if (job.shared) {
-      job.shared.done = true;
     }
     // Most tasks are done at once; asking Claude takes a moment.
     performForGuardian(guardian, job).then(() => getOutOfBlocks(guardian));

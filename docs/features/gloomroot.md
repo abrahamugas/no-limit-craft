@@ -44,15 +44,15 @@
 - It isn't in the Items screen or in chests, and no command gives it. Mimic can't copy the pickaxe.
 - The story: when lightning strikes a lava lake, the splinter cools from the outside in and the lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is what makes roots let go.
 
-**One command for all golems.** Press T and name them: "golems, get me 100 gold", "tell all my golems to dance". Or punch one (left click or Q) to open the task box, where "All 12 do it" is the normal choice and "Only this one" the other. Golems that climb out of the moss later join in while the others are still busy.
+**One command for all golems.** Press T and name them: "golems, get me 100 gold", "tell all my golems to dance". Or punch one (left click or Q) to open the task box, where "All 12 do it" is the normal choice and "Only this one" the other. In the box you can also say "make them dance" or "golems dance". Without any words it says what is missing. Golems that climb out of the moss later join in while the others are still busy.
 
-- A group shares the work: whoever is free takes the next block or creature. They bring up to 999 blocks from up to 48 blocks away and say so when that was all there is.
+- A group shares the work: whoever is free takes the next block or creature. They bring up to 999 blocks from up to 48 blocks away and say so when that was all there is. When there is only work for a few, the others go along and help.
 - Something like "make it night" or "spawn 3 cows" is carried out once, by one of them, while the others work along.
 - They start at once and work **where they stand**: they build and dig under their own feet, make creatures appear around themselves, and their moss reaches creatures up to 40 blocks away. They only walk for fighting, fetching, following and going somewhere. Afterwards they wait where they finished, until the next task or until you call them back.
 
 Tasks they know:
 
-- guard me, follow me, come here, stay here, stop, patrol, dance, go away
+- guard me, follow me, come here, stay here, stop, sleep, patrol, dance, fight, go away
 - attack the zombies, trap the nearest zombie, bring me the sheep
 - get me 10 wood, give me all the gold, dig a hole, build a tower
 - several in a row, with "then" or "and": "travel to emberdeep and get me 100 sparkstone"

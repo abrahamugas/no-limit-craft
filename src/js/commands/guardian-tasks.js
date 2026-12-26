@@ -25,7 +25,7 @@ import { SPARKSTONE } from '../data/blocks.js';
 import { otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
-import { tellPlayer } from '../entities/guardians.js';
+import { tellPlayer, hasEnemy } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 import { findTarget } from '../player/eye.js';
 import { normalize, splitCommands, findCreatureKey, findCount, findBlock, findItem } from './parse.js';
@@ -141,7 +141,7 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   // World commands run once, however many guardians were told. The others work along.
   const perform = () =>
     speaker.mayCommand
-      ? { jobs: [place ? { do: 'watch', shared } : { do: 'perform', raw, text, speaker, shared }] }
+      ? { jobs: place ? [] : [{ do: 'perform', raw, text, speaker, team }] }
       : {
           error:
             'That task is a command, and you can\u2019t use commands until the headmaster or operator allows it.',
@@ -157,11 +157,11 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   if (/^(build|make|create|put|place|spawn|summon|turn|change|replace|undo)\b/.test(text)) {
     return perform();
   }
-  if (/^(go away|leave|disappear|vanish|goodbye|bye|sink|sleep)\b/.test(text)) {
+  if (/^(go away|leave|disappear|vanish|goodbye|bye|sink)( now| please)?$/.test(text)) {
     return { jobs: [{ do: 'leave' }] };
   }
-  if (/\b(guard|protect|defend)\b/.test(text)) {
-    if (/\b(me|us)\b/.test(text)) {
+  if (/\b(guard|protect|defend|help)\b/.test(text)) {
+    if (/\b(me|us|help)\b/.test(text)) {
       return { jobs: [{ do: 'guard' }] };
     }
     const place = findTarget(text);
@@ -171,7 +171,7 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   if (/\bfollow\b/.test(text)) {
     return { jobs: [{ do: 'follow', creature: kind && !/\bme\b/.test(text) ? pickCreature() : null }] };
   }
-  if (/^(stay|stop|wait|halt|sit|stand|don't move|be still|freeze$)/.test(text)) {
+  if (/^(stay|stop|wait|halt|sit|stand|sleep|rest|relax|don't move|be still|freeze$)/.test(text)) {
     return { jobs: [{ do: 'stay' }] };
   }
   if (/\b(trap|catch|capture|cage)\b/.test(text) && (kind || ANY_CREATURE.test(text))) {
@@ -196,11 +196,14 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
     ) {
       return { error: 'Cairnroots don\u2019t attack players.' };
     }
-    if (kind || ANY_CREATURE.test(text)) {
-      if (kind && !pickCreature()) {
-        return { error: 'There are none of those here to fight.' };
+    const justFight = /^\w+( now| them| it| something| stuff)?$/.test(text);
+    if (kind || justFight || ANY_CREATURE.test(text)) {
+      const hostile = !kind && (justFight || /\b(monsters?|enem(y|ies))\b/.test(text));
+      if (!hasEnemy(guardian, { kind, hostile })) {
+        return {
+          error: `There are no ${kind || !hostile ? 'creatures like that' : 'monsters'} close by to fight.`,
+        };
       }
-      const hostile = !kind && /\b(monsters?|enem(y|ies))\b/.test(text);
       const one = /\b(nearest|closest|this|that|a|an)\b/.test(text) ? 1 : undefined;
       return { jobs: [{ do: 'fight', kind, hostile, count: /\b\d+\b/.test(text) ? findCount(text) : one }] };
     }
@@ -250,13 +253,13 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
     shared.load.busy++;
     return { jobs: [{ do: 'gather', block, load: shared.load }] };
   }
-  if (/\b(dig|tunnel|excavate)\b/.test(text)) {
+  if (/\b(dig|tunnel|excavate)\b|^(go )?mine$|^break (the )?(blocks?|ground|stuff)$/.test(text)) {
     return mayChangeBlocks ? { jobs: [{ do: 'dig', text }] } : { error: 'Nobody can dig in adventure mode.' };
   }
-  if (/^(come|return|back)\b|\b(come|get over) here\b/.test(text)) {
+  if (/^(come|return|back|gather|line up|make a circle)\b|\b(come|get over) here\b/.test(text)) {
     return { jobs: [{ do: 'come' }] };
   }
-  if (/\b(patrol|look around|walk around|explore|wander)\b/.test(text)) {
+  if (/\b(patrol|look around|(walk|run|fly) around|explore|wander)\b/.test(text)) {
     return { jobs: [{ do: 'patrol', p: guardian.p.clone() }] };
   }
   if (/^(go|walk|run|move|head)\b/.test(text)) {
@@ -271,10 +274,25 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
       return { jobs: [{ do: 'go', p }] };
     }
   }
-  if (/^(dance|party|jump|hop|spin|celebrate)\b/.test(text)) {
+  if (
+    /^((do|have) (a|some) )?(dance|dancing|party|jump|hop|spin|celebrate|cheer|clap|sing|wave|fly|play)\b/.test(
+      text,
+    )
+  ) {
     return { jobs: [{ do: 'dance' }] };
   }
   return perform();
+}
+
+/** "make them dance", "golems dance", "all of you dance": in the box it is clear who is meant. */
+const NAMED =
+  /^\s*(?:please\s+)?(?:(?:tell|make|have|let|ask|order|get|i want|i need|can|could|will)\s+)?(?:all\s+)?(?:(?:of\s+)?(?:(?:my|the|these|those)\s+)?(?:golems|guardians|cairn ?roots)|(?:of\s+)?(?:them|you)(?:\s+(?:all|guys))?|every(?:one|body)|y'?all)\b\s*[,:]?\s*(?:(?:to|should|must|will|please|now|all|go and)\s+)*(\S.*)$/i;
+/** Changing how they look is an ordinary command. */
+const ABOUT_LOOKS = /^(?:big|small|tiny|giant|huge|fast|slow|normal|little)/i;
+
+function withoutNames(raw) {
+  const task = raw.match(NAMED)?.[1];
+  return task && !ABOUT_LOOKS.test(task) ? task : raw;
 }
 
 /** The last task each player gave to all of their guardians, so that new ones out of the moss can join in. */
@@ -286,7 +304,15 @@ function giveJobs(guardian, place, { parts, speaker, team, id }) {
   for (const { part, shared } of parts) {
     const read = readPart(part, normalize(part), guardian, speaker, { place, team, shared });
     error = error || read.error;
-    jobs.push(...(read.jobs || []));
+    if (read.jobs?.length) {
+      const [job] = read.jobs;
+      (shared.leads = shared.leads || []).push({ guardian, job });
+      jobs.push(...read.jobs);
+    } else if (shared.leads && !read.error) {
+      // There was only work for a few. The others go along with one of those.
+      const lead = shared.leads[place % shared.leads.length];
+      jobs.push({ do: 'help', guardian: lead.guardian, job: lead.job });
+    }
   }
   if (jobs.at(-1)?.do === 'go') {
     jobs.push({ do: 'stay' });
@@ -315,7 +341,7 @@ export function assignTask(guardians, raw, speaker, all = false) {
       : 'That Cairnroot is gone. Press X to raise it again.';
   }
   const parts = splitCommands(raw)
-    .flatMap((part) => part.split(NEXT_TASK))
+    .flatMap((part) => withoutNames(part).split(NEXT_TASK))
     .slice(0, 6)
     .map((part, i) => ({ part, shared: { later: i > 0 } }));
   const task = { parts, speaker, team: guardians.length, id: Math.random() };
@@ -324,10 +350,12 @@ export function assignTask(guardians, raw, speaker, all = false) {
   }
   const results = guardians.map((guardian, place) => giveJobs(guardian, place, task));
   const started = results.filter((result) => result.started).length;
-  return (
-    results.find((result) => result.error)?.error ||
-    (started > 1 ? `${started} of your Cairnroots are on it.` : 'Your Cairnroot is on it.')
-  );
+  const error = results.find((result) => result.error)?.error;
+  if (!error && parts.every(({ shared }) => shared.leads?.[0].job.do === 'perform')) {
+    // The command itself has an answer, and it may turn out that they can't do it.
+    return '';
+  }
+  return error || (started > 1 ? `${started} of your Cairnroots are on it.` : 'Your Cairnroot is on it.');
 }
 
 /** A new one from the moss helps with what all the others are still doing. */
@@ -366,7 +394,7 @@ export async function performForGuardian(guardian, { raw, text, speaker }) {
   if (!(isMe && (await askAI(raw, here.p, runHere)))) {
     tellPlayer(
       speaker.id,
-      'The Cairnroot doesn\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.',
+      'Cairnroots don\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.',
     );
   }
 }

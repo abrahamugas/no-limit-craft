@@ -780,6 +780,66 @@ check(
   await said(),
 );
 
+// ---- the button for all of them, pressed with the mouse ----
+await arena(-0.2);
+const pressAll = async (words, golems = 100, busy = false) => {
+  await army(golems);
+  if (busy) await say('golems, patrol', 10);
+  await run('for (let i = 0; i < 30; i++) W.vox[at(185 + i, 61, 222)] = 6; window.__said.length = 0;');
+  await punch();
+  await page.keyboard.type(words);
+  await page.click(`#modal button:text-is("All ${golems} do it")`);
+};
+await run("window.__nlc.spawn('zombie', 215, 61, 215);");
+await pressAll('');
+check(
+  'the button without words says what is missing',
+  (await page.isVisible('#task')) && /First type what they should do/.test(await page.innerText('#modal')),
+);
+await page.keyboard.type('dance');
+await page.click('#modal button:text-is("All 100 do it")');
+const everybody = (job) => state(`guardians().every((g) => g.jobs[0]?.do === '${job}')`);
+check('and works once they are there', await everybody('dance'));
+for (const [words, job, golems, busy] of [
+  ['dance', 'dance', 1000, false],
+  ['dance', 'dance', 100, true],
+  ['golems dance', 'dance', 100, false],
+  ['make them dance', 'dance', 100, false],
+  ['tell them all to sit down', 'stay', 100, false],
+  ['sleep', 'stay', 100, false],
+  ['help me', 'guard', 100, false],
+]) {
+  await pressAll(words, golems, busy);
+  check(`all ${golems}${busy ? ' busy ones' : ''}: "${words}"`, await everybody(job), [
+    await state('guardians().length'),
+    await state('guardians()[0]?.jobs'),
+    await said(2),
+  ]);
+}
+await pressAll('get me 10 wood');
+check(
+  'nobody stands idle when there is only work for ten',
+  await state(`guardians().filter((g) => g.jobs[0]?.do === 'gather').length === 10 &&
+    guardians().filter((g) => g.jobs[0]?.do === 'help').length === 90`),
+);
+await run('P.inv = {}; window.__was = guardians().map((g) => g.p.clone());');
+await tick(40);
+check(
+  'the others go along',
+  await state('guardians().filter((g, i) => g.p.distanceTo(window.__was[i]) > 2).length > 80'),
+  await state('guardians().filter((g, i) => g.p.distanceTo(window.__was[i]) > 2).length'),
+);
+check('and all of them finish', await settle('guardians().every((g) => !g.jobs.length)', 40), await said(2));
+await pressAll('attack');
+check('"attack" with no monster around says so', /no monsters close by/.test(await said()), await said());
+await pressAll('flibber the wug');
+await tick(30);
+check(
+  'words they cannot follow never get "on it"',
+  !/on it/.test(await said(5)) && /understand/.test(await said(5)),
+  await said(5),
+);
+
 // ---- holding X ----
 await arena(-0.2);
 await run("P.powers = [{ key: 'gloomroot', level: 5, xp: 0, from: 'school', at: 0 }]; P.power = 0;");
@@ -847,12 +907,12 @@ check('there is none at home', (await count())[0] === 0);
 await ownAtHome();
 await say('golems, get me 5 sparkstone');
 check('at home the golems say where Sparkstone is', /only in Emberdeep/.test(await said()), await said());
-await say('golems, travel to emberdeep and get me 5 sparkstone', 12);
+await say('golems, travel to emberdeep and get me 5 sparkstone', 30);
 check(
   'golems can take you to Emberdeep and go on with the rest there',
   (await state('W.dimension')) === 'emberdeep' &&
     (await state("guardians().some((g) => g.jobs?.[0]?.do === 'spark')")),
-  [await state('W.dimension'), await state('guardians().map((g) => g.jobs)'), await said(2)],
+  [await state('W.dimension'), await state('guardians().map((g) => g.jobs?.[0]?.do)'), await said(2)],
 );
 const [sparks, rock] = await count();
 check('in Emberdeep nobody finds it by digging', sparks === 0 && rock > 100000, [sparks, rock]);

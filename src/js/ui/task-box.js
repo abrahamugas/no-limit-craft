@@ -5,6 +5,7 @@
  * How: a plain dialog. sendTask() in player/gloomroot.js passes the words on; the answer appears as a
  *   message on the screen.
  * Exports: openTaskBox.
+ *   Enter in the text box sends the form; the buttons don't need it.
  * Careful: keep the ideas working, each is a real task that commands/guardian-tasks.js must understand.
  */
 import { el } from '../core/utils.js';
@@ -43,8 +44,13 @@ export function openTaskBox(guardian) {
     autocomplete: 'off',
     style: 'flex:1 1 260px',
   });
+  const hint = el('p', { role: 'status', hidden: true });
   const give = (text, both) => {
-    if (text.trim()) {
+    if (!text.trim()) {
+      hint.textContent = `First type what ${both && count > 1 ? 'they' : 'it'} should do, or press one of the ideas.`;
+      hint.hidden = false;
+      input.focus();
+    } else {
       closeModal();
       sendTask(guardian.id, text.trim(), both);
     }
@@ -66,7 +72,12 @@ export function openTaskBox(guardian) {
         },
       },
       input,
-      el('button', { className: 'go', textContent: count > 1 ? `All ${count} do it` : 'Do it' }),
+      el('button', {
+        type: 'button',
+        className: 'go',
+        textContent: count > 1 ? `All ${count} do it` : 'Do it',
+        onclick: () => give(input.value, true),
+      }),
       ...(count > 1
         ? [
             el('button', {
@@ -77,6 +88,7 @@ export function openTaskBox(guardian) {
           ]
         : []),
     ),
+    hint,
     el(
       'div',
       { className: 'row small' },
