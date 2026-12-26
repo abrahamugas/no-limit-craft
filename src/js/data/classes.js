@@ -427,6 +427,10 @@ export const OWN_MOVE_SAYS = {
   dread: 'everybody around you is too scared to move',
   stormeye: 'you are a cloud in the sky that sends down lightning and tornadoes',
   crownfall: 'a giant crown falls where you look and freezes what it hits',
+  loadquick: 'a small, fast rocket that explodes like a grenade',
+  loadmiddle: 'a rocket that explodes like a grenade',
+  loadheavy: 'a big, slow rocket with the widest explosion of the three',
+  giantrocket: 'a rocket as big as a truck, with a huge explosion',
 };
 
 export const classFor = (owned) =>

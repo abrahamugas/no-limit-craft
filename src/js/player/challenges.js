@@ -213,7 +213,11 @@ export function stepChallenge(dt) {
     }
   }
   if (running.key === 'aim') {
-    collect(({ p }) => E.shots.some((shot) => !shot.mob && !shot.ghost && shot.p.distanceTo(p) < 1.3));
+    collect(
+      ({ p }) =>
+        E.shots.some((shot) => !shot.mob && !shot.ghost && shot.p.distanceTo(p) < 1.3) ||
+        E.rockets.some((rocket) => rocket.by === NET.me && rocket.p.distanceTo(p) < 1.5),
+    );
   }
   if (running.count >= running.goal) {
     finish(true);

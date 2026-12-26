@@ -13,6 +13,7 @@ import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
+import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
@@ -148,9 +149,12 @@ export function updatePowerHud() {
     return;
   }
   const moves = activePower() ? powerInfo(activePower()).moves : [];
+  const rocket = rocketSlot();
   panel.querySelectorAll('.mv > i').forEach((bar, slot) => {
     const waiting = Math.max(0, P.fx['move' + slot] || 0);
-    bar.style.width = Math.min(100, (waiting / (moves[slot].wait || 1)) * 100) + '%';
+    const loaded = slot === rocket;
+    bar.style.width = (loaded ? rocketReload() : Math.min(1, waiting / (moves[slot].wait || 1))) * 100 + '%';
+    bar.parentElement.classList.toggle('loaded', loaded);
   });
   const fading = P.powers.filter((owned) => owned.left);
   const realm = ownRealm();
@@ -166,6 +170,7 @@ export function updatePowerHud() {
     rushText(),
     burstText(),
     rideText(),
+    rocketText(),
   ]
     .filter(Boolean)
     .join('\n');

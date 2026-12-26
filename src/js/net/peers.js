@@ -6,8 +6,9 @@
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
  *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
- *   q [level of an active storm power, what they are riding, see STORM_STATES] }. handlePeers() gets the room's full peer
-    other.g.visible = presence.m !== 'spectator' && other.riding !== 2;
+ *   q [level of an active storm power, what they are riding, see STORM_STATES], r level of active Rocket Fists,
+ *   l the loaded kind of rocket or -1, e 1 while their energy eye slows down time }.
+ *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
  *   left. The host gives each newcomer the rank "member".
@@ -121,6 +122,8 @@ export function handlePeers(change) {
     other.powers = Array.isArray(presence.w) ? presence.w.slice(0, 16) : [];
     other.mode = presence.m;
     other.crown = Number.isInteger(presence.s) ? clamp(presence.s, 0, MAX_LEVEL) : 0;
+    other.rockets = Number.isInteger(presence.r) ? clamp(presence.r, 0, MAX_LEVEL) : 0;
+    other.fists = [0, 1, 2].includes(presence.l) ? presence.l : -1;
     other.frost = Number.isFinite(presence.z) ? clamp(presence.z, 0, CORE_SECONDS) : 0;
     other.cloaked = !!presence.h;
     const [storm, riding] = Array.isArray(presence.q) ? presence.q : [];

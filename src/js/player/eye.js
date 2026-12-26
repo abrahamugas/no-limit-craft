@@ -20,6 +20,7 @@ import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { G, P, W, E, S, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, CHEST, PORTAL, SHRINE } from '../data/blocks.js';
+import { ROCKETS } from '../data/rockets.js';
 import { CREATURES } from '../data/creatures.js';
 import { otherPlayers } from '../net/link.js';
 import { nearest, isAngry } from '../entities/creatures.js';
@@ -90,11 +91,12 @@ function stepComing(dt) {
   }
 }
 
-/** A shot that will pass close to the player within a second. */
+/** A shot or rocket that will pass close to the player within a second. A rocket only has to explode near them. */
 function incomingShot() {
   const chest = P.p.clone();
   chest.y += 1;
-  return E.shots.find((shot) => {
+  const rockets = playerIsTarget() ? E.rockets : [];
+  return [...E.shots, ...rockets].find((shot) => {
     if (!(shot.threat || shot.onPlayer || shot.mob) || (shot.mob && !playerIsTarget())) {
       return false;
     }
@@ -102,7 +104,7 @@ function incomingShot() {
     const speed = shot.v.length() || 1;
     const along = gap.dot(shot.v) / speed;
     const miss = Math.sqrt(Math.max(0, gap.lengthSq() - along * along));
-    return along > 0 && along / speed < 1 && miss < 2;
+    return along > 0 && along / speed < 1 && miss < (ROCKETS[shot.type]?.reach ?? 2);
   });
 }
 

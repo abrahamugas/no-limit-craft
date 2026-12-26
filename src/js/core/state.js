@@ -73,6 +73,7 @@ export const P = {
   form: null, // the shape taken with Mimic, see player/form.js
   still: 0, // seconds without moving, counted while in another shape
   rush: [], // seconds left of each boost for freezing somebody, see player/frost-rush.js
+  fists: null, // { slot, sel } while a rocket is loaded, see player/rocket-fists.js
   caught: 0, // id of the Frost Realm of somebody else that holds you, see player/snowcrown.js
   freed: 0, // id of the realm that has knocked you out already
   storm: null, // what the storm power lets you ride, see player/storm.js
@@ -100,6 +101,7 @@ export const E = {
   mobs: [],
   nextMobId: 1,
   shots: [],
+  rockets: [], // flying rockets, see entities/rockets.js
   teachers: [], // one per class at the PowerSchool, see entities/teachers.js
   duel: null, // the battle with a teacher that is going on, see player/duel.js
 };
@@ -124,8 +126,9 @@ export const NET = {
   queue: [], // outgoing messages, sent one at a time by net/sync.js
   hostId: null,
   others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
-  //   crown level of an active Snowcrown, frost seconds left of being frozen from inside,
-  //   storm level of an active storm power, riding see STORM_STATES in player/storm.js }
+  //   crown level of an active Snowcrown, rockets level of active Rocket Fists, fists loaded kind or -1,
+  //   frost seconds left of being frozen from inside, storm level of an active storm power,
+  //   riding see STORM_STATES in player/storm.js }
   unsubscribe: [],
   claims: {}, // client: who has which power, from the host (player/claims.js)
   waiting: false, // client is waiting for the host's first "init" message

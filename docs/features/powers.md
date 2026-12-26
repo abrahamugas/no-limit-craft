@@ -19,6 +19,7 @@
 - Flying, super speed, super jump and toughness also stay always on. The energy eye has no moves.
 - [Snowcrown](snowcrown.md), the snow princess power, has its own page: building in snow, freezing, a realm of ice and Crownfall.
 - [Stormcaller](storm.md), the storm power, has its own page: tornadoes, a serpent of lightning, fear and the eye of the storm.
+- [Rocket Fists](rocket-fists.md) has its own page too: three kinds of rocket and a giant one.
 - [Gloomroot](gloomroot.md) and [Mimic](mimic.md) are only for headmasters and have their own pages.
 
 **The huge move** opens at level 10 and needs about 36 seconds to recharge. Energy starts at full power, so its huge move is there from the start.
@@ -31,7 +32,7 @@
 
 In a copy run with `npm run dev` there is no Claude. Words outside the game's own list get "that's not a word this copy of the game knows".
 
-**Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players, except Snowcrown's and Stormcaller's.
+**Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players, except those of Stormcaller, Snowcrown and Rocket Fists.
 
 **Where powers come from**
 

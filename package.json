@@ -19,6 +19,7 @@
     "test:storm": "node tests/storm.mjs",
     "test:storm-friends": "node tests/storm-friends.mjs",
     "test:realm": "node tests/frost-realm.mjs",
+    "test:rockets": "node tests/rocket-fists.mjs && node tests/rocket-friends.mjs",
     "test:school": "node tests/school.mjs",
     "test:steal": "node tests/ice-steal.mjs",
     "test:powers": "node tests/powers.mjs",

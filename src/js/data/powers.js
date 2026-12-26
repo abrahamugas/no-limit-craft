@@ -136,6 +136,18 @@ export const POWERS = {
       ['Eye of the storm', 'stormeye'],
     ],
   },
+  rocketfists: {
+    n: 'Rocket Fists',
+    c: '#b2402e',
+    c2: '#ffc95a',
+    alias: /^(rocket|missile) ?(fists?|hands?|punch(es)?|gloves?|gauntlets?)$/,
+    moves: [
+      ['Quick rocket', 'loadquick'],
+      ['Grenade rocket', 'loadmiddle'],
+      ['Heavy rocket', 'loadheavy'],
+      ['Giant rocket', 'giantrocket'],
+    ],
+  },
   energy: {
     n: 'Energy',
     c: '#38e0c8',
@@ -226,6 +238,7 @@ export const SCHOOL_POWERS = [
   'shadow',
   'snowcrown',
   'storm',
+  'rocketfists',
   'energy',
 ];
 

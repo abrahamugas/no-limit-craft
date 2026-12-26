@@ -46,6 +46,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles         |
 | `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it       |
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                      |
+| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend        |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice            |
 | `npm run test:steal`         | The ice stealing between players, also with lost messages                |
 | `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone |
@@ -104,6 +105,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `dimensions.js`    | The other places a world has besides home. Each has a shrine that gives its own power.                                                    |
 | `forms.js`         | What Mimic can turn you into, and what each shape can do.                                                                                 |
 | `heat.js`          | What is warm, for the lightning serpent that hunts by heat.                                                                               |
+| `rockets.js`       | The numbers of every rocket of Rocket Fists.                                                                                              |
 | `move-kinds.js`    | The numbers for every kind of power move, and the check that keeps unknown moves out.                                                     |
 | `powers.js`        | The special abilities a player can own, and everything needed to use and show them.                                                       |
 | `recipes.js`       | What can be crafted in survival mode, and what a new creative world starts with.                                                          |
@@ -131,6 +133,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `sites.js`           | The fixed places in a big world: the PowerSchool, pink castles, camps and rare islands, plus the shrine in each dimension.                                        |
 | `sky.js`             | Everything in the scene that is not blocks or creatures, and how it changes with the time of day.                                                                 |
 | `structures.js`      | The starter hut and the trees that terrain generation and the "build a house" command place.                                                                      |
+| `craters.js`         | Holes from explosions, and what they leave whole.                                                                                                                 |
 | `temp-blocks.js`     | Blocks that power moves raise and that go away again.                                                                                                             |
 | `tornadoes.js`       | Moves the tornadoes of the storm power and what they carry. They never change a block.                                                                            |
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
@@ -180,6 +183,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `power-looks.js`     | Draws power moves with flying cubes.                                                                                                                                     |
 | `projectiles.js`     | Everything that flies (arrows, staff bolts, pies, creature shots) and the confetti explosion.                                                                            |
 | `realm-look.js`      | The barrier, dome and snowfall of a Frost Realm.                                                                                                                         |
+| `gauntlets.js`       | The gauntlets worn by whoever uses Rocket Fists.                                                                                                                         |
+| `rockets.js`         | Flying rockets, their smoke and their explosions.                                                                                                                        |
 | `spawn-queue.js`     | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `storm-look.js`      | Tornadoes, the lightning serpent, the cloud, lightning, roots and trembling.                                                                                             |
 | `teacher-model.js`   | Builds a teacher and the sign of a classroom.                                                                                                                            |
@@ -219,6 +224,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `moves.js`            | Starts one of the four moves of the active power.                                                                                                                                                              |
 | `power-sources.js`    | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
 | `powers.js`           | The special move of the suit the player is wearing.                                                                                                                                                            |
+| `rocket-fists.js`     | The Rocket Fists power: loading, aiming and shooting, and what explosions do.                                                                                                                                  |
 | `snow-building.js`    | Shows a snow design where you look, builds it layer by layer and melts it again.                                                                                                                               |
 | `snowcrown.js`        | The Snowcrown power: freezing on X, the Frost Realm on C, Crownfall, healing, and being the victim of them.                                                                                                    |
 | `status.js`           | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
