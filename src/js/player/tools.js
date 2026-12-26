@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart), eat a fruit, wear the held suit, hatch the held egg, place the held block.
+ *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js).
@@ -52,11 +52,13 @@ import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
 import { eatFruit, useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
+import { openCraftingTable } from '../ui/crafting-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
 import { openClassBoard, openTeacher } from '../ui/teacher-screen.js';
 import { aimTeacher } from '../entities/teachers.js';
 import { openTaskBox } from '../ui/task-box.js';
-import { hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
+import { SPARK_PICK, hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
+import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
@@ -78,6 +80,7 @@ const BLOCK_ACTIONS = {
   realmheart: useRealmHeart,
   sparkstone: ({ x, y, z }) => canBuild() && takeSparkstone(voxelIndex(x, y, z)),
   classes: openClassBoard,
+  craft: openCraftingTable,
 };
 
 /**
@@ -164,6 +167,10 @@ export function aimPlayer(maxDistance) {
   return best;
 }
 
+/** The Sparkstone pickaxe breaks any block in one hit, also in survival. Seconds until the next one: */
+const PICK_PAUSE = 0.2;
+const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
+
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
   if (P.fx.dread > 0 || rideHit()) {
@@ -232,6 +239,9 @@ export function hit() {
   }
   if (isInfinite()) {
     breakBlockAt(target);
+  } else if (minesAtOnce()) {
+    breakBlockAt(target);
+    P.cool = PICK_PAUSE;
   }
 }
 
@@ -348,8 +358,8 @@ function placeBlock(itemKey, x, y, z) {
   tone(220, 0.06, 'triangle', 260);
 }
 
-/** Right button: open, wear, hatch or place. */
-export function use() {
+/** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
+export function use(held = false) {
   if (P.fx.dread > 0 || rideUse()) {
     return;
   }
@@ -379,7 +389,13 @@ export function use() {
   }
   const action = target && BLOCK_ACTIONS[BLOCKS[target.b]?.act];
   if (action) {
-    action(target);
+    // The click that made a crafting table must not open it as well.
+    if (!held || action !== openCraftingTable) {
+      action(target);
+    }
+    return;
+  }
+  if (target && !held && !keysDown.ShiftLeft && canBuild() && makeTable(target, itemKey)) {
     return;
   }
   if (target && BLOCKS[target.b]?.fruit) {
@@ -435,7 +451,7 @@ let mining = null;
 /** Survival: holding the hit button on a block breaks it after a while (faster with an axe or hammer). */
 export function stepMining(dt, typing) {
   const holding = buttonsDown[0] || keysDown.KeyQ;
-  if (typing || rocketSlot() >= 0 || !canBuild() || G.mode !== 'survival' || !holding) {
+  if (typing || rocketSlot() >= 0 || !canBuild() || G.mode !== 'survival' || !holding || minesAtOnce()) {
     mining = null;
     return;
   }
@@ -469,7 +485,7 @@ export function stepHeldButtons(dt, typing) {
     buttonsDown.t -= dt;
     if (buttonsDown.t < 0) {
       buttonsDown.t = 0.22;
-      use();
+      use(true);
     }
   }
 }

@@ -213,6 +213,15 @@ export const GARDENHEART = defineSpecial('Garden heart', '#8fd64a', {
   hide: 1,
 });
 
+/** One piece of wood that was put down turns into it with a right click, see player/crafting.js. */
+export const CRAFTTABLE = defineSpecial('Crafting table', '#8a6238', {
+  top: '#a97c4a',
+  pat: 'crafttable',
+  act: 'craft',
+});
+/** Comes out of Sparkstone, see world/sparkstone.js. What the spark tools are made of. */
+export const SPARKORE = defineSpecial('Spark ore', '#5b5f68', { pat: 'sparkore', hide: 1 });
+
 buildLibrary((id, record) => {
   BLOCKS[id] = record;
 });

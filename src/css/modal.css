@@ -16,8 +16,7 @@
   display: grid;
   gap: 12px;
 }
-#grid,
-#rec {
+#grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;

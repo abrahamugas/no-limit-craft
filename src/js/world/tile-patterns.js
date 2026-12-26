@@ -6,7 +6,8 @@
  * How: PATTERNS maps a pattern name (a block's `pat`) to a painter. Each painter gets a brush:
  *     rect(x, y, w, h, fill)  fills a rectangle on a 16 x 16 grid, whatever the real tile size is,
  *     dark, light             the block colour shaded down and up,
- *     block                   the block record.
+ *     block                   the block record,
+ *     face                    0 for a side, 1 for the top.
  * Exports: PATTERNS.
  */
 const RAINBOW_BANDS = ['#ff5f7a', '#ff9436', '#ffd83d', '#3fc46a', '#3f8cff', '#a05cff'];
@@ -35,6 +36,29 @@ export const PATTERNS = {
     rect(0, 15, 16, 1, dark);
     rect(6, 5, 4, 4, '#7a4a2c');
     rect(7, 6, 2, 2, '#fff4b0');
+  },
+  /** A workbench: nine shallow trays on top, a drawer and a strip of iron around the sides. */
+  crafttable({ rect, dark, light, face }) {
+    if (face) {
+      rect(0, 0, 16, 1, light);
+      rect(0, 15, 16, 1, dark);
+      for (let i = 0; i < 9; i++) {
+        const x = 1 + (i % 3) * 5;
+        const y = 1 + Math.floor(i / 3) * 5;
+        rect(x, y, 4, 4, '#3f2a1a');
+        rect(x + 1, y + 1, 3, 3, '#6b4a2d');
+      }
+      return;
+    }
+    rect(0, 0, 16, 2, light);
+    rect(0, 2, 16, 1, '#4d5259');
+    rect(1, 2, 1, 1, '#b9c0c8');
+    rect(14, 2, 1, 1, '#b9c0c8');
+    rect(3, 5, 10, 5, dark);
+    rect(4, 6, 8, 3, '#7a5533');
+    rect(7, 7, 2, 1, '#c5a052');
+    rect(0, 3, 2, 13, dark);
+    rect(14, 3, 2, 13, dark);
   },
   door({ rect, dark }) {
     rect(0, 0, 1, 16, dark);

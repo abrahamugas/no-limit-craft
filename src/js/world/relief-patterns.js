@@ -532,6 +532,22 @@ export const RELIEF = {
     const c = t.cells(u, v, 4);
     return put(t, c.centre * 0.6, (c.id - 0.5) * 0.6);
   },
+  sparkore(u, v, t) {
+    // Plain grey rock with a few splinters of Sparkstone in it, each in a burnt copper crust.
+    const c = t.cells(u, v, 3, 4);
+    const splinter = c.centre + (t.noise(u, v, 8, 2) - 0.5) * 0.25;
+    if (c.id > 0.3 && splinter < 0.17) {
+      return put(t, 1, 0.3, '#e9fdff');
+    }
+    if (c.id > 0.3 && splinter < 0.31) {
+      return put(t, 0.85, 0.1 - splinter * 0.3, '#6fd9ee');
+    }
+    if (c.id > 0.3 && splinter < 0.38) {
+      return put(t, 0.6, -0.1, '#8c5a34');
+    }
+    const rock = t.cells(u, v, 5, 9);
+    return put(t, 0.3 + rock.edge * 0.5, (rock.id - 0.5) * 0.3 + grain(t, u, v) * 0.3);
+  },
   gloomroot(u, v, t) {
     // Shaggy moss hanging in tufts, woody root cords pressed into it, and lit seed pods where it glows.
     const c = t.cells(u, v, 4);

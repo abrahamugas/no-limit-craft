@@ -6,9 +6,11 @@
  *   They are expanded into records { n, dmg, r, cd, shape, col, fx, shot }. A reach of 16 or more makes
  *   the weapon a ranged one (shot: true) and r is then the projectile speed.
  *   entities/weapon-art.js draws each shape.
- *   The rows of FOUND can only be found, never picked from the Items screen, given or copied (found: 1).
- *   Sparkstone, as the pickaxe or as the plain stone in your hand, beats everything in one hit (BEATS_ALL),
- *   except a Cairnroot: that takes the pickaxe and five hits, see entities/creatures.js.
+ *   The rows of FOUND can only be found or crafted, never picked from the Items screen, given or copied (found: 1).
+ *   Sparkstone, as a tool or as the plain stone in your hand, beats everything in one hit (BEATS_ALL),
+ *   except a Cairnroot: that takes the pickaxe and five hits, see entities/creatures.js. The sword is the
+ *   quickest of the three, the spear reaches farthest, and the pickaxe also breaks any block in one hit
+ *   (player/tools.js).
  * Exports: WEAPONS, BEATS_ALL, RAW_SPARKSTONE, isFree.
  * Careful: invented weapons are added to WEAPONS at run time under keys starting with "x" and are saved
  *   with the world using the same record shape, so do not rename the record fields.
@@ -92,9 +94,11 @@ const WEAPON_TABLE = {
   rosewand: ['Rose scepter', 8, 32, 0.4, 'staff', '#e56f9c', 'dance'],
 };
 
-/** Has to be found in the world: world/sparkstone.js. The effect is what breaks a Cairnroot. */
+/** Crafted from spark ore: data/recipes.js. The effect "spark" is what breaks a Cairnroot. */
 const FOUND = {
   sparkpick: ['Sparkstone pickaxe', 9, 4.5, 0.4, 'sparkpick', '#6fd9ee', 'spark'],
+  sparksword: ['Sparkstone sword', 9, 4.5, 0.18, 'sparksword', '#6fd9ee', 'rawspark'],
+  sparkspear: ['Sparkstone spear', 9, 9, 0.5, 'sparkspear', '#6fd9ee', 'rawspark'],
 };
 
 export const WEAPONS = {};

@@ -34,7 +34,14 @@ export const atlasTextures = atlasCanvases.map((canvas, mode) => {
 });
 
 /** Surface drawn underneath a flat sign. */
-const SIGN_BASE = { door: 'vplank', chest: 'wideplank', rainbow: 'wool', stripe: 'smooth', frame: 'smooth' };
+const SIGN_BASE = {
+  door: 'vplank',
+  chest: 'wideplank',
+  crafttable: 'wideplank',
+  rainbow: 'wool',
+  stripe: 'smooth',
+  frame: 'smooth',
+};
 
 const parseHex = (hex) => {
   const number = parseInt(hex.slice(1), 16);
@@ -110,7 +117,7 @@ export function paintFace(context, left, top, size, id, face) {
     context.beginPath();
     context.rect(left, top, size, size);
     context.clip();
-    painter({ rect, dark: shade(color, -0.32), light: shade(color, 0.4), block });
+    painter({ rect, dark: shade(color, -0.32), light: shade(color, 0.4), block, face });
     context.restore();
   }
 }

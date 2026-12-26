@@ -2,14 +2,13 @@
  * The Items screen (E).
  *
  * What: E first shows your chest; click it to see your things. In creative and spectator mode that is a
- *   catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival adds
- *   crafting, and players who may build and use commands get the "Invent a block" box.
+ *   catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival says
+ *   how to make a crafting table (ui/crafting-screen.js), and players who may build and use commands get the "Invent a block" box.
  * How: picking an item puts it in the hotbar slot being held (or selects the slot that already has it)
- *   and closes the screen. A recipe button is enabled when the bag holds every ingredient; crafting
- *   spends them and adds the result.
+ *   and closes the screen.
  * Exports: openChestOfThings, openInventory.
  * Careful: visitors cannot open this screen at all. The catalogue hides blocks marked `hide` (the extra
- *   door ids). The screen re-opens itself after a tab change or a craft to redraw.
+ *   door ids). The screen re-opens itself after a tab change to redraw.
  */
 import { el } from '../core/utils.js';
 import { G, P } from '../core/state.js';
@@ -19,9 +18,8 @@ import { LIBRARY_GROUPS } from '../data/block-library.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { CREATURES, creatureKind } from '../data/creatures.js';
-import { RECIPES } from '../data/recipes.js';
 import { canBuild, canUseCommands } from '../ranks.js';
-import { itemName, isInfinite, gainItem, spendItem } from '../player/inventory.js';
+import { itemName, isInfinite } from '../player/inventory.js';
 import { inventBlock } from '../commands/invent.js';
 import { say } from './log.js';
 import { drawHud } from './hud.js';
@@ -104,28 +102,6 @@ function itemCard(itemKey, creative) {
     card.append(el('span', { className: 'ct', textContent: P.inv[itemKey] }));
   }
   return card;
-}
-
-function recipeButton([resultKey, amount, needs]) {
-  const affordable = Object.entries(needs).every(([itemKey, count]) => (P.inv[itemKey] || 0) >= count);
-  const ingredients = Object.entries(needs)
-    .filter((need) => need[1])
-    .map(([itemKey, count]) => count + ' ' + itemName(itemKey))
-    .join(', ');
-  return el('button', {
-    disabled: !affordable,
-    style: 'min-height:88px;font-size:14px;line-height:1.25' + (affordable ? '' : ';opacity:.55'),
-    onclick() {
-      for (const itemKey in needs) {
-        if (needs[itemKey]) {
-          spendItem(itemKey, needs[itemKey]);
-        }
-      }
-      gainItem(resultKey, amount);
-      openInventory();
-    },
-    textContent: `${itemName(resultKey)}${amount > 1 ? ' x' + amount : ''}: ${ingredients}`,
-  });
 }
 
 function inventBlockForm() {
@@ -297,7 +273,13 @@ export function openInventory() {
     content.push(grid);
   }
   if (G.mode === 'survival') {
-    content.push(el('h3', { textContent: 'Craft' }), el('div', { id: 'rec' }, ...RECIPES.map(recipeButton)));
+    content.push(
+      el('p', {
+        style: 'margin:0',
+        textContent:
+          'To craft, put down one Trunk away from other wood and right click it. It turns into a crafting table.',
+      }),
+    );
   }
   if (canBuild() && (creative || canUseCommands())) {
     content.push(...inventBlockForm());

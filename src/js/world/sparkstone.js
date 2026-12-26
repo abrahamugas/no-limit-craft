@@ -1,9 +1,10 @@
 /*
- * Sparkstone: the very rare rock that the Sparkstone pickaxe comes out of.
+ * Sparkstone: the very rare rock that spark ore comes out of.
  *
  * What: one in 220,000 trillion blocks of rock in Emberdeep, the lava dimension, hides Sparkstone. That is
  *   the owner's choice: nobody will ever dig one up. The headmaster's Cairnroots always can (JOBS.spark in
- *   entities/guardians.js) and bring it as a block. Breaking a Sparkstone block gives the pickaxe.
+ *   entities/guardians.js) and bring it as a block. Breaking a Sparkstone block gives
+ *   spark ore, and three of those make a sword, spear or pickaxe on a crafting table (data/recipes.js).
  *   The story: when lightning strikes a lava lake, the splinter cools from the outside in and the
  *   lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is
  *   the one thing that makes roots let go.
@@ -12,16 +13,16 @@
  *   hash2() has only 32 bits, far too coarse for odds like these, so two have to be lucky at once.
  *   player/tools.js asks before it breaks a block by hand, and calls takeSparkstone() for the glowing one.
  *   What the pickaxe does to a Cairnroot is in hurtCreature() (entities/creatures.js).
- * Exports: SPARK_PICK, spellSparkstone, wantsSparkstone, luckySparkstones, SPARK_PLACE, sparkReport,
+ * Exports: SPARK_PICK, spellSparkstone, wantsSparkstone, wantsSparkTool, luckySparkstones, SPARK_PLACE, sparkReport,
  *   hidesSparkstone, showSparkstone, takeSparkstone.
  * Careful: only rock that has never been changed counts, so building walls and breaking them is no way to
- *   find it. Nothing else may give the pickaxe away: `found` in data/weapons.js keeps it out of the Items
- *   screen, chests and commands.
+ *   find it. Nothing else may give the ore or the tools away: `found` in data/weapons.js and `hide` in
+ *   data/blocks.js keep them out of the Items screen, chests and commands.
  */
 import { WORLD_X, WORLD_Z } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
-import { BLOCKS, SPARKSTONE } from '../data/blocks.js';
+import { BLOCKS, SPARKSTONE, SPARKORE } from '../data/blocks.js';
 import { gainItem } from '../player/inventory.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
@@ -46,6 +47,9 @@ function lettersOff(word, other) {
 
 /** Two letters off is only fine when it starts like it, so that dark stone stays dark stone. */
 function soundsLikeIt(word) {
+  if (/^sparkores?$/.test(word)) {
+    return true;
+  }
   const off = lettersOff(word.replace(/s$/, ''), 'sparkstone');
   return off < 2 || (off === 2 && /^(sp|park)/.test(word));
 }
@@ -75,6 +79,9 @@ export function spellSparkstone(text) {
 
 /** Does a sentence ask for Sparkstone? */
 export const wantsSparkstone = (text) => spellSparkstone(text).includes('sparkstone');
+/** Is it about one of the spark tools? Those are crafted, so nobody can bring them. */
+export const wantsSparkTool = (text) =>
+  /\b(sword|spear|pick ?axe?)s?\b/i.test(text) && (/\bspark\b/i.test(text) || wantsSparkstone(text));
 export const SPARK_PICK = 'w:sparkpick';
 const SPARKS = ['#9df3ff', '#ffffff', '#ffb35c'];
 
@@ -103,7 +110,7 @@ export const SPARK_PLACE =
 /** What guardians say when they stop looking. */
 export const sparkReport = ({ known, got, searched }) =>
   known || got
-    ? `Your Cairnroots brought you ${got} Sparkstone. Held in your hand it beats anything in one hit. Put one down and break it for the pickaxe, which breaks Cairnroots too.`
+    ? `Your Cairnroots brought you ${got} Sparkstone. Held in your hand it beats anything in one hit. Put one down and break it for spark ore. Three ore on a crafting table make a sword, a spear or the pickaxe that breaks Cairnroots.`
     : `Your Cairnroots looked through ${searched.toLocaleString('en-US')} rocks and found no Sparkstone. The chance is 1 in 220,000 trillion for each.`;
 
 export function hidesSparkstone(index) {
@@ -122,13 +129,15 @@ export function showSparkstone(index) {
   setBlocks([[index, SPARKSTONE]]);
   burst(middleOf(index), SPARKS, 60, 6);
   tone(520, 0.9, 'triangle', 1560);
-  say('You found Sparkstone! Only one in 220,000 trillion rocks hides it. Break it to take the pickaxe out.');
+  say(
+    'You found Sparkstone! Only one in 220,000 trillion rocks hides it. Break it to take the spark ore out.',
+  );
 }
 
 export function takeSparkstone(index) {
   setBlocks([[index, 0]]);
   burst(middleOf(index), SPARKS, 60, 6);
   tone(660, 0.8, 'triangle', 1980);
-  gainItem(SPARK_PICK, 1);
-  say('You have the Sparkstone pickaxe, the only thing that can break a Cairnroot. Five hits each.');
+  gainItem('b:' + SPARKORE, 1);
+  say('You have spark ore. Three of them on a crafting table make a sword, a spear or a pickaxe.');
 }

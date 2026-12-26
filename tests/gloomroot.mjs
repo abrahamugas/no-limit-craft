@@ -987,7 +987,7 @@ const spelling = await page.evaluate(async () => {
   const wrong = (list, right) =>
     list.split(';').filter((words) => wantsSparkstone(`get me 10 ${words.trim()} now`) !== right);
   const names = window.__nlc.BLOCKS.map((b) => b?.n || '').filter(
-    (n) => n !== 'Sparkstone' && wantsSparkstone(n),
+    (n) => !['Sparkstone', 'Spark ore'].includes(n) && wantsSparkstone(n),
   );
   return [...wrong(yes, true), ...wrong(no, false), ...names];
 });
@@ -1052,8 +1052,8 @@ await page.evaluate(async () => {
   breakBlockAt({ x, y, z });
 });
 check(
-  'breaking Sparkstone gives the pickaxe',
-  await state("P.inv['w:sparkpick'] === 1 && P.bar.includes('w:sparkpick')"),
+  'breaking Sparkstone gives spark ore, not the pickaxe',
+  await state("P.inv['b:' + id('Spark ore')] === 1 && !P.inv['w:sparkpick']"),
 );
 await say('go home', 5);
 

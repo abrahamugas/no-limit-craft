@@ -116,6 +116,24 @@ function makePen(context) {
   return { context, shape, metal, rod, ball, curve, hilt, metalFill };
 }
 
+/** Lightning caught in a splinter of Sparkstone: a white-hot line in a coloured glow. */
+function drawBolt({ context }, glow, points) {
+  for (const [hex, width] of [
+    [glow, 4.5],
+    ['#f2feff', 1.8],
+  ]) {
+    context.strokeStyle = hex;
+    context.lineWidth = width;
+    context.lineCap = 'butt';
+    context.lineJoin = 'miter';
+    context.beginPath();
+    points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+    context.stroke();
+  }
+}
+const SPARK_GLASS = '#30355e';
+const COPPER = '#b5713c';
+
 const DRAW = {
   blade(pen, c) {
     pen.metal(c, [
@@ -159,7 +177,7 @@ const DRAW = {
   },
   /** Splinters of dark glass on both sides of a copper clamp, with a bolt running through them. */
   sparkpick(pen, c) {
-    const stone = '#30355e';
+    const stone = SPARK_GLASS;
     pen.rod('#c9b48c', 50, 22, 97, 7);
     pen.rod(LEATHER, 50, 74, 90, 9);
     pen.metal(stone, [
@@ -183,27 +201,18 @@ const DRAW = {
       [62, 28],
       [48, 33],
     ]);
-    const bolt = (hex, width) => {
-      pen.context.strokeStyle = hex;
-      pen.context.lineWidth = width;
-      pen.context.lineJoin = 'miter';
-      pen.context.beginPath();
-      [
-        [12, 36],
-        [25, 24],
-        [31, 29],
-        [40, 18],
-        [50, 25],
-        [59, 14],
-        [66, 24],
-        [76, 18],
-        [90, 26],
-      ].forEach(([x, y], i) => (i ? pen.context.lineTo(x, y) : pen.context.moveTo(x, y)));
-      pen.context.stroke();
-    };
-    bolt(c, 4.5);
-    bolt('#f2feff', 1.8);
-    pen.metal('#b5713c', [
+    drawBolt(pen, c, [
+      [12, 36],
+      [25, 24],
+      [31, 29],
+      [40, 18],
+      [50, 25],
+      [59, 14],
+      [66, 24],
+      [76, 18],
+      [90, 26],
+    ]);
+    pen.metal(COPPER, [
       [44, 9],
       [56, 9],
       [57, 17],
@@ -212,6 +221,54 @@ const DRAW = {
       [43, 17],
     ]);
     pen.ball(c, 50, 22, 4.5);
+  },
+  /** One long chipped splinter in a copper guard. */
+  sparksword(pen, c) {
+    pen.metal(SPARK_GLASS, [
+      [43, 71],
+      [40, 52],
+      [43, 45],
+      [39, 28],
+      [44, 17],
+      [52, 2],
+      [57, 20],
+      [61, 32],
+      [57, 43],
+      [60, 56],
+      [57, 71],
+    ]);
+    drawBolt(pen, c, [
+      [50, 68],
+      [46, 56],
+      [54, 46],
+      [46, 34],
+      [54, 24],
+      [51, 9],
+    ]);
+    pen.hilt(COPPER, 32, 7);
+    pen.ball(c, 50, 69.5, 4);
+  },
+  /** A leaf of dark glass bound to a pale shaft with copper. */
+  sparkspear(pen, c) {
+    pen.rod('#c9b48c', 50, 30, 98, 6);
+    pen.metal(SPARK_GLASS, [
+      [46, 38],
+      [37, 26],
+      [43, 14],
+      [51, 1],
+      [57, 13],
+      [63, 25],
+      [54, 38],
+    ]);
+    drawBolt(pen, c, [
+      [50, 35],
+      [45, 26],
+      [55, 18],
+      [51, 6],
+    ]);
+    pen.rod(COPPER, 50, 34, 44, 10);
+    pen.rod(LEATHER, 50, 62, 74, 8);
+    pen.ball(c, 50, 39, 3.5);
   },
   axe(pen, c) {
     pen.rod(WOOD, 46, 8, 96, 8);
@@ -527,7 +584,19 @@ const DRAW = {
   },
 };
 /** Shapes whose colour is not metal. */
-const PLAIN = ['sparkpick', 'tool', 'paddle', 'fish', 'bow', 'gun', 'orb', 'book', 'staff'];
+const PLAIN = [
+  'sparkpick',
+  'sparksword',
+  'sparkspear',
+  'tool',
+  'paddle',
+  'fish',
+  'bow',
+  'gun',
+  'orb',
+  'book',
+  'staff',
+];
 
 /** Draw a weapon record on a square canvas of `size` pixels. */
 export function paintWeapon(weapon, size) {
@@ -683,7 +752,7 @@ export function buildWeaponMesh(weapon, realistic) {
         side: THREE.DoubleSide,
       })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
-  if (weapon.fx === 'spark') {
+  if (weapon.shape.startsWith('spark')) {
     // A faint light of its own at night. Too much shine would hide the bolt in it.
     material.emissive.set('#02070a');
     material.specular?.set('#2a2c30');

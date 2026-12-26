@@ -227,6 +227,7 @@ export function parseBlockPowers(text) {
 /** The item key a sentence asks for ("w:sword", "a:max", "b:14", "m:cow"), or null. */
 export function findItem(text) {
   const weaponNames = Object.entries(WEAPONS)
+    .filter(([, weapon]) => !weapon.found)
     .map(([key, weapon]) => [key, weapon.n])
     .sort((a, b) => b[1].length - a[1].length);
   const weapon = weaponNames.find(([, name]) => text.includes(name.toLowerCase())) || null;

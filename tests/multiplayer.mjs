@@ -319,6 +319,20 @@ check(
 );
 await say(host, 'clear my moss');
 
+// ---- a crafting table made by a friend ----
+await friend.page.evaluate(async () => {
+  const { setBlocks } = await import('/js/world/edits.js');
+  const { voxelIndex } = await import('/js/world/voxels.js');
+  const { makeTable } = await import('/js/player/crafting.js');
+  const { LOG } = await import('/js/data/blocks.js');
+  setBlocks([[voxelIndex(206, 66, 206), LOG]]);
+  makeTable({ x: 206, y: 66, z: 206, b: LOG }, 'b:' + LOG);
+});
+check(
+  'a crafting table a friend makes stands there for everybody',
+  await until(host, `window.__nlc.BLOCKS[m.vox()[${index(206, 66, 206)}]]?.act === 'craft'`),
+);
+
 // ---- Mimic between players ----
 const seen = () => `[...window.__nlc.NET.others.values()][0]`;
 await say(friend, 'turn me into a fox');

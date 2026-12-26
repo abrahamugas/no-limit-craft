@@ -27,7 +27,7 @@ import { openHelp } from '../ui/help.js';
 import { classByWords } from '../data/classes.js';
 import { goToClass } from '../player/class-travel.js';
 import { findCreatureKey, findCount, findItem } from './parse.js';
-import { wantsSparkstone } from '../world/sparkstone.js';
+import { wantsSparkstone, wantsSparkTool } from '../world/sparkstone.js';
 import { inventBlock, inventWeapon } from './invent.js';
 
 const INVENT_WEAPON =
@@ -88,8 +88,11 @@ export function runPlayerCommand(raw, text) {
     wearSuit(null);
     return 'Suit off.';
   }
+  if (wantsSparkTool(text)) {
+    return 'Nobody can give you spark tools. Craft them: break Sparkstone from Emberdeep for spark ore, and put three on a crafting table.';
+  }
   if (wantsSparkstone(text)) {
-    if (hasPower('gloomroot') && !/pick ?axe/.test(text)) {
+    if (hasPower('gloomroot')) {
       return 'You have no golems here to get it. Press X to raise two, then say it again.';
     }
     return 'Nobody can give you Sparkstone. It hides in the rock of Emberdeep, the lava dimension: one in 220,000 trillion blocks. Only the headmaster\u2019s golems know where. Say: golems, get me 10 sparkstone';

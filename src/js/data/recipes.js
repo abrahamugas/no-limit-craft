@@ -1,11 +1,16 @@
 /*
- * Survival crafting recipes and the creative starter hotbar.
+ * What the crafting table makes, and the creative starter hotbar.
  *
- * What: what can be crafted in survival mode, and what a new creative world starts with.
- * How: a recipe is [result item key, amount made, { ingredient item key: amount needed }].
- *   Item keys are "b:<block id>", "w:<weapon key>", "a:<suit key>" or "m:<creature key>".
- *   An ingredient amount of 0 is ignored (it neither blocks crafting nor is listed).
- * Exports: RECIPES, STARTER_ITEMS.
+ * What: the shape of every craftable thing on the 3 x 3 crafting spots, and what a new creative world
+ *   starts with.
+ * How: a recipe is { key, amount, rows, turns }. `key` is the result's item key ("b:<block id>",
+ *   "w:<weapon key>" or "a:<suit key>"). Each letter in `rows` is one item, see MATERIALS, and "." is an
+ *   empty spot. A shape smaller than 3 x 3 works anywhere on the table and every shape works mirrored.
+ *   With `turns` it also works on its side.
+ *   player/crafting.js compares a filled table with these, ui/crafting-screen.js shows them.
+ * Exports: MATERIALS, RECIPES, STARTER_ITEMS.
+ * Careful: two recipes must never have the same shape, also not mirrored or on their side. tests/crafting.mjs
+ *   checks that.
  */
 import {
   PLANK,
@@ -22,28 +27,48 @@ import {
   SOIL,
   LAMP,
   BOING,
-  GOO,
   TICKLE,
+  SPARKORE,
 } from './blocks.js';
 
+/** Letter in a shape -> the item keys that fit there, the usual one first. */
+export const MATERIALS = {
+  T: ['b:' + LOG],
+  P: ['b:' + PLANK],
+  /** Any wood. */
+  W: ['b:' + LOG, 'b:' + PLANK],
+  S: ['b:' + STONE],
+  L: ['b:' + LEAF],
+  C: ['b:' + CRYSTAL],
+  G: ['b:' + GOLD],
+  A: ['b:' + SAND],
+  O: ['b:' + SOIL],
+  K: ['b:' + SPARKORE],
+};
+
+const recipe = (key, amount, shape, options = {}) => ({ key, amount, rows: shape.split('/'), ...options });
+
 export const RECIPES = [
-  ['b:' + PLANK, 4, { ['b:' + LOG]: 1 }],
-  ['b:' + DOOR, 1, { ['b:' + PLANK]: 4 }],
-  ['b:' + CHEST, 1, { ['b:' + PLANK]: 6 }],
-  ['w:club', 1, { ['b:' + PLANK]: 3 }],
-  ['w:bow', 1, { ['b:' + PLANK]: 4, ['b:' + LEAF]: 3 }],
-  ['w:sword', 1, { ['b:' + PLANK]: 1, ['b:' + STONE]: 4 }],
-  ['w:axe', 1, { ['b:' + PLANK]: 2, ['b:' + STONE]: 5 }],
-  ['w:hammer', 1, { ['b:' + PLANK]: 2, ['b:' + STONE]: 12 }],
-  ['a:bark', 1, { ['b:' + LOG]: 6 }],
-  ['a:slate', 1, { ['b:' + STONE]: 20 }],
-  ['a:star', 1, { ['b:' + CRYSTAL]: 10 }],
-  ['a:max', 1, { ['b:' + CRYSTAL]: 20, ['b:' + GOLD]: 10 }],
-  ['b:' + GLASS, 2, { ['b:' + SAND]: 2 }],
-  ['b:' + BRICK, 2, { ['b:' + SOIL]: 2 }],
-  ['b:' + LAMP, 2, { ['b:' + CRYSTAL]: 1 }],
-  ['b:' + BOING, 1, { ['b:' + GOO]: 0, ['b:' + PLANK]: 2, ['b:' + LEAF]: 4 }],
-  ['b:' + TICKLE, 1, { ['b:' + PLANK]: 2, ['b:' + LEAF]: 6 }],
+  recipe('w:sparksword', 1, 'K/K/K', { turns: 1 }),
+  recipe('w:sparkspear', 1, '..K/.K./K..'),
+  recipe('w:sparkpick', 1, 'KKK/.W./.W.'),
+  recipe('b:' + PLANK, 4, 'T'),
+  recipe('b:' + DOOR, 1, 'PP/PP'),
+  recipe('b:' + CHEST, 1, 'PPP/PPP'),
+  recipe('w:club', 1, 'P/P/P', { turns: 1 }),
+  recipe('w:bow', 1, 'PPL/P.L/PPL'),
+  recipe('w:sword', 1, 'S/S/S', { turns: 1 }),
+  recipe('w:axe', 1, 'SSS/SPS/.P.'),
+  recipe('w:hammer', 1, 'SSS/SSS/.P.'),
+  recipe('a:bark', 1, 'T.T/TTT/.T.'),
+  recipe('a:slate', 1, 'SSS/SSS/S.S'),
+  recipe('a:star', 1, 'C.C/CCC/CCC'),
+  recipe('a:max', 1, 'CGC/GCG/CGC'),
+  recipe('b:' + GLASS, 2, 'AA'),
+  recipe('b:' + BRICK, 2, 'OO'),
+  recipe('b:' + LAMP, 2, 'C'),
+  recipe('b:' + BOING, 1, 'LPL/LPL'),
+  recipe('b:' + TICKLE, 1, 'LLL/P.P/LLL'),
 ];
 
 export const STARTER_ITEMS = [

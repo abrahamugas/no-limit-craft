@@ -12,6 +12,7 @@
     "dev": "node tools/dev.mjs",
     "test": "node tests/smoke.mjs",
     "test:features": "node tests/features.mjs",
+    "test:crafting": "node tests/crafting.mjs",
     "test:eye": "node tests/energy-eye.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs",
     "test:mimic": "node tests/mimic.mjs",
