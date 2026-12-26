@@ -1,6 +1,6 @@
 # Inviting players
 
-**What it does.** On the start menu, **Invite player** brings a friend into your world by name. The friend opens the game, picks **Join a friend** and types a name. You type the same name, choose the world and press Invite. Your world starts and your friend comes in by themselves. The pause menu (M) has the same form for the world you are playing.
+**What it does.** The big **Invite friends** button on the start menu brings a friend into your world by name. The friend opens the game, picks **Join a friend** and types a name. You type the same name, choose the world and press Invite. Your world starts and your friend comes in by themselves. The pause menu (M) has the same form for the world you are playing.
 
 **An invitation lasts.** Whenever you play that world, it opens by itself for the players you invited, and they get a button on Join a friend. They are not pulled in a second time. Remove takes an invitation back; a friend who is in the world at that moment stays until they leave.
 
@@ -12,7 +12,7 @@
 
 **Limits.**
 
-- The owner must share the game page with friends first, as Contributor.
+- The owner must share the game page with friends first, as Editor when they are outside the owner's Claude organization, as Contributor when they are inside it. Editors can also change the page itself.
 - An invitation belongs to the friend's browser, not to the name. In another browser they need a new one.
 - It keeps the world out of other people's lists, but it is no lock against somebody who changes the game's code.
 - At most 50 invited players for each world.
