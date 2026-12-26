@@ -20,7 +20,7 @@
 import { clamp } from '../core/utils.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
-import { E, G, W, NET } from '../core/state.js';
+import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
 import { openTrap } from '../world/moss.js';
 import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
@@ -67,6 +67,7 @@ function toPlayer(peerId, message, here) {
 const canTurn = (creature) =>
   !creature.owner &&
   !creature.spared &&
+  !(creature.gold > 0) &&
   creature.k !== 'dummy' &&
   !(creature.k === 'tickler' && G.set.tickSafe);
 
@@ -127,7 +128,9 @@ function turnBack(creature) {
 
 // ---- players ----
 
-const isPrey = (peerId) => everyone().some(({ id, target }) => id === peerId && target);
+/** Whoever is a gold statue (the Alchemy power) is safe. */
+const isGold = (peerId) => (friendOf(peerId) || P).gold > 0;
+const isPrey = (peerId) => !isGold(peerId) && everyone().some(({ id, target }) => id === peerId && target);
 
 /** `who` { uid } grows moss around the player with this peer id. Returns false when that can't be. */
 export function snarePlayer(who, peerId) {

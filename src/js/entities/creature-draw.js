@@ -63,7 +63,7 @@ export function drawCreature(creature, dt, clock) {
   drawVines(group, ivy ? 'ivy' : '', coldFor / 2, upright ? 0.45 : 0.75, upright ? 1.6 : 0.9);
 
   const data = group.userData;
-  data.rot = flags & 1024 ? Math.min(1, (data.rot || 0) + dt / ROT_SECONDS) : 0;
+  data.rot = flags & 2048 ? Math.min(1, (data.rot || 0) + dt / ROT_SECONDS) : 0;
   if (look !== 'cairn') {
     drawMoss(group, isServant(creature) ? 1 : data.rot, upright ? 0.34 : 0.42, upright ? 1.6 : 1);
     nameServant(group, creature.soul);

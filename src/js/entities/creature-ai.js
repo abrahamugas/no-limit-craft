@@ -14,7 +14,7 @@
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 turning into a servant).
+ *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 2048 turning into a servant).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -194,7 +194,7 @@ const packFlags = (status, ivy) =>
   (status.rise > 0 ? 128 : 0) |
   (status.core > 0 ? 256 : 0) |
   (status.core > 0 && ivy ? 512 : 0) |
-  (status.rot > 0 ? 1024 : 0);
+  (status.rot > 0 ? 2048 : 0);
 
 /** players is the list from everyone() in net/link.js, worked out once per frame by the caller. */
 export function stepCreature(creature, dt, players) {

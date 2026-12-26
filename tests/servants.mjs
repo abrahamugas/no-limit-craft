@@ -31,7 +31,7 @@ await holdC();
 check('C traps the zombie', await state(`!!${zombie}?.trap`), await state(`${zombie}?.p`));
 await tick(160);
 check('after 8 seconds it is still itself', await state(`${zombie} && !${zombie}.owner`));
-check('but moss is creeping over it', await state(`(${zombie}.flags & 1024) > 0`));
+check('but moss is creeping over it', await state(`(${zombie}.flags & 2048) > 0`));
 await tick(60);
 check('after 10 seconds it serves you', await state(`${zombie}?.owner === ${me}`), await said());
 check('the cage opens', await state(`!${zombie}.trap`));

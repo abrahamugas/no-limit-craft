@@ -174,7 +174,7 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | 1024);
+    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | 2048);
     creature.owner = owner || 0;
     creature.soul = typeof soul === 'string' ? soul.slice(0, 16) : '';
     creature.mad = flags & 32 ? 1 : 0;

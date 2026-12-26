@@ -138,7 +138,7 @@ export function stepCorruption(dt) {
     stepHeld(dt);
   }
   const domain = P.caught && caughtKind() === 'gloom' && !(P.fx.breath > 0);
-  const works = (P.moss || domain) && playerIsTarget() && G.role !== 'headmaster';
+  const works = (P.moss || domain) && playerIsTarget() && !(P.gold > 0) && G.role !== 'headmaster';
   if (!works) {
     P.rot = Math.max(0, (P.rot || 0) - dt * 2);
     return;

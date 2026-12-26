@@ -50,7 +50,7 @@ function publishPresence() {
         p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
         a: P.armor,
         m: P.turned ? 'spectator' : G.mode,
-        x: +mossGrowth().toFixed(1),
+        o: +mossGrowth().toFixed(1),
         h: isHidden() ? 1 : 0,
         u: playerId(),
         f: P.form?.key || '',
