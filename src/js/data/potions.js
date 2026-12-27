@@ -6,6 +6,7 @@
  *     null                         nothing was typed
  *     { n, effects }               all of it was understood
  *     { n, effects, unknown }      some or all of the words are not in the list; player/potion-lookup.js asks Claude
+ *     { n, effects, flying }       it asks for flying, which no potion does; the lookup says so
  *   Small words like "a potion of" don't count.
  * Exports: readPotion, POTION_IDEAS.
  * Careful: put words in the singular; an s at the end is ignored. Keep the ideas in the list understood.
@@ -17,14 +18,13 @@ const WORDS = [
     'speed speedy fast faster quick quickness swift swiftness haste sugar coffee lightning cheetah zoom',
     'speed',
   ],
-  ['jump jumping leap leaping hop bounce bouncy spring frog rabbit kangaroo', 'jump'],
+  ['jump jumping leap leaping hop bounce bouncy spring feather bird cloud frog rabbit kangaroo', 'jump'],
   ['strength strong stronger power powerful muscle might rage berserk bear giant', 'strength'],
   [
     'guard protection protect shield armor armour resistance defense defence tough stone rock iron turtle',
     'guard',
   ],
   ['regeneration regenerate regen life honey soup phoenix', 'regen'],
-  ['flight fly flying wing levitation levitate float feather bird cloud', 'flight'],
   ['invisibility invisible unseen hidden hiding hide stealth ghost chameleon', 'hidden'],
   ['fireproof lavaproof cooling', 'fireproof'],
   ['sight vision night owl cat carrot seeing', 'sight'],
@@ -49,19 +49,20 @@ const WORDS = [
   ['snow winter cold frost', 'slow stuck'],
   ['storm thunder', 'speed launch'],
   ['sun light glow', 'sight'],
-  ['dream', 'flight regen'],
+  ['dream', 'regen'],
   ['ninja', 'speed jump hidden'],
   ['knight', 'guard strength'],
 ];
 /** Two words that mean something else together. */
 const PAIRS = [
   [/\b(fire|lava|heat)[ -]?(resistance|proof|resistant|protection|immunity)\b/g, 'fireproof'],
-  [/\bslow falling\b/g, 'flight'],
   [/\bnight vision\b/g, 'sight'],
   [/\b(instant|full) (health|healing)\b/g, 'heal'],
   [/\b(all|every|everything) (the )?good( effects?| things?)?\b/g, 'best'],
   [/\b(all|every|everything) (the )?bad( effects?| things?)?\b/g, 'worst'],
 ];
+/** Nobody can fly by a potion, so these are never brewed and never go to Claude. */
+const FLYING = /\b(flight|fly|flies|flying|flyer|wings?|levitat\w*|float(ing)?|hover(ing)?|slow falling)\b/;
 const SMALL =
   /\b(a|an|the|of|and|or|with|to|for|that|which|makes?|you|me|my|them|really|very|so|some|potions?|elixirs?|brews?|drinks?|tonics?|juice|bottles?|please|can|be|get|give|gives|effects?)\b/g;
 
@@ -73,7 +74,6 @@ const lookUp = (word) => meanings.get(word) || meanings.get(word.replace(/s$/, '
 export const POTION_IDEAS = [
   'god',
   'speed',
-  'flight',
   'strength',
   'healing',
   'fire resistance',
@@ -92,6 +92,7 @@ export function readPotion(text) {
     .trim()
     .slice(0, 60);
   const n = words.replace(/^(an? |the )?(potions?|elixirs?|brews?) (of )?/, '').replace(/ potions?$/, '');
+  const flying = FLYING.test(words);
   PAIRS.forEach(([pattern, word]) => (words = words.replace(pattern, word)));
   const content = words
     .replace(SMALL, ' ')
@@ -104,5 +105,10 @@ export function readPotion(text) {
     content.flatMap((word) => (Object.hasOwn(EFFECTS, word) ? [word] : lookUp(word) || [])),
   );
   const unknown = content.some((word) => !Object.hasOwn(EFFECTS, word) && !lookUp(word));
-  return { n: n || words, effects: [...effects], ...(unknown ? { unknown: true } : {}) };
+  return {
+    n: n || words,
+    effects: [...effects],
+    ...(unknown ? { unknown: true } : {}),
+    ...(flying ? { flying } : {}),
+  };
 }

@@ -17,7 +17,6 @@ export const EFFECTS = {
   strength: { n: 'Strength', c: '#ff9a4d', good: 1, says: 'hits do nearly double damage' },
   guard: { n: 'Stone skin', c: '#c9b79a', good: 1, says: 'only half the damage from hits' },
   regen: { n: 'Healing', c: '#ff8fb4', good: 1, says: 'health comes back all the time' },
-  flight: { n: 'Flight', c: '#dcd2f4', good: 1, says: 'able to fly' },
   hidden: { n: 'Unseen', c: '#a9b6c9', good: 1, says: 'creatures cannot see them' },
   fireproof: { n: 'Fireproof', c: '#ffc14d', good: 1, says: 'fire and lava do nothing' },
   sight: { n: 'Night sight', c: '#fff3a0', good: 1, says: 'sees in the dark' },
@@ -37,7 +36,7 @@ export const EFFECTS = {
   heal: { n: 'Full health', c: '#ff5f7a', once: 1, good: 1, says: 'full health at once' },
   cure: { n: 'Cure', c: '#f3efff', once: 1, good: 1, says: 'takes every bad effect away' },
   harm: { n: 'Harm', c: '#8a1f2d', once: 1, says: 'half of their health gone at once' },
-  launch: { n: 'Launch', c: '#f2d24a', once: 1, says: 'thrown high into the air' },
+  launch: { n: 'Launch', c: '#f2d24a', once: 1, says: 'thrown high into the air, but not flying' },
   home: { n: 'Way home', c: '#74e3c5', once: 1, says: 'back to where they start' },
 };
 

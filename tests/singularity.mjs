@@ -132,12 +132,13 @@ await run('P.hp = 9');
 await drink('full health');
 check('healing works at once', await state('P.hp === 20 && !Object.keys(P.effects).length'));
 await drink('flight');
-await run('P.fly = true');
-await tick(3);
-check('a potion of flight lets you fly', await state('P.fly'));
-await run('P.effects = {}');
-await tick(3);
-check('until it ends', !(await state('P.fly')));
+check(
+  'no potion makes anybody fly',
+  !(await closed()) &&
+    /can make anybody fly/.test(await page.textContent('#modal')) &&
+    !(await state('Object.keys(P.effects).length')),
+);
+await press('Back to game');
 await arena();
 await drink('strength');
 await spawn('sheep', 200.5, 203);
@@ -355,6 +356,9 @@ check(
   await inside(`const { hasEffect } = ${mod('player/effects.js')}; const { GOOD, BAD } = ${mod('data/effects.js')};
     return GOOD.every(hasEffect) && !BAD.some(hasEffect);`),
 );
+const flies = await inside(`const { mayFly } = ${mod('player/status.js')}; const { mode } = G;
+  G.mode = 'survival'; const may = !!mayFly(); G.mode = mode; return may;`);
+check('but a Demon can’t fly', !flies);
 check(
   'its waiting time is about 36 seconds',
   near(await state('P.fx["move3:singularity"]'), 36, 1),
