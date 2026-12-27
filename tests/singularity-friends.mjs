@@ -54,6 +54,8 @@ const clean = () => everybody('window.__said.length = 0;');
 /** Fill in a box: { field id: text }, then press the button. */
 const fill = async (game, key, fields, button) => {
   await run(game, 'P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0');
+  // The host also refuses moves that follow each other too soon, in real time.
+  await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
   await game.page.keyboard.press(key);
   for (const [id, text] of Object.entries(fields)) {
     await game.page.fill('#' + id, text);
@@ -174,6 +176,7 @@ check('with full health', await until(alex, 'P.hp === 20'));
 check('everybody sees the horns', await until(host, `!!NET.others.get('${alexId}').g.userData.demon`));
 await fill(sam, 'KeyH', { 'demon-who': 'me' }, 'Make a Demon');
 check('there can be more than one', await until(host, 'G.world.demons.length === 2'));
+await until(sam, 'NET.demons.length === 2');
 await say(sam, 'stop being a demon');
 check('a Demon can stop', await until(host, 'G.world.demons.length === 1'));
 

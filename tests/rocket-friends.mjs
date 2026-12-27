@@ -49,11 +49,14 @@ await friend.page.click('#modal button:has-text("Giant camp")');
 await until(host, '!!other');
 await tell(host, 'survival mode');
 await tell(host, 'remove all mobs');
+// Both stand on a chest, which rockets leave alone. On a slow computer the hole can arrive before the rocket, and
+// whoever falls into it is out of the way.
 const place = (game, z, yaw) =>
   there(
     game,
     `for (let x = 180; x < 221; x++) for (let z = 180; z < 230; z++) for (let y = 55; y < 80; y++)
       W.vox[x + z * 384 + y * 384 * 384] = y <= 60 ? 3 : 0;
+    for (const z of [200, 212]) W.vox[200 + z * 384 + 60 * 384 * 384] = window.__nlc.BLOCKS.findIndex((block) => block?.n === 'Chest');
     P.p.set(200.5, 61, ${z}); P.v.set(0, 0, 0); P.yaw = ${yaw}; P.pitch = -0.03; P.hp = 20; P.fx = {}; P.cool = 0; P.fly = false;`,
   );
 const together = async () => {

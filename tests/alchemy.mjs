@@ -107,6 +107,8 @@ check('the hole is open at the top', floating === 0, floating);
 await say('clear my alchemy', 3);
 check('"clear my alchemy" puts everything back', (await picture()) === drawn, await said());
 check('and the power is still there', (await state('P.powers[0]?.key')) === 'alchemy');
+// Further away: blocks next to somebody are left out, and the tower would stand right in front of the player.
+await run('P.pitch = -0.2;');
 await make('tower');
 await place();
 await tick(260);

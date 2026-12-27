@@ -53,8 +53,8 @@ jobs:
         env:
           SUITE: ${{ matrix.suite }}
           # Without a graphics card painting takes most of the time, and slow frames make friends' games drift
-          # apart. Only the suites that take pictures paint.
-          NLC_PAINT: ${{ contains(fromJson('["smoke", "crafting", "rocket-fists", "owners", "server"]'), matrix.suite) && 'yes' || 'no' }}
+          # apart. The smoke suite paints for all of them.
+          NLC_PAINT: ${{ matrix.suite == 'smoke' && 'yes' || 'no' }}
         run: |
           # multiplayer.mjs wants to know which build the host and the friend play.
           run() { if [ "$SUITE" = multiplayer ]; then node tests/multiplayer.mjs src src; else node "tests/$SUITE.mjs"; fi; }

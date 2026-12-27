@@ -284,7 +284,7 @@ await say('remove all mobs');
 await say('make it day');
 await say('spawn 3 cows then spawn a dragon then build a small house', 30);
 check('pixel graphics by default', (await state('S.gfx')) === 0 && (await state('G.set.story')) === false);
-await page.screenshot({ path: path.join(OUTPUT, 'src-pixel.png') });
+await page.screenshot({ path: path.join(OUTPUT, 'src-pixel.png'), timeout: 180000 });
 await page.keyboard.press('KeyM');
 await page.click('#modal button:has-text("Realistic")');
 await page.keyboard.press('Escape');
@@ -297,7 +297,7 @@ check(
   'the choice is saved',
   await page.evaluate(() => JSON.parse(localStorage.getItem('wobblewild')).set.story === true),
 );
-await page.screenshot({ path: path.join(OUTPUT, 'src-storybook.png') });
+await page.screenshot({ path: path.join(OUTPUT, 'src-storybook.png'), timeout: 180000 });
 await say('pixel graphics');
 check('a command switches back to pixel graphics', (await state('S.gfx')) === 0);
 

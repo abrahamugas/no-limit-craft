@@ -53,6 +53,8 @@ const stand = async (game, x, z, yaw = 0) => {
 const clean = () => everybody('window.__said.length = 0;');
 const press = async (game, key) => {
   await run(game, 'P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0');
+  // The host also refuses moves that follow each other too soon, in real time.
+  await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
   await game.page.keyboard.press(key);
 };
 /** Seen from another game: is this player a statue? */
@@ -209,10 +211,13 @@ check('they stay gold while somebody could help', await value(alex, '!!P.gold'))
 // The host walks over and hits the statue.
 await stand(host, 200.5, 213.5, Math.PI);
 await stand(sam, 190.5, 190.5);
+await until(alex, `Math.abs(NET.others.get('host-1')?.p.z - 213.5) < 0.5`);
 for (let i = 0; i < 2; i++) {
+  await until(host, 'P.cool <= 0');
   await host.page.evaluate(async () => (await import('/js/player/tools.js')).hit());
-  await pause(900);
+  await until(alex, `P.gold?.left === ${2 - i}`);
 }
+await until(host, 'P.cool <= 0');
 check('two hits are not enough', await value(alex, 'P.gold?.left === 1'), await value(alex, 'P.gold'));
 await host.page.evaluate(async () => (await import('/js/player/tools.js')).hit());
 check('the third one frees them', await until(alex, '!P.gold'));

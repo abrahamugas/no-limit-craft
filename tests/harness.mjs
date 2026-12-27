@@ -7,7 +7,7 @@
  *   outside requests (fonts) are dropped. Math.random and Date.now are replaced by seeded, repeatable
  *   versions, and requestAnimationFrame and setInterval are silenced so that only explicit step(dt)
  *   calls move time. window.__said records every message the game shows the player.
- *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub uses it for suites without pictures.
+ *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub uses it for all but the smoke suite.
  * Exports: ROOT, serve, openGame.
  * Careful: headless WebGL is software rendered and slow, which is why tests never wait for frames.
  */
@@ -76,6 +76,10 @@ function deterministicPage(realTime) {
   };
   let clock = 1700000000000;
   Date.now = () => (clock += 1000);
+  // Playwright moves the mouse before it clicks. If the game has just caught the mouse, that would turn the player.
+  for (const name of ['movementX', 'movementY']) {
+    Object.defineProperty(MouseEvent.prototype, name, { get: () => 0 });
+  }
   if (!realTime) {
     window.requestAnimationFrame = () => 0;
     // Autosave and network timers run on wall-clock time, which would make runs differ. Tests save explicitly.
@@ -116,6 +120,8 @@ export async function openGame(
   });
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
+  // Suites choose short timeouts for clicks. Loading the page again takes longer on a slow computer.
+  page.setDefaultNavigationTimeout(60000);
   const errors = [];
   page.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
   page.on('console', (message) => {
