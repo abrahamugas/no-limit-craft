@@ -1,0 +1,20 @@
+name: Stall
+on:
+  push:
+    branches: [claude/project-thread-gau61t]
+jobs:
+  container:
+    strategy: { fail-fast: false, matrix: { t: [storm-friends, singularity-friends] } }
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: NLC_PAINT=no node tests/${{ matrix.t }}.mjs
+  bare:
+    strategy: { fail-fast: false, matrix: { t: [storm-friends, singularity-friends] } }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: NLC_PAINT=no node tests/${{ matrix.t }}.mjs

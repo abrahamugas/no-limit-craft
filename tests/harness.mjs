@@ -154,6 +154,21 @@ export async function openGame(
   if (process.env.NLC_PAINT === 'no' && !paint) {
     await page.addInitScript(noPainting);
   }
+  await page.addInitScript(() => {
+    const cost = (window.__cost = {});
+    const wrap = (proto, name, label) => {
+      const d = Object.getOwnPropertyDescriptor(proto, name);
+      if (!d || typeof d.value !== 'function') return;
+      const old = d.value;
+      proto[name] = function (...a) { const t = performance.now(); try { return old.apply(this, a); } finally { const e = performance.now() - t; const c = (cost[label + name] ||= [0, 0, 0]); c[0]++; c[1] += e; c[2] = Math.max(c[2], e); } };
+    };
+    for (const n of Object.getOwnPropertyNames(WebGL2RenderingContext.prototype)) wrap(WebGL2RenderingContext.prototype, n, 'gl.');
+    for (const n of Object.getOwnPropertyNames(CanvasRenderingContext2D.prototype)) wrap(CanvasRenderingContext2D.prototype, n, '2d.');
+    for (const n of Object.getOwnPropertyNames(BaseAudioContext.prototype)) wrap(BaseAudioContext.prototype, n, 'audio.');
+    const real = window.requestAnimationFrame.bind(window); let last = 0; window.__gaps = [];
+    const f = (t) => { const now = performance.now(); if (last && now - last > 250) window.__gaps.push([Math.round(now / 100) / 10, Math.round(now - last)]); last = now; real(f); }; real(f);
+  });
+  page.__cost = () => page.evaluate(() => JSON.stringify({ gaps: window.__gaps, cost: Object.entries(window.__cost).sort((a, b) => b[1][1] - a[1][1]).slice(0, 9).map(([k, v]) => k + ' ' + v.map(Math.round).join('/')) }));
   if (beforeLoad) {
     await beforeLoad(page);
   }
@@ -164,6 +179,7 @@ export async function openGame(
     errors,
     site,
     async close() {
+      console.log('COST', await page.__cost());
       await browser.close();
       await site.close();
     },
