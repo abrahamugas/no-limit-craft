@@ -7,7 +7,7 @@
  *   outside requests (fonts) are dropped. Math.random and Date.now are replaced by seeded, repeatable
  *   versions, and requestAnimationFrame and setInterval are silenced so that only explicit step(dt)
  *   calls move time. window.__said records every message the game shows the player.
- *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub uses it for all but the smoke suite.
+ *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub does that. tests/paints.mjs always paints.
  * Exports: ROOT, serve, openGame.
  * Careful: headless WebGL is software rendered and slow, which is why tests never wait for frames.
  */
@@ -105,11 +105,20 @@ function deterministicPage(realTime) {
  * `errors` collects uncaught page errors and console errors (blocked fonts are ignored).
  * Options: realTime keeps the frame loop and timers running (needed for multiplayer);
  * site is a running server ({ url, close }) to use instead of serving `folder`, path an address on it;
+ * paint always paints, whatever NLC_PAINT says;
  * beforeLoad(page) runs before the game is loaded, to add scripts or bindings.
  */
 export async function openGame(
   folder,
-  { width = 960, height = 600, realTime = false, beforeLoad, site: other, path: start = '' } = {},
+  {
+    width = 960,
+    height = 600,
+    realTime = false,
+    paint = false,
+    beforeLoad,
+    site: other,
+    path: start = '',
+  } = {},
 ) {
   const site = other || (await serve(folder));
   const browser = await chromium.launch({
@@ -142,7 +151,7 @@ export async function openGame(
     return route.abort();
   });
   await page.addInitScript(deterministicPage, realTime);
-  if (process.env.NLC_PAINT === 'no') {
+  if (process.env.NLC_PAINT === 'no' && !paint) {
     await page.addInitScript(noPainting);
   }
   if (beforeLoad) {

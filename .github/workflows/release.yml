@@ -9,7 +9,7 @@ name: Test and release
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-gau61t]
     # A version that only changes documents has nothing to test or release.
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
@@ -53,8 +53,8 @@ jobs:
         env:
           SUITE: ${{ matrix.suite }}
           # Without a graphics card painting takes most of the time, and slow frames make friends' games drift
-          # apart. The smoke suite paints for all of them.
-          NLC_PAINT: ${{ matrix.suite == 'smoke' && 'yes' || 'no' }}
+          # apart. tests/paints.mjs always paints.
+          NLC_PAINT: 'no'
         run: |
           # multiplayer.mjs wants to know which build the host and the friend play.
           run() { if [ "$SUITE" = multiplayer ]; then node tests/multiplayer.mjs src src; else node "tests/$SUITE.mjs"; fi; }

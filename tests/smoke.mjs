@@ -141,19 +141,35 @@ check(
   (await state('E.mobs.filter((m) => m.k === "zombie" && m.order && m.order.do === "come").length')) ===
     zombies,
 );
-// The average, because one of them can always end up behind a wall or a tree. Only those that got the order:
-// it is night, so new ones can turn up far away meanwhile.
-await page.evaluate(() => window.__nlc.E.mobs.forEach((m) => (m.ordered = !!m.order)));
-const distance = () =>
-  state(
-    '(() => { const far = E.mobs.filter((m) => m.k === "zombie" && m.ordered).map((m) => Math.hypot(m.p.x - P.p.x, m.p.z - P.p.z)); return far.reduce((a, b) => a + b, 0) / far.length; })()',
-  );
-const farBefore = await distance();
-await tick(200);
+// On a floor high above the land, because down there a wall or a tree can be in the way.
+const walks = await page.evaluate(() => {
+  const { E, P, W, step } = window.__nlc;
+  const floor = (block) => {
+    for (let x = 180; x < 221; x++) {
+      for (let z = 180; z < 221; z++) {
+        W.vox[x + z * 384 + 80 * 384 * 384] = block;
+      }
+    }
+  };
+  const home = P.p.clone();
+  const walkers = E.mobs.filter((m) => m.order);
+  floor(3);
+  P.p.set(200.5, 81, 200.5);
+  walkers.forEach((m, i) => m.p.set(192.5 + i * 3, 81, 212.5));
+  // How near each one gets: whoever has arrived may wander off again.
+  const near = walkers.map(() => Infinity);
+  for (let i = 0; i < 200; i++) {
+    step(0.05);
+    walkers.forEach((m, k) => (near[k] = Math.min(near[k], +m.p.distanceTo(P.p).toFixed(1))));
+  }
+  floor(0);
+  P.p.copy(home);
+  return near;
+});
 check(
   'ordered zombies walk to the player',
-  (await distance()) < Math.max(4, farBefore),
-  `${farBefore} -> ${await distance()}`,
+  walks.length === zombies && walks.every((near) => near < 4),
+  JSON.stringify(walks),
 );
 
 await say('blorp the fizzle');
