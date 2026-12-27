@@ -18,7 +18,7 @@
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
  * Exports: MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
- *   raiseHunter, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
+ *   raiseHunter, raiseGiant, isGiant, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
  * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
  *   other, except the hunters of a Gloom Domain (raiseHunter), who go after everybody caught in it. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
@@ -194,6 +194,26 @@ export function raiseGuardians(owner, position, yaw) {
     : 'Your Cairnroots rise. Punch one to give it a task.';
 }
 
+const GIANT_SIZE = 2.4;
+const MOST_GIANTS = 5;
+export const isGiant = (guardian) => guardian.k === 'cairnroot' && guardian.s > 2;
+
+/** The moss of an open Gloom Domain grows a giant one: twice as strong, twice as tough. Returns the message. */
+export function raiseGiant(owner, position, yaw) {
+  if (guardiansOf(owner).filter(isGiant).length >= MOST_GIANTS) {
+    return `You have ${MOST_GIANTS} giant golems, and the moss can\u2019t feed more.`;
+  }
+  const spot =
+    standingSpot(position.x + Math.sin(yaw) * 6, position.y, position.z + Math.cos(yaw) * 6) ||
+    position.clone();
+  const giant = spawnCreature('cairnroot', spot.x, spot.y, spot.z, { owner, born: 1, s: GIANT_SIZE });
+  giant.hp = giant.t.hp * 2;
+  giant.slot = freeSlot(guardiansOf(owner));
+  giant.jobs = [];
+  riseAt(giant, spot);
+  return 'A giant golem rises. It hits twice as hard, and takes ten hits with the Sparkstone pickaxe.';
+}
+
 /** One climbs out of the moss at this spot and then goes to its owner, like all the others. `push` is its way out of a wall. */
 export function raiseFromMoss(owner, spot, push) {
   const slot = freeSlot(guardiansOf(owner));
@@ -347,7 +367,7 @@ function strike(context, enemy) {
     thud(95, 0.12, 'square', 55);
     hurtCreature(
       enemy,
-      isServant(guardian) ? SERVANT_STRIKE : STRIKE,
+      (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
       null,
       enemy.p.clone().sub(guardian.p).setY(0).normalize(),
     );

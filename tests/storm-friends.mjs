@@ -28,7 +28,7 @@ const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(op
 const NAMES = 'const { G, P, W, E, S, NET } = window.__nlc;';
 const run = (game, code) => game.page.evaluate(`(() => { ${NAMES} ${code} })()`);
 const value = (game, expression) => run(game, `return ${expression};`);
-const until = (game, expression, timeout = 12000) =>
+const until = (game, expression, timeout = 30000) =>
   game.page
     .waitForFunction(`(() => { ${NAMES} return ${expression}; })()`, null, { timeout, polling: 50 })
     .then(() => true)

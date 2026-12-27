@@ -12,7 +12,7 @@
  *   Trapping a player: snarePlayer() warns them, their game answers when the moss really hits them (the
  *   energy eye may help them away), and holdPlayer() then grows the cage.
  *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
- * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, snarePlayer, holdPlayer, turnPlayer,
+ * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
  *   letGo, letOneGo, stepServants, isTurned, forgetServants, rotShare.
  * Careful: the headmaster never turns, a Tickler that can't be hurt and straw dummies don't either, and nobody
  *   has more than MOST_SERVANTS creatures, because wild animals keep coming into a domain. Players always turn.
@@ -81,10 +81,21 @@ export function rot(creature, owner, dt) {
   if (creature.rot >= ROT_SECONDS) {
     // Counting them is only worth it now, and not every frame.
     creature.rot -= 0.5;
-    if (servantsOf(owner).filter((servant) => !servant.soul).length < MOST_SERVANTS) {
+    if (hasRoom(owner)) {
       turnCreature(creature, owner);
     }
   }
+}
+
+const hasRoom = (owner) => servantsOf(owner).filter((servant) => !servant.soul).length < MOST_SERVANTS;
+
+/** An order of the moss: at once. Returns whether it worked. */
+export function corruptCreature(creature, owner) {
+  if (!canTurn(creature) || !hasRoom(owner)) {
+    return false;
+  }
+  turnCreature(creature, owner);
+  return true;
 }
 
 export function turnCreature(creature, owner) {

@@ -183,7 +183,7 @@ export function updatePowerHud() {
     ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
-    gloom ? 'Gloom Domain is open. Press H to close it.' : '',
+    gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
     slowText(),
     rushText(),
     burstText(),

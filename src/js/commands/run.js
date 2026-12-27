@@ -106,7 +106,12 @@ export async function runCommand(raw, noAI) {
   }
   // Taking back your own moss needs no permission: nobody else can do it.
   if (isClearMoss(whole) && G.role !== 'visitor') {
+    const built = meltSnow('moss');
     const answer = clearOwnMoss();
+    if (built) {
+      say(built);
+      return;
+    }
     if (answer) {
       say(answer);
     }

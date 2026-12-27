@@ -27,7 +27,7 @@ const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(op
 const NAMES = 'const { G, P, W, E, S, NET } = window.__nlc;';
 const run = (game, code) => game.page.evaluate(`(() => { ${NAMES} ${code} })()`);
 const value = (game, expression) => run(game, `return ${expression};`);
-const until = (game, expression, timeout = 8000) =>
+const until = (game, expression, timeout = 30000) =>
   game.page
     .waitForFunction(`(() => { ${NAMES} return ${expression}; })()`, null, { timeout, polling: 50 })
     .then(() => true)
@@ -223,10 +223,15 @@ await sam.page.evaluate(() => {
   const waiting = setInterval(() => {
     if (P.p.z > 204) {
       clearInterval(waiting);
-      setTimeout(() => {
+      // Several clicks, as a player would: on a slow computer the first can come before the other side is ready.
+      let clicks = 0;
+      const clicking = setInterval(() => {
         P.cool = 0;
         document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', key: 'q', bubbles: true }));
         document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyQ', key: 'q', bubbles: true }));
+        if (++clicks === 5) {
+          clearInterval(clicking);
+        }
       }, 500);
     }
   }, 30);

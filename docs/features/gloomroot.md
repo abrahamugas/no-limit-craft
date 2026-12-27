@@ -7,7 +7,7 @@
 | Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature or another player is trapped in moss, and turns into your servant after 10 seconds       |
 | X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                  |
 | Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
-| H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again                                                                                                          |
+| H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again. P inside it tells the moss what to do                                                                   |
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
@@ -37,6 +37,17 @@
 - It replaced Overgrowth, the huge move before it.
 
 It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/gloom-plan.js`, its golems in `entities/gloom-golems.js` and its look in `entities/realm-look.js`.
+
+**Tell the moss: P.** Inside your own open Gloom Domain, P opens a box to type an order, like J does for the ice in Snowcrown. There is no button for it on the screen.
+
+- **Everything the ice can:** grab, throw, crush, push, bring, free, dance, spin, shrink, grow and fight, building ("make a wall", out of moss, and "clear my moss" takes it away), stealing, "heal me" and "shield me". Moss doesn't freeze, so "freeze sam" holds them.
+- **Corrupt:** "corrupt sam" or "turn the cow into my servant" makes a servant at once, without the 10 seconds.
+- **Giant golem:** "grow a giant golem". It hits for 80 and takes ten hits with the Sparkstone pickaxe. You can have 5.
+- **Drain:** takes 40 percent of a creature's health, or 6 of a player's 20, and gives you 3 for each, at most 9.
+- **Swallow:** pulls somebody under and spits them out somewhere else in the domain.
+- **Anything else** runs as an ordinary command: "make it night", "spawn 3 cows", "golems, dance", "give me a sword". Those need permission for commands, as always. "get me 10 wood" goes to the golems.
+- **Never the headmaster:** a friend's moss orders do nothing to them. The domain itself still holds them.
+- The [energy eye](energy-eye.md) gives its owner time to step away from an order.
 
 **Say it with T.** This needs no permission for commands, and the task box has a button for each.
 
@@ -87,6 +98,7 @@ Anything else is tried as a normal command, which needs permission for commands:
 - `player/gloomroot.js` reads the keys and does the work for any player.
 - `world/moss.js` keeps who grew each piece and what was there before. `world/edits.js` skips those cells, which is what makes them unbreakable.
 - `entities/moss-trap.js` builds a trap. `entities/creature-ai.js` holds a trapped creature in place.
+- `ui/ice-box.js`, `commands/ice-orders.js` and `player/ice-actions.js` carry out orders for both the ice and the moss, by the kind of realm. The host checks them in `net/snow-messages.js`.
 - `entities/servants.js` decides who turns and who goes free. `player/corruption.js` is what happens to a player in their own game, `net/moss-messages.js` the messages and `entities/servant-look.js` the moss on them.
 - `entities/guardians.js` carries out tasks and `commands/guardian-tasks.js` understands them. `ui/task-box.js` is the box.
 - `entities/moss-golems.js` looks for patches and lets golems climb out. `entities/golem-herd.js` draws the nearest 110 together in a few draw calls, and `entities/crowd.js` draws the others as three boxes.
