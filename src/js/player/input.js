@@ -18,7 +18,7 @@ import { G, P, S } from '../core/state.js';
 import { resumeAudio } from '../core/audio.js';
 import { canvas } from '../core/renderer.js';
 import { drawHud } from '../ui/hud.js';
-import { openCommandBar, openLastCommand, closeCommandBar, closeModal } from '../ui/modal.js';
+import { openChat, openCommandBar, openLastCommand, closeCommandBar, closeModal } from '../ui/modal.js';
 import { openChestOfThings } from '../ui/inventory-screen.js';
 import { openFinder } from '../ui/finder.js';
 import { openIceBox, openMossBox } from '../ui/ice-box.js';
@@ -194,7 +194,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyT', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -250,6 +250,10 @@ function onKeyDown(event) {
   if (code === 'KeyT' || code === 'Slash' || code === 'Enter') {
     event.preventDefault();
     openCommandBar();
+  }
+  if (code === 'KeyY') {
+    event.preventDefault();
+    openChat();
   }
   if (code === 'KeyQ') {
     // Punching a guardian opens a text box, which should not start with this letter.

@@ -66,6 +66,7 @@ const CONTROLS =
   'WASD or arrow keys: move    Double-tap W and hold: sprint    Mouse: look    Space: jump\n' +
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
+  'Y or the Chat button, or T and then "send hello": write to everybody in this world\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +

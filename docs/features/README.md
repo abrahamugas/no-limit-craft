@@ -27,4 +27,5 @@
 | [Links and public worlds](links-and-public-worlds.md) | Short links, private or public, removing a player    |
 | [Accounts](accounts.md)                               | Logging in, the start page, worlds on every computer |
 | [Worlds as files](world-files.md)                     | Saving a world to a file and opening it              |
+| [Chat](chat.md)                                       | Writing to the other players in a world              |
 | [Multiplayer and saving](multiplayer-and-saving.md)   | Friends, hosts, saved worlds                         |

@@ -24,7 +24,7 @@ import { canUseCommands, rankRefusal, setOwnRole, setRank, setCommandsAllowed } 
 import { setMode } from '../player/status.js';
 import { quitToMenu } from '../session.js';
 import { say } from './log.js';
-import { showModal, closeModal, backButton, openCommandBar } from './modal.js';
+import { showModal, closeModal, backButton, openChat, openCommandBar } from './modal.js';
 import { openChestOfThings } from './inventory-screen.js';
 import { inviteForm } from './invite-screen.js';
 import { openHelp } from './help.js';
@@ -199,6 +199,7 @@ export function openPause() {
 
 /** The three always-visible buttons in the top right corner. */
 export function initHudButtons() {
+  $('b-chat').onclick = openChat;
   $('b-cmd').onclick = openCommandBar;
   $('b-inv').onclick = openChestOfThings;
   $('b-menu').onclick = openPause;

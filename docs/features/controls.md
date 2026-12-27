@@ -11,6 +11,7 @@
 | Right click or R                    | Place, open, wear or eat                                          |
 | Right click on one piece of wood    | Turn it into a crafting table. With Shift, build against it       |
 | T, or Control twice                 | Type a command                                                    |
+| Y                                   | Chat: write to everybody in this world                            |
 | Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
 | E                                   | Your chest. Click it to see your things                           |
 | I                                   | Ask the energy eye, or open Items without the eye                 |
