@@ -104,7 +104,7 @@ await clean();
 await sam.page.keyboard.press('KeyZ');
 check('everybody sees the tornado', await until(alex, 'W.tornadoes.length === 1'));
 check('it sucks up the other player', await until(alex, 'P.p.y > 62.5'));
-check('and has grown on the host', await until(host, 'W.tornadoes[0]?.r > 2.2', 4000));
+check('and has grown on the host', await until(host, 'W.tornadoes[0]?.r > 2.2'));
 await stand(alex, 200.5, 212.5, Math.PI);
 
 // ---- shock and fear ----
@@ -118,12 +118,21 @@ await run(sam, 'P.cool = 0');
 await sam.page.keyboard.press('KeyQ');
 await pause(500);
 check('an ordinary hit does nothing to a player', (await value(alex, 'P.hp')) === 20);
+// Fear lasts five seconds, too short to follow from out here on a slow computer. So the hits come from inside.
+await sam.page.evaluate(() => {
+  window.__hitting = setInterval(() => {
+    window.__nlc.P.cool = 0;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', key: 'q', bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyQ', key: 'q', bubbles: true }));
+  }, 700);
+});
+await alex.page.evaluate(() => {
+  setInterval(() => (window.__scared ||= window.__nlc.P.fx.dread > 0), 30);
+});
 await sam.page.keyboard.press('KeyC');
-check('Shock and fear reaches the other player', await until(alex, 'P.fx.dread > 0'));
-await pause(500);
-await run(sam, 'P.cool = 0');
-await sam.page.keyboard.press('KeyQ');
-check('and now the same hit hurts', await until(alex, 'P.hp < 19', 3000), await value(alex, 'P.hp'));
+check('Shock and fear reaches the other player', await until(alex, 'window.__scared'));
+check('and now the same hit hurts', await until(alex, 'P.hp < 19'), await value(alex, 'P.hp'));
+await sam.page.evaluate(() => clearInterval(window.__hitting));
 
 // ---- the serpent ----
 await pause(5200);

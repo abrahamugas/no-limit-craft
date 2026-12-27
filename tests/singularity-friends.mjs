@@ -214,6 +214,23 @@ await sam.page.keyboard.press('KeyC');
 await until(sam, 'P.fx.foresight > 55');
 await until(alex, `P.powers.length > 0`);
 await run(alex, 'P.fx.move0 = 0; P.active = 0;');
+// The hold lasts three seconds, too short to follow from out here on a slow computer. So both games watch for it.
+await alex.page.evaluate(() => {
+  setInterval(() => (window.__held ||= window.__nlc.P.fx.freeze > 0), 30);
+});
+await sam.page.evaluate(() => {
+  const { P } = window.__nlc;
+  const waiting = setInterval(() => {
+    if (P.p.z > 204) {
+      clearInterval(waiting);
+      setTimeout(() => {
+        P.cool = 0;
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', key: 'q', bubbles: true }));
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyQ', key: 'q', bubbles: true }));
+      }, 500);
+    }
+  }, 30);
+});
 await alex.page.keyboard.press('KeyZ');
 check(
   'a friend’s move misses, and you are behind them',
@@ -229,14 +246,7 @@ check(
   return Math.cos(P.yaw - Math.atan2(o.p.x - P.p.x, o.p.z - P.p.z)) > 0.9; })()`,
   ),
 );
-check('they can’t move for a moment', await until(alex, 'P.fx.freeze > 0'));
-await run(sam, 'P.cool = 0');
-await pause(300);
-await run(sam, 'P.cool = 0');
-await sam.page.evaluate(() => { const { P, NET } = window.__nlc; const t0 = performance.now(); window.__log = []; const f = () => { const o = [...NET.others.values()].find((x) => x.name === 'Alex'); window.__log.push([Math.round(performance.now() - t0), +(P.cool||0).toFixed(2), P.p.toArray().map((v) => +v.toFixed(1)).join(), +P.yaw.toFixed(2), +P.pitch.toFixed(2), o.p.toArray().map((v) => +v.toFixed(1)).join(), +(P.fx.foresight||0).toFixed(1), o.g.visible, P.fx.dread||0, P.fx.freeze||0, document.querySelector('#modal').hidden, window.__nlc.S.swing]); if (performance.now() - t0 < 700) setTimeout(f, 60); }; f(); });
-await sam.page.keyboard.press('KeyQ');
-await pause(800);
-console.log('DBG', await value(sam, 'window.__log.map((l) => l.join(" ")).join("\\n")'), await value(sam, 'window.__said.slice(-4)'), await value(alex, '[P.hp, P.fx, window.__said.slice(-4)]'));
+check('they can’t move for a moment', await until(alex, 'window.__held'));
 check('and your clicks hurt them', await until(alex, 'P.hp < 20'), await value(alex, 'P.hp'));
 
 // ---- the headmaster ends one ----

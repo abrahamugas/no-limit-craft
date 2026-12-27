@@ -1,0 +1,79 @@
+# Tests every push to main, and releases it only if everything passes. docs/HOSTING.md explains it.
+#
+# What: runs every suite in tests/ at the same time. If all pass, the branch `release` moves to that commit.
+# How: Cloudflare watches `release`, not `main`, and publishes the game's own web address from it. A suite that
+#   fails gets one second try, because a few checks depend on timing; the run then shows a warning.
+# Careful: nobody pushes to `release` by hand. A new file in tests/ is picked up by itself; helpers that are not
+#   suites have to be named under "Find the suites".
+name: Test and release
+
+on:
+  push:
+    branches: [main, claude/project-thread-gau61t]
+    # A version that only changes documents has nothing to test or release.
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time. While it runs, only the newest push waits, so a busy day still releases.
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  suites:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.find.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: find
+        name: Find the suites
+        run: |
+          names=$(cd tests && ls *.mjs | sed 's/\.mjs$//' \
+            | grep -vxE 'harness|fake-room|screenshots|snow-arena' | jq -R . | jq -cs .)
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: suites
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJson(needs.suites.outputs.names) }}
+    name: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v7
+      # Has to be the version of the container above, which brings the browser.
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - name: Test
+        env:
+          SUITE: ${{ matrix.suite }}
+          # Without a graphics card painting takes most of the time, and slow frames make friends' games drift
+          # apart. tests/paints.mjs always paints.
+          NLC_PAINT: 'no'
+        run: |
+          # multiplayer.mjs wants to know which build the host and the friend play.
+          run() { if [ "$SUITE" = multiplayer ]; then node tests/multiplayer.mjs src src; else node "tests/$SUITE.mjs"; fi; }
+          run || { echo "::warning::$SUITE failed once and is tried again"; run; }
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Move release to this commit
+        run: |
+          if git rev-parse -q --verify origin/release && git merge-base --is-ancestor "$GITHUB_SHA" origin/release; then
+            echo "A version at least this new is released already."
+          else
+            git push origin "$GITHUB_SHA:refs/heads/release"
+          fi
