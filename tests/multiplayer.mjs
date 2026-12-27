@@ -181,8 +181,11 @@ await value(friend, `m.queue({ k: 'grow', i: ${index(200, 60, 205)}, r: 1.5 })`)
 await value(friend, `m.queue({ k: 'raise' })`);
 check(
   'without Gloomroot the host refuses moss and guardians',
-  (await said(friend, '/Ask a headmaster of this world/')) &&
-    (await value(host, `!${mossAt(200, 205)} && !m.mobs().length`)),
+  // Both of them, or a late one is still carried out after the friend got the power.
+  (await until(
+    friend,
+    'window.__said.filter((line) => /Ask a headmaster of this world/.test(line)).length === 2',
+  )) && (await value(host, `!${mossAt(200, 205)} && !m.mobs().length`)),
 );
 await say(host, 'give sam gloomroot powers');
 check('a headmaster can share Gloomroot with a friend', await until(friend, `${powersOf} === 'gloomroot'`));

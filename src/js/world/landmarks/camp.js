@@ -18,7 +18,6 @@ import {
   WATER,
   DOOR,
   GLASS,
-  FRUITS,
 } from '../../data/blocks.js';
 import { brush, lib } from './shapes.js';
 
@@ -167,7 +166,7 @@ export function buildCamp(put, site) {
     b.box(-27, 2, z, -25, 2, z, quilt[z === -14 ? 2 : 3]);
   }
 
-  // Flagpole, pines and a fruit bush.
+  // Flagpole and pines.
   b.box(5, 1, -9, 5, 9, -9, lib('Birchwood log'));
   b.box(6, 8, -9, 8, 9, -9, lib('Orange wool'));
   for (let i = 0; i < 22; i++) {
@@ -180,6 +179,4 @@ export function buildCamp(put, site) {
     b.cone(x, 4, z, 2.6, 8, lib('Pine needles'));
     b.box(x, 1, z, x, 6, z, log);
   }
-  b.set(-4, 1, -8, FRUITS[9]);
-  b.set(-5, 1, -8, FRUITS[10]);
 }

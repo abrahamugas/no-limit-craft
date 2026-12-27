@@ -2,7 +2,7 @@
 
 | Feature                                               | Covers                                               |
 | ----------------------------------------------------- | ---------------------------------------------------- |
-| [Powers](powers.md)                                   | Moves, levels, fruit, headmaster commands            |
+| [Powers](powers.md)                                   | Moves, levels, headmaster commands                   |
 | [Mimic](mimic.md)                                     | Turning into creatures, blocks, items and players    |
 | [Snowcrown](snowcrown.md)                             | Building in snow, freezing, the Frost Realm          |
 | [Thornbloom](thornbloom.md)                           | Poison ivy, growing things, healing, a domain        |

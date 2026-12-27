@@ -9,8 +9,8 @@
  *     alpha see-through amount, soft walk-through, liquid, glow unlit, cut alpha-tested (bars),
  *     box [x0,y0,z0,x1,y1,z1] for blocks that are not a full cube, door 1 closed / -1 open,
  *     hide not offered in the Items screen, trap listed under Traps, custom invented by a player,
- *     cat group in the Items screen, act what "use" opens, fruit the power a fruit gives.
- * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, FRUITS, COLOR_BLOCKS,
+ *     cat group in the Items screen, act what "use" opens.
+ * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, isGoneBlock, COLOR_BLOCKS,
  *   COLOR_HEX, POWER_WORDS, LOOK_WORDS, EFFECT_TEXT.
  * Careful: ids are stored in saved worlds and sent over the network. Never reorder, insert or remove
  *   a block here; only append, and only before FIRST_CUSTOM is taken. Ids above FIRST_CUSTOM belong
@@ -151,28 +151,10 @@ export const CANVAS_RED = defineSpecial('Red tent canvas', '#a04a36', { pat: 'ca
 export const GRAVELPATH = defineSpecial('Gravel path', '#94897a', { pat: 'gravel' });
 export const CHALKBOARD = defineSpecial('Chalkboard', '#2c4438', { pat: 'chalkboard' });
 export const BOOKSHELF = defineSpecial('Bookshelf', '#7a5633', { pat: 'books' });
-const fruit = (name, color, key) =>
-  defineSpecial(name, color, {
-    pat: 'fruit',
-    fruit: key,
-    cat: 'Fruit',
-    box: [0.22, 0.1, 0.22, 0.78, 0.7, 0.78],
-  });
-/** Power fruits. `fruit` is a key of POWERS or BOOSTS in data/powers.js. */
-export const FRUITS = [
-  fruit('Emberplum', '#c8401f', 'fire'),
-  fruit('Frostberry', '#8fc6e0', 'ice'),
-  fruit('Gustpear', '#c4d98f', 'wind'),
-  fruit('Tidemelon', '#2f7fa0', 'water'),
-  fruit('Stonefig', '#7d6448', 'earth'),
-  fruit('Voltcherry', '#4fd0c8', 'energy'),
-  fruit('Nightgrape', '#3a2a52', 'shadow'),
-  fruit('Mossapple', '#8d9a35', 'gloomroot'),
-  fruit('Skyapple', '#e4d6f0', 'fly'),
-  fruit('Zoomberry', '#e0b02e', 'speed'),
-  fruit('Springpeach', '#eba07c', 'jump'),
-  fruit('Toughnut', '#8c5a34', 'tough'),
-];
+/** The numbers of the power fruits, which are gone. Saved worlds may hold them, so nothing else may ever use them. */
+const FIRST_GONE = nextSpecial;
+nextSpecial += 12;
+export const isGoneBlock = (id) => id >= FIRST_GONE && id < FIRST_GONE + 12;
 
 /** What the Snowcrown power builds with (player/snow-building.js) and what its Frost Realm is made of. */
 export const PACKEDSNOW = defineSpecial('Packed snow', '#d9dee4', { pat: 'snow' });

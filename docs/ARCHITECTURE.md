@@ -29,7 +29,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 
 - A world is a grid of block numbers. The middle of a new world is 384 x 80 x 384 and always in memory. The land goes on around it to 3840 x 3840, 100 times the ground, and is made in pieces of 16 x 16 when somebody comes near (`world/far-land.js`). See [the big world](features/big-world.md). The oldest worlds have a middle of 96 x 48 x 96 without school, castles or camps, and land around it to 960 x 960.
 - Only the seed and the player's changes are saved. The land is generated again on loading, so **changing terrain or landmark code changes the land in worlds that already exist**.
-- Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks and fruit from 256, the block library from 400. Never renumber.
+- Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks from 256, the block library from 400. Never renumber.
 - Everything is saved in the browser under the key `wobblewild`. Never rename it, or players lose their worlds. A world saves home in its own fields and other dimensions in `dims`.
 
 ## Playing with friends
@@ -74,14 +74,14 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ## Where to make a change
 
-| To add                     | Change                                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| A block                    | `data/block-library.js` for a material, `data/blocks.js` for a special one                                                 |
-| A weapon, suit or creature | The matching file in `data/`, plus art in `entities/`                                                                      |
-| A power or fruit           | `data/powers.js`, `data/blocks.js` (`FRUITS`), and for a new kind of move `data/move-kinds.js` with `player/move-kinds.js` |
-| A dimension                | `data/dimensions.js` and its land in `world/terrain.js`                                                                    |
-| A place in the world       | `world/sites.js` and a builder in `world/landmarks/`                                                                       |
-| A command                  | The matching file in `commands/`, and an example in `ui/help.js`                                                           |
+| To add                     | Change                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| A block                    | `data/block-library.js` for a material, `data/blocks.js` for a special one                    |
+| A weapon, suit or creature | The matching file in `data/`, plus art in `entities/`                                         |
+| A power                    | `data/powers.js`, and for a new kind of move `data/move-kinds.js` with `player/move-kinds.js` |
+| A dimension                | `data/dimensions.js` and its land in `world/terrain.js`                                       |
+| A place in the world       | `world/sites.js` and a builder in `world/landmarks/`                                          |
+| A command                  | The matching file in `commands/`, and an example in `ui/help.js`                              |
 
 ## Every file
 
@@ -257,7 +257,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `movement.js`         | Turns held keys into velocity, applies gravity, flight, swimming, block effects and collisions, then runs the things that happen "while playing": creature bites, slow healing, mining and button auto-repeat. |
 | `moves.js`            | Starts one of the four moves of the active power.                                                                                                                                                              |
 | `plants.js`           | The Thornbloom power: poison ivy on Z, medicine on C, the plant domain on H, and being on the receiving end of them.                                                                                           |
-| `power-sources.js`    | Eating a power fruit and touching a dimension's shrine.                                                                                                                                                        |
+| `power-sources.js`    | Touching a dimension's shrine.                                                                                                                                                                                 |
 | `powers.js`           | The special move of the suit the player is wearing.                                                                                                                                                            |
 | `rocket-fists.js`     | The Rocket Fists power: loading, aiming and shooting, and what explosions do.                                                                                                                                  |
 | `snow-building.js`    | Shows a snow design where you look, builds it layer by layer and melts it again.                                                                                                                               |
@@ -357,7 +357,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `modal.js`             | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                                                |
 | `pause.js`             | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                                      |
 | `portal-screen.js`     | Choose which dimension to travel to.                                                                                                                                                                                                                                                                 |
-| `power-hud.js`         | Shows the active power with its level and four moves, the powers that are always on, the time left on fruit powers, and the energy eye.                                                                                                                                                              |
+| `power-hud.js`         | Shows the active power with its level and four moves, the powers that are always on, the time left on boosts and domains, and the energy eye.                                                                                                                                                        |
 | `power-register.js`    | The front desk screen where you choose your powers, or type any power you like.                                                                                                                                                                                                                      |
 | `settings.js`          | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                                            |
 | `shape-box.js`         | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                                                  |

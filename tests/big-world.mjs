@@ -6,14 +6,15 @@
  * How: one page, driven like the other tests. MIDDLE holds fingerprints of the land from before the world grew.
  *   Run with `node tests/big-world.mjs`. Prints one line per check and exits with code 1 if any failed.
  * Careful: a changed fingerprint means that players' buildings would stand in different land. Never update them to
- *   make this pass, unless the middle of the world was meant to change.
+ *   make this pass, unless the middle of the world was meant to change. That happened on 2026-12-27, when the power fruits went: only
+ *   the 50 to 64 cells that held a fruit are different.
  */
 import { openGame } from './harness.mjs';
 
 const MIDDLE = {
-  isles: [3492026691, [384, 80], 3],
-  dream: [1658562359, [384, 80], 3],
-  frost: [1321767874, [384, 80], 1],
+  isles: [1316101069, [384, 80], 3],
+  dream: [946215169, [384, 80], 3],
+  frost: [1030053263, [384, 80], 1],
   ember: [4163978851, [96, 48], 1],
   flat: [407339303, [96, 48], 1],
 };

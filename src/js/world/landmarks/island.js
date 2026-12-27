@@ -6,12 +6,12 @@
  *     bloom   giant flowers and mushrooms over blossom hills,
  *     hollow  black sand, Gloomroot and hanging stone arches.
  * How: islandSurface() tells terrain.js which blocks to use for the ground. buildIsland() adds the big
- *   features, a portal and a ring of power fruit. Positions come from noise.js, so they never change.
+ *   features, a portal and a chest. Positions come from noise.js, so they never change.
  * Exports: islandSurface, buildIsland.
  * Careful: topOf(x, z) must see what was put before, like topOf(), because features stand on top of each other.
  */
 import { SEA_LEVEL } from '../../core/constants.js';
-import { GLOOMROOT, GLOOMGLOW, PORTAL, CHEST, FRUITS } from '../../data/blocks.js';
+import { GLOOMROOT, GLOOMGLOW, PORTAL, CHEST } from '../../data/blocks.js';
 import { hash2 } from '../noise.js';
 import { brush, lib } from './shapes.js';
 
@@ -82,7 +82,7 @@ export function buildIsland(put, site, topOf) {
       FEATURES[site.style](brush(put, x, y, z), hash2(x, z, 72));
     }
   }
-  // Clearing with a portal, treasure and one of every power fruit.
+  // Clearing with a portal and treasure.
   const b = brush(put, site.x, middleY, site.z);
   const stone = lib('Marble paving');
   b.disc(0, 0, 0, 7, stone);
@@ -91,8 +91,4 @@ export function buildIsland(put, site, topOf) {
   }
   b.box(-2, 1, 0, 2, 5, 0, (x, y) => (Math.abs(x) === 2 || y === 5 ? lib('Marble pillar') : PORTAL));
   b.set(0, 1, 4, CHEST);
-  FRUITS.forEach((fruit, i) => {
-    const angle = (i / FRUITS.length) * Math.PI * 2;
-    b.set(Math.cos(angle) * 6, 1, Math.sin(angle) * 6, fruit);
-  });
 }

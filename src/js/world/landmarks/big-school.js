@@ -28,7 +28,6 @@ import {
   LAVA,
   CHEST,
   CRYSTAL,
-  FRUITS,
 } from '../../data/blocks.js';
 import { CLASSES } from '../../data/classes.js';
 import { brush, lib } from './shapes.js';
@@ -195,7 +194,6 @@ const SIDE_ROOMS = [
       }
     }
     b.box(-7, 1, 18, 7, 1, 18, lib('Steel tiles'));
-    FRUITS.slice(0, 6).forEach((fruit, i) => b.set(-6 + i * 2, 2, 18, fruit));
   },
   function gym(b) {
     b.box(-8, 0, 0, 8, 0, 19, lib('Maple parquet'));
@@ -227,12 +225,11 @@ const SIDE_ROOMS = [
   function greenhouse(b) {
     b.box(-8, 0, 0, 8, 0, 19, lib('Meadow grass'));
     b.box(-1, 0, 0, 1, 0, 19, GRAVELPATH);
-    FRUITS.slice(4, 12).forEach((fruit, i) => {
+    for (let i = 0; i < 8; i++) {
       const x = i % 2 ? 5 : -5;
       const z = 2 + Math.floor(i / 2) * 5;
       b.box(x - 1, 1, z, x + 1, 1, z + 1, lib('Flowering hedge'));
-      b.set(x, 2, z, fruit);
-    });
+    }
   },
   function musicRoom(b) {
     b.box(-8, 0, 0, 8, 0, 19, lib('Cherrywood parquet'));
@@ -646,16 +643,14 @@ export function buildBigSchool(put, site) {
     b.cone(tx, TOP + 8, MAIN[1] + 3, 5, 9, roof);
   }
 
-  // Portal arch and fruit trees in the yard.
+  // Portal arch and trees in the yard.
   b.box(33, 0, -8, 37, 0, -4, lib('Duskstone paving'));
   b.box(33, 1, -6, 33, 5, -6, lib('Duskstone pillar'));
   b.box(37, 1, -6, 37, 5, -6, lib('Duskstone pillar'));
   b.box(33, 6, -6, 37, 6, -6, lib('Carved duskstone'));
   b.box(34, 1, -6, 36, 5, -6, PORTAL);
-  FRUITS.slice(0, 4).forEach((fruit, i) => {
+  for (let i = 0; i < 4; i++) {
     const tx = -38 + i * 6;
     b.tree(tx, -6, 3, 1.5, lib('Applewood log'), lib('Oakheart leaves'));
-    b.set(tx, 3, -8, fruit);
-    b.set(tx + 1, 3, -8, fruit);
-  });
+  }
 }

@@ -623,12 +623,5 @@ export const RELIEF = {
     }
     return RELIEF.bark(u, v, t);
   },
-  fruit(u, v, t) {
-    const shine = Math.hypot(u - 0.32, v - 0.3);
-    if (Math.abs(u - 0.5) < 0.08 && v < 0.16) {
-      return put(t, 1, 0, '#4c3a24');
-    }
-    return put(t, 0.5, (shine < 0.12 ? 0.42 : 0.1 - shine * 0.35) + grain(t, u, v) * 0.14);
-  },
 };
 RELIEF.plain = RELIEF.smooth;

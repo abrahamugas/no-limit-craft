@@ -22,7 +22,6 @@ import {
   WATER,
   CRYSTAL,
   CHEST,
-  FRUITS,
 } from '../../data/blocks.js';
 import { brush, lib } from './shapes.js';
 
@@ -108,16 +107,14 @@ export function buildSchool(put, site) {
   b.set(0, 18, -3, CRYSTAL);
   b.cone(0, 21, -3, 4, 7, roof);
 
-  // Portal arch and fruit trees in the yard.
+  // Portal arch and trees in the yard.
   b.box(18, 0, -18, 22, 0, -14, lib('Duskstone paving'));
   b.box(18, 1, -16, 18, 5, -16, lib('Duskstone pillar'));
   b.box(22, 1, -16, 22, 5, -16, lib('Duskstone pillar'));
   b.box(18, 6, -16, 22, 6, -16, lib('Carved duskstone'));
   b.box(19, 1, -16, 21, 5, -16, PORTAL);
-  FRUITS.slice(0, 4).forEach((fruit, i) => {
+  for (let i = 0; i < 4; i++) {
     const x = -20 + i * 3;
     b.tree(x, -17, 3, 1.5, lib('Applewood log'), lib('Oakheart leaves'));
-    b.set(x, 3, -19, fruit);
-    b.set(x + 1, 3, -19, fruit);
-  });
+  }
 }

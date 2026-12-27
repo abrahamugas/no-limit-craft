@@ -16,7 +16,7 @@
  */
 import { SMALL_WORLD, DIMENSION_WORLD, setWorldSize } from '../core/constants.js';
 import { W } from '../core/state.js';
-import { BLOCKS } from '../data/blocks.js';
+import { BLOCKS, isGoneBlock } from '../data/blocks.js';
 import { TERRAINS } from '../data/terrains.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { cellOf, dirtyChunks, isCell, isTimerBlock, markAllDirty } from './voxels.js';
@@ -58,7 +58,9 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   W.moss = new Map();
   W.realms = [];
   W.lastTrap = 0;
-  for (const [index, block] of savedEdits || []) {
+  for (const [index, saved] of savedEdits || []) {
+    // Where somebody put a block that the game no longer has, there is air.
+    const block = isGoneBlock(saved) ? 0 : saved;
     if (isCell(index) && (block === 0 || BLOCKS[block])) {
       if (index < W.vox.length) {
         W.vox[index] = block;

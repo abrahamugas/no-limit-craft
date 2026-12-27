@@ -2,9 +2,9 @@
  * The power panel.
  *
  * What: shows the active power with its level and four moves, the powers that are always on, the time
- *   left on fruit powers and Snowcrown's boosts and realm, and the energy eye.
+ *   left on Snowcrown's boosts and realm, and the energy eye.
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
- *   frame and only updates waiting times and fruit time. On touch screens the moves are buttons; a move
+ *   frame and only updates waiting times and time left. On touch screens the moves are buttons; a move
  *   with `hold` presses its key for as long as the finger stays down.
  * Exports: drawPowerHud, updatePowerHud.
  */
@@ -165,7 +165,6 @@ export function updatePowerHud() {
     bar.style.width = (loaded ? rocketReload() : Math.min(1, waiting / (moves[slot].wait || 1))) * 100 + '%';
     bar.parentElement.classList.toggle('loaded', loaded);
   });
-  const fading = P.powers.filter((owned) => owned.left);
   const realm = ownRealm();
   const garden = ownRealm('garden');
   const gloom = ownRealm('gloom');
@@ -182,7 +181,6 @@ export function updatePowerHud() {
   }
   const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const text = [
-    ...fading.map((owned) => `${powerInfo(owned).n}: ${Math.ceil(owned.left)} s`),
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',

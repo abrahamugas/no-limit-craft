@@ -8,7 +8,7 @@
  *   Where each effect does its work:
  *     here                     regen, poison, burn, the swaying of dizzy, stuck (P.fx.freeze)
  *     player/movement.js       speed, slow, jump, heavy, dizzy keys
- *     player/status.js         guard and fragile (woundFactor), flight
+ *     player/status.js         guard and fragile (woundFactor)
  *     entities/creatures.js and player/golem-burst.js   strength and weak (hitFactor)
  *     player/golem-burst.js and player/duel.js   shadowed (shadowFactor)
  *     player/body.js hidden    player/block-effects.js fireproof    world/sky.js sight    ui/hud.js blind

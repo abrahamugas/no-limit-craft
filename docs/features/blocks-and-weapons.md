@@ -1,6 +1,6 @@
 # Blocks, weapons and graphics
 
-**Blocks.** There are over 2,000, made by combining real materials with finishes: stone, wood, metal, color, gems, earth and plants, plus special blocks, traps and fruit. Find them in Items with the tabs or the search box. Players can also invent blocks: "make a green block called Zapper that launches me".
+**Blocks.** There are over 2,000, made by combining real materials with finishes: stone, wood, metal, color, gems, earth and plants, plus special blocks and traps. Find them in Items with the tabs or the search box. Players can also invent blocks: "make a green block called Zapper that launches me".
 
 **Looks.** Pixelated is the default and Realistic is in Settings. Both use the same surface patterns, such as brick, bark and hammered metal, lit from the side so they have depth.
 

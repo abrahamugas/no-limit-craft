@@ -4,14 +4,14 @@
  * What: in each world no two operators, members or visitors can have the same power. The headmaster can
  *   have any power, also one that somebody else has.
  * How: the host keeps G.world.claims: { name of a power: { u player id, n nickname, o the power's first
- *   name, [t] only for a while (fruit or Mimic), [w] given by a command and not yet seen with them } }.
+ *   name, [t] only for a while (Mimic), [w] given by a command and not yet seen with them } }.
  *     powerNames() gives a power its names: the key, or for typed powers the word itself. Every power with
  *       moves is also known by those moves, so two words with the same four moves count as one power.
  *     A friend's game asks takenBy() before it adds a power, and sends the host its whole list ("mine")
  *       when that changes and every few seconds. checkPowers() writes down what is free, lets go of what
  *       is no longer in the list and answers "lose" for a power that somebody else has.
  *     The host sends everybody the claims ("own"), which friends keep in NET.claims.
- *   A power stays with a friend who leaves the world, but not a fruit or a power lent by Mimic. If a
+ *   A power stays with a friend who leaves the world, but not a power lent by Mimic. If a
  *   headmaster takes a power from somebody who is away, G.world.revoked remembers it until they are back.
  *   While the creator plays with a lower rank, their own powers count as taken too.
  * Exports: powerNames, takenBy, takenMessage, holderFor, ownsPower, ownsMoves, lastingNames, countedNames,
@@ -116,7 +116,7 @@ export function startClaims() {
   dropLent();
 }
 
-/** Fruit and lent powers are free again when their player leaves (every player without a uid). */
+/** Lent powers are free again when their player leaves (every player without a uid). */
 export function dropLent(uid) {
   const { claims } = G.world;
   for (const name in claims) {
@@ -239,7 +239,7 @@ export function stepClaims(now = performance.now()) {
   const message = NET.client
     ? {
         k: 'mine',
-        l: P.powers.map((owned) => [powerNames(owned), owned.left || owned.from === 'mimic' ? 1 : 0]),
+        l: P.powers.map((owned) => [powerNames(owned), owned.from === 'mimic' ? 1 : 0]),
       }
     : { k: 'own', l: claimRows() };
   const text = JSON.stringify(message);

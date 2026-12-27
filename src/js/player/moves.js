@@ -113,7 +113,7 @@ function throwSpark(info, owned, slot) {
 export function useMove(slot) {
   const owned = activePower();
   if (!owned) {
-    say('You have no powers yet. Eat a power fruit, or choose one at the PowerSchool.');
+    say('You have no powers yet. Choose one at the PowerSchool.');
     return;
   }
   // The key that called the serpent or the cloud also sends it away.
@@ -137,11 +137,7 @@ export function useMove(slot) {
     return;
   }
   if (slot === HUGE_SLOT && owned.level < MAX_LEVEL) {
-    say(
-      owned.left
-        ? `${move.n} needs level ${MAX_LEVEL}. Fruit powers never get that far.`
-        : `${move.n} opens at level ${MAX_LEVEL}. ${info.n} is level ${owned.level}.`,
-    );
+    say(`${move.n} opens at level ${MAX_LEVEL}. ${info.n} is level ${owned.level}.`);
     return;
   }
   S.swing = 1;

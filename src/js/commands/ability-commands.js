@@ -200,7 +200,7 @@ function rememberGloomroot(change, target) {
 /** Returns the message to show, or null when the sentence names no power. */
 export function runAbilityCommand(text, speaker) {
   if (speaker.role !== 'headmaster') {
-    return 'Only a headmaster can give or take powers. Everyone can earn them at the PowerSchool, from fruit and in other dimensions.';
+    return 'Only a headmaster can give or take powers. Everyone can earn them at the PowerSchool and in other dimensions.';
   }
   const targets = findTargets(text, speaker);
   const change = readChange(text, targets);

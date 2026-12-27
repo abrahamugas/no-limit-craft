@@ -24,7 +24,6 @@ import {
   xpForNextLevel,
 } from '../data/powers.js';
 import { placeInWords } from '../entities/teachers.js';
-import { FRUIT_SECONDS } from './abilities.js';
 import { CHALLENGES } from './challenges.js';
 import { foeHealth, winsAgainst } from './duel.js';
 
@@ -79,9 +78,9 @@ function howToGet(entry) {
     return `Only a headmaster can have ${powerName(entry)}, and can share it with one friend by command.`;
   }
   if (BOOSTS[entry.key]) {
-    return `Type \u201c${powerName(entry).toLowerCase()}\u201d at the front desk, or eat the right fruit to try it for ${FRUIT_SECONDS} seconds.`;
+    return `Type \u201c${powerName(entry).toLowerCase()}\u201d at the front desk.`;
   }
-  return `Choose ${powerName(entry)} at the front desk on the ground floor. Only one player in a world can have each power. Everybody can have ${POWER_LIMIT} powers and keeps them for good, so choose well: only the headmaster can switch them. Fruits let you try some powers for ${FRUIT_SECONDS} seconds.`;
+  return `Choose ${powerName(entry)} at the front desk on the ground floor. Only one player in a world can have each power. Everybody can have ${POWER_LIMIT} powers and keeps them for good, so choose well: only the headmaster can switch them.`;
 }
 
 function aboutLevels(entry) {

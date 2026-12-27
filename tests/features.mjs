@@ -2,7 +2,7 @@
  * Feature test: the controls, powers, places and dimensions.
  *
  * What: checks each feature of the 25 December 2026 update the way a player meets it: new controls, spectator
- *   ghosts, the PowerSchool, powers and fruit, headmaster commands, dimensions, castles and big crowds.
+ *   ghosts, the PowerSchool, powers, blocks from older worlds, headmaster commands, dimensions, castles and big crowds.
  * How: one browser page. Keys are pressed for real; time is moved with __nlc.step(dt). Run with
  *   `node tests/features.mjs`. Prints one line per check and exits with code 1 if any failed.
  * Careful: checks build on each other (the player keeps powers from one section to the next), so read
@@ -239,17 +239,6 @@ await say('remove all mobs');
 await say('take away all my powers');
 check('all powers can be taken away', (await state('P.powers.length')) === 0, await powers());
 
-// ---- fruit ----
-const fruits = await state('BLOCKS.map((b, id) => b?.fruit && [id, b.fruit]).filter(Boolean)');
-const [fruitId, fruitPower] = fruits[0];
-await run(`P.bar[3] = 'b:${fruitId}'; P.sel = 3; P.pitch = 1.4;`);
-await tick(2);
-await key('KeyR');
-check('eating a fruit gives its power', (await powers()).startsWith(fruitPower), await powers());
-await run('P.powers.forEach((p) => (p.left = 0.2));');
-await tick(10);
-check('fruit powers wear off', (await state('P.powers.length')) === 0, await powers());
-
 // ---- challenge ----
 await say('give me wind powers');
 await place(192.5, 18, 212.5);
@@ -376,6 +365,12 @@ for (const name of ['Frosthold', 'Skyreach', 'Tidehollow', 'Stoneheart', 'Umbra'
 
 // ---- save and return ----
 await say('go home');
+// As if the world came from a version with power fruits.
+const FRUIT = 276;
+await run(
+  `W.edits.set(${20 + 20 * 384 + 60 * 384 * 384}, FRUIT_ID); P.inv['b:FRUIT_ID'] = 3; P.bar[4] = 'b:FRUIT_ID';
+  P.powers.push({ key: 'ice', level: 3, xp: 0, from: 'fruit', left: 50 });`.replaceAll('FRUIT_ID', FRUIT),
+);
 await run('window.__nlc.quitToMenu();');
 await page.reload();
 await page.click('#quick');
@@ -384,6 +379,12 @@ check(
   'powers survive a reload',
   (await powers()).includes('wind2') && (await powers()).includes('fire1'),
   await powers(),
+);
+check(
+  'power fruits from an older world are gone',
+  !(await blockAt(20, 60, 20)) &&
+    (await state(`!P.inv['b:${FRUIT}'] && !P.bar.includes('b:${FRUIT}') && !BLOCKS[${FRUIT}]`)) &&
+    !(await powers()).includes('ice'),
 );
 check('and you are not asked for a start again', !(await page.isVisible('#modal')));
 check(

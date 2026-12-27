@@ -3,21 +3,20 @@
  *
  * What: getting, losing and levelling powers, the limit of two, choosing at the PowerSchool, and which one is active.
  * How: P.powers is a list of records:
- *     { key, level 1 to 10, xp, from, [n, c, m for typed powers], [left], [ok] }
- *     from   'school', 'shrine', 'given' (by a headmaster), 'fruit' or 'mimic' (lent by a copied player
+ *     { key, level 1 to 10, xp, from, [n, c, m for typed powers], [ok] }
+ *     from   'school', 'shrine', 'given' (by a headmaster) or 'mimic' (lent by a copied player
  *            until you change back, and never saved)
- *     left   for fruit powers: seconds until it wears off
  *     ok     for Gloomroot and Mimic: a headmaster took it or gave it. Only a headmaster can have these or
  *            share them by command, so grantPower() returns null for everybody else.
  *   P.active is the position of the power that Z, X and C use. P.played counts seconds of play.
  *   grantPower() and removePowers() are the only ways the list changes, besides what Mimic borrows.
  *   Everybody but the headmaster has at most POWER_LIMIT powers, for good. mainPowers() are those that
- *   count: energy counts with its shadow and eye as one, fruit and borrowed powers don't count. Friends
+ *   count: energy counts with its shadow and eye as one, borrowed powers don't count. Friends
  *   from before the limit choose what to keep (ui/keep-powers.js).
  *   Every move of every power has a waiting time of its own, so using one power never locks another:
  *   startWait() begins it and moveWait() says how many seconds are left. They are timers in P.fx, named like
  *   "move3:fire", which player/movement.js counts down also while another power is active.
- * Exports: FRUIT_SECONDS, findPower, hasPower, activePower, moveWait, startWait, cyclePower, grantPower,
+ * Exports: findPower, hasPower, activePower, moveWait, startWait, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, isLasting, mainPowers, mayAddPower, hasTooMany,
  *   removeWhole, keepPowers, chooseSchoolPower, changePower, cleanPowers, hugeNews, mayHavePower, withEnergy,
  *   dropForbiddenPowers, returnPowers,
@@ -49,9 +48,6 @@ import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { takenBy, takenMessage } from './claims.js';
 import { drawPowerHud } from '../ui/power-hud.js';
-
-export const FRUIT_SECONDS = 60;
-const FRUIT_LEVEL = 3;
 
 /** Powers without moves, which Z, X, C and H skip: only the energy eye. */
 const isBoost = (owned) => !!BOOSTS[owned.key] && !BOOSTS[owned.key].moves.length;
@@ -85,7 +81,7 @@ function activate(owned) {
 export function cyclePower() {
   const usable = P.powers.filter((owned) => !isBoost(owned));
   if (!usable.length) {
-    say('You have no powers yet. Eat a power fruit, or choose one at the PowerSchool.');
+    say('You have no powers yet. Choose one at the PowerSchool.');
     return;
   }
   const next = usable[(usable.indexOf(activePower()) + 1) % usable.length];
@@ -109,7 +105,7 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
   if (!existing && takenBy(power)) {
     return null;
   }
-  const newForGood = from !== 'fruit' && !(existing && isLasting(existing));
+  const newForGood = !(existing && isLasting(existing));
   if (newForGood && !byHeadmaster && !mayAddPower(power)) {
     return null;
   }
@@ -117,20 +113,9 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
     // Until now it was only lent by the player you copied.
     existing.from = from;
     existing.level = level;
-    if (from === 'fruit') {
-      existing.left = FRUIT_SECONDS;
-    }
   }
   if (existing) {
     existing.level = Math.max(existing.level, level);
-    if (existing.left) {
-      if (from === 'fruit') {
-        existing.left = FRUIT_SECONDS;
-      } else {
-        existing.from = from;
-        delete existing.left;
-      }
-    }
     if (reserved) {
       existing.ok = 1;
     }
@@ -140,10 +125,6 @@ export function grantPower(power, from, level = 1, byHeadmaster = from === 'give
   const owned = { ...power, level: isBoost(power) ? 1 : level, xp: 0, from };
   if (reserved) {
     owned.ok = 1;
-  }
-  if (from === 'fruit') {
-    owned.left = FRUIT_SECONDS;
-    owned.level = FRUIT_LEVEL;
   }
   P.powers.push(owned);
   if (!isBoost(owned)) {
@@ -192,7 +173,7 @@ export function levelUp(owned) {
 
 /** Using a power and hitting creatures with it makes it stronger. */
 export function gainXp(owned, points) {
-  if (!P.powers.includes(owned) || owned.level >= MAX_LEVEL || owned.left || owned.from === 'mimic') {
+  if (!P.powers.includes(owned) || owned.level >= MAX_LEVEL || !isLasting(owned)) {
     return;
   }
   owned.xp += points;
@@ -202,8 +183,8 @@ export function gainXp(owned, points) {
   drawPowerHud();
 }
 
-/** Is this power here to stay, unlike one from fruit or a copied player? */
-export const isLasting = (owned) => !owned.left && owned.from !== 'mimic';
+/** Is this power here to stay, unlike one from a copied player? */
+export const isLasting = (owned) => owned.from !== 'mimic';
 
 /** Does `other` belong to this energy? For the headmaster, who has no limit, only when they came together. */
 const cameWith = (owned, other) =>
@@ -234,7 +215,7 @@ export const hasTooMany = () => G.role !== 'headmaster' && !G.owner && mainPower
 /** Remove a power and what belongs to it. */
 export const removeWhole = (owned) => removePowers((other) => other === owned || cameWith(owned, other));
 
-/** Keep only these of mainPowers(), with what belongs to them. Fruit powers stay until they wear off. */
+/** Keep only these of mainPowers(), with what belongs to them. */
 export function keepPowers(kept) {
   removePowers(
     (other) => isLasting(other) && !kept.some((owned) => owned === other || cameWith(owned, other)),
@@ -300,7 +281,7 @@ export function changePower(power, old) {
 }
 
 /**
- * After loading: worlds from before Gloomroot was for headmasters may hold it from school, a shrine or fruit.
+ * After loading: worlds from before Gloomroot was for headmasters may hold it from school or a shrine.
  * Returns true when it was taken out.
  */
 export function dropForbiddenPowers() {
@@ -323,12 +304,13 @@ function wasTypedMimic(owned) {
   );
 }
 
-/** Check a saved list. */
+/** Check a saved list. Power fruits are gone, and what they gave was only for a minute. */
 export function cleanPowers(list) {
   const valid = (Array.isArray(list) ? list : []).filter(
     (owned) =>
       owned &&
       owned.from !== 'mimic' &&
+      owned.from !== 'fruit' &&
       (POWERS[owned.key] || BOOSTS[owned.key] || (owned.key === 'own' && owned.n)),
   );
   return valid.map((saved) => {
@@ -337,7 +319,7 @@ export function cleanPowers(list) {
       key: owned.key,
       level: clamp(Math.round(+owned.level) || 1, 1, MAX_LEVEL),
       xp: Math.max(0, +owned.xp || 0),
-      from: ['school', 'shrine', 'fruit'].includes(owned.from) ? owned.from : 'given',
+      from: ['school', 'shrine'].includes(owned.from) ? owned.from : 'given',
     };
     if (owned.key === 'own') {
       clean.n = String(owned.n).slice(0, 20);
@@ -349,24 +331,11 @@ export function cleanPowers(list) {
     if (owned.ok) {
       clean.ok = 1;
     }
-    if (clean.from === 'fruit') {
-      clean.left = clamp(+owned.left || 1, 1, FRUIT_SECONDS);
-    }
     return clean;
   });
 }
 
-/** Per frame: count play time and let fruit powers wear off. */
+/** Every frame: count the play time. */
 export function stepAbilities(dt) {
   P.played += dt;
-  for (const owned of P.powers) {
-    if (owned.left) {
-      owned.left -= dt;
-      if (owned.left <= 0) {
-        say(`${powerInfo(owned).n} from the fruit wore off.`);
-        removePowers((other) => other === owned);
-        return;
-      }
-    }
-  }
 }
