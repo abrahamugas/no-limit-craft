@@ -82,8 +82,14 @@ check(
   'everybody sees the gauntlets and what is loaded',
   await until(host, 'other.rockets === 1 && other.g.userData.gauntlets?.slot === 1'),
 );
+// Watched inside the page, because the rocket is there only for a moment.
+await there(
+  host,
+  `const look = () => { window.__rocket ||= E.rockets.some((r) => r.type === 'middle'); requestAnimationFrame(look); };
+  look();`,
+);
 await friend.page.keyboard.press('KeyQ');
-check('the host sees the rocket', await until(host, "E.rockets.some((r) => r.type === 'middle')"));
+check('the host sees the rocket', await until(host, 'window.__rocket'));
 check('and is hurt by it', await until(host, 'P.hp < 18'), await there(host, 'return P.hp'));
 const hole = `(() => { let n = 0; for (let x = 185; x < 216; x++) for (let z = 200; z < 225; z++)
   if (!W.vox[x + z * 384 + 60 * 147456]) n = n * 31 + x * z; return n; })()`;

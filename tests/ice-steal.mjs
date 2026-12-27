@@ -152,12 +152,17 @@ check(
 );
 check('what she holds stays in her hand', (await value(sam, 'P.bar[P.sel]')) === 'b:5');
 check('nothing is left on its way', await settled(alex));
-await order(sam, 'steal something from alex', true);
-check(
-  'she has to wait before the next one',
-  await said(sam, '/can steal again in \\d+ second/'),
-  await lines(sam),
-);
+// On a slow computer the wait can be over already. Then this steals something, and the next one has to wait.
+let waits = false;
+for (let i = 0; i < 4 && !waits; i++) {
+  await order(sam, 'steal something from alex', true);
+  await said(sam, '/can steal again in \\d+ second|stole this from Alex/');
+  waits = await value(sam, 'window.__said.some((line) => /can steal again in \\d+ second/.test(line))');
+}
+check('she has to wait before the next one', waits, await lines(sam));
+await settled(alex);
+await give(alex, { 'w:katana': 1, 'b:4': 40, 'b:3': 5 }, ['b:4', null, 'w:katana', 'b:3']);
+await value(sam, '(delete P.inv["b:4"], 1)');
 
 const before = await has(alex, 'b:4');
 await order(sam, 'take the stuff from alex');

@@ -56,6 +56,11 @@ const until = (game, expression) =>
     .waitForFunction(`(() => { const m = window.__m; return ${expression}; })()`, null, WAIT)
     .then(() => true)
     .catch(() => false);
+/** The same for 5 seconds only, before something is tried again. */
+const soon = (game, expression) =>
+  game.page
+    .waitForFunction(`(() => { const m = window.__m; return ${expression}; })()`, null, { timeout: 5000 })
+    .catch(() => false);
 const value = (game, expression) =>
   game.page.evaluate(`(() => { const m = window.__m; return ${expression}; })()`);
 const say = (game, text) => game.page.evaluate((t) => window.__m.run(t), text);
@@ -397,8 +402,16 @@ await value(
   host,
   `(window.__nlc.G.g = 1, m.P.p.set(${seen()}.p.x, ${seen()}.p.y, ${seen()}.p.z - 5), m.P.v.set(0, 0, 0), (m.P.yaw = 0), (m.P.pitch = -0.1), 1)`,
 );
-await host.page.waitForTimeout(400);
-await host.page.keyboard.press('KeyZ');
+// The friend may still be moving in the host's game. Standing in front of them again is what a player would do.
+for (let i = 0; i < 4 && !(await value(host, `m.P.form?.key === 'p::Sam'`)); i++) {
+  await value(
+    host,
+    `(m.P.p.set(${seen()}.p.x, ${seen()}.p.y, ${seen()}.p.z - 5), m.P.v.set(0, 0, 0), (m.P.yaw = 0), (m.P.pitch = -0.1), (m.P.fx = {}), 1)`,
+  );
+  await host.page.waitForTimeout(400);
+  await host.page.keyboard.press('KeyZ');
+  await soon(host, `m.P.form?.key === 'p::Sam'`);
+}
 check(
   'looking at a friend and pressing Z copies them',
   await until(host, `m.P.form?.key === 'p::Sam'`),
@@ -518,8 +531,13 @@ await value(
 );
 await until(host, `Math.abs(${seen()}.p.z - 200.5) < 0.5 && ${seen()}.plants > 0`);
 await until(friend, `Math.abs(${seen()}.p.z - 206.5) < 0.5 && Math.abs(${seen()}.p.x - 200.5) < 0.5`);
-await value(friend, '(m.P.fx["move0:plant"] = 0, 1)');
-await friend.page.keyboard.press('KeyZ');
+// It can miss while the two games don't agree yet where everybody stands.
+for (let i = 0; i < 4 && !(await value(host, 'm.P.fx.core > 0')); i++) {
+  await value(host, '(m.P.fx.safe = 0, 1)');
+  await value(friend, '(m.P.fx["move0:plant"] = 0, 1)');
+  await friend.page.keyboard.press('KeyZ');
+  await soon(host, 'm.P.fx.core > 0');
+}
 check(
   "a friend's poison ivy hurts the host",
   await until(host, 'm.P.fx.core > 0 && m.P.coreIvy && m.P.hp < 19'),

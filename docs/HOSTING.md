@@ -39,7 +39,7 @@ After that every push to `main` that passes the tests publishes by itself. `npm 
 **Tests first, then release.** `.github/workflows/release.yml` runs every suite in `tests/` on GitHub at each push to `main`. Only if all pass does the branch `release` move to that commit, and Cloudflare publishes `release`. So:
 
 - `main` is the newest work, `release` is what players have. Never push to `release` by hand.
-- A suite that fails gets one second try, because a few checks depend on timing. The run then shows a warning. If it fails twice, players keep the version before; the Actions page of the repository says which check it was. Fix it on `main`, or use Re-run failed jobs there.
+- A suite that fails gets two more tries, because a few checks depend on timing. The run then shows a warning. If it fails three times, players keep the version before; the Actions page of the repository says which check it was. Fix it on `main`, or use Re-run failed jobs there.
 - One run at a time: while one is going, only the newest push waits for its turn. Pushes that change only documents are skipped.
 - A new file in `tests/` is picked up by itself. Name helpers that are not suites in the workflow.
 - The Claude page is not part of this. It is still published by hand (`docs/PLAYBOOK.md`, section 4).

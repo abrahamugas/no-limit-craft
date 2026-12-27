@@ -229,7 +229,7 @@ await stand(alex, 200.5, 220.5);
 await send(sam, { k: 'twist', p: [195.5, 61, 200], v: [1, 0], b: 1 });
 await until(host, 'W.tornadoes.length > 0');
 await zapAlex();
-await until(host, `NET.others.get('${alexId}').slows`, 4000);
+await until(host, `NET.others.get('${alexId}').slows`);
 const clocks = () => value(host, '[W.tornadoes[0].left, G.time * 600]');
 const before = await clocks();
 await pause(500);

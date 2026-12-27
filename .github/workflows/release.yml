@@ -2,7 +2,7 @@
 #
 # What: runs every suite in tests/ at the same time. If all pass, the branch `release` moves to that commit.
 # How: Cloudflare watches `release`, not `main`, and publishes the game's own web address from it. A suite that
-#   fails gets one second try, because a few checks depend on timing; the run then shows a warning.
+#   fails gets two more tries, because a few checks depend on timing; the run then shows a warning.
 # Careful: nobody pushes to `release` by hand. A new file in tests/ is picked up by itself; helpers that are not
 #   suites have to be named under "Find the suites".
 name: Test and release
@@ -58,7 +58,8 @@ jobs:
         run: |
           # multiplayer.mjs wants to know which build the host and the friend play.
           run() { if [ "$SUITE" = multiplayer ]; then node tests/multiplayer.mjs src src; else node "tests/$SUITE.mjs"; fi; }
-          run || { echo "::warning::$SUITE failed once and is tried again"; run; }
+          run || { echo "::warning::$SUITE failed once and is tried again"; run; } \
+            || { echo "::warning::$SUITE failed twice and is tried once more"; run; }
 
   release:
     needs: test

@@ -159,8 +159,9 @@ check('a headmaster cannot give it twice', await said(host, '/Alex can.t have Fi
 // ---- the same moment, and changed games ----
 await value(alex, '(NET.claims = {}, 1)');
 await alex.page.evaluate(async () => {
+  const { chooseSchoolPower } = await import('/js/player/abilities.js');
   window.__nlc.NET.claims = {};
-  (await import('/js/player/abilities.js')).chooseSchoolPower({ key: 'fire' });
+  chooseSchoolPower({ key: 'fire' });
 });
 check(
   'when two choose the same, the first keeps it',

@@ -81,8 +81,10 @@ await page.keyboard.down('ShiftLeft');
 await tick(10);
 await page.keyboard.up('ShiftLeft');
 check('Shift goes down while flying', (await state('P.p.y')) < before - 2);
-await key('ControlLeft');
-await key('ControlLeft');
+// Pressed inside the page: on a slow computer two presses from outside can come too far apart.
+await run(`for (const type of ['keydown', 'keyup', 'keydown', 'keyup']) {
+  document.body.dispatchEvent(new KeyboardEvent(type, { code: 'ControlLeft', key: 'Control', bubbles: true }));
+}`);
 check('Control twice opens commands', await page.isVisible('#say'));
 await page.fill('#cmd', 'make it day');
 await key('Enter');

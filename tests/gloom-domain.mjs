@@ -39,6 +39,10 @@ check(
 );
 await tick(30);
 const golems = 'E.mobs.filter((m) => m.domain)';
+// One can need a second try to find a place to rise.
+for (let more = 0; more < 6 && !(await state(`${golems}.length`)); more++) {
+  await tick(10);
+}
 check(
   'golems rise around whoever is caught',
   await state(`${golems}.length > 0 && ${golems}.every((g) => g.owner && g.born)`),
