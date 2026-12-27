@@ -4,9 +4,10 @@
  * What: shows the active power with its level and four moves, the powers that are always on, the time
  *   left on Snowcrown's boosts and realm, and the energy eye.
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
- *   frame and only updates waiting times and time left. On touch screens the moves are buttons; a move
- *   with `hold` presses its key for as long as the finger stays down.
- * Exports: drawPowerHud, updatePowerHud.
+ *   frame and only updates waiting times and time left. The moves can be clicked while the mouse is free;
+ *   a move with `hold` presses its key for as long as the button stays down. On touch screens the moves have bigger
+ *   buttons of their own (ui/touch-controls.js), and the panel gets the keys I and P as buttons.
+ * Exports: drawPowerHud, updatePowerHud, pressMove, waitingPart.
  */
 import { $, el, makeCanvas } from '../core/utils.js';
 import { P, S } from '../core/state.js';
@@ -19,12 +20,37 @@ import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
 import { rideText } from '../player/storm.js';
-import { openIceBox } from './ice-box.js';
+import { openIceBox, openMossBox } from './ice-box.js';
+import { openFinder } from './finder.js';
+import { forTouch, isTouch } from './touch-words.js';
 import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
 
 const KEYS = ['Z', 'X', 'C', 'H'];
+
+/** Use a move with a button. Returns what to do when the button is let go, if anything. */
+export function pressMove(slot) {
+  const owned = activePower();
+  const move = owned && powerInfo(owned).moves[slot];
+  if (!move?.hold) {
+    useMove(slot);
+  }
+  // Raising guardians is one tap, but holding that button does something else (player/golem-burst.js).
+  if (!move || (!move.hold && move.kind !== 'raise')) {
+    return null;
+  }
+  const code = 'Key' + KEYS[slot];
+  keysDown[code] = 1;
+  return () => delete keysDown[code];
+}
+
+/** How much of a move's waiting time is left, 0 to 1, and whether it is a rocket that is loaded. */
+export function waitingPart(owned, slot) {
+  const loaded = slot === rocketSlot();
+  const wait = powerInfo(owned).moves[slot].wait || 1;
+  return { part: loaded ? rocketReload() : Math.min(1, moveWait(owned, slot) / wait), loaded };
+}
 
 function moveButton(move, slot, level) {
   const locked = move.big && level < MAX_LEVEL;
@@ -38,19 +64,14 @@ function moveButton(move, slot, level) {
   );
   button.onpointerdown = (event) => {
     event.preventDefault();
-    if (!move.hold) {
-      useMove(slot);
-    }
-    // Raising guardians is one tap, but holding that button does something else (player/golem-burst.js).
-    if (!move.hold && move.kind !== 'raise') {
+    const letGo = pressMove(slot);
+    if (!letGo) {
       return;
     }
     // Listen on the window, because the panel is drawn again whenever the power grows.
-    const code = 'Key' + KEYS[slot];
-    keysDown[code] = 1;
     const release = (up) => {
       if (up.pointerId === event.pointerId) {
-        delete keysDown[code];
+        letGo();
         removeEventListener('pointerup', release);
         removeEventListener('pointercancel', release);
       }
@@ -97,6 +118,10 @@ function drawEye() {
   return canvas;
 }
 
+/** A button instead of a key, for touch screens only. */
+const touchButton = (name, textContent, onclick, hidden = false) =>
+  isTouch() ? [el('button', { className: 'mv more ' + name, textContent, onclick, hidden })] : [];
+
 export function drawPowerHud() {
   const panel = $('pow');
   const owned = activePower();
@@ -109,7 +134,7 @@ export function drawPowerHud() {
       event.preventDefault();
       toggleSlowTime();
     };
-    content.push(drawEye(), button);
+    content.push(drawEye(), button, ...touchButton('find', 'Find', openFinder));
   }
   if (owned) {
     const info = powerInfo(owned);
@@ -141,6 +166,10 @@ export function drawPowerHud() {
     };
     content.push(button);
   }
+  if (hasPower('gloomroot')) {
+    // Shown by updatePowerHud() inside your own Gloom Domain.
+    content.push(...touchButton('moss', 'Tell the moss', openMossBox, true));
+  }
   if (P.form) {
     content.push(el('small', { className: 'form', textContent: `You look like: ${P.form.n}` }));
   }
@@ -157,12 +186,9 @@ export function updatePowerHud() {
     return;
   }
   const owned = activePower();
-  const moves = owned ? powerInfo(owned).moves : [];
-  const rocket = rocketSlot();
   panel.querySelectorAll('.mv > i').forEach((bar, slot) => {
-    const waiting = moveWait(owned, slot);
-    const loaded = slot === rocket;
-    bar.style.width = (loaded ? rocketReload() : Math.min(1, waiting / (moves[slot].wait || 1))) * 100 + '%';
+    const { part, loaded } = waitingPart(owned, slot);
+    bar.style.width = part * 100 + '%';
     bar.parentElement.classList.toggle('loaded', loaded);
   });
   const realm = ownRealm();
@@ -172,6 +198,10 @@ export function updatePowerHud() {
   if (ice) {
     ice.hidden = !realm;
   }
+  const moss = panel.querySelector('.moss');
+  if (moss) {
+    moss.hidden = !gloom;
+  }
   const see = panel.querySelector('.see');
   if (see) {
     // In your own Frost Realm J alone is for the ice (player/input.js).
@@ -180,7 +210,7 @@ export function updatePowerHud() {
     see.classList.toggle('slowing', isSlowByHand());
   }
   const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  const text = [
+  const lines = [
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
@@ -194,6 +224,7 @@ export function updatePowerHud() {
   ]
     .filter(Boolean)
     .join('\n');
+  const text = forTouch(lines);
   const left = panel.querySelector('.left');
   if (left.textContent !== text) {
     left.textContent = text;

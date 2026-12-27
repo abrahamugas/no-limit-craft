@@ -9,6 +9,7 @@
  *   Earlier commands are remembered in the store. Tab or the up arrow steps back through them, the
  *   down arrow or Shift+Tab steps forward again.
  *   The Chat button or Y opens the same bar with "Send " in it. Everything written there is a message (net/chat.js).
+ *   Without a keyboard the buttons Last and Close do what Tab and Escape do.
  * Exports: showModal, closeModal, backButton, openCommandBar, openChat, openLastCommand, closeCommandBar,
  *   initCommandBar.
  * Careful: opening either one releases the mouse and forgets held keys, otherwise the player would
@@ -21,6 +22,7 @@ import { store, persist } from '../core/storage.js';
 import { releaseInput, lockPointer } from '../player/input.js';
 import { runCommand } from '../commands/run.js';
 import { chatWords, sendChat } from '../net/chat.js';
+import { translateForTouch } from './touch-words.js';
 
 const HISTORY_LENGTH = 50;
 
@@ -32,6 +34,7 @@ let chatting = false;
 export function showModal(...content) {
   document.exitPointerLock?.();
   releaseInput();
+  translateForTouch(content);
   const panel = $('modal').firstElementChild;
   panel.replaceChildren(...content);
   panel.scrollTop = 0;
@@ -68,12 +71,14 @@ function openBar(text) {
 
 export function openCommandBar() {
   chatting = false;
+  $('say-last').hidden = false;
   openBar('');
 }
 
 /** The Chat button, or Y. */
 export function openChat() {
   chatting = true;
+  $('say-last').hidden = true;
   openBar('Send ');
 }
 
@@ -122,6 +127,11 @@ export function initCommandBar() {
       runCommand(text);
     }
   };
+  $('say-last').onclick = () => {
+    browseHistory(1);
+    $('cmd').focus();
+  };
+  $('say-close').onclick = closeCommandBar;
   $('cmd').oninput = labelButton;
   $('cmd').onkeydown = (event) => {
     const back = event.code === 'ArrowUp' || (event.code === 'Tab' && !event.shiftKey);

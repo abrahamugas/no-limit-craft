@@ -1,6 +1,6 @@
 /*
- * The in-game heads-up display: crosshair, info text, hotbar, health, message log, command bar
- * and the on-screen touch buttons (shown only when body has the class "touch").
+ * The in-game heads-up display: crosshair, info text, hotbar, health, message log and command bar.
+ * The on-screen buttons for touch are in touch.css.
  */
 #hud {
   position: fixed;
@@ -184,23 +184,4 @@
   inset: 0;
   background: #ff4d3d;
   opacity: 0;
-}
-#touch {
-  display: none;
-}
-body.touch #touch {
-  display: block;
-}
-#touch button {
-  position: absolute;
-  min-width: 56px;
-  min-height: 56px;
-  padding: 4px;
-  background: #2b1a3daa;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-body.touch #bar button:nth-child(n + 7) {
-  display: none;
 }

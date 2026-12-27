@@ -1,0 +1,98 @@
+/*
+ * The same hints for players without a keyboard.
+ *
+ * What: "Press T", "right-click it" and the like, said with the buttons that a touch screen shows.
+ * How: forTouch() swaps the names of keys for those of the buttons in ui/touch-controls.js. It changes nothing while
+ *   the page is in its keyboard layout. say() (ui/log.js) and showModal() (ui/modal.js) send everything through it,
+ *   so a message only has to be written once, for the keyboard.
+ * Exports: isTouch, moveKey, forTouch, forTouchHelp, translateForTouch.
+ * Careful: this file must stay free of game imports, because ui/log.js uses it. What players write to each other
+ *   never goes through it. A message that names a key in a new way needs a line here.
+ */
+export const isTouch = () => document.body.classList.contains('touch');
+
+const MOVES = { Z: 'power 1', X: 'power 2', C: 'power 3', H: 'the ultimate' };
+
+/** What a player presses for a move: its key, or the name of its button. */
+export const moveKey = (slot) => (isTouch() ? MOVES['ZXCH'[slot]] : 'ZXCH'[slot]);
+
+/** [what to look for, what to say instead]. The first letter keeps its size. The order matters. */
+const WORDS = [
+  [/press T to type a command/gi, 'tap Command to type a command'],
+  [/\bE for (your things|items)/g, 'Items for your things'],
+  [/\bM for the menu/g, 'Menu for more'],
+  [/press T, then type/gi, 'tap Command, then type'],
+  [/use Z, X and C\b/gi, 'use the power buttons'],
+  [/on Z, X and C\b/gi, 'on the power buttons'],
+  [/\bZ, X or C loads/g, 'A power button loads'],
+  [/huge move on H\b/g, 'ultimate'],
+  [/power \(Z, X, C\)/g, 'power buttons'],
+  [/\b(ride it with|keep holding) X\b/gi, (all, start) => `${start.toLowerCase()} power 2`],
+  [/, H does something/g, ', the ultimate does something'],
+  [/press M\b/gi, 'tap Menu'],
+  [/press G to use the power/gi, 'tap Suit power to use it'],
+  [/press F to fly/gi, 'tap Fly to fly'],
+  [/press B\b/gi, 'tap the name of your power'],
+  [/press I\b/gi, 'tap Find'],
+  [/press J again/gi, 'tap End slow time'],
+  [
+    /\b(press|hold) ([ZXCH])\b/gi,
+    (all, verb, key) => `${/hold/i.test(verb) ? 'hold' : 'tap'} ${MOVES[key.toUpperCase()]}`,
+  ],
+  [/\bP: tell the moss what to do\. H: close it\./g, 'The ultimate closes it.'],
+  [/\bW flies where you look/g, 'the up arrow flies where you look'],
+  [/\bX lets it go/g, 'power 2 lets it go'],
+  [/\bH brings you back/g, 'the ultimate brings you back'],
+  [/space goes up, shift goes down/gi, 'the Up and Down buttons steer'],
+  [/keep the key down/gi, 'keep your finger down'],
+  [/left[- ]clicking/gi, 'tapping Hit'],
+  [/left[- ]click(?: or Q)?/gi, 'Hit'],
+  [/right[- ]click(?= sends| tornado)/gi, 'Use'],
+  [/right[- ]click(?= (?:it|the|a|an|one)\b)/gi, 'tap Use on'],
+  [/right[- ]click/gi, 'tap Use'],
+  [/hold the mouse on/gi, 'hold Hit on'],
+  [/click the chest/gi, 'tap the chest'],
+];
+
+/** Only in the help screen. */
+const HELP_WORDS = [
+  [/\bJ tells its ice what to do/g, 'Tell the ice at the top left commands it'],
+  [/\bP tells the moss what to do/g, 'Tell the moss at the top left commands it'],
+  [/\b1 to 9 puts/g, 'another item slot puts'],
+  [/\b[ZXCH]\b/g, (key) => MOVES[key]],
+];
+
+function swap(text, words) {
+  let result = text;
+  for (const [key, button] of words) {
+    result = result.replace(key, (...found) => {
+      const said = typeof button === 'function' ? button(...found) : button;
+      return /^[A-Z]/.test(found[0]) ? said[0].toUpperCase() + said.slice(1) : said;
+    });
+  }
+  return result;
+}
+
+export const forTouch = (text) => (isTouch() ? swap(String(text), WORDS) : text);
+
+/** For the help screen, which names the moves of a power by their letter alone. */
+export const forTouchHelp = (text) => (isTouch() ? swap(swap(text, WORDS), HELP_WORDS) : text);
+
+/** Every text inside these elements. */
+export function translateForTouch(elements) {
+  if (!isTouch()) {
+    return;
+  }
+  for (const element of elements) {
+    if (!(element instanceof Node)) {
+      continue;
+    }
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const said = forTouch(texts.currentNode.data);
+      if (said !== texts.currentNode.data) {
+        texts.currentNode.data = said;
+      }
+    }
+  }
+}

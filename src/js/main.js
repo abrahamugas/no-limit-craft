@@ -101,6 +101,7 @@ import { saveWorld, playWorld, quitToMenu, travelTo, startAutosave } from './ses
 import { updateMarkers } from './ui/markers.js';
 import { updateDuelHud } from './ui/duel-hud.js';
 import { updatePowerHud } from './ui/power-hud.js';
+import { initTouchControls, updateTouchControls } from './ui/touch-controls.js';
 
 const MAX_NIGHT_MONSTERS = 10;
 /** This many creatures near the player think every frame; the rest take turns. */
@@ -276,6 +277,7 @@ function placeGameCamera(dt) {
   camera.updateMatrixWorld();
   updateHudEveryFrame();
   updatePowerHud();
+  updateTouchControls();
   updateDuelHud();
   updateMarkers();
 }
@@ -378,6 +380,7 @@ function frame(now) {
 
 // ---- boot ----
 initInput();
+initTouchControls();
 initCommandBar();
 initHudButtons();
 initMenu();

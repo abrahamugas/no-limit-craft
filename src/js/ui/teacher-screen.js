@@ -24,8 +24,11 @@ import { askTeacher, explainMove, movesOf, ownedIn } from '../player/teacher-ans
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
 import { drawPowerHud } from './power-hud.js';
+import { forTouch, isTouch } from './touch-words.js';
 
 const KEYS = ['Z', 'X', 'C', 'H'];
+/** The buttons of a touch screen: the three powers and the ultimate above them. */
+const BUTTONS = ['1', '2', '3', '\u2605'];
 const IDEAS = ['What do my moves do?', 'How do I level up?', 'Any tips?', 'How does a battle work?'];
 
 function moveList(teacher) {
@@ -44,7 +47,7 @@ function moveList(teacher) {
       el(
         'div',
         {},
-        el('b', { textContent: KEYS[slot] }),
+        el('b', { textContent: (isTouch() ? BUTTONS : KEYS)[slot] }),
         el(
           'span',
           {},
@@ -133,7 +136,7 @@ function questionBox({ entry }) {
     const waiting = line(entry.who, '\u2026');
     const answer = await askTeacher(entry, text, talk);
     talk.push({ who: 'player', text: text.trim().slice(0, 300) }, { who: 'you', text: answer });
-    waiting.lastChild.textContent = answer;
+    waiting.lastChild.textContent = forTouch(answer);
     log.scrollTop = log.scrollHeight;
     send.disabled = false;
     if (input.isConnected) {

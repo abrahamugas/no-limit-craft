@@ -37,6 +37,7 @@
     "test:powers": "node tests/powers.mjs",
     "test:switching": "node tests/switching.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
+    "test:touch": "node tests/touch.mjs",
     "test:chat": "node tests/chat.mjs",
     "test:invites": "node tests/invites.mjs",
     "test:away": "node tests/away.mjs",

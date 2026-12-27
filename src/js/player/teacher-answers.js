@@ -24,6 +24,7 @@ import {
   xpForNextLevel,
 } from '../data/powers.js';
 import { placeInWords } from '../entities/teachers.js';
+import { moveKey } from '../ui/touch-words.js';
 import { CHALLENGES } from './challenges.js';
 import { foeHealth, winsAgainst } from './duel.js';
 
@@ -52,7 +53,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 function moveFacts(entry, move, slot) {
   const { wait, dmg, hold } = move;
   const facts = [
-    `${move.n} is on ${KEYS[slot]}${move.big ? `, from level ${MAX_LEVEL}` : ''}: ${explainMove(move)}.`,
+    `${move.n} is on ${moveKey(slot)}${move.big ? `, from level ${MAX_LEVEL}` : ''}: ${explainMove(move)}.`,
   ];
   if (hold) {
     facts.push('Keep the key down for as long as you like.');
@@ -67,7 +68,7 @@ function moveFacts(entry, move, slot) {
 
 const listMoves = (entry) =>
   movesOf(entry)
-    .map((move, slot) => `${KEYS[slot]} is ${move.n}`)
+    .map((move, slot) => `${moveKey(slot)} is ${move.n}`)
     .join(', ');
 
 function howToGet(entry) {
