@@ -115,7 +115,7 @@ check(
   !(await page.isVisible('#ice')) && /only listens inside/.test(await said()),
   await said(),
 );
-await run('P.fx.move2 = 0');
+await run('P.fx["move2:snowcrown"] = 0');
 await key('KeyC');
 check(
   'the next realm takes a minute',
@@ -124,7 +124,7 @@ check(
 );
 
 // ---- the heart ----
-await run('P.fx.realmRest = 0; P.fx.move2 = 0');
+await run('P.fx["rest:frost"] = 0; P.fx["move2:snowcrown"] = 0');
 await arena();
 await key('KeyC');
 await tick(80);
@@ -143,10 +143,10 @@ check('a right click on it ends the realm', (await state('W.realms.length')) ===
 // ---- drawing it all ----
 for (const mode of ['realistic graphics', 'pixel graphics']) {
   await say(mode);
-  await run('P.fx.realmRest = 0; P.fx.move2 = 0');
+  await run('P.fx["rest:frost"] = 0; P.fx["move2:snowcrown"] = 0');
   await key('KeyC');
   await tick(40);
-  await run('P.fx.move2 = 0');
+  await run('P.fx["move2:snowcrown"] = 0');
   await key('KeyC');
   await tick(5);
 }

@@ -107,7 +107,7 @@ check('and after 10 seconds it is gone', (await state('window.__victim.gone')) =
 await key('KeyX');
 check(
   'without a target X says so and can be used again',
-  /Look at a creature/.test(await said()) && (await state('P.fx.move1')) < 0.5,
+  /Look at a creature/.test(await said()) && (await state('P.fx["move1:snowcrown"]')) < 0.5,
 );
 await run('P.rush = [60, 50, 3]');
 await tick(80);
@@ -152,7 +152,7 @@ check('Crownfall needs level 10', /level 10/.test(await said()), await said());
 await run('P.powers[0].level = 10');
 for (const x of [198, 200, 202]) await spawn('golem', x + 0.5, 206);
 for (const x of [198, 200, 202]) await spawn('cow', x + 0.5, 207);
-await run('P.fx.move3 = 0');
+await run('P.fx["move3:snowcrown"] = 0');
 await key('KeyH');
 await tick(26);
 check(

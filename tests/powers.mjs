@@ -151,7 +151,7 @@ for (const [powerKey, { n, moves }] of builtIn.filter(
     const before = await picture();
     const flat = await blocksNow();
     await key(code);
-    const waits = await state(`P.fx.move${slot} > 0.31`);
+    const waits = await state(`P.fx['move${slot}:${powerKey}'] > 0.31`);
     await tick(16, 0.1);
     if (!waits || ((await picture()) === before && (await blocksNow()) === flat)) {
       silent.push([moves[slot][0], waits, await said(2)]);

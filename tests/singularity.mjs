@@ -13,7 +13,9 @@ const near = (a, b, by = 0.6) => Math.abs(a - b) < by;
 const press = (text) => page.click(`#modal button:has-text("${text}")`);
 const closed = () => page.evaluate(() => document.querySelector('#modal').hidden);
 const box = async (code) => {
-  await run('P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0');
+  await run(
+    'P.fx["move0:singularity"] = P.fx["move1:singularity"] = P.fx["move2:singularity"] = P.fx["move3:singularity"] = 0',
+  );
   await key(code);
 };
 const drink = async (potion, who = '') => {
@@ -326,8 +328,8 @@ check(
 );
 check(
   'its waiting time is about 36 seconds',
-  near(await state('P.fx.move3'), 36, 1),
-  await state('P.fx.move3'),
+  near(await state('P.fx["move3:singularity"]'), 36, 1),
+  await state('P.fx["move3:singularity"]'),
 );
 await tick(1300);
 check(

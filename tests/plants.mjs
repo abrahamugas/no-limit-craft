@@ -49,7 +49,7 @@ await tick(100);
 check('it loses health', (await state('E.mobs[0].hp')) < health * 0.55);
 await tick(110);
 check('and dies within 10 seconds', await state('window.__victim.gone === true'));
-await run('P.fx.move0 = 0');
+await run('P.fx["move0:plant"] = 0');
 await key('KeyZ');
 check('without a target Z says so', /to poison them/.test(await said()), await said());
 
@@ -103,7 +103,7 @@ await arena(-0.15);
 const before = await state('hash()');
 await key('KeyH');
 check('the domain needs level 10', /level 10/.test(await said()), await said());
-await run('P.powers[0].level = 10; P.fx.move3 = 0');
+await run('P.powers[0].level = 10; P.fx["move3:plant"] = 0');
 await spawn('cow', 194.5, 204);
 await spawn('zombie', 206.5, 204);
 await run(`window.__cow = E.mobs.find((m) => m.k === 'cow'); window.__zombie = E.mobs.find((m) => m.k === 'zombie');

@@ -162,7 +162,7 @@ await key('KeyX');
 await tick(2);
 check(
   'X again lets it go, with a wait',
-  (await state('P.storm')) === null && (await state('P.fx.move1')) > 5 && !(await state('S.third')),
+  (await state('P.storm')) === null && (await state('P.fx["move1:storm"]')) > 5 && !(await state('S.third')),
 );
 
 // ---- C ----
@@ -218,7 +218,9 @@ await key('KeyH');
 await tick(120);
 check(
   'H brings you gently down',
-  (await state('P.storm')) === null && (await state('P.p.y')) < 80 && (await state('P.fx.move3')) > 20,
+  (await state('P.storm')) === null &&
+    (await state('P.p.y')) < 80 &&
+    (await state('P.fx["move3:storm"]')) > 20,
   await state('P.p.y'),
 );
 await tick(200);

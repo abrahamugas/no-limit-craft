@@ -58,7 +58,7 @@ export const order = async (text, ticks = 3) => {
   await tick(ticks);
 };
 export const build = async (text, move = 0) => {
-  await run(`P.fx.move${move} = 0`);
+  await run(`for (const name in P.fx) if (name.startsWith('move${move}:')) P.fx[name] = 0;`);
   await key(['KeyZ', 'KeyX'][move]);
   await page.fill('#snow', text);
   await page.click('#modal button:has-text("Make it")');

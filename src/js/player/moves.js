@@ -2,10 +2,10 @@
  * Using a power (Z, X, C and H).
  *
  * What: performs one of the four moves of the active power.
- * How: useMove(slot) looks up the move (data/powers.js), checks its waiting time (P.fx.move0 to move3) and
- *   runs the function for its kind from player/move-kinds.js or player/huge-moves.js. Everything grows with
- *   the power's level: damage, reach and time go up and waiting goes down. Slot 3 is the huge move and needs
- *   the top level. Each use earns one point and each creature hit earns three, for five creatures at most.
+ * How: useMove(slot) looks up the move (data/powers.js), checks its waiting time (moveWait in
+ *   player/abilities.js, every power has its own) and runs the function for its kind from player/move-kinds.js
+ *   or player/huge-moves.js. Everything grows with the power's level: damage, reach and time go up and waiting
+ *   goes down. Slot 3 is the huge move and needs the top level. Each use earns one point and each creature hit earns three, for five creatures at most.
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
@@ -14,7 +14,7 @@
  *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
  *   waits are halved.
  *   During Target practice every move throws a spark instead, so that each power can pass it.
- * Exports: useMove, moveReady.
+ * Exports: useMove.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
  *   hit to 25 damage.
  */
@@ -27,7 +27,7 @@ import { say } from '../ui/log.js';
 import { openSnowBox } from '../ui/snow-box.js';
 import { openShapeBox } from '../ui/shape-box.js';
 import { openDemonBox, openMarkBox, openPotionBox } from '../ui/singularity-boxes.js';
-import { activePower, gainXp } from './abilities.js';
+import { activePower, gainXp, moveWait, startWait } from './abilities.js';
 import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
@@ -98,10 +98,8 @@ const OWN_KINDS = {
 
 const ALL_KINDS = { ...KINDS, ...HUGE_KINDS, ...OWN_KINDS };
 
-export const moveReady = (slot) => !(P.fx['move' + slot] > 0);
-
-function throwSpark(info, slot) {
-  P.fx['move' + slot] = 0.45;
+function throwSpark(info, owned, slot) {
+  startWait(owned, slot, 0.45);
   const direction = camera.getWorldDirection(new THREE.Vector3());
   const from = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4.6 : 0.9);
   // The bubble effect makes it fly almost straight.
@@ -119,7 +117,7 @@ export function useMove(slot) {
     return;
   }
   if (
-    !moveReady(slot) ||
+    moveWait(owned, slot) > 0 ||
     G.mode === 'spectator' ||
     G.role === 'visitor' ||
     isGolden() ||
@@ -145,13 +143,13 @@ export function useMove(slot) {
   S.swing = 1;
   tone(240 + slot * 90, 0.25, 'triangle', 700 + slot * 150);
   if (isAiming()) {
-    throwSpark(info, slot);
+    throwSpark(info, owned, slot);
     return;
   }
   const power = strength(owned.level);
   const problem = ALL_KINDS[move.kind](makeCast({ move, info, owned, power }));
   if (problem !== undefined) {
-    P.fx['move' + slot] = RETRY;
+    startWait(owned, slot, RETRY);
     if (problem) {
       say(problem);
     }
@@ -159,7 +157,7 @@ export function useMove(slot) {
   }
   countMove(slot);
   noteUse(owned);
-  P.fx['move' + slot] = (move.wait * (1.1 - owned.level * 0.05)) / realmPower();
+  startWait(owned, slot, (move.wait * (1.1 - owned.level * 0.05)) / realmPower());
   if (slot === HUGE_SLOT) {
     tone(70, 0.9, 'sawtooth', 35);
     say(`${move.n}!`);

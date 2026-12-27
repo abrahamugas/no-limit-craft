@@ -14,7 +14,10 @@
  *   Everybody but the headmaster has at most POWER_LIMIT powers, for good. mainPowers() are those that
  *   count: energy counts with its shadow and eye as one, fruit and borrowed powers don't count. Friends
  *   from before the limit choose what to keep (ui/keep-powers.js).
- * Exports: FRUIT_SECONDS, findPower, hasPower, activePower, cyclePower, grantPower,
+ *   Every move of every power has a waiting time of its own, so using one power never locks another:
+ *   startWait() begins it and moveWait() says how many seconds are left. They are timers in P.fx, named like
+ *   "move3:fire", which player/movement.js counts down also while another power is active.
+ * Exports: FRUIT_SECONDS, findPower, hasPower, activePower, moveWait, startWait, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, isLasting, mainPowers, mayAddPower, hasTooMany,
  *   removeWhole, keepPowers, chooseSchoolPower, changePower, cleanPowers, hugeNews, mayHavePower, withEnergy,
  *   dropForbiddenPowers, returnPowers,
@@ -61,6 +64,17 @@ export const hasPower = (key) => P.powers.some((owned) => owned.key === key);
 export function activePower() {
   const owned = P.powers[P.active];
   return owned && !isBoost(owned) ? owned : P.powers.find((other) => !isBoost(other)) || null;
+}
+
+/** The timer of one move, by power. A typed "fire" is not the built-in one. */
+const waitName = (owned, slot) =>
+  `move${slot}:${owned.key === 'own' ? 'own:' + owned.n.toLowerCase() : owned.key}`;
+
+/** Seconds until this power can use the move on this key (0 to 3) again. */
+export const moveWait = (owned, slot) => Math.max(0, P.fx[waitName(owned, slot)] || 0);
+
+export function startWait(owned, slot, seconds) {
+  P.fx[waitName(owned, slot)] = seconds;
 }
 
 function activate(owned) {

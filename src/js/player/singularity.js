@@ -26,7 +26,7 @@ import { netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
-import { findPower, gainXp } from './abilities.js';
+import { findPower, gainXp, startWait } from './abilities.js';
 import { isDemon, setDemon } from './demon.js';
 import { POTION_SECONDS, giveEffects } from './effects.js';
 import { unstickPlayer } from './status.js';
@@ -106,7 +106,7 @@ export const cleanMarks = (list) =>
 function used(slot, wait) {
   const owned = ownPower();
   if (owned) {
-    P.fx['move' + slot] = wait * (1.1 - owned.level * 0.05);
+    startWait(owned, slot, wait * (1.1 - owned.level * 0.05));
     gainXp(owned, POINTS);
   }
 }

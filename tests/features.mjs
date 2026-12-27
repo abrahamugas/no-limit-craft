@@ -163,7 +163,7 @@ await tick();
 check('other powers start at level 1', (await powers()) === 'water1', await powers());
 await key('KeyZ');
 await tick(3);
-check('Z uses the power', await state('P.fx.move0 > 0 && P.powers[0].xp > 0'));
+check('Z uses the power', await state('P.fx["move0:water"] > 0 && P.powers[0].xp > 0'));
 await key('KeyR');
 await page.fill('#modal input', 'bubbles');
 await page.click('#modal button:has-text("Choose it")');

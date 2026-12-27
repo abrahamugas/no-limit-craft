@@ -33,6 +33,7 @@
     "test:steal": "node tests/ice-steal.mjs",
     "test:plants": "node tests/plants.mjs",
     "test:powers": "node tests/powers.mjs",
+    "test:switching": "node tests/switching.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:invites": "node tests/invites.mjs",
     "test:away": "node tests/away.mjs",

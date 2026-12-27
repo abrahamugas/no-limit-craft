@@ -528,7 +528,10 @@ check('it breaks no blocks', (await state('hash()')) === blocks);
 const hpAfter = front[0];
 await key('KeyZ');
 await tick(3);
-check('it has to recharge', (await state('E.mobs[0].hp')) === hpAfter && (await state('P.fx.move0 > 1')));
+check(
+  'it has to recharge',
+  (await state('E.mobs[0].hp')) === hpAfter && (await state('P.fx["move0:gloomroot"] > 1')),
+);
 await tick(64);
 await run('E.mobs[0].p.set(200.5, 61, 206.5);');
 await key('KeyZ');

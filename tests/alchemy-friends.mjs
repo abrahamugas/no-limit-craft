@@ -52,7 +52,10 @@ const stand = async (game, x, z, yaw = 0) => {
 };
 const clean = () => everybody('window.__said.length = 0;');
 const press = async (game, key) => {
-  await run(game, 'P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0');
+  await run(
+    game,
+    'P.fx["move0:alchemy"] = P.fx["move1:alchemy"] = P.fx["move2:alchemy"] = P.fx["move3:alchemy"] = 0',
+  );
   await game.page.keyboard.press(key);
 };
 /** Seen from another game: is this player a statue? */
@@ -145,7 +148,7 @@ check(
 );
 
 // ---- Z ----
-await run(sam, `P.fx.move0 = 0;`);
+await run(sam, `P.fx["move0:alchemy"] = 0;`);
 const ground = `for (let x = 160; x < 260; x++) for (let z = 160; z < 260; z++) for (let y = 54; y < 61; y++) W.vox[x + z * 384 + y * 147456] = 3;`;
 await everybody(ground);
 const blocks = (game) =>

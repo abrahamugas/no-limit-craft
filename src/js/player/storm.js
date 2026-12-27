@@ -38,7 +38,7 @@ import { targets } from '../entities/creatures.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { showBolt } from '../entities/storm-look.js';
 import { say } from '../ui/log.js';
-import { activePower, gainXp, hasPower } from './abilities.js';
+import { activePower, gainXp, hasPower, startWait } from './abilities.js';
 import { creaturesNear, spotAhead } from './casting.js';
 import { DREAD_SECONDS, shake } from './dread.js';
 import { seeComing } from './eye.js';
@@ -185,7 +185,7 @@ export function endRide(slot) {
   P.storm = null;
   P.fly = G.mode === 'spectator';
   S.third = ride.third;
-  P.fx['move' + ride.slot] = ride.rest;
+  startWait(ride.owned, ride.slot, ride.rest);
   P.fx.glide = 30;
   if (ride.kind === RIDE.cloud) {
     P.fx.safe = 1;

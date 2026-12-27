@@ -19,7 +19,7 @@ import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
-import { activePower, cyclePower, hasPower } from '../player/abilities.js';
+import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
 
@@ -155,10 +155,11 @@ export function updatePowerHud() {
   if (panel.hidden) {
     return;
   }
-  const moves = activePower() ? powerInfo(activePower()).moves : [];
+  const owned = activePower();
+  const moves = owned ? powerInfo(owned).moves : [];
   const rocket = rocketSlot();
   panel.querySelectorAll('.mv > i').forEach((bar, slot) => {
-    const waiting = Math.max(0, P.fx['move' + slot] || 0);
+    const waiting = moveWait(owned, slot);
     const loaded = slot === rocket;
     bar.style.width = (loaded ? rocketReload() : Math.min(1, waiting / (moves[slot].wait || 1))) * 100 + '%';
     bar.parentElement.classList.toggle('loaded', loaded);

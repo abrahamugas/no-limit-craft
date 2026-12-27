@@ -9,7 +9,10 @@ import { page, check, tick, state, run, say, said, key, arena, spawn, finish } f
 
 const mod = (path) => `(await import('/js/${path}'))`;
 const inside = (code) => page.evaluate(`(async () => { const { G, P, W, E, S } = window.__nlc; ${code} })()`);
-const ready = () => run('P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0; P.v.set(0, 0, 0);');
+const ready = () =>
+  run(
+    'P.fx["move0:alchemy"] = P.fx["move1:alchemy"] = P.fx["move2:alchemy"] = P.fx["move3:alchemy"] = 0; P.v.set(0, 0, 0);',
+  );
 const make = async (text) => {
   await ready();
   await key('KeyZ');

@@ -129,7 +129,7 @@ await order(sam, "steal alex's sword");
 check('outside her realm the ice does nothing', await said(sam, '/only listens inside your own/'));
 await send(sam, { k: 'steal', p: 'alex-3', t: 'sword' });
 check('also when a changed game asks', await said(sam, '/only steals inside your own/'));
-await value(sam, '(P.fx.move1 = P.fx.move2 = 0, 1)');
+await value(sam, '(P.fx["move1:snowcrown"] = P.fx["move2:snowcrown"] = 0, 1)');
 await sam.page.keyboard.press('KeyC');
 await until(sam, 'W.realms.length === 1');
 await until(host, 'W.realms.length === 1 && !W.realms[0].queue.length');
@@ -316,7 +316,7 @@ check(
 await say(host, 'give me snowcrown powers');
 await value(alex, '(window.__nlc.quitToMenu(), 1)');
 await until(host, '!NET.others.size && !W.realms.length');
-await value(host, '(P.fx.move1 = P.fx.move2 = P.fx.realmRest = 0, 1)');
+await value(host, '(P.fx["move1:snowcrown"] = P.fx["move2:snowcrown"] = P.fx["rest:frost"] = 0, 1)');
 await stand(host, 200.5);
 await host.page.keyboard.press('KeyC');
 await until(host, 'W.realms.length === 1');

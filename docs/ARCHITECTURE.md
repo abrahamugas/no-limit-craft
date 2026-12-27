@@ -61,6 +61,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it              |
 | `npm run test:school`        | The big school, every class and teacher, battles, older worlds                   |
 | `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                 |
+| `npm run test:switching`     | Using one power never locks another one, domains included                        |
 | `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling              |
 | `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                |
 | `npm run test:files`         | Worlds as files, and removing a player on the Claude page                        |

@@ -53,7 +53,10 @@ const stand = async (game, x, z, yaw = 0) => {
 const clean = () => everybody('window.__said.length = 0;');
 /** Fill in a box: { field id: text }, then press the button. */
 const fill = async (game, key, fields, button) => {
-  await run(game, 'P.fx.move0 = P.fx.move1 = P.fx.move2 = P.fx.move3 = 0');
+  await run(
+    game,
+    'P.fx["move0:singularity"] = P.fx["move1:singularity"] = P.fx["move2:singularity"] = P.fx["move3:singularity"] = 0',
+  );
   await game.page.keyboard.press(key);
   for (const [id, text] of Object.entries(fields)) {
     await game.page.fill('#' + id, text);
@@ -158,7 +161,7 @@ await run(alex, `G.mode = 'survival'`);
 
 // ---- Demon ----
 await clean();
-await run(sam, 'P.fx.move3 = 0');
+await run(sam, 'P.fx["move3:singularity"] = 0');
 await sam.page.keyboard.press('KeyH');
 await send(sam, { k: 'demon', t: samUid, v: 1 });
 await pause(600);
@@ -206,11 +209,11 @@ await until(alex, `P.powers.some((p) => p.key === 'plant')`);
 await stand(sam, 200.5, 200.5);
 await stand(alex, 200.5, 203.5, Math.PI);
 await clean();
-await run(sam, 'P.fx.move2 = 0; P.sel = 0; P.bar[0] = null;');
+await run(sam, 'P.fx["move2:singularity"] = 0; P.sel = 0; P.bar[0] = null;');
 await sam.page.keyboard.press('KeyC');
 await until(sam, 'P.fx.foresight > 55');
 await until(alex, `P.powers.length > 0`);
-await run(alex, 'P.fx.move0 = 0; P.active = 0;');
+await run(alex, 'P.fx["move0:plant"] = 0; P.active = 0;');
 await alex.page.keyboard.press('KeyZ');
 check(
   'a friend’s move misses, and you are behind them',
@@ -234,7 +237,7 @@ await sam.page.keyboard.press('KeyQ');
 check('and your clicks hurt them', await until(alex, 'P.hp < 20'), await value(alex, 'P.hp'));
 
 // ---- the headmaster ends one ----
-await run(sam, 'P.fx.move3 = 0');
+await run(sam, 'P.fx["move3:singularity"] = 0');
 await fill(sam, 'KeyH', { 'demon-who': 'alex' }, 'Make a Demon');
 await until(host, 'G.world.demons.length === 1');
 await say(host, "end alex's demon");

@@ -411,7 +411,9 @@ await until(friend, `${powersOf} === ''`);
 // ---- Snowcrown between players ----
 const realms = 'window.__nlc.W.realms';
 const press = (game, code) =>
-  value(game, `(m.P.fx.move1 = m.P.fx.move2 = 0, 1)`).then(() => game.page.keyboard.press(code));
+  value(game, `(m.P.fx['move1:snowcrown'] = m.P.fx['move2:snowcrown'] = 0, 1)`).then(() =>
+    game.page.keyboard.press(code),
+  );
 await say(host, 'remove all mobs');
 await say(host, 'survival mode');
 await value(friend, `m.queue({ k: 'realm' })`);
@@ -516,7 +518,7 @@ await value(
 );
 await until(host, `Math.abs(${seen()}.p.z - 200.5) < 0.5 && ${seen()}.plants > 0`);
 await until(friend, `Math.abs(${seen()}.p.z - 206.5) < 0.5 && Math.abs(${seen()}.p.x - 200.5) < 0.5`);
-await value(friend, '(m.P.fx.move0 = 0, 1)');
+await value(friend, '(m.P.fx["move0:plant"] = 0, 1)');
 await friend.page.keyboard.press('KeyZ');
 check(
   "a friend's poison ivy hurts the host",
@@ -524,7 +526,7 @@ check(
   [await value(host, plantSay), await value(friend, plantSay)],
 );
 check('everybody sees the ivy', await until(friend, `${seen()}.ivy && !!${seen()}.g.userData.vines`));
-await value(friend, '(m.P.fx.move2 = 0, 1)');
+await value(friend, '(m.P.fx["move2:plant"] = 0, 1)');
 await friend.page.keyboard.press('KeyC');
 check(
   "the friend's medicine ends it and heals",
@@ -537,7 +539,7 @@ check('below level 10 the host opens no domain', await value(host, `${realms}.le
 await say(host, "make sam's thornbloom level 10");
 await value(
   friend,
-  `(m.P.powers.forEach((p) => (p.level = 10)), (m.P.fx.move3 = 0), (m.P.fx.realmRest = 0), 1)`,
+  `(m.P.powers.forEach((p) => (p.level = 10)), (m.P.fx['move3:plant'] = 0), (m.P.fx['rest:garden'] = 0), 1)`,
 );
 await until(host, `${seen()}.plants === 10`);
 await friend.page.waitForTimeout(1600);
@@ -609,7 +611,7 @@ check(
 await cast('KeyH');
 check(
   'the huge move works for a friend',
-  await until(friend, 'm.P.fx.move3 > 1'),
+  await until(friend, 'm.P.fx["move3:ice"] > 1'),
   await value(friend, 'window.__said.slice(-2).join(" | ")'),
 );
 await say(host, 'give sam dragon powers');

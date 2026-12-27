@@ -36,7 +36,7 @@ const say = async (text, ticks = 3) => {
 };
 const said = () => page.evaluate(() => window.__said.at(-1) || '');
 const press = async (code, ticks = 2) => {
-  await run('P.fx.move0 = P.fx.move1 = P.fx.move2 = 0;');
+  await run('P.fx["move0:mimic"] = P.fx["move1:mimic"] = P.fx["move2:mimic"] = 0;');
   await page.keyboard.press(code);
   await tick(ticks);
 };

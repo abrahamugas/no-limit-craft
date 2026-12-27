@@ -11,7 +11,7 @@
  *     P.caught     id of somebody else's Frost Realm you can't leave, or 0
  *     P.fx.breath  seconds in which a Gloom Domain doesn't drain you, after it knocked you out
  *     P.freed      the realm that knocked you out; it can't hold you a second time
- *     P.fx.realmRest   seconds until you can open the next realm
+ *     P.fx['rest:frost']   seconds until you can open the next Frost Realm. The kinds garden and gloom have their own
  *   The plant power shares X and C with other looks: `ivy` is poison ivy instead of cold (P.coreIvy), and a realm
  *   of the kind "garden" is its domain, which neither slows nor drains (player/plants.js).
  *   Whoever has the power heals 1 health every two seconds, everywhere.
@@ -222,8 +222,9 @@ export function coreFrost({ owned }, ivy = false) {
 /** Opens or closes your realm of this kind. The plant power uses it too (player/plants.js). */
 export function frostRealm(kind = 'frost') {
   const open = realmOf(playerId());
-  if (!open && P.fx.realmRest > 0) {
-    return `Your next ${REALM_KINDS[kind].n} is ready in ${Math.ceil(P.fx.realmRest)} seconds.`;
+  const rest = P.fx['rest:' + kind];
+  if (!open && rest > 0) {
+    return `Your next ${REALM_KINDS[kind].n} is ready in ${Math.ceil(rest)} seconds.`;
   }
   tone(open ? 500 : 110, 1.2, 'triangle', open ? 90 : 520);
   if (NET.client) {
@@ -341,7 +342,8 @@ function caughtBy(realm) {
   return feeding;
 }
 
-let hadRealm = false;
+/** The kind of your own realm in the last frame, or nothing. */
+let hadKind;
 
 export function stepSnowcrown(dt) {
   stepRush(dt);
@@ -355,11 +357,11 @@ export function stepSnowcrown(dt) {
     drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s ${P.coreIvy ? 'poison ivy' : 'cold'}`);
   }
   stepCaught(dt);
-  const hasRealm = !!realmOf(playerId());
-  if (hadRealm && !hasRealm) {
-    P.fx.realmRest = REALM_REST;
+  const kind = realmOf(playerId())?.kind;
+  if (hadKind && hadKind !== kind) {
+    P.fx['rest:' + hadKind] = REALM_REST;
   }
-  hadRealm = hasRealm;
+  hadKind = kind;
 }
 
 /** After being knocked out, or in another world: nothing holds you any more, and your own realm ends. */
