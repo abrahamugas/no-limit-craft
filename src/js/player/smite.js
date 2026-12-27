@@ -85,12 +85,12 @@ export function smite(key, foes, damage) {
   if (NET.client) {
     netSend({ k: 'smite', l: ids, d: +damage.toFixed(1), w: key });
   } else {
-    smiteForPlayer({ ...everyone()[0], uid: playerId(), name: nickname() }, ids, damage, key);
+    smiteForPlayer({ ...everyone()[0], uid: playerId(), name: nickname() }, ids, damage);
   }
 }
 
 /** Host: who is { id, p, name }. */
-export function smiteForPlayer(who, ids, damage, key) {
+export function smiteForPlayer(who, ids, damage) {
   for (const player of everyone()) {
     // `target` is false for somebody under a cloak, but moves find them like creatures nearby.
     const friend = NET.others.get(player.id);
@@ -101,7 +101,7 @@ export function smiteForPlayer(who, ids, damage, key) {
       ids.includes(player.id) &&
       player.p.distanceTo(who.p) < FURTHEST
     ) {
-      strike(player.id, Math.min(MOST_DAMAGE, damage * AGAINST_PLAYERS), who.name, key === 'shadow');
+      strike(player.id, Math.min(MOST_DAMAGE, damage * AGAINST_PLAYERS), who.name);
     }
   }
 }

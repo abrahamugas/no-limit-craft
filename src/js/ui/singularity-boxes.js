@@ -223,7 +223,7 @@ export function openDemonBox() {
   showModal(
     heading('Demon'),
     note(
-      'They get every good effect until they are knocked out. Whoever they hit gets every bad one, and you are not safe from them either.',
+      'They get every good effect for ten minutes, or until they are knocked out. Whoever they hit gets every bad one, and you are not safe from them either.',
     ),
     form(choose, who, el('button', { className: 'go', textContent: 'Make a Demon' })),
     line,

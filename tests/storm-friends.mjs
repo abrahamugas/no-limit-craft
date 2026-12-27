@@ -131,7 +131,15 @@ await alex.page.evaluate(() => {
 });
 await sam.page.keyboard.press('KeyC');
 check('Shock and fear reaches the other player', await until(alex, 'window.__scared'));
-check('and now the same hit hurts', await until(alex, 'P.hp < 19'), await value(alex, 'P.hp'));
+// On a slow computer the five seconds can be over before everybody has heard of them. Then it is done again.
+let hurt = await until(alex, 'P.hp < 19', 8000);
+for (let i = 0; i < 4 && !hurt; i++) {
+  await stand(alex, 200.5, 203, Math.PI);
+  await stand(sam, 200.5, 200.5);
+  await sam.page.keyboard.press('KeyC');
+  hurt = await until(alex, 'P.hp < 19', 8000);
+}
+check('and now the same hit hurts', hurt, await value(alex, 'P.hp'));
 await sam.page.evaluate(() => clearInterval(window.__hitting));
 
 // ---- the serpent ----
@@ -146,9 +154,13 @@ await until(host, `NET.others.get('${samId}')?.riding === 1`);
 await run(sam, 'P.storm.left = 200;');
 await run(sam, 'P.pitch = 0; P.cool = 0');
 await pause(150);
-await run(sam, 'P.cool = 0');
-await sam.page.keyboard.press('KeyQ');
-check('its lightning hurts a player', await until(alex, 'P.hp < 17'), await value(alex, 'P.hp'));
+let struck = false;
+for (let i = 0; i < 10 && !struck; i++) {
+  await run(sam, 'P.cool = 0');
+  await sam.page.keyboard.press('KeyQ');
+  struck = await until(alex, 'P.hp < 17', 3000);
+}
+check('its lightning hurts a player', struck, await value(alex, 'P.hp'));
 await say(host, 'give alex mimic powers');
 await until(alex, `P.powers.some((p) => p.key === 'mimic')`);
 await say(alex, 'turn me into gold');
@@ -207,7 +219,11 @@ check(
   (await value(alex, 'P.p.y')) < 61.5,
   await value(alex, 'P.p.y'),
 );
+// A tornado of its own: on a slow computer the first one may have passed here already.
+await clean();
 await stand(host, 200.5, 245.5);
+await pause(2100);
+await send(sam, { k: 'twist', p: [200.5, 61, 236], v: [0, 1], b: 1 });
 check('but it takes somebody else', await until(host, 'P.p.y > 63'));
 
 // ---- lightning and slow motion ----

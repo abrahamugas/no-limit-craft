@@ -11,13 +11,12 @@
  *   creative mode and for weapons and suits. The health bar is only shown when the player can be hurt.
  */
 import { $, el } from '../core/utils.js';
-import { playerId } from '../core/identity.js';
 import { G, P, playerIsTarget } from '../core/state.js';
 import { EFFECTS } from '../data/effects.js';
 import { otherPlayers } from '../net/link.js';
 import { itemName, isInfinite } from '../player/inventory.js';
 import { refreshHand } from '../player/hand.js';
-import { isDemon } from '../player/demon.js';
+import { demonTime } from '../player/demon.js';
 import { shownEffects } from '../player/effects.js';
 import { challengeStatus } from '../player/challenges.js';
 import { makeIcon } from './icons.js';
@@ -63,14 +62,14 @@ function drawEffectList() {
     const left = P.effects[key];
     return [key, left > 0 ? `${EFFECTS[key].n} ${Math.ceil(left)} s` : EFFECTS[key].n];
   });
-  const demon = isDemon(playerId());
+  const demon = demonTime();
   const list = JSON.stringify([demon, rows]);
   if (list === shownList) {
     return;
   }
   shownList = list;
   $('effects').replaceChildren(
-    ...(demon ? [el('b', { textContent: 'Demon: every good effect' })] : []),
+    ...(demon ? [el('b', { textContent: `Demon ${demon}: every good effect` })] : []),
     ...rows.map(([key, textContent]) =>
       el('span', { className: EFFECTS[key].good ? '' : 'bad', style: `--c:${EFFECTS[key].c}`, textContent }),
     ),

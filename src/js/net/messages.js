@@ -35,7 +35,7 @@
  *     gift { b block, n amount }                   blocks a guardian collected for you
  *     rootburst { l [[x, y, z], ...] }             the look of golems that burst
  *     thorns { x extra damage }                    your hits on players hurt for a while
- *     struck { d damage, c cause, s 1 for a shadow attack }   a player or their golems hurt you
+ *     struck { d damage, c cause }                a player or their golems hurt you
  *     out { p peer id }                            the owner removed this player (net/removing.js)
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
@@ -314,7 +314,7 @@ function handleHostMessage(message) {
     beThorny(message.x);
   }
   if (message.k === 'struck' && message.to === NET.me && isNumber(message.d)) {
-    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24), message.s === 1);
+    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24));
   }
   if (message.k === 'tell' && message.to === NET.me) {
     say(String(message.t).slice(0, 200));

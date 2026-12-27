@@ -26,7 +26,7 @@ import { G, NET, P, W } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { DIMENSIONS } from '../data/dimensions.js';
-import { EFFECTS, cleanEffects } from '../data/effects.js';
+import { EFFECTS, limitPotion } from '../data/effects.js';
 import { MAX_LEVEL } from '../data/powers.js';
 import { everyone, netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
@@ -229,7 +229,7 @@ function reach(who, test) {
 
 export function brewForPlayer(who, peerId, list, name) {
   const player = reach(who, ({ id }) => id === peerId);
-  const effects = cleanEffects(list);
+  const effects = limitPotion(list);
   if (!player || !effects.length) {
     return;
   }
