@@ -12,7 +12,7 @@
  *     powers      only moves do full damage. Weapons, punches and suits do a quarter, because this is a power class.
  *                 Sparkstone is the exception: one hit wins.
  *     effects     freeze, spin and the like stop the teacher for a moment, but not twice in a row.
- *     winning     the power used most gains a level. At level 10, and for powers from fruit or a copied player,
+ *     winning     the power used most gains a level. At level 10, and for powers from a copied player,
  *                 the win only counts for the teacher, who is tougher next time.
  *     losing      costs nothing. You get some points for your power and can ask again at once.
  *   It ends without a winner when you leave the classroom or after four minutes.
@@ -31,7 +31,7 @@ import { moveAndSlide } from '../entities/physics.js';
 import { burst, floatWord, CONFETTI } from '../entities/particles.js';
 import { showLook } from '../entities/power-looks.js';
 import { say } from '../ui/log.js';
-import { activePower, findPower, gainXp, hasPower, levelUp } from './abilities.js';
+import { activePower, findPower, gainXp, hasPower, isLasting, levelUp } from './abilities.js';
 import { isCloaked, wornSuit } from './body.js';
 import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
@@ -86,7 +86,7 @@ export function startDuel(teacher) {
     return G.role === 'visitor' ? 'Visitors can only open doors.' : 'Ghosts can\u2019t battle.';
   }
   if (!owned) {
-    return `${entry.who}: You need a power for that. Choose one at the front desk, or eat a power fruit.`;
+    return `${entry.who}: You need a power for that. Choose one at the front desk.`;
   }
   stopDuel();
   stopChallenge();
@@ -158,7 +158,7 @@ export function noteUse(owned) {
 function bestPower({ uses }) {
   const mine = [...uses].filter(([owned]) => P.powers.includes(owned));
   mine.sort((a, b) => b[1] - a[1]);
-  return (mine.find(([owned]) => !owned.left && owned.from !== 'mimic') || mine[0])?.[0] || null;
+  return (mine.find(([owned]) => isLasting(owned)) || mine[0])?.[0] || null;
 }
 
 function finish(won) {
@@ -179,7 +179,7 @@ function finish(won) {
   tone(520, 0.6, 'triangle', 1040);
   if (!owned) {
     say('You won without using a power, so none of them grew. Use Z, X and C next time.');
-  } else if (owned.left || owned.from === 'mimic') {
+  } else if (!isLasting(owned)) {
     say('You won! Borrowed powers don\u2019t grow, so nothing got a level.');
   } else if (owned.level >= MAX_LEVEL) {
     say(`You won! ${powerInfo(owned).n} is already at full strength.`);

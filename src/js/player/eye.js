@@ -440,10 +440,6 @@ export function findTarget(wish) {
   if (/\bshrine\b/.test(text)) {
     return blockTarget(SHRINE, 'Power shrine');
   }
-  if (/\bfruits?\b/.test(text) && !findBlock(text)) {
-    const found = BLOCKS.map((block, id) => (block?.fruit ? blockTarget(id, block.n) : null)).filter(Boolean);
-    return nearest(P.p, found);
-  }
   const kind = findCreatureKey(text);
   if (kind || /\b(mobs?|creatures?|monsters?|animals?)\b/.test(text)) {
     const creature = nearest(P.p, E.mobs, (candidate) => !kind || candidate.k === kind);

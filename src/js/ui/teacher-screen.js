@@ -87,7 +87,7 @@ function battleRow(teacher) {
   const record = wins ? ` You have won ${wins} ${wins === 1 ? 'time' : 'times'}.` : '';
   const note = owned
     ? `Win and the power you use most goes up a level. ${powerInfo(owned).n} is ready. ${entry.who} has ${foeHealth(entry, owned.level)} health.${record}`
-    : 'You need a power first. Choose one at the front desk, or eat a power fruit.';
+    : 'You need a power first. Choose one at the front desk.';
   return el(
     'div',
     { className: 'row' },

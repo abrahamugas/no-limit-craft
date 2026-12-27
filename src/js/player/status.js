@@ -22,7 +22,7 @@ import { collides } from '../entities/physics.js';
 import { hasPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
-import { clearEffects, hasEffect, woundFactor } from './effects.js';
+import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
@@ -145,7 +145,7 @@ export function setMode(mode) {
   drawHud();
 }
 
-/** Creative mode, a "let me fly" command, a flying suit, a flying power or a potion. */
+/** Creative mode, a "let me fly" command, a flying suit or a flying power. No potion does it, and being a Demon doesn't. */
 export const mayFly = () =>
   !P.gold &&
   (G.mode === 'creative' ||
@@ -154,7 +154,6 @@ export const mayFly = () =>
     P.form?.fly ||
     P.fx.soar > 0 ||
     !!P.storm ||
-    (hasEffect('flight') && !hasEffect('heavy')) ||
     hasPower('fly'));
 
 export function toggleFly() {

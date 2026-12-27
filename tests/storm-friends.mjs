@@ -142,11 +142,13 @@ await stand(sam, 200.5, 200.5);
 await sam.page.keyboard.press('KeyX');
 check('others see the serpent', await until(alex, `NET.others.get('${samId}')?.riding === 1`));
 await until(host, `NET.others.get('${samId}')?.riding === 1`);
+// The serpent has to last until all of this is checked, also on a slow computer.
+await run(sam, 'P.storm.left = 200;');
 await run(sam, 'P.pitch = 0; P.cool = 0');
 await pause(150);
 await run(sam, 'P.cool = 0');
 await sam.page.keyboard.press('KeyQ');
-check('its lightning hurts a player', await until(alex, 'P.hp < 17', 3000), await value(alex, 'P.hp'));
+check('its lightning hurts a player', await until(alex, 'P.hp < 17'), await value(alex, 'P.hp'));
 await say(host, 'give alex mimic powers');
 await until(alex, `P.powers.some((p) => p.key === 'mimic')`);
 await say(alex, 'turn me into gold');
@@ -199,14 +201,14 @@ await until(host, `NET.others.get('${samId}')?.riding === 2`);
 await send(sam, { k: 'twist', p: [200.5, 61, 206], v: [0, 1], b: 1 });
 check('the energy eye sees its tornado coming', await said(alex, '/energy eye sees a tornado/'));
 check('others see the roots', await until(host, `NET.others.get('${alexId}')?.riding === 3`));
-await until(alex, 'W.tornadoes.some((t) => t.p.z > 224)', 6000);
+await until(alex, 'W.tornadoes.some((t) => t.p.z > 224)');
 check(
   'and it can’t carry the eye’s owner off',
   (await value(alex, 'P.p.y')) < 61.5,
   await value(alex, 'P.p.y'),
 );
 await stand(host, 200.5, 245.5);
-check('but it takes somebody else', await until(host, 'P.p.y > 63', 8000));
+check('but it takes somebody else', await until(host, 'P.p.y > 63'));
 
 // ---- lightning and slow motion ----
 await clean();
@@ -228,6 +230,8 @@ await run(sam, 'if (P.storm) P.storm.left = 45;');
 await stand(alex, 200.5, 220.5);
 await send(sam, { k: 'twist', p: [195.5, 61, 200], v: [1, 0], b: 1 });
 await until(host, 'W.tornadoes.length > 0');
+// It has to be there still when a slow computer gets to the clocks.
+await run(host, 'W.tornadoes.forEach((t) => { t.left = 90; t.v.set(0, 0, 0); });');
 await zapAlex();
 await until(host, `NET.others.get('${alexId}').slows`);
 const clocks = () => value(host, '[W.tornadoes[0].left, G.time * 600]');

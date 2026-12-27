@@ -20,7 +20,7 @@ The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 | Good                                                          | Bad                                                   | At once                        |
 | ------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
 | Speed, high jump, strength, stone skin (half damage), healing | Slow, weak, glass skin (more damage), heavy           | Heal, cure                     |
-| Flight, unseen by creatures, fireproof, night sight           | Poison, burning (water ends it), dizzy, blind, frozen | Harm (10 health), launch, home |
+| Unseen by creatures, fireproof, night sight                   | Poison, burning (water ends it), dizzy, blind, frozen | Harm (10 health), launch, home |
 
 Frozen lasts at most 4 seconds, with a pause of 10 seconds before somebody can be frozen again, so nobody is held for ever.
 
@@ -47,6 +47,8 @@ Guesses the owner has not confirmed: a contract is for one teleport, it starts a
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
 
 **Future Sight.** The hit misses, you appear right behind the attacker and look at them, and they can't move for 3 seconds. Then you click to hit. Your normal hits hurt other players during those seconds, which they don't do otherwise. It works on creatures, whoever shot something, teachers in a battle and other players. An explosion just misses. With the [energy eye](energy-eye.md) both happen together: you jump, and the slow motion starts in the same moment. Not dodged: tornadoes, realms that close around you, potions, and poison that is in you already.
+
+**No flying.** No potion makes anybody fly, and being a Demon doesn't either. The table says so when somebody types it. A flying power, a flying suit and creative mode still work.
 
 **Demons.** There can be any number. A Demon has a ring of dark horns and glowing eyes, so everybody sees who is one. Whoever a Demon hits gets every bad effect for 25 seconds. A creature loses all its health in about 12 seconds. A Demon who leaves is still one when they come back.
 

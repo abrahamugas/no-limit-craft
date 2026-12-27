@@ -62,7 +62,6 @@ export const lendablePowers = () =>
 function borrowPowers(list) {
   for (const power of cleanPowers(list).slice(0, 16)) {
     if (!isReserved(power.key) && !findPower(power) && !takenBy(power)) {
-      delete power.left;
       P.powers.push({ ...power, from: 'mimic' });
     }
   }

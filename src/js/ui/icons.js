@@ -32,11 +32,6 @@ function drawBlock(context, id) {
     paintFace(picture.getContext('2d'), 0, 0, 16, +id, face);
     blockPictures.set(block, picture);
   }
-  if (block.fruit) {
-    context.beginPath();
-    context.arc(16, 17, 12, 0, 7);
-    context.clip();
-  }
   context.drawImage(picture, 0, 0, 16, 16, 3, 3, 26, 26);
 }
 

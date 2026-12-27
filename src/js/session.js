@@ -36,7 +36,7 @@ import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
-import { wearSuit } from './player/inventory.js';
+import { isGoneItem, wearSuit } from './player/inventory.js';
 import { inventoryToSave } from './player/ice-steal.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
@@ -144,9 +144,11 @@ export function beginPlaying(world) {
     canFly: false,
     fast: 1,
     jump: 1,
-    inv: world.inv || {},
+    inv: Object.fromEntries(Object.entries(world.inv || {}).filter(([key]) => !isGoneItem(key))),
     taken: {},
-    bar: world.bar || (world.mode === 'creative' ? [...STARTER_ITEMS] : []),
+    bar:
+      world.bar?.map((key) => (isGoneItem(key) ? null : key)) ||
+      (world.mode === 'creative' ? [...STARTER_ITEMS] : []),
     sel: 0,
     fx: {},
     form: null,

@@ -49,6 +49,9 @@ export async function lookUpPotion(text) {
     return { message: 'Type a potion first, like \u201cspeed\u201d or \u201cpoison\u201d.' };
   }
   const { n, effects } = found;
+  if (found.flying) {
+    return { message: 'No potion can make anybody fly. Try \u201chigh jump\u201d.' };
+  }
   if (!found.unknown) {
     return { potion: { n, effects } };
   }

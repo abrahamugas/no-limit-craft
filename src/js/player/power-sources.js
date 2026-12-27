@@ -1,51 +1,19 @@
 /*
- * Where powers come from in the world.
+ * The shrines of the other dimensions.
  *
- * What: eating a power fruit and touching a dimension's shrine.
- * How: eatFruit() gives the fruit's power for FRUIT_SECONDS; eating another of the same kind starts the
- *   time again. useShrine() gives the dimension's own power for good, at level 1.
- *   Gloomroot is only for headmasters: for others its fruit is just food and the shrine leaves it out.
- *   The PowerSchool register is in ui/power-register.js.
- *   A power that another player has is refused (player/claims.js). A shrine's power takes one of the two
- *   places that everybody but the headmaster has, a fruit's power doesn't.
- * Exports: eatFruit, useShrine.
+ * What: touching a dimension's shrine gives its power.
+ * How: useShrine() gives the dimension's own power for good, at level 1. Gloomroot is only for headmasters, so the
+ *   shrine leaves it out for others. The PowerSchool register is in ui/power-register.js.
+ *   A power that another player has is refused (player/claims.js), and it takes one of the two places that
+ *   everybody but the headmaster has.
+ * Exports: useShrine.
  */
 import { W } from '../core/state.js';
-import { tone } from '../core/audio.js';
-import { BLOCKS } from '../data/blocks.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { POWER_LIMIT, powerInfo } from '../data/powers.js';
 import { say } from '../ui/log.js';
-import { heal } from './body.js';
 import { takenBy, takenMessage } from './claims.js';
-import { findPower, grantPower, mayAddPower, mayHavePower, FRUIT_SECONDS } from './abilities.js';
-
-export function eatFruit(blockId) {
-  const block = BLOCKS[blockId];
-  heal(3);
-  tone(500, 0.12, 'square', 300);
-  const existing = findPower({ key: block.fruit });
-  if (existing && !existing.left) {
-    say(`Yum! You already have ${powerInfo(existing).n}, so the ${block.n} just tastes good.`);
-    return;
-  }
-  const name = takenBy({ key: block.fruit });
-  if (name) {
-    say(
-      `Yum! ${name} already has ${powerInfo({ key: block.fruit }).n} in this world, so the ${block.n} just tastes good.`,
-    );
-    return;
-  }
-  const owned = grantPower({ key: block.fruit }, 'fruit');
-  if (!owned) {
-    say(`The ${block.n} tastes of moss. Only a headmaster can have Gloomroot.`);
-    return;
-  }
-  const info = powerInfo(owned);
-  const note = info.note ? info.note[0].toUpperCase() + info.note.slice(1) + '.' : '';
-  const how = [note, info.moves.length ? 'Use Z, X and C.' : ''].filter(Boolean).join(' ');
-  say(`Yum! The ${block.n} gives you ${info.n} for ${FRUIT_SECONDS} seconds. ${how}`);
-}
+import { findPower, grantPower, mayAddPower, mayHavePower } from './abilities.js';
 
 export function useShrine() {
   const dimension = DIMENSIONS[W.dimension];
@@ -53,13 +21,7 @@ export function useShrine() {
     say('This shrine is asleep. Shrines wake up in other dimensions.');
     return;
   }
-  const fresh = dimension.powers.filter((key) => {
-    if (!mayHavePower(key)) {
-      return false;
-    }
-    const existing = findPower({ key });
-    return !existing || existing.left;
-  });
+  const fresh = dimension.powers.filter((key) => mayHavePower(key) && !findPower({ key }));
   if (!fresh.length) {
     say('You already carry this shrine\u2019s power.');
     return;
