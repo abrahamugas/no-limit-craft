@@ -8,8 +8,9 @@
  *     known to the server     it kept what we missed, and nobody noticed
  *     not known (restarted)   rooms are joined anew; whoever doesn't come back in REJOIN_MS counts as gone
  *     away for LOST_MS        everybody else counts as gone, which sends a visitor back to the menu
- *   Who we are is a secret kept in this browser (KEY). The server only ever tells others a hash of it.
- * Exports: isCloud, cloudService.
+ *   Who we are is a secret kept in this browser (KEY). The server only ever tells others a hash of it. Logging in
+ *   replaces it with the key of an account (net/account.js), and takes effect when the page is loaded again.
+ * Exports: isCloud, cloudService, keepKey.
  * Careful: this file must not import the game, so that core/service.js can use it from everywhere.
  *   `worlds` answers with an Error whose message says what went wrong: no_link, no_world, blocked, full,
  *   too_many, quota_exceeded or unavailable.
@@ -20,6 +21,8 @@ const ANSWER_MS = 20000;
 const REJOIN_MS = 10000;
 const LOST_MS = 25000;
 const MAX_WAITING = 3000;
+/** The server closes with this code when the key belongs to an account but is not one from logging in. */
+const OLD_KEY = 4005;
 
 const address = document.querySelector('meta[name="game-server"]')?.content;
 export const isCloud = !!address;
@@ -42,6 +45,15 @@ function mySecret() {
   }
 }
 
+/** The key for the next time the page is loaded. Without one it starts as somebody new. */
+export function keepKey(key) {
+  if (key) {
+    localStorage.setItem(KEY, key);
+  } else {
+    localStorage.removeItem(KEY);
+  }
+}
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const withoutNull = (fields) =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null));
@@ -53,6 +65,7 @@ const line = {
   account: null,
   tab: randomText(8),
   secret: '',
+  name: null, // the user name, when logged in
   waiting: [], // actions not sent yet
   lastFlush: 0,
   flushTimer: 0,
@@ -341,9 +354,9 @@ function settle(number, how) {
   }
 }
 
-function welcomed(me, account, isKnown) {
+function welcomed(me, account, isKnown, name) {
   const isBack = !!line.me;
-  Object.assign(line, { me, account, open: true, tries: 0 });
+  Object.assign(line, { me, account, name, open: true, tries: 0 });
   clearTimeout(line.lostTimer);
   line.lostTimer = 0;
   if (isBack && !isKnown) {
@@ -369,14 +382,30 @@ function receive(text) {
   }
 }
 
+/** This key was replaced when somebody signed up, usually in another tab, which has kept the new one. */
+function takeNewerKey() {
+  if (line.me) {
+    location.reload();
+    return;
+  }
+  const kept = mySecret();
+  if (kept === line.secret) {
+    keepKey(null);
+  }
+  line.secret = mySecret();
+}
+
 function openSocket() {
   const socket = new WebSocket(new URL(address, location.href.replace(/^http/, 'ws')));
   line.socket = socket;
   socket.onopen = () => socket.send(JSON.stringify({ t: 'hi', secret: line.secret, tab: line.tab }));
   socket.onmessage = ({ data }) => receive(data);
-  socket.onclose = () => {
+  socket.onclose = ({ code }) => {
     if (line.socket !== socket) {
       return;
+    }
+    if (code === OLD_KEY) {
+      takeNewerKey();
     }
     line.open = false;
     line.socket = null;
@@ -438,6 +467,8 @@ const SERVICES = {
   user: { id: async () => line.account },
   worlds: {
     ask,
+    /** Who is logged in: { a account, n user name or null }. */
+    who: () => ({ a: line.account, n: line.name }),
     /** handler(key, guests) runs when somebody came in or the owner changed who may do what. */
     onGuests: (handler) => guestHandlers.add(handler),
   },

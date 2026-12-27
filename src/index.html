@@ -24,17 +24,22 @@
     <div id="menu">
       <div>
         <h1>No Limit Craft</h1>
-        <div class="tabs row">
-          <button data-tab="play" aria-pressed="true">Worlds</button><button data-tab="new">New world</button
-          ><button data-tab="join">Join a friend</button><button data-tab="set">Settings</button>
+        <div class="row" id="crumb" hidden>
+          <button data-tab="play">Back</button>
+          <h2 id="tabname"></h2>
         </div>
-        <button class="go" id="invite" data-tab="invite">Invite friends</button>
         <p class="panel" id="menusay" role="status" hidden></p>
-        <section class="panel" id="t-play">
+        <section class="panel" id="t-login" hidden></section>
+        <section id="t-play">
+          <button class="go" id="quick"></button>
+          <div id="ways">
+            <button data-tab="new">New world</button><button data-tab="invite">Invite friends</button
+            ><button data-tab="join">Join a friend</button>
+          </div>
           <div id="worlds"></div>
-          <div class="row">
-            <button class="go" id="quick">Quick play</button>
-            <button id="openfile">Open a world file</button>
+          <div class="row" id="foot">
+            <button data-tab="set">Settings</button>
+            <span id="who"></span>
           </div>
         </section>
         <section class="panel form" id="t-new" hidden>
@@ -51,9 +56,10 @@
             </select></label
           >
           <button class="go" id="create">Create world</button>
+          <button id="openfile">Open a world file</button>
         </section>
         <section class="panel form" id="t-join" hidden>
-          <label>Your name in the game<input id="nick" maxlength="16" /></label>
+          <label id="nickrow">Your name in the game<input id="nick" maxlength="16" /></label>
           <p id="joinsay" role="status" hidden></p>
           <div id="hosts" class="form"></div>
         </section>

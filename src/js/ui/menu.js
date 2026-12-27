@@ -1,15 +1,18 @@
 /*
  * The start menu.
  *
- * What: the five tabs shown before a world is entered: Worlds, New world, Join a friend, Invite friends,
- *   Settings.
- * How: showTab() switches tabs and redraws the one being shown. The world list comes from
- *   store.worlds (newest first). Picking a terrain on the New world tab regenerates the backdrop
- *   world behind the menu so the choice can be seen. The Join tab lists hosts found in the lobby
+ * What:  the start page with the player's worlds, and the pages it leads to: New world, Join a friend, Invite
+ *   friends and Settings. At the game's own web address somebody without an account sees the login page first
+ *   (ui/account-screen.js), except friends who came by link.
+ * How: showTab() switches pages and redraws the one being shown; 'play' is the start page, and every other page has
+ *   a Back button to it. The world list comes from store.worlds (newest first), and for somebody who is logged in
+ *   also from the worlds that are only online (net/own-worlds.js). The big button plays the last one again.
+ *   Picking a terrain on the New world page regenerates the backdrop
+ *   world behind the menu so the choice can be seen. The Join page lists hosts found in the lobby
  *   and the worlds this player was invited to; being on it is what lets others invite you by name
- *   (net/invites.js). The Invite tab is in ui/invite-screen.js.
- * Exports: showTab, drawHosts, drawTerrainChoices, initMenu.
- * Careful: deleting a world needs two clicks ("Really delete?"). A new world record is
+ *   (net/invites.js). The Invite page is in ui/invite-screen.js.
+ * Exports: showTab, menuNote, drawHosts, drawTerrainChoices, initMenu.
+ * Careful: deleting a world needs two clicks ("Really delete?"), after opening its row with the "..." button. A new world record is
  *   { id, name, terrain, mode, seed, size } and gains the rest of its fields on first save. The nickname
  *   is saved in the store and sent to friends, cut to 16 characters.
  */
@@ -28,6 +31,9 @@ import { announceWaiting, answerCall, myInvites, openWorlds } from '../net/invit
 import { comeIn, forgetOnline, isShared, openOwn, saveOnline } from '../net/away.js';
 import { forgetSharing, watchGuests } from '../net/sharing.js';
 import { isAccount, keyOf } from '../net/online.js';
+import { isLoggedIn, needsLogin } from '../net/account.js';
+import { elsewhere, forgetOwn, getReady, syncOwn } from '../net/own-worlds.js';
+import { drawLogin, drawWho } from './account-screen.js';
 import { say } from './log.js';
 import { drawInviteTab } from './invite-screen.js';
 import { drawOpenWorlds } from './join-screen.js';
@@ -35,7 +41,15 @@ import { openWorldFile, saveToFile } from './world-file.js';
 import { playWorld } from '../session.js';
 import { buildSettings } from './settings.js';
 
-const TABS = ['play', 'new', 'join', 'invite', 'set'];
+/** Every page and its heading. The first two have none. */
+const TABS = {
+  play: '',
+  login: '',
+  new: 'New world',
+  join: 'Join a friend',
+  invite: 'Invite friends',
+  set: 'Settings',
+};
 /** Seed of the backdrop world shown behind the menu. */
 export const MENU_SEED = 7;
 
@@ -57,12 +71,35 @@ function createWorldRecord(name, terrain, mode) {
 }
 
 /** Play a world of this player. One with invited players first gets what they built in the meantime. */
-function startWorld(world, text) {
+async function startWorld(world, text) {
+  if (isLoggedIn()) {
+    const ready = await fetchNewest(String(world.id));
+    if (!ready) {
+      return;
+    }
+    ({ world } = ready);
+    text = [text, ready.news].filter(Boolean).join(' ');
+  } else {
+    store.last = { id: String(world.id), t: Date.now() };
+  }
   if (isShared(world)) {
     startOnlineWorld(world, text);
   } else {
     playWorld(world);
+    if (text) {
+      say(text);
+    }
   }
+}
+
+/** The world as it was left on any computer: { world, news }, or null when it can't be fetched. */
+async function fetchNewest(id) {
+  $('menu').inert = true;
+  menuNote('Getting your world\u2026');
+  const { world, news } = await getReady(id);
+  $('menu').inert = false;
+  menuNote(world ? '' : news || 'This world can\u2019t be fetched right now. Try again in a minute.');
+  return world ? { world, news } : null;
 }
 
 async function startOnlineWorld(world, text) {
@@ -76,7 +113,8 @@ async function startOnlineWorld(world, text) {
   saveOnline();
 }
 
-function menuNote(text) {
+/** Show a line at the top of the menu. An empty text hides it. */
+export function menuNote(text) {
   $('menusay').textContent = text;
   $('menusay').hidden = !text;
 }
@@ -88,6 +126,7 @@ function worldRow(world) {
       if (deleteButton.dataset.s) {
         store.worlds = store.worlds.filter((other) => other !== world);
         persist();
+        forgetOwn(String(world.id));
         drawWorlds();
         if (isOwnAddress() && isShared(world)) {
           forgetSharing(world);
@@ -100,11 +139,9 @@ function worldRow(world) {
       }
     },
   });
-  const details = `${TERRAINS[world.terrain]?.[0] || ''}, ${world.mode}`;
-  return el(
+  const more = el(
     'div',
-    { className: 'w' },
-    el('button', { onclick: () => startWorld(world) }, world.name, el('small', { textContent: details })),
+    { className: 'row more', hidden: true },
     el('button', {
       textContent: 'Save to file',
       'aria-label': `Save ${world.name} to a file`,
@@ -112,17 +149,62 @@ function worldRow(world) {
     }),
     deleteButton,
   );
+  const moreButton = el('button', {
+    className: 'dots',
+    textContent: '\u2026',
+    'aria-label': `More for ${world.name}`,
+    'aria-expanded': false,
+    onclick() {
+      more.hidden = !more.hidden;
+      moreButton.setAttribute('aria-expanded', !more.hidden);
+    },
+  });
+  return el(
+    'div',
+    { className: 'w' },
+    playButton(world.name, detailsOf(world.terrain, world.mode), () => startWorld(world)),
+    moreButton,
+    more,
+  );
 }
 
+const detailsOf = (terrain, mode) => `${TERRAINS[terrain]?.[0] || ''}, ${mode}`;
+const playButton = (name, details, onclick) =>
+  el('button', { onclick }, name, el('small', { textContent: details }));
+
+/** A world that is only online so far. Playing it fetches it. */
+const onlineRow = ({ id, n, k, m }) =>
+  el(
+    'div',
+    { className: 'w' },
+    playButton(String(n), detailsOf(k, m), () => startWorld({ id })),
+  );
+
+/** What the big button plays: the world played last, or else the newest. */
+const nextWorld = () =>
+  store.worlds.find((world) => String(world.id) === store.last?.id) || store.worlds[0] || elsewhere()[0];
+
 function drawWorlds() {
-  $('worlds').replaceChildren(...store.worlds.map(worldRow));
-  if (!store.worlds.length) {
-    $('worlds').append(
-      el('p', {
-        style: 'margin:0',
-        textContent: 'You have no worlds yet. Quick play makes a creative one, or choose New world.',
-      }),
-    );
+  const rows = [...store.worlds.map(worldRow), ...elsewhere().map(onlineRow)];
+  $('worlds').replaceChildren(...(rows.length ? [el('h2', { textContent: 'Your worlds' }), ...rows] : []));
+  const next = nextWorld();
+  $('quick').replaceChildren(
+    'Play',
+    el('small', { textContent: next ? next.name || next.n : 'Makes your first world' }),
+  );
+}
+
+/** Send and fetch what is new, then show the list again unless somebody is using it. */
+async function refreshWorlds() {
+  if (!isLoggedIn()) {
+    return;
+  }
+  const listed = () =>
+    JSON.stringify([store.worlds.map(({ id, name }) => [id, name]), elsewhere(), store.last]);
+  const before = listed();
+  await syncOwn();
+  if (listed() !== before && !$('t-play').hidden && !$('menu').hidden) {
+    drawWorlds();
   }
 }
 
@@ -225,12 +307,18 @@ export async function drawHosts() {
   );
 }
 
-export function showTab(name) {
-  document
-    .querySelectorAll('[data-tab]')
-    .forEach((button) => button.setAttribute('aria-pressed', button.dataset.tab === name));
-  for (const tab of TABS) {
+export function showTab(wanted) {
+  // Friends who came by link may use the Join page without an account.
+  const name = needsLogin() && wanted !== 'join' ? 'login' : wanted;
+  for (const tab of Object.keys(TABS)) {
     $('t-' + tab).hidden = tab !== name;
+  }
+  $('crumb').hidden = !TABS[name];
+  $('tabname').textContent = TABS[name];
+  $('nickrow').hidden = isLoggedIn();
+  menuNote('');
+  if (name === 'login') {
+    drawLogin();
   }
   if (name === 'set') {
     document.querySelector('.sets').replaceChildren(...buildSettings());
@@ -255,6 +343,8 @@ export function showTab(name) {
   }
   if (name === 'play') {
     drawWorlds();
+    drawWho();
+    refreshWorlds();
   }
 }
 
@@ -269,11 +359,12 @@ export function initMenu() {
   });
   $('create').onclick = () =>
     startWorld(createWorldRecord($('wname').value.trim() || 'My world', chosenTerrain, $('wmode').value));
-  $('quick').onclick = () =>
-    startWorld(store.worlds[0] || createWorldRecord('My world', 'isles', 'creative'));
+  $('quick').onclick = () => startWorld(nextWorld() || createWorldRecord('My world', 'isles', 'creative'));
   $('openfile').onclick = () =>
-    openWorldFile((text) => {
-      drawWorlds();
+    openWorldFile((text, isAdded) => {
+      if (isAdded) {
+        showTab('play');
+      }
       menuNote(text);
     });
   $('nick').value = store.nick || 'Player ' + Math.floor(rnd(10, 99));

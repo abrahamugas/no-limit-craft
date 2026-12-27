@@ -40,6 +40,7 @@
     "test:away": "node tests/away.mjs",
     "test:files": "node tests/world-file.mjs",
     "test:server": "node tests/server.mjs",
+    "test:accounts": "node tests/accounts.mjs",
     "test:owners": "node tests/owners.mjs",
     "test:screenshots": "node tests/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\" \"server/*.js\""

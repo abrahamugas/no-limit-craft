@@ -32,7 +32,7 @@ jobs:
         name: Find the suites
         run: |
           names=$(cd tests && ls *.mjs | sed 's/\.mjs$//' \
-            | grep -vxE 'harness|fake-room|screenshots|snow-arena' | jq -R . | jq -cs .)
+            | grep -vxE 'harness|cloud-server|fake-room|screenshots|snow-arena' | jq -R . | jq -cs .)
           echo "names=$names" >> "$GITHUB_OUTPUT"
 
   test:

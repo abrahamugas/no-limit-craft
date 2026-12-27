@@ -63,6 +63,7 @@ import { lockPointer } from './player/input.js';
 import { friendsAreHere, otherPlayers } from './net/link.js';
 import { leaveWorld, welcomeGuests } from './net/connection.js';
 import { endRun } from './net/away.js';
+import { noteChange } from './net/own-worlds.js';
 import { sendWorldTo } from './net/messages.js';
 import { say } from './ui/log.js';
 import { drawHud } from './ui/hud.js';
@@ -348,6 +349,8 @@ export function saveWorld() {
   if (world.away) {
     // Goes on below, because the online copy is made from the record. The record is not in the store.
     saveVisit(world);
+  } else {
+    noteChange(world);
   }
   Object.assign(world, {
     mode: G.mode,

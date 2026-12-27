@@ -5,7 +5,9 @@
  * How: one JSON document in localStorage under STORAGE_KEY, shaped
  *   { set: settings, nick: string, worlds: [world, ...], history: [commands], visits: { world id:
  *   { powers, played } } for worlds of friends, invites: worlds this player was
- *   invited to (net/invites.js), player: this browser's number (core/identity.js) }. `store` is that document in memory; other
+ *   invited to (net/invites.js), player: this browser's number (core/identity.js), last: { id, t } the world played last,
+ *   account: { a account, n user name } when logged in (net/account.js), saved and gone: what is online of that
+ *   account's worlds (net/own-worlds.js) }. `store` is that document in memory; other
  *   modules change it and then call persist().
  * Exports: store, persist.
  * Careful: a world record is { id, name, terrain, mode, seed, role, time, edits: [[voxelIndex, blockId]],

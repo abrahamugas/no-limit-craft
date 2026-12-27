@@ -1,6 +1,6 @@
 # Links, public worlds and removing players
 
-At [the game's own address](../HOSTING.md) nobody needs an account. This page says who can come into a world there. On the Claude page friends are [invited by name](invites.md) instead; only removing works in both places.
+At [the game's own address](../HOSTING.md) friends with a link need no account; everybody else [logs in](accounts.md). This page says who can come into a world there. On the Claude page friends are [invited by name](invites.md) instead; only removing works in both places.
 
 **Private or public.** Every world has a setting, "Who can come in", which its creator can change at any time. New worlds are private.
 
@@ -24,7 +24,7 @@ At [the game's own address](../HOSTING.md) nobody needs an account. This page sa
 
 **Limits.**
 
-- There is no login, so a removed player who clears the browser's data counts as somebody new. In a private world they still need a link: turn off the one they had.
+- Friends need no account, so a removed player who clears the browser's data counts as somebody new. In a private world they still need a link: turn off the one they had.
 - On the Claude page Remove works through the players' own games. It is no lock against somebody who changes the code.
 - Names of public worlds are not checked.
 

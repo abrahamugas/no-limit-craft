@@ -8,7 +8,7 @@
  *   that saved it (core/identity.js). Moss, golems and power claims carry that number, so opening the file
  *   writes this browser's number in its place, and the owner stays the owner of their things.
  *   The Claude page can only save through its `downloads` service.
- * Exports: saveToFile, openWorldFile.
+ * Exports: saveToFile, openWorldFile, changeOwner, untie.
  * Careful: a file may come from anybody. readWorld() refuses what is not a world and gives it a new id, so that
  *   it never replaces one that is here. Fields that are added to the world record are in the file by themselves;
  *   if they hold player numbers, add them to changeOwner().
@@ -54,8 +54,13 @@ export async function saveToFile(world) {
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 
+/** Make a world one that was never online or shared. */
+export function untie(world) {
+  NOT_IN_FILE.forEach((key) => delete world[key]);
+}
+
 /** Everything that belonged to player `from` belongs to player `to`. */
-function changeOwner(world, from, to) {
+export function changeOwner(world, from, to) {
   const swap = (id) => (id === from ? to : id);
   for (const claim of Object.values(world.claims || {})) {
     claim.u = swap(claim.u);
@@ -97,14 +102,14 @@ function readWorld(text) {
   if (version > VERSION) {
     throw new Error('newer');
   }
-  NOT_IN_FILE.forEach((key) => delete world[key]);
+  untie(world);
   world.id = Math.max(Date.now(), ...store.worlds.map((other) => (+other.id || 0) + 1));
   world.name = String(world.name ?? '').slice(0, 24) || 'My world';
   changeOwner(world, player, playerId());
   return world;
 }
 
-/** Let the player pick a file and add its world. onDone(message) runs afterwards. */
+/** Let the player pick a file and add its world. onDone(message, isAdded) runs afterwards. */
 export function openWorldFile(onDone) {
   const input = el('input', {
     type: 'file',
@@ -131,7 +136,7 @@ export function openWorldFile(onDone) {
       }
       store.worlds.unshift(world);
       if (persist()) {
-        onDone(`${world.name} is here now.`);
+        onDone(`${world.name} is here now.`, true);
       } else {
         store.worlds.shift();
         persist();

@@ -12,6 +12,7 @@ import { $, el } from '../core/utils.js';
 import { NET } from '../core/state.js';
 import { store, persist } from '../core/storage.js';
 import { accountIn, keyOf } from '../net/online.js';
+import { needsLogin } from '../net/account.js';
 import { codeInAddress, goInto, publicWorlds } from '../net/sharing.js';
 import { showTab } from './menu.js';
 
@@ -92,6 +93,14 @@ export async function drawOpenWorlds() {
     ...(invites.length
       ? []
       : [el('p', { textContent: 'To play with a friend, open the link they send you.' })]),
+    ...(needsLogin()
+      ? [el('p', { textContent: 'Log in to see public worlds and make your own.' })]
+      : publicRows(strangers)),
+  );
+}
+
+function publicRows(strangers) {
+  return [
     el('h3', { textContent: 'Public worlds' }),
     ...strangers.map((world) =>
       openButton(
@@ -107,5 +116,5 @@ export async function drawOpenWorlds() {
             textContent: list ? 'There are none right now.' : 'The list can\u2019t be loaded right now.',
           }),
         ]),
-  );
+  ];
 }

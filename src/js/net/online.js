@@ -6,11 +6,12 @@
  *   gives every signed-in person a lasting id. A save is a "card" plus the pieces of the packed world:
  *     worlds/<owner id>/list/<world id>    the owner's save. Only the owner's account can write it.
  *     away/<friend id>/list/<world key>    what a friend made of it. Only that friend can write it.
+ *     own/<account>/list/<world id>        a whole world of somebody with an account (net/own-worlds.js)
  *     runs/<world key>                     { p: peer id of the page that is running the world now }
  *   A world key is "<owner id>~<world id>". Cards hold { s name of the pieces, c how many, t when } and more
  *   fields that net/away.js explains. Pieces are written first and the card last, so a save that breaks off
  *   halfway changes nothing.
- * Exports: within, getOnline, accountIn, isAccount, keyOf, worldCard, awayCard, readCard, writeSave, readSave, dropPieces, claimRun, holdsRun,
+ * Exports: within, getOnline, accountIn, isAccount, keyOf, worldCard, awayCard, ownCard, readCard, writeSave, readSave, dropPieces, claimRun, holdsRun,
  *   releaseRun.
  * Careful: the page must declare `db` with the rules in docs/features/invites.md and `user`. The rules are what
  *   stops a friend from changing the owner's save, so never write to somebody else's part.
@@ -53,6 +54,7 @@ export const accountIn = async () => (await getOnline())?.me ?? null;
 export const isAccount = (value) => typeof value === 'string' && /^[\w-]{1,80}$/.test(value);
 export const keyOf = (owner, id) => `${owner}~${id}`;
 export const worldCard = (owner, id) => online.db.doc(`worlds/${owner}/list/${id}`);
+export const ownCard = (account, id) => online.db.doc(`own/${account}/list/${id}`);
 export const awayCard = (friend, key) => online.db.doc(`away/${friend}/list/${key}`);
 
 /** Read a document as it is in the store now. The page may first be given a copy it kept, which can be old. */

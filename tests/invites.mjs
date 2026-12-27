@@ -7,7 +7,7 @@
  *   `node tests/invites.mjs`. Prints one line per check and exits with code 1 if any failed.
  * Careful: checks build on each other.
  */
-import { openGame } from './harness.mjs';
+import { openGame, openTab } from './harness.mjs';
 import { createBus, installFakeRoom } from './fake-room.mjs';
 
 const results = [];
@@ -39,7 +39,7 @@ const until = (game, expression, timeout = 30000) =>
 const text = (game, selector) => game.page.innerText(selector);
 const shows = (game, selector, pattern) =>
   until(game, `${pattern}.test(document.querySelector('${selector}')?.innerText || '')`);
-const tab = (game, name) => game.page.click(`[data-tab="${name}"]`);
+const tab = (game, name) => openTab(game.page, name);
 const quit = (game) => value(game, '(window.__nlc.quitToMenu(), 1)');
 const invite = async (name) => {
   await host.page.fill('#invname', name);

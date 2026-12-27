@@ -3,16 +3,14 @@
  *
  * What: runs the real server (server/) in Cloudflare's own local runtime, with an owner, a friend with a member
  *   link, one with a visitor link and a stranger from the public list, each in a browser of their own.
- * How: starts `wrangler dev` with an empty database in a temporary folder. WRANGLER may name an installed
- *   wrangler; otherwise npx fetches it. Run with `node tests/server.mjs`. Exits with code 1 if a check failed.
+ * How: tests/cloud-server.mjs starts the server. The owner and the stranger make accounts (tests/accounts.mjs
+ *   has more about those); friends with a link have none. Run with `node tests/server.mjs`. Exits with code 1 if a check failed.
  * Careful: checks build on each other. The page's own saving timer is slow, so tests call saveOnline().
  */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
-import { openGame, ROOT } from './harness.mjs';
+import { startCloud } from './cloud-server.mjs';
+import { openGame, openTab, openMore, signUp } from './harness.mjs';
 
 const results = [];
 function check(name, passed, detail = '') {
@@ -20,43 +18,8 @@ function check(name, passed, detail = '') {
   console.log(`${passed ? 'ok  ' : 'FAIL'} ${name}${passed ? '' : ' -> ' + JSON.stringify(detail)}`);
 }
 
-// ---- the server ----
-
-const freePort = () =>
-  new Promise((resolve) => {
-    const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-const port = await freePort();
-const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nlc-server-'));
-const [program, ...first] = (process.env.WRANGLER || 'npx --yes wrangler@4').split(' ');
-const options = ['dev', '--ip', '127.0.0.1', '--port', port, '--persist-to', data].map(String);
-let server = null;
-async function startServer() {
-  server = spawn(program, [...first, ...options], { cwd: ROOT, detached: true, stdio: 'pipe' });
-  let output = '';
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('The server did not start:\n' + output)), 90000);
-    const read = (text) => {
-      output += text;
-      if (/Ready on/.test(output)) {
-        clearTimeout(timer);
-        resolve();
-      }
-    };
-    server.stdout.on('data', read);
-    server.stderr.on('data', read);
-  });
-}
-async function stopServer() {
-  const over = new Promise((resolve) => server.on('close', resolve));
-  process.kill(-server.pid, 'SIGTERM');
-  await over;
-}
-await startServer();
-const url = `http://127.0.0.1:${port}/`;
+const cloud = await startCloud();
+const { url, data, start: startServer, stop: stopServer } = cloud;
 const site = { url, close: async () => {} };
 
 // ---- the players ----
@@ -84,7 +47,7 @@ const until = (game, expression, timeout = 30000) =>
     .catch(() => false);
 const shows = (game, selector, pattern, timeout) =>
   until(game, `${pattern}.test(document.querySelector('${selector}')?.innerText || '')`, timeout);
-const tab = (game, name) => game.page.click(`[data-tab="${name}"]`);
+const tab = (game, name) => openTab(game.page, name);
 const quit = (game) => value(game, '(window.__nlc.quitToMenu(), 1)');
 const save = (game) => game.page.evaluate(() => window.__nlc.saveOnline());
 const put = (game, index, block) =>
@@ -117,6 +80,7 @@ let games = [];
 try {
   const pat = await open('Pat');
   games.push(pat);
+  await signUp(pat.page, 'Pat', 'pat likes blocks');
 
   // ---- making links ----
   await tab(pat, 'invite');
@@ -194,6 +158,7 @@ try {
   const key = `${patAccount}~${id}`;
   const eve = await open('Eve');
   games.push(eve);
+  await signUp(eve.page, 'Eve', 'eve likes blocks');
   const code = await value(pat, 'NET.code');
   const spying = await eve.page.evaluate(
     async ([room, world, owner, worldId]) => {
@@ -394,6 +359,7 @@ try {
   await quit(pat);
   await tab(pat, 'play');
   await pat.page.waitForTimeout(1500);
+  await openMore(pat.page);
   await pat.page.click('#worlds >> text=Delete');
   await pat.page.click('#worlds >> text=Really delete?');
   await pat.page.waitForTimeout(800);

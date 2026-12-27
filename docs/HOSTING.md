@@ -18,10 +18,11 @@ A world made at one address isn't at the other. It moves [as a file](features/wo
 - `wrangler.jsonc` tells Cloudflare what to run.
 - `server/worker.js` answers every page request. It sends `src/index.html` with two lines added (`<base href="/">`, so that `/k7m2qx9d` finds its files, and `<meta name="game-server">`, which is how the game knows where it is), and passes `/live` on to the hub.
 - `server/hub.js` is one Durable Object: every open game has a WebSocket to it. It passes messages between players and keeps the online saves in its own SQLite database.
+- `server/accounts.js` keeps user names, password hashes and who is logged in.
 - `server/rules.js` decides who may enter, build and change settings. This is the lock. The browser only shows the same rules.
 - In the game, `core/service.js` chooses between Claude's services and this server. `net/cloud.js` is the browser's end of the line and looks to the rest of the game just like Claude's `room`, `db` and `user`.
 
-**Who is who.** There is no login. The browser makes a secret the first time and keeps it (`no-limit-craft-key`). The account is a hash of it, so nobody can pretend to be somebody else. Clearing the browser's data makes a new account, and the old one can't come back.
+**Who is who.** The browser makes a secret the first time and keeps it (`no-limit-craft-key`). The account id is a hash of it, so nobody can pretend to be somebody else. [Making an account](features/accounts.md) puts a user name and password on that id, and logging in gives a browser a key for it. Friends with a link can stay without one; clearing their browser's data makes them somebody new.
 
 ## Run it on a computer
 
@@ -56,7 +57,7 @@ Cloudflare's free plan, checked in December 2026. The counts start again at midn
 | --------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Requests              | 100,000        | One per page. 20 messages from a player count as one, messages to players are free. About 55 hours of play, all players added up |
 | Time the hub is awake | 13,000 GB-s    | About 11,000 if somebody is on all day                                                                                           |
-| Rows written          | 100,000        | A save every 20 seconds writes a few                                                                                             |
+| Rows written          | 100,000        | A save writes about a dozen, at most every 20 or 30 seconds                                                                      |
 | Storage               | 5 GB in all    | 60 MB for each player and 4 GB in all, set in `server/hub.js`                                                                    |
 
 The game's own files (`/js`, `/css`) are free and without a limit. "About 55 hours" is worked out from how often the game sends, not measured with real players. If it gets tight, send less often in `net/sync.js`, or take the paid plan.
@@ -66,4 +67,4 @@ The game's own files (`/js`, `/css`) are free and without a limit. "About 55 hou
 - 40 players in one world, 600 open games in all, 12 links and 300 returning guests for each world, 60 online worlds for each player.
 - Nobody checks the names of public worlds and players for bad words.
 - Everything goes through one hub. That is simple, and enough for hundreds of players. For more, give each world its own hub.
-- Nothing personal is stored: a nickname, a hash and the worlds. Invitation emails are written in the player's own mail app; the server never sees an email address.
+- Little that is personal is stored: a user name or nickname, a password hash and the worlds. Internet addresses are only in memory, to slow down password guessing. Invitation emails are written in the player's own mail app; the server never sees an email address.

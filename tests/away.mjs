@@ -7,7 +7,7 @@
  *   online store with its access rules. Run with `node tests/away.mjs`. Exits with code 1 if a check failed.
  * Careful: checks build on each other. The page's own saving timer is slow, so tests call saveOnline().
  */
-import { openGame } from './harness.mjs';
+import { openGame, openTab, openMore } from './harness.mjs';
 import { createBus, installFakeRoom } from './fake-room.mjs';
 
 const results = [];
@@ -43,7 +43,7 @@ const until = (game, expression, timeout = 40000) =>
 const shows = (game, selector, pattern) =>
   until(game, `${pattern}.test(document.querySelector('${selector}')?.innerText || '')`);
 const said = (game, pattern) => until(game, `window.__said.some((line) => ${pattern}.test(line))`);
-const tab = (game, name) => game.page.click(`[data-tab="${name}"]`);
+const tab = (game, name) => openTab(game.page, name);
 const quit = (game) => value(game, '(window.__nlc.quitToMenu(), 1)');
 const save = (game) => game.page.evaluate(() => window.__nlc.saveOnline());
 const put = (game, index, block) =>
@@ -237,6 +237,7 @@ check("a friend without an invitation can't come in", await shows(alex, '#joinsa
 
 // ---- deleting the world ----
 await tab(host, 'play');
+await openMore(host.page);
 await host.page.click('#worlds .w button:has-text("Delete")');
 await host.page.click('#worlds .w button:has-text("Really delete?")');
 await host.page.waitForTimeout(1500);

@@ -24,6 +24,7 @@ import { refreshInvites } from '../ui/invite-screen.js';
 import { say } from '../ui/log.js';
 import { announceWaiting } from './invites.js';
 import { runInfo, yieldIfAsked } from './away.js';
+import { yieldOwn } from './own-worlds.js';
 import { beSentOut } from './removing.js';
 import { nickname } from './link.js';
 import { handleMessage } from './messages.js';
@@ -58,6 +59,7 @@ export async function getLobby() {
           drawHosts();
         }
         refreshInvites();
+        yieldOwn();
         yieldIfAsked();
       },
       () => {

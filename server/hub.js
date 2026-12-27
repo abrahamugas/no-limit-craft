@@ -4,7 +4,8 @@
  * What: does what the Claude page's room, db and user services do for the game (src/js/net/cloud.js is the
  *   other end), and adds links, public worlds and blocking. server/rules.js decides who may do what.
  * How: every open page has one WebSocket. The first message is { t: 'hi', secret, tab }. The secret stays in
- *   that browser; the account is a hash of it, so nobody can pretend to be somebody else. A peer id is
+ *   that browser. It is either the key of somebody who logged in (server/accounts.js), or the account is a hash of
+ *   it, so nobody can pretend to be somebody else. A peer id is
  *   "<account>.<tab>". After that a message is a list of actions:
  *     ['lobby', presence]        what this page shows in the lobby. Others see it only when visible() says so.
  *     ['join', room, key]        open or enter a room. The first one in has to be the page that runs the world.
@@ -14,7 +15,8 @@
  *                                `what` is one of ASKS below
  *     ['bye']                    the page is closing
  *   and the hub sends 'welcome', 'lobby', 'peers', 'gone', 'say', 'out' and 'guests' (see src/js/net/cloud.js).
- *   Documents work as in src/js/net/online.js: worlds/, away/ and runs/.
+ *   Documents work as in src/js/net/online.js: worlds/, away/ and runs/. own/<account>/ holds the whole worlds of
+ *   somebody with an account, with their own things in it, and nobody else can read it (src/js/net/own-worlds.js).
  *   When a connection breaks, its messages are kept for GRACE_MS. A page that is back by then missed nothing.
  * Exports: Hub.
  * Careful: everything that arrives was written by a stranger. Who is who comes from the connection only, never
@@ -22,6 +24,7 @@
  *   connect and join again by themselves.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { Accounts } from './accounts.js';
 import { Rules } from './rules.js';
 
 const GRACE_MS = 8000;
@@ -35,6 +38,8 @@ const MAX_ROOM = 40;
 const MAX_CONNECTIONS = 600;
 const MAX_PER_ACCOUNT = 6;
 const LEASE_MS = 10000;
+/** Worlds that one account may keep online, deleted ones too. */
+const MAX_OWN = 500;
 /** Allowance of actions: so many each second, and so many saved up. */
 const RATE = 90;
 const BURST = 2500;
@@ -68,7 +73,13 @@ function readPath(path) {
   if (root === 'worlds' && ID.test(id)) {
     return { root, account, id, key: `${account}~${id}`, card: isCard };
   }
-  return root === 'away' ? { root, account, key: id, card: isCard } : null;
+  return root === 'away' || root === 'own' ? { root, account, key: id, card: isCard } : null;
+}
+
+/** Where a visitor comes from. A home has a whole block of the long new addresses, so only its start counts. */
+function addressOf(request) {
+  const address = request.headers.get('cf-connecting-ip') || 'unknown';
+  return address.includes(':') ? address.split(':').slice(0, 4).join(':') : address;
 }
 
 export class Hub extends DurableObject {
@@ -76,6 +87,7 @@ export class Hub extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.rules = new Rules(this.sql);
+    this.accounts = new Accounts(this.sql);
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS doc (path TEXT PRIMARY KEY, account TEXT, body TEXT, size INT)',
     );
@@ -89,13 +101,14 @@ export class Hub extends DurableObject {
     this.sockets = 0;
   }
 
-  fetch() {
+  fetch(request) {
     if (this.sockets >= MAX_CONNECTIONS) {
       return new Response('Full.', { status: 503 });
     }
     const { 0: theirs, 1: socket } = new WebSocketPair();
     socket.accept();
     this.sockets++;
+    const address = addressOf(request);
     let peer = null;
     let work = Promise.resolve();
     const tooLate = setTimeout(() => peer || socket.close(4001, 'no hi'), HI_MS);
@@ -106,7 +119,7 @@ export class Hub extends DurableObject {
       }
       const message = JSON.parse(text);
       if (!peer) {
-        peer = await this.welcome(socket, message);
+        peer = await this.welcome(socket, message, address);
         return;
       }
       if (peer.socket === socket && Array.isArray(message)) {
@@ -133,12 +146,18 @@ export class Hub extends DurableObject {
 
   // ---- coming and going ----
 
-  async welcome(socket, { t, secret, tab } = {}) {
+  async welcome(socket, { t, secret, tab } = {}, address) {
     if (t !== 'hi' || !/^[\w-]{20,80}$/.test(secret) || !/^[a-z0-9]{6,20}$/.test(tab)) {
       socket.close(4001, 'no hi');
       return null;
     }
-    const account = await accountFor(secret);
+    const loggedIn = this.accounts.accountOf(secret);
+    const account = loggedIn || (await accountFor(secret));
+    if (!loggedIn && this.accounts.person(account)) {
+      // The key from before they signed up. Only the ones from logging in count now.
+      socket.close(4005, 'log in');
+      return null;
+    }
     const id = `${account}.${tab}`;
     let peer = this.peers.get(id);
     const known = !!peer;
@@ -158,8 +177,8 @@ export class Hub extends DurableObject {
       peer.at = Date.now();
       this.peers.set(id, peer);
     }
-    peer.socket = socket;
-    this.send(peer, ['welcome', id, account, known]);
+    Object.assign(peer, { socket, secret, address });
+    this.send(peer, ['welcome', id, account, known, loggedIn ? this.accounts.person(account).name : null]);
     const { kept } = peer;
     peer.kept = [];
     kept.forEach((message) => this.send(peer, message));
@@ -450,10 +469,20 @@ export class Hub extends DurableObject {
   }
 
   mayRead(account, { root, account: whose, key }) {
+    if (root === 'own') {
+      return whose === account;
+    }
     return root === 'runs' || whose !== account ? this.rules.mayEnter(account, key) : true;
   }
 
-  checkWrite(peer, { root, account, key }) {
+  checkWrite(peer, { root, account, key, card }) {
+    if (root === 'own') {
+      // Cards only change through saveOwn(), which looks at the version.
+      if (account !== peer.account || card || !this.accounts.person(account)) {
+        throw new Error('permission_denied');
+      }
+      return;
+    }
     const allowed =
       root === 'runs'
         ? this.rules.standing(peer.account, key) >= 0 && !this.runnerInTheWay(peer, key)
@@ -471,11 +500,14 @@ export class Hub extends DurableObject {
     return this.rules.ownWorld(peer.account, String(id), name, nickname);
   }
 
-  dropDocs(prefix) {
+  /** Delete every document whose path starts with prefix, except those that start with `keep`. */
+  dropDocs(prefix, keep = null) {
     const rows = this.sql
       .exec('SELECT path, account FROM doc WHERE path >= ? AND path < ?', prefix, prefix + '\uffff')
       .toArray();
-    rows.forEach(({ path, account }) => this.write(path, account, null));
+    rows
+      .filter(({ path }) => keep === null || !path.startsWith(keep))
+      .forEach(({ path, account }) => this.write(path, account, null));
   }
 }
 
@@ -533,7 +565,7 @@ const ASKS = {
   },
   delete(peer, path) {
     const about = pathOrFail(path);
-    if (about.root === 'runs' || about.account !== peer.account) {
+    if (about.root === 'runs' || about.root === 'own' || about.account !== peer.account) {
       throw new Error('permission_denied');
     }
     this.write(path, peer.account, null);
@@ -555,6 +587,56 @@ const ASKS = {
     }
     this.leases.set(path, { holder: peer.id, until: now + Math.min(+ttlMs || 0, LEASE_MS) });
     return { acquired: true };
+  },
+
+  // Accounts.
+  signUp(peer, name, password, player) {
+    return this.accounts.signUp(peer.account, peer.address, name, password, player);
+  },
+  logIn(peer, name, password) {
+    const answer = this.accounts.logIn(peer.address, name, password);
+    if (!this.accounts.person(peer.account)) {
+      // Worlds they came into in this browser before logging in.
+      this.rules.passOnGuests(peer.account, answer.account);
+    }
+    return answer;
+  },
+  logOut(peer) {
+    this.accounts.logOut(peer.secret);
+  },
+
+  // The worlds of an account, whole and private.
+  /** Every card: [{ id, v version, ... }], see src/js/net/own-worlds.js. */
+  ownWorlds(peer) {
+    const start = `own/${peer.account}/list/`;
+    return this.sql
+      .exec(
+        `SELECT path, body FROM doc WHERE path >= ? AND path < ? AND path NOT LIKE '%/pieces/%'`,
+        ...[start, start + '\uffff'],
+      )
+      .toArray()
+      .map(({ path, body }) => ({ ...JSON.parse(body), id: path.slice(start.length) }));
+  },
+  /** Write a card, if the one there still has version `base` (0 when there is none). Answers with the new version. */
+  saveOwn(peer, id, card, base) {
+    if (!ID.test(id) || !isObject(card)) {
+      throw new Error('invalid_argument');
+    }
+    if (!this.accounts.person(peer.account)) {
+      throw new Error('permission_denied');
+    }
+    const start = `own/${peer.account}/list/`;
+    const before = this.read(start + id);
+    if ((before?.v || 0) !== base) {
+      throw new Error('changed');
+    }
+    if (!before && ASKS.ownWorlds.call(this, peer).length >= MAX_OWN) {
+      throw new Error('quota_exceeded');
+    }
+    const v = base + 1;
+    this.write(start + id, peer.account, { ...card, v });
+    this.dropDocs(`${start}${id}/pieces/`, `${start}${id}/pieces/${card.s || '-'}-`);
+    return v;
   },
 
   // The owner's side.

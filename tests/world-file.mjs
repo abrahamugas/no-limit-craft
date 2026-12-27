@@ -7,7 +7,7 @@
  *   Exits with code 1 if a check failed.
  */
 import fs from 'node:fs';
-import { openGame } from './harness.mjs';
+import { openGame, openMore, openTab } from './harness.mjs';
 import { createBus, installFakeRoom } from './fake-room.mjs';
 
 const results = [];
@@ -49,6 +49,7 @@ async function files() {
     store.worlds[0].moss = { o: [111, 5], c: [] };
     persist();
   });
+  await openMore(here.page);
   const [download] = await Promise.all([
     here.page.waitForEvent('download'),
     here.page.click('#worlds >> text=Save to file'),
@@ -66,6 +67,7 @@ async function files() {
   );
 
   const choose = async (payload) => {
+    await openTab(there.page, 'new');
     const [chooser] = await Promise.all([
       there.page.waitForEvent('filechooser'),
       there.page.click('#openfile'),

@@ -8,7 +8,7 @@
  *   versions, and requestAnimationFrame and setInterval are silenced so that only explicit step(dt)
  *   calls move time. window.__said records every message the game shows the player.
  *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub does that. tests/paints.mjs always paints.
- * Exports: ROOT, serve, openGame.
+ * Exports: ROOT, serve, openGame, openTab, openMore, signUp, logIn.
  * Careful: headless WebGL is software rendered and slow, which is why tests never wait for frames.
  */
 import http from 'node:http';
@@ -105,6 +105,40 @@ function deterministicPage(realTime) {
       }
     }
   }).observe(document, { childList: true, subtree: true });
+}
+
+/** Open a page of the start menu, from whichever page is showing. */
+export async function openTab(page, name) {
+  const button = `[data-tab="${name}"]:visible`;
+  if (name === 'play' ? await page.isVisible(button) : !(await page.isVisible(button))) {
+    await page.click('[data-tab="play"]');
+  }
+  if (name !== 'play') {
+    await page.click(button);
+  }
+}
+
+/** Show "Save to file" and "Delete" of the first world in the list. */
+export const openMore = (page) => page.click('#worlds .w:first-of-type .dots, #worlds .w .dots');
+
+async function sendLogin(page, name, password, isNew) {
+  const send = isNew ? 'Make account' : 'Log in';
+  if (!(await page.isVisible(`#t-login button.go:text-is("${send}")`))) {
+    await page.click('#t-login button.plain >> nth=0');
+  }
+  await page.fill('#t-login [name="username"]', name);
+  await page.fill('#t-login [name="password"]', password);
+  await page.click('#t-login button.go');
+}
+
+/** At the game's own web address: get past the login page. */
+export async function signUp(page, name, password) {
+  await sendLogin(page, name, password, true);
+  await page.waitForSelector('#who b', { timeout: 60000 });
+}
+export async function logIn(page, name, password) {
+  await sendLogin(page, name, password, false);
+  await page.waitForSelector('#who b', { timeout: 60000 });
 }
 
 /**

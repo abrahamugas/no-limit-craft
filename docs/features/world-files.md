@@ -1,6 +1,6 @@
 # Worlds as files
 
-**What it does.** Worlds, "Save to file" downloads a world. "Open a world file" adds it to the worlds of that browser. That is how a world moves between the Claude page and the game's own address, or to another computer, and it is a backup: clearing the browser's data deletes worlds.
+**What it does.** "..." beside a world, then "Save to file", downloads it. New world, "Open a world file" adds it to the worlds of that browser. That is how a world moves between the Claude page and the game's own address, or to another computer, and it is a backup: clearing the browser's data deletes worlds that are not in [an account](accounts.md).
 
 **What comes along.** Every block, creature, chest, the backpack, powers, and which things belong to whom. Your own moss and powers belong to you in the new place too.
 

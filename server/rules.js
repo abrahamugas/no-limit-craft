@@ -205,6 +205,17 @@ export class Rules {
     );
   }
 
+  /** Somebody logs in: what they may do as `from` goes to their account `to`, unless it has its own standing. */
+  passOnGuests(from, to) {
+    this.sql.exec(
+      `INSERT OR IGNORE INTO guest (key, account, n, r, b, p, seen, fixed)
+         SELECT key, ?2, n, r, b, p, seen, fixed FROM guest WHERE account = ?1
+           AND key NOT IN (SELECT key FROM block WHERE account = ?2)
+           AND key NOT IN (SELECT key FROM world WHERE owner = ?2)`,
+      ...[from, to],
+    );
+  }
+
   changeGuest(key, account, { r, b }) {
     const guest = this.guestRow(key, account);
     if (guest) {

@@ -25,5 +25,6 @@
 | [Creatures](creatures.md)                             | Spawning without a limit, orders                     |
 | [Inviting players](invites.md)                        | Inviting by name, coming back                        |
 | [Links and public worlds](links-and-public-worlds.md) | Short links, private or public, removing a player    |
+| [Accounts](accounts.md)                               | Logging in, the start page, worlds on every computer |
 | [Worlds as files](world-files.md)                     | Saving a world to a file and opening it              |
 | [Multiplayer and saving](multiplayer-and-saving.md)   | Friends, hosts, saved worlds                         |

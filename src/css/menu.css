@@ -1,5 +1,5 @@
 /*
- * The 3D canvas and the start menu (tabs, world list, new world form).
+ * The 3D canvas and the start menu (login page, start page with the world list, new world form).
  */
 #view {
   position: fixed;
@@ -23,21 +23,105 @@
   font-size: clamp(38px, 8vw, 64px);
   text-shadow: 0 4px 0 #7a2f52;
 }
-#menu .tabs {
-  margin: 12px 0;
+#crumb,
+#t-login,
+#t-play {
+  margin: 18px 0 12px;
+}
+#crumb h2 {
+  margin-left: 6px;
+}
+#t-login {
+  width: min(380px, 100%);
+}
+#t-login p,
+#who p {
+  margin: 0;
+}
+#t-login small {
+  color: #d9c7ea;
+  font-size: 14px;
+}
+.problem {
+  color: #ffb3a6;
+}
+.problem:empty {
+  display: none;
+}
+.secret {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+button.plain {
+  display: block;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mint);
+  text-decoration: underline;
+}
+#quick {
+  display: grid;
+  width: 100%;
+  min-height: 84px;
+  place-content: center;
+  font:
+    400 30px/1.1 'Titan One',
+    Nunito,
+    sans-serif;
+}
+#quick small {
+  font:
+    800 16px Nunito,
+    system-ui,
+    sans-serif;
+}
+#ways {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px;
+  margin: 8px 0 26px;
+}
+#ways button {
+  padding: 8px 6px;
+}
+#t-play h2,
+#crumb h2,
+#who b {
+  text-shadow: 0 1px 4px var(--deep);
 }
 #worlds {
   display: grid;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 26px;
+}
+#worlds h2 {
+  font-size: 20px;
 }
 #worlds .w {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
-#worlds .w button:first-child {
+#worlds .w > button:first-child {
   text-align: left;
+}
+#worlds .w > button:only-child,
+#worlds .more {
+  grid-column: 1 / -1;
+}
+#worlds .more {
+  justify-content: flex-end;
+}
+#who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: flex-end;
 }
 #hosts .world {
   text-align: left;
@@ -86,10 +170,4 @@
   width: 24px;
   min-height: 24px;
   accent-color: var(--mint);
-}
-#invite {
-  width: 100%;
-  min-height: 60px;
-  margin-bottom: 12px;
-  font-size: 22px;
 }
