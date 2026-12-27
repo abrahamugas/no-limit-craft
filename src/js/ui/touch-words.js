@@ -51,11 +51,13 @@ const WORDS = [
   [/right[- ]click(?= (?:it|the|a|an|one)\b)/gi, 'tap Use on'],
   [/right[- ]click/gi, 'tap Use'],
   [/hold the mouse on/gi, 'hold Hit on'],
+  [/ \((K|N)\)$/g, ''],
   [/click the chest/gi, 'tap the chest'],
 ];
 
 /** Only in the help screen. */
 const HELP_WORDS = [
+  [/\bK signs, N refuses/g, 'tap Sign or Refuse on the card'],
   [/\bJ tells its ice what to do/g, 'Tell the ice at the top left commands it'],
   [/\bP tells the moss what to do/g, 'Tell the moss at the top left commands it'],
   [/\b1 to 9 puts/g, 'another item slot puts'],

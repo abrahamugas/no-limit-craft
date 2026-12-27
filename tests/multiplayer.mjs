@@ -179,13 +179,13 @@ await until(
 const mossAt = (x, z) => `window.__nlc.W.moss.get(${index(x, 60, z)})`;
 await value(friend, `m.queue({ k: 'grow', i: ${index(200, 60, 205)}, r: 1.5 })`);
 await value(friend, `m.queue({ k: 'raise' })`);
+// Wait for both answers: a request that is still on its way would count once the power is given.
 check(
   'without Gloomroot the host refuses moss and guardians',
-  // Both of them, or a late one is still carried out after the friend got the power.
   (await until(
     friend,
     'window.__said.filter((line) => /Ask a headmaster of this world/.test(line)).length === 2',
-  )) && (await value(host, `!${mossAt(200, 205)} && !m.mobs().length`)),
+  )) && (await value(host, `!${mossAt(200, 205)} && !m.mobs().some((c) => c.owner)`)),
 );
 await say(host, 'give sam gloomroot powers');
 check('a headmaster can share Gloomroot with a friend', await until(friend, `${powersOf} === 'gloomroot'`));

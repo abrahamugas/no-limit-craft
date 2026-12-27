@@ -228,6 +228,9 @@ body.touch #say-close {
   body.touch #goal {
     top: 64px;
   }
+  body.touch #contract {
+    top: 150px;
+  }
 }
 /* Phones. */
 @media (max-width: 700px), (max-height: 560px) {

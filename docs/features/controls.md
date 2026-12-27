@@ -12,6 +12,7 @@
 | Right click on one piece of wood    | Turn it into a crafting table. With Shift, build against it       |
 | T, or Control twice                 | Type a command                                                    |
 | Y                                   | Chat: write to everybody in this world                            |
+| K or N                              | Sign or refuse a teleport contract                                |
 | Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
 | E                                   | Your chest. Click it to see your things                           |
 | I                                   | Ask the energy eye, or open Items without the eye                 |
@@ -32,21 +33,22 @@
 
 A device with a touch screen shows buttons by itself, at the same address. Nothing needs a keyboard.
 
-| Button                             | Does                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| Four arrows, bottom left           | Move. A thumb can slide between them, and a corner means both arrows next to it   |
-| Up arrow twice, hold the second    | Sprint. Holding Run does it too                                                   |
-| Run, Fly, View, above the arrows   | Run is Down while flying. View shows yourself                                     |
-| Drag anywhere                      | Look around. A finger on a button on the right can drag as well, to aim           |
-| Three power buttons, on the right  | The moves of Z, X and C, with their names and the seconds still to wait           |
-| The round button above them        | The ultimate, H, from level 10                                                    |
-| Use, Hit, Jump, below them         | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
-| Suit power, left of the ultimate   | G. Only there while you wear a suit that has one                                  |
-| The name of the power, top left    | Next power                                                                        |
-| Find, Tell the ice, Tell the moss  | I, J and P, below the name of the power, only while they do something             |
-| Chat, Command, Items, Menu         | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
-| Last and Close, in the command bar | Tab and Esc                                                                       |
-| Hold Run and tap Use on lone wood  | Build against it instead of making a crafting table                               |
+| Button                               | Does                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Four arrows, bottom left             | Move. A thumb can slide between them, and a corner means both arrows next to it   |
+| Up arrow twice, hold the second      | Sprint. Holding Run does it too                                                   |
+| Run, Fly, View, above the arrows     | Run is Down while flying. View shows yourself                                     |
+| Drag anywhere                        | Look around. A finger on a button on the right can drag as well, to aim           |
+| Three power buttons, on the right    | The moves of Z, X and C, with their names and the seconds still to wait           |
+| The round button above them          | The ultimate, H, from level 10                                                    |
+| Use, Hit, Jump, below them           | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
+| Suit power, left of the ultimate     | G. Only there while you wear a suit that has one                                  |
+| The name of the power, top left      | Next power                                                                        |
+| Find, Tell the ice, Tell the moss    | I, J and P, below the name of the power, only while they do something             |
+| Chat, Command, Items, Menu           | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Sign, Refuse, on a teleport contract | K and N                                                                           |
+| Last and Close, in the command bar   | Tab and Esc                                                                       |
+| Hold Run and tap Use on lone wood    | Build against it instead of making a crafting table                               |
 
 Messages and the help say "tap Use" there instead of "right-click" (`ui/touch-words.js`). Phones get the same buttons, smaller. A mouse click on the world switches back to keyboard and mouse, a finger to touch.
 

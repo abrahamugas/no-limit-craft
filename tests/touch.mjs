@@ -437,11 +437,27 @@ await page.locator('#modal button:text-is("Help")').tap();
 const help = await text('#modal');
 check(
   'the help is about the buttons',
-  /Slide your thumb/.test(help) && !/WASD|click|\b[ZXCHJP]\b/.test(help),
+  /Slide your thumb/.test(help) && !/WASD|click|\b[ZXCHJPKN]\b/.test(help),
   help.match(/.{30}(WASD|click|\b[ZXCHJP]\b).{20}/g),
 );
 await page.locator('#modal button:has-text("Back to game")').tap();
 
+await there(
+  `(await import('/js/ui/contract-card.js')).showContract({ i: 1, by: 'Sam', n: 'home' }, 9, (yes) => (window.__signed = yes));`,
+);
+check(
+  'a contract names no keys',
+  /Sign.*Refuse/.test(await text('#contract')) && !/\(/.test(await text('#contract')),
+);
+for (const [width, height] of [
+  [1180, 820],
+  [820, 1180],
+]) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => (window.__signed = null));
+  await page.locator('#contract .go').tap();
+  check(`and can be signed with a tap: ${width} wide`, await page.evaluate(() => window.__signed === true));
+}
 check('no errors on the page', !game.errors.length, game.errors);
 await game.close();
 
