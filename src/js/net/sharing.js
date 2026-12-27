@@ -185,7 +185,9 @@ export async function goInto(wish) {
   const own =
     invite.o === (await accountIn()) && store.worlds.find((world) => String(world.id) === invite.id);
   if (own) {
-    joinNote(`This is a link to your own world, ${own.name}. You find it under Worlds.`);
+    joinNote(
+      `This is a link to your own world, ${own.name}. It works for your friends. To try it yourself, use another computer or a private window.`,
+    );
     return;
   }
   if (wish.code) {

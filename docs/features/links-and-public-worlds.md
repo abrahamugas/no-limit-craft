@@ -7,7 +7,7 @@ At [the game's own address](../HOSTING.md) nobody needs an account. This page sa
 - **Private:** only people with a link.
 - **Public:** also on the list "Public worlds" under Join a friend, for everybody. The creator chooses what people from that list can do: look around (visitor) or build (member). It starts on look around.
 
-**Links.** Invite friends, choose what friends with the link can do, and press Make invite link. The link is short, like `play.nolimitcraft.workers.dev/k7m2qx9d`, and can be copied or sent by email. Email opens the player's own mail app with the text filled in.
+**Links.** Invite friends, choose what friends with the link can do, and press Make invite link. The link is short, like `play.nolimitcraft.workers.dev/k7m2qx9d`, stands at the top of the form and is copied right away. Copy link copies it again. Email invite opens the player's own mail app with the text filled in, and does nothing on a computer without one.
 
 - A link always gives the rank that was chosen for it: visitor or member. A world can have several.
 - It works until it is turned off. Friends who already came in can still come back.

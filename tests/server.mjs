@@ -123,16 +123,17 @@ try {
   check('the form starts private', await shows(pat, '#share', '/Private: only people with a link/'));
   await pick(pat, 'Friends with a new link can', 'always');
   await pat.page.click('#share button.go');
-  check('a link can be made before playing', await shows(pat, '#invsay', '/ready/'));
+  check('a link can be made before playing', await shows(pat, '#invsay', '/link is (ready|copied)/'));
   await pick(pat, 'Friends with a new link can', 'look');
   await pat.page.click('#share button.go');
   await until(pat, `document.querySelectorAll('#share .link').length === 2`);
-  const [memberLink, visitorLink] = await links(pat);
+  // The newest comes first.
+  const [visitorLink, memberLink] = await links(pat);
   check('links are short', /^[a-z0-9]{8}$/.test(memberLink) && /^[a-z0-9]{8}$/.test(visitorLink));
   const mail = await pat.page.getAttribute('#share .link a', 'href');
   check(
     'the email invitation has the link in it',
-    mail.startsWith('mailto:?subject=') && decodeURIComponent(mail).includes(url + memberLink),
+    mail.startsWith('mailto:?subject=') && decodeURIComponent(mail).includes(url + visitorLink),
     mail,
   );
   await pat.page.screenshot({ path: path.join(data, 'share.png') });
@@ -326,11 +327,30 @@ try {
   await ready(pat);
   check('and can undo it', !!(await ask(eve, 'enter', { key }, 'Eve')).result);
 
+  // ---- a link made while playing ----
+  await pat.page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
+  await pat.page.click('#modal #share button.go');
+  await until(pat, `document.querySelectorAll('#share .link').length === 3`);
+  await shows(pat, '#invsay', '/link is (ready|copied)/');
+  const inSight = (selector) =>
+    pat.page.$eval(selector, (node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === node;
+    });
+  check(
+    'a link made while playing is in sight, with its buttons, on a small screen',
+    (await inSight('#share .link input')) && (await inSight('#share .link a')),
+  );
+  const [newLink] = await links(pat);
+  const copied = await pat.page.evaluate(() => navigator.clipboard.readText());
+  check('and is copied already', copied === url + newLink, copied);
+  await pat.page.screenshot({ path: path.join(data, 'link.png') });
+
   // ---- turning a link off ----
-  const off = '#share .link >> nth=0 >> button:has-text("urn off")';
+  const off = '#share .link >> nth=-1 >> button:has-text("urn off")';
   await pat.page.click(off);
   await pat.page.click(off);
-  await until(pat, `document.querySelectorAll('#share .link').length === 1`);
+  await until(pat, `document.querySelectorAll('#share .link').length === 2`);
   check(
     'a link that is off lets nobody in',
     (await ask(eve, 'enter', { code: memberLink }, 'Eve')).error === 'no_link',

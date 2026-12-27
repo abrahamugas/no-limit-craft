@@ -39,6 +39,15 @@ function mailTo(world, code) {
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
+const copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    return false; // The browser doesn't allow it, or not without another click.
+  }
+};
+
 /** Players the owner removed, each with a button that lets them come back. Used on the Claude page too. */
 export function blockedRows(world, wrap) {
   const blocked = world?.blocked || [];
@@ -86,6 +95,7 @@ export function shareForm({ chosenWorld, worldToShare, picker = '', backups = ()
 
   async function makeLink() {
     const [, , rights] = MAY.find(([key]) => key === may);
+    let code = '';
     await wrap(async () => {
       const world = worldToShare();
       const problem = await shareWorld(world);
@@ -93,8 +103,18 @@ export function shareForm({ chosenWorld, worldToShare, picker = '', backups = ()
         return problem;
       }
       loaded = world;
-      return (await changeSharing(world, 'makeLink', rights)).problem;
-    }, 'Your link is ready. Send it to your friends.');
+      const answer = await changeSharing(world, 'makeLink', rights);
+      code = answer.code;
+      return answer.problem;
+    });
+    if (code) {
+      const copied = await copyText(linkTo(code));
+      note.textContent = copied
+        ? 'Your link is copied. Paste it into a message to your friends, or press Email invite.'
+        : 'Your link is ready. Press Copy link, or Email invite.';
+      // On a small screen the link would otherwise be out of sight.
+      note.scrollIntoView({ block: 'start' });
+    }
   }
 
   function linkRow(world, link) {
@@ -109,11 +129,8 @@ export function shareForm({ chosenWorld, worldToShare, picker = '', backups = ()
       textContent: 'Copy link',
       async onclick() {
         address.select();
-        const done = await navigator.clipboard?.writeText(address.value).then(
-          () => true,
-          () => false,
-        );
-        copy.textContent = done || document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C';
+        const done = (await copyText(address.value)) || document.execCommand('copy');
+        copy.textContent = done ? 'Copied' : 'Press Ctrl+C';
       },
     });
     const off = el('button', {
@@ -222,7 +239,15 @@ export function shareForm({ chosenWorld, worldToShare, picker = '', backups = ()
     const access = world?.access;
     const guests = world?.guests || [];
     body.replaceChildren(
-      ...accessPart(access),
+      ...(access?.links.length
+        ? [
+            ...[...access.links].reverse().map((link) => linkRow(world, link)),
+            el('p', {
+              textContent:
+                'Whoever has a link can come in until you turn it off. If Email invite opens nothing, copy the link into an email.',
+            }),
+          ]
+        : []),
       choice(
         'Friends with a new link can',
         MAY.map(([key, text]) => [key, text]),
@@ -231,13 +256,13 @@ export function shareForm({ chosenWorld, worldToShare, picker = '', backups = ()
           may = value;
         },
       ),
-      el('button', { type: 'button', className: 'go', textContent: 'Make invite link', onclick: makeLink }),
-      ...(access?.links.length
-        ? [
-            el('p', { textContent: 'Links work until you turn them off. Whoever has one can come in:' }),
-            ...access.links.map((link) => linkRow(world, link)),
-          ]
-        : []),
+      el('button', {
+        type: 'button',
+        className: 'go',
+        textContent: access?.links.length ? 'Make another link' : 'Make invite link',
+        onclick: makeLink,
+      }),
+      ...accessPart(access),
       ...(guests.length
         ? [
             el('p', { textContent: 'They came in before and can come back:' }),
