@@ -25,20 +25,18 @@ import {
   CAMPFIRE,
   CANVAS_TAN,
   PINKGLASS,
-  FRUITS,
 } from '../data/blocks.js';
 import { siteAt } from '../world/sites.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { voxelIndex } from '../world/voxels.js';
 import { hash2 } from '../world/noise.js';
-import { itemName, isInfinite, gainItem, spendItem } from '../player/inventory.js';
+import { itemName, isGoneItem, isInfinite, gainItem, spendItem } from '../player/inventory.js';
 import { makeIcon } from './icons.js';
 import { showModal, backButton } from './modal.js';
 
 const TREASURE_BLOCKS = [GOLD, CRYSTAL, LAMP, PLANK, BOING];
 
-const fruitKeys = FRUITS.map((id) => 'b:' + id);
 /** What the chests at each kind of place always hold. The first `always` entries, then two random others. */
 const PLACE_LOOT = {
   camp: {
@@ -55,10 +53,9 @@ const PLACE_LOOT = {
   },
   castle: {
     always: ['b:' + GOLD],
-    others: ['w:rosewand', 'b:' + PINKGLASS, 'b:' + LAMP, 'm:pinkcat', ...fruitKeys],
+    others: ['w:rosewand', 'b:' + PINKGLASS, 'b:' + LAMP, 'm:pinkcat'],
   },
-  school: { always: [], others: fruitKeys },
-  island: { always: ['b:' + CRYSTAL], others: ['w:crystalblade', 'w:storm', 'w:moonstaff', ...fruitKeys] },
+  island: { always: ['b:' + CRYSTAL], others: ['w:crystalblade', 'w:storm', 'w:moonstaff'] },
 };
 
 function rollPlaceLoot({ always, others }) {
@@ -66,8 +63,7 @@ function rollPlaceLoot({ always, others }) {
   while (items.length < always.length + 3) {
     items.push(pick(others.filter((key) => !items.includes(key))));
   }
-  const isBuilding = (key) => key[0] === 'b' && !fruitKeys.includes(key);
-  return items.map((key) => [key, isBuilding(key) ? 8 : key[0] === 'b' ? 2 : 1]);
+  return items.map((key) => [key, key[0] === 'b' ? 8 : 1]);
 }
 
 function rollTreasure(chest) {
@@ -99,6 +95,7 @@ export function openChest(chest) {
   if (!G.chests[index]) {
     G.chests[index] = rollTreasure(chest);
   }
+  G.chests[index] = G.chests[index].filter(([key]) => !isGoneItem(key));
   const contents = G.chests[index];
   const heldKey = P.bar[P.sel];
   tone(400, 0.15, 'triangle', 600);

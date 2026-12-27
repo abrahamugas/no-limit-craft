@@ -14,7 +14,7 @@ import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
 import { openInventory } from './inventory-screen.js';
 
-const IDEAS = ['nearest chest', 'power fruit', 'PowerSchool', 'pink castle', 'camp', 'zombie', 'gold'];
+const IDEAS = ['nearest chest', 'PowerSchool', 'pink castle', 'camp', 'zombie', 'gold'];
 
 const DIRECTIONS = ['ahead', 'ahead on your left', 'to your left', 'behind on your left', 'behind you'];
 const RIGHT_SIDE = { 1: 'ahead on your right', 2: 'to your right', 3: 'behind on your right' };

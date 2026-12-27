@@ -87,15 +87,14 @@ check(
   [await powers(), await said()],
 );
 await page.evaluate(async () => {
-  const { W, P, BLOCKS } = window.__nlc;
+  const { W, P } = window.__nlc;
   P.powers = [];
   const sources = await import('/js/player/power-sources.js');
-  sources.eatFruit(BLOCKS.findIndex((b) => b?.n === 'Mossapple'));
   W.dimension = 'umbra';
   sources.useShrine();
   W.dimension = 'home';
 });
-check('fruit and the Umbra shrine leave it out', (await powers()) === 'shadow1', await powers());
+check('the Umbra shrine leaves it out', (await powers()) === 'shadow1', await powers());
 await say('give me gloomroot powers');
 check('an operator cannot give it', !(await powers()).includes('gloom') && /headmaster/.test(await said()));
 await say('make me headmaster');

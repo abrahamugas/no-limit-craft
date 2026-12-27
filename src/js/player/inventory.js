@@ -6,12 +6,12 @@
  *     "b:12" block id 12,  "w:sword" weapon,  "a:max" suit,  "m:zombie" creature egg.
  *   P.inv maps item key to amount; P.bar is the nine-slot hotbar of item keys; P.sel is the slot in hand.
  *   In creative and spectator mode items are never used up and amounts are not shown.
- * Exports: itemName, isInfinite, gainItem, spendItem, wearSuit.
+ * Exports: itemName, isGoneItem, isInfinite, gainItem, spendItem, wearSuit.
  * Careful: item keys are saved with the world (inv, bar, chests), so the format must not change.
  *   gainItem() also selects the slot the item landed in; callers that do not want that restore P.sel.
  */
 import { G, P, S } from '../core/state.js';
-import { BLOCKS } from '../data/blocks.js';
+import { BLOCKS, isGoneBlock } from '../data/blocks.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
@@ -35,6 +35,9 @@ export function itemName(key) {
   }
   return CREATURES[id]?.n + ' egg';
 }
+
+/** Is it an item that the game no longer has, from an older saved world? */
+export const isGoneItem = (key) => key?.[0] === 'b' && isGoneBlock(+key.slice(2));
 
 export const isInfinite = () => G.mode === 'creative' || G.mode === 'spectator';
 

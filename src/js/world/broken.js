@@ -21,7 +21,7 @@ let broken = new Map();
 
 export function noteBroken(index, block) {
   const record = BLOCKS[block];
-  if (!record || [CHEST, SPARKORE].includes(block) || record.act || record.liquid || record.fruit) {
+  if (!record || [CHEST, SPARKORE].includes(block) || record.act || record.liquid) {
     return;
   }
   broken.delete(index);

@@ -135,21 +135,6 @@ check(
   await until(alex, `/Sam already has Fire/.test(document.querySelector('#ownsay').textContent)`),
 );
 await alex.page.keyboard.press('Escape');
-const eat = (game, fruit) =>
-  game.page.evaluate(async (key) => {
-    const { eatFruit } = await import('/js/player/power-sources.js');
-    eatFruit(window.__nlc.BLOCKS.findIndex((block) => block?.fruit === key));
-  }, fruit);
-await eat(alex, 'fire');
-check(
-  'its fruit gives nothing',
-  (await value(alex, powers)) === '' && (await said(alex, '/just tastes good/')),
-);
-await eat(alex, 'wind');
-check('a free fruit is taken for a while', await until(host, `${owner('wind')} === 'Alex'`));
-await value(alex, '(P.powers[0].left = 0.01, 1)');
-check('and free again when it wears off', await until(host, `!${owner('wind')}`));
-
 await say(host, 'give me fire powers');
 check('the headmaster can have it too', await until(host, `${powers} === 'fire'`));
 check('without taking it from Sam', await value(host, `${owner('fire')} === 'Sam'`));
@@ -204,8 +189,6 @@ check(
   (await sam.page.isVisible('#modal :text("That is all")')) && !(await sam.page.$('#modal .pc')),
 );
 await sam.page.keyboard.press('Escape');
-await eat(sam, 'earth');
-check('a fruit is an extra', (await value(sam, powers)) === 'fire Bubbles earth');
 const shrine = (game, dimension) =>
   game.page.evaluate(async (where) => {
     const { W } = await import('/js/core/state.js');
@@ -221,13 +204,10 @@ const shrines = await sam.page.evaluate(async () => {
 const shrineOf = (power) => shrines.find(([, list]) => list.includes(power))[0];
 await shrine(sam, shrineOf('earth'));
 check(
-  'a shrine cannot make the fruit power stay',
-  await value(sam, `P.powers.length === 3 && P.powers[2].left > 0`),
+  'nor from a shrine',
+  await value(sam, 'P.powers.length === 2'),
   await value(sam, 'window.__said.slice(-2)'),
 );
-await value(sam, '(P.powers[2].left = 0.01, 1)');
-await until(sam, 'P.powers.length === 2');
-await until(host, `!${owner('earth')}`);
 
 await forget(host);
 await say(host, 'give sam water powers');

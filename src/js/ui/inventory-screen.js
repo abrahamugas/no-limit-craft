@@ -34,7 +34,7 @@ let searchText = '';
 
 /** Item cards added at a time. The rest appear when the list is scrolled to its end. */
 const PAGE = 72;
-const BLOCK_GROUPS = ['Basics', 'Special', 'Fruit', ...LIBRARY_GROUPS];
+const BLOCK_GROUPS = ['Basics', 'Special', ...LIBRARY_GROUPS];
 
 const blockKeys = (filter) =>
   BLOCKS.map((block, id) => (block && filter(block) ? 'b:' + id : 0)).filter(Boolean);

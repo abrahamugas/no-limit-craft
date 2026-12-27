@@ -28,7 +28,7 @@ A class board on every storey takes you to any class. So does a command: "take m
 - Both sides have their own battle health, so your real health never changes.
 - The teacher has 30 health, plus 14 for each level of your power and 12 for each time you beat them (up to 20 times). They also hit harder and faster.
 - Weapons and punches do a quarter of their damage. Moves do all of it.
-- **Win:** the power you used the most gains a level. At level 10, and for powers from fruit or a copied player, only the win is counted.
+- **Win:** the power you used the most gains a level. At level 10, and for powers from a copied player, only the win is counted.
 - **Lose:** nothing is lost. The power gets 10 points and you can ask again at once.
 - Leaving the room ends it without a winner, and so do four minutes.
 - Every attack can be dodged: step out of marked circles, jump over waves, step aside for bolts and dashes.

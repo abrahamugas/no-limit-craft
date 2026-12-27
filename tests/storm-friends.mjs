@@ -142,6 +142,8 @@ await stand(sam, 200.5, 200.5);
 await sam.page.keyboard.press('KeyX');
 check('others see the serpent', await until(alex, `NET.others.get('${samId}')?.riding === 1`));
 await until(host, `NET.others.get('${samId}')?.riding === 1`);
+// The serpent has to last until all of this is checked, also on a slow computer.
+await run(sam, 'P.storm.left = 200;');
 await run(sam, 'P.pitch = 0; P.cool = 0');
 await pause(150);
 await run(sam, 'P.cool = 0');

@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, eat a fruit, wear the held suit, hatch the held egg, place the held block.
+ *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
@@ -51,7 +51,7 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { openChest } from '../ui/chest.js';
 import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
-import { eatFruit, useShrine } from './power-sources.js';
+import { useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
 import { openCraftingTable } from '../ui/crafting-screen.js';
@@ -414,20 +414,6 @@ export function use(held = false) {
     return;
   }
   if (target && !held && !keysDown.ShiftLeft && canBuild() && makeTable(target, itemKey)) {
-    return;
-  }
-  if (target && BLOCKS[target.b]?.fruit) {
-    eatFruit(target.b);
-    // Picking the fruit is not building, but only builders may remove the block for everyone.
-    if (canBuild()) {
-      setBlocks([[voxelIndex(target.x, target.y, target.z), 0]]);
-    }
-    return;
-  }
-  if (itemKey[0] === 'b' && BLOCKS[+id]?.fruit && !keysDown.ShiftLeft) {
-    if (spendItem(itemKey)) {
-      eatFruit(+id);
-    }
     return;
   }
   if (itemKey[0] === 'a') {

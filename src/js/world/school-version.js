@@ -6,7 +6,7 @@
  * How: a world record has `school`, 1 for the small school, 2 for the big one and 3 for the big one
  *   with a basement, 4 the one with a class under the entrance hall as well, 5 the one with a class beside that; new worlds start with 5. The
  *   first time an older world opens, chooseSchool() looks for changed blocks where the big school would stand:
- *     nothing there         it gets the big school. Doors left open and picked fruit don't count.
+ *     nothing there         it gets the big school. Doors left open and fruit picked in older versions don't count.
  *     somebody built there  it keeps the small school, and the player hears how to change that.
  *   Version 3 adds a basement and versions 4 and 5 a class in it each. A world with version 2, 3 or 4 gets what it misses the same way:
  *   by itself, unless somebody dug or built down there.
