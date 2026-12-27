@@ -53,6 +53,7 @@ import { forgetBroken } from './world/broken.js';
 import { clearSprouts } from './entities/garden-plants.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
+import { clearContracts } from './player/contracts.js';
 import { cleanMarks } from './player/singularity.js';
 import { cleanWins, stopDuel } from './player/duel.js';
 import { clearStorm } from './player/storm.js';
@@ -133,6 +134,7 @@ export function beginPlaying(world) {
   if (!NET.client) {
     startClaims();
   }
+  clearContracts();
   G.roles = {};
   G.allow = {};
   Object.assign(P, {
