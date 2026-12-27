@@ -91,7 +91,7 @@ In each world, no two operators, members or visitors can have the same power. Wh
 **How it works.**
 
 - `data/powers.js` lists the powers. A move is a short recipe: `[name, kind, effect, block]`.
-- `moveWait()` and `startWait()` in `player/abilities.js` are the waiting times, one for every move of every power. The Frost Realm, Plant Domain and Gloom Domain also rest for a minute each, on their own (`frostRealm()` in `player/snowcrown.js`). `npm run test:switching` checks both.
+- `moveWait()` and `startWait()` in `player/abilities.js` are the waiting times, one for every move of every power. The Frost Realm and the Plant Domain also rest for a minute each, and the Gloom Domain never does, on their own (`frostRealm()` in `player/snowcrown.js`). `npm run test:switching` checks both.
 - `data/move-kinds.js` holds the numbers for every kind: wait, damage, reach and time. `cleanMoves()` there checks every recipe that comes from Claude, a saved world or a friend, so nothing outside the list can run.
 - `player/moves.js` reads the keys and starts a move. `player/casting.js` aims, finds creatures and runs whatever lasts longer than a moment. `player/move-kinds.js` has the ordinary kinds and `player/huge-moves.js` the huge ones.
 - `entities/power-looks.js` draws them. `world/temp-blocks.js` raises blocks and takes them away.

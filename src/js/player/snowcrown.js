@@ -11,7 +11,8 @@
  *     P.caught     id of somebody else's Frost Realm you can't leave, or 0
  *     P.fx.breath  seconds in which a Gloom Domain doesn't drain you, after it knocked you out
  *     P.freed      the realm that knocked you out; it can't hold you a second time
- *     P.fx['rest:frost']   seconds until you can open the next Frost Realm. The kinds garden and gloom have their own
+ *     P.fx['rest:frost']   seconds until you can open the next Frost Realm. The kind garden has its own, and
+ *                          a Gloom Domain never rests
  *   The plant power shares X and C with other looks: `ivy` is poison ivy instead of cold (P.coreIvy), and a realm
  *   of the kind "garden" is its domain, which neither slows nor drains (player/plants.js).
  *   Whoever has the power heals 1 health every two seconds, everywhere.
@@ -48,7 +49,8 @@ import { drainPlayer, unstickPlayer } from './status.js';
 import { aimCreature, aimPlayer, raycastBlock } from './tools.js';
 
 const REACH = 26;
-const REALM_REST = 60;
+/** Seconds until the next realm of a kind can be opened. The owner wants none for the Gloom Domain. */
+const REALM_REST = { frost: 60, garden: 60, gloom: 0 };
 /** Health per second that a Gloom Domain gives its maker for everybody in it, and how many count. */
 const GLOOM_HEAL = 0.25;
 const GLOOM_MOST = 8;
@@ -359,7 +361,7 @@ export function stepSnowcrown(dt) {
   stepCaught(dt);
   const kind = realmOf(playerId())?.kind;
   if (hadKind && hadKind !== kind) {
-    P.fx['rest:' + hadKind] = REALM_REST;
+    P.fx['rest:' + hadKind] = REALM_REST[hadKind];
   }
   hadKind = kind;
 }

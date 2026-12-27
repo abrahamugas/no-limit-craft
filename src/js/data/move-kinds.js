@@ -110,7 +110,7 @@ export const MOVE_KINDS = {
   bloom: { own: 1, wait: 3, dmg: 12, reach: 13 },
   raise: { own: 1, wait: 0 },
   moss: { own: 1, wait: 0, hold: true },
-  gloomdomain: { own: 1, big: 1, wait: 3 },
+  gloomdomain: { own: 1, big: 1, wait: 0 },
   copy: { own: 1, wait: 1.5 },
   shape: { own: 1, wait: 1 },
   revert: { own: 1, wait: 0.5 },

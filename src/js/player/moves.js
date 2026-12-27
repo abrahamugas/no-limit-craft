@@ -149,7 +149,7 @@ export function useMove(slot) {
   const power = strength(owned.level);
   const problem = ALL_KINDS[move.kind](makeCast({ move, info, owned, power }));
   if (problem !== undefined) {
-    startWait(owned, slot, RETRY);
+    startWait(owned, slot, Math.min(RETRY, move.wait));
     if (problem) {
       say(problem);
     }

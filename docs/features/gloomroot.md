@@ -33,7 +33,7 @@
 - **Golems hunt them.** Every 2.5 seconds another Cairnroot climbs out of the ground next to each of the ten nearest enemies, up to four per enemy. Enemies are players who can be hurt, and hostile or angry creatures. These golems hit players too, for 3 damage. They go away with the domain and are not saved.
 - **The moss drains them.** Everybody caught moves at half speed and loses health all the time, peaceful animals too. You get 0.25 health a second for each one inside, counting at most eight.
 - A player who is knocked out starts again at their starting place and is still caught, but the moss leaves them alone for 15 seconds. To get away they can leave the world.
-- The next domain is ready a minute after closing one. Two domains or realms can't overlap. The [energy eye](energy-eye.md) warns before it catches somebody.
+- There is no waiting: H opens the next domain as soon as one is closed. Two domains or realms can't overlap. The [energy eye](energy-eye.md) warns before it catches somebody.
 - It replaced Overgrowth, the huge move before it.
 
 It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/gloom-plan.js`, its golems in `entities/gloom-golems.js` and its look in `entities/realm-look.js`.

@@ -77,10 +77,18 @@ check('everything is back as it was', (await state('hash()')) === before);
 check('its golems go with it', await state(`${golems}.length === 0`));
 await key('KeyH');
 await tick(2);
-check('the next one takes a minute', /ready in \d+ seconds/.test(await said()), [
-  await said(3),
-  await state('P.fx'),
-]);
+check('the next one opens right away', await state('W.realms.length === 1'), await said(3));
+const quick = [];
+for (let press = 0; press < 6; press++) {
+  await tick(1);
+  await key('KeyH');
+  quick.push(await state('W.realms.length'));
+}
+check('H opens and closes it as fast as you press', quick.join('') === '010101', quick);
+await tick(1);
+await key('KeyH');
+await tick(10);
+check('and the world is still as it was', (await state('hash()')) === before);
 
 // ---- somebody else's domain ----
 await arena();

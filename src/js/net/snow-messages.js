@@ -34,7 +34,7 @@ import { startSteal } from './steal-messages.js';
 export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal'];
 const FAR = 75;
 /** Shortest time between two requests of one friend, in milliseconds. */
-const PAUSE = { core: 1000, many: 20000, realm: 1500, ice: 700, steal: 700 };
+const PAUSE = { core: 1000, many: 20000, realm: 1500, gloom: 100, ice: 700, steal: 700 };
 
 const isNumberList = (value) => Array.isArray(value) && value.every(Number.isFinite);
 
@@ -101,7 +101,7 @@ export function handleSnowRequest(from, message) {
   const tell = (text) => netSend({ k: 'tell', to: from, t: text });
   if (gloom) {
     const mayOpen = mayUseMoss(sender);
-    if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'realm'))) {
+    if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'gloom'))) {
       tell(toggleRealm(who, 'gloom'));
     }
     return;
