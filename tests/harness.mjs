@@ -55,7 +55,9 @@ export function serve(folder) {
 /** Runs in the page before any game code: everything works as always, but nothing is painted. */
 function noPainting() {
   for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
-    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    const drawing = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear'];
+    const uploads = ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'generateMipmap'];
+    for (const name of [...drawing, ...uploads]) {
       if (kind?.prototype[name]) {
         kind.prototype[name] = () => {};
       }

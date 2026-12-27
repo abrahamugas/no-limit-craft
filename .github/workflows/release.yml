@@ -9,7 +9,7 @@ name: Test and release
 
 on:
   push:
-    branches: [main, claude/project-thread-gau61t]
+    branches: [main]
     # A version that only changes documents has nothing to test or release.
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
