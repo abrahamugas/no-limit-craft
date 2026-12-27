@@ -8,6 +8,7 @@
  *   Wings carry userData.w (-1 left, +1 right) and Tickler arms carry userData.arm.
  *   A Cairnroot is a pile of stones on four root legs: each stone turns by itself (userData.stone) and two
  *   loose stones circle it (userData.orbit).
+ *   A shadow hand is an arm and fingers whose joints bend (userData.reach: 1 the arm, 2 a finger).
  * Exports: buildCreatureModel.
  * Careful: the order of the limbs matters to the walk animation (bipeds: two legs then two arms;
  *   quads: four legs). Sizes are in blocks before the creature's own scale is applied. The model is
@@ -261,6 +262,45 @@ function buildTickler(key, body, accent, { part, eyes, leg }, group, limbs) {
   }
 }
 
+/** A dark arm that reaches out of the ground, with an open hand. */
+function buildHand(key, skin, glow, tools, group, limbs) {
+  const DEEP = '#0e0a1a';
+  addPart(group, DEEP, 0.62, 0.06, 0.62, 0, 0.03, 0);
+  addPart(group, glow, 0.4, 0.05, 0.4, 0, 0.06, 0);
+  const joint = (parent, x, y, z, reach) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    pivot.userData.reach = reach;
+    parent.add(pivot);
+    limbs.push(pivot);
+    return pivot;
+  };
+  const arm = joint(group, 0, 0, 0, 1);
+  addPart(arm, DEEP, 0.32, 0.4, 0.3, 0, 0.2, 0);
+  addPart(arm, skin, 0.25, 0.5, 0.23, 0, 0.6, 0);
+  addPart(arm, glow, 0.03, 0.55, 0.02, 0.05, 0.55, 0.125);
+  addPart(arm, skin, 0.46, 0.4, 0.18, 0, 1.02, 0);
+  addPart(arm, DEEP, 0.34, 0.26, 0.05, 0, 1.02, 0.1);
+  for (const [x, long] of [
+    [-0.18, 0.26],
+    [-0.06, 0.34],
+    [0.06, 0.32],
+    [0.18, 0.24],
+  ]) {
+    const finger = joint(arm, x, 1.2, 0, 2);
+    addPart(finger, skin, 0.09, long, 0.1, 0, long / 2, 0);
+    const tip = joint(finger, 0, long, 0, 2);
+    addPart(tip, skin, 0.08, long * 0.7, 0.09, 0, long * 0.35, 0);
+    addPart(tip, glow, 0.06, 0.08, 0.06, 0, long * 0.72, 0.02);
+  }
+  const thumb = new THREE.Group();
+  thumb.position.set(0.24, 0.92, 0.02);
+  thumb.rotation.z = -0.9;
+  arm.add(thumb);
+  addPart(thumb, skin, 0.1, 0.3, 0.11, 0, 0.15, 0);
+  addPart(thumb, glow, 0.07, 0.08, 0.07, 0, 0.32, 0.01);
+}
+
 /** A cairn that walks: no arms and no face, only three small lights in the middle stone. */
 function buildCairn(key, stone, root, tools, group, limbs) {
   const MOSS = '#7f8f35';
@@ -353,6 +393,9 @@ export function buildCreatureModel(key) {
   }
   if (type.look === 'tickler') {
     buildTickler(key, body, accent, tools, group, limbs);
+  }
+  if (type.look === 'hand') {
+    buildHand(key, body, accent, tools, group, limbs);
   }
   if (type.look === 'cairn') {
     buildCairn(key, body, accent, tools, group, limbs);

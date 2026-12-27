@@ -57,6 +57,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone         |
 | `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye              |
 | `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends     |
+| `npm run test:strong`        | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands     |
 | `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends |
 | `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it              |
 | `npm run test:school`        | The big school, every class and teacher, battles, older worlds                   |
@@ -199,6 +200,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `models.js`           | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
 | `moss-trap.js`        | Grows a cage of moss around a creature or a player.                                                                                                                      |
 | `servants.js`         | Creatures and players that Gloomroot corrupts: when they turn, whom they serve and how they go free.                                                                     |
+| `shadow-hands.js`     | The dark hands of the shadow power: raising them, and how they go after players.                                                                                         |
 | `servant-look.js`     | The moss that grows on whoever is being corrupted.                                                                                                                       |
 | `particles.js`        | Confetti bursts (hits, pops, explosions) and short words that float up from creatures.                                                                                   |
 | `person-model.js`     | Builds the blocky person shown for other players and for yourself in third person.                                                                                       |
@@ -241,6 +243,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
 | `corruption.js`       | What happens to you in somebody else's moss: being held, turning, watching from a moss body and coming back.                                                                                                   |
 | `golem-burst.js`      | Holding X: all golems burst. Also every hit on another player, after a burst or with Sparkstone.                                                                                                               |
+| `smite.js`            | Attacks of Shadow, Energy and Gloomroot on players, ten times as strong.                                                                                                                                       |
+| `shadow-hands.js`     | The move that calls the hands, and orders for them.                                                                                                                                                            |
 | `hand.js`             | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
 | `ice-actions.js`      | What the ice of a Frost Realm, or the moss of a Gloom Domain, does to creatures and players when it is told to.                                                                                                |
 | `ice-steal.js`        | What the ice may steal: choosing it, taking it out of somebody's things and handing it over.                                                                                                                   |
@@ -314,6 +318,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `steal-messages.js`       | The rules for the ice that steals, and how a thing changes hands safely.                                    |
 | `storm-messages.js`       | The messages of the storm power, and the checks on them.                                                    |
 | `singularity-messages.js` | The messages of Singularity, and the checks on them.                                                        |
+| `shadow-messages.js`      | The messages of the shadow hands and of attacks on players, and the checks on them.                         |
 | `alchemy-messages.js`     | The messages of Alchemy, and the checks on them.                                                            |
 | `sync.js`                 | Three timers that keep friends in step.                                                                     |
 

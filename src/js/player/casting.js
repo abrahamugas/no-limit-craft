@@ -6,6 +6,8 @@
  *     move, info, owned, power   what is used, by which power and how strong
  *     direction, flat            where the camera looks, and the same without up and down
  *     reach, time, dmg           the move's numbers after levels
+ *     near(point, reach), ahead(reach)   creatures around a point or under the crosshair. For Shadow, Energy and
+ *                                Gloomroot also players, see player/smite.js
  *     hit(list, options)         hurt creatures: { dmg, fx, from, towards }, where from is
  *                                the point they fly away from and towards one they are dragged to
  *     look(type, p, options)     show it here and for friends
@@ -25,6 +27,7 @@ import { groundY, isSolid } from '../world/voxels.js';
 import { hitCreatures, targets } from '../entities/creatures.js';
 import { showLook } from '../entities/power-looks.js';
 import { gainXp } from './abilities.js';
+import { friendAhead, friendsNear, smite, strongKey } from './smite.js';
 import { aimCreature, raycastBlock } from './tools.js';
 
 const MOST_HITS = 40;
@@ -84,6 +87,8 @@ export function makeCast({ move, info, owned, power }) {
   }
   flat.normalize();
   const counted = new Set();
+  // Set for the powers that also hit players.
+  const strong = strongKey(owned);
   return {
     move,
     info,
@@ -94,9 +99,29 @@ export function makeCast({ move, info, owned, power }) {
     dmg: (move.dmg || 0) * power,
     reach: move.reach ? move.reach * (0.95 + owned.level * 0.03) : 0,
     time: move.time ? move.time * (0.9 + owned.level * 0.03) : 0,
+    near(point, wide) {
+      const creatures = creaturesNear(point, wide);
+      return strong
+        ? [...friendsNear(point, wide), ...creatures]
+            .sort((a, b) => a.p.distanceToSquared(point) - b.p.distanceToSquared(point))
+            .slice(0, MOST_HITS)
+        : creatures;
+    },
+    ahead(far) {
+      const creature = creatureAhead(far);
+      const friend = strong && friendAhead(far);
+      const nearer = !creature || (friend && friend.t < aimCreature(far).t);
+      return friend && nearer ? friend.m : creature;
+    },
     hit(list, { dmg = move.dmg, fx = move.fx, from = P.p, towards = null } = {}) {
       const targets = list.slice(0, MOST_HITS);
-      hitCreatures(targets, clamp(dmg * power, 0, 25), fx, (creature) => {
+      const damage = clamp(dmg * power, 0, 25);
+      const players = targets.filter((target) => target.peer);
+      if (players.length) {
+        smite(strong, players, damage);
+      }
+      const creatures = players.length ? targets.filter((target) => !target.peer) : targets;
+      hitCreatures(creatures, damage, fx, (creature) => {
         if (towards) {
           // Shorter for creatures that are nearly there, so that they don't fly past.
           const there = towards.clone().sub(creature.p).setY(0);

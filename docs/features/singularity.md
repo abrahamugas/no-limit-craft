@@ -1,15 +1,17 @@
 # Singularity
 
-**What it does.** A power that reaches every player in the world, wherever they are. Only the headmaster can hand it out: "give sam singularity" (the headmaster can take it too). It isn't on the PowerSchool list. It starts at level 1, and like every power only one operator, member or visitor can have it.
+**What it does.** A power over every player in the world: potions, teleporting, dodging and Demons. Only the headmaster can hand it out: "give sam singularity" (the headmaster can take it too). It isn't on the PowerSchool list. It starts at level 1, and like every power only one operator, member or visitor can have it.
 
-| Key | Move              | Does                                                                                   | Wait at level 10 |
-| --- | ----------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| Z   | Potion Table      | Type any potion and who gets it. It works at once, for a minute                        | 4 s              |
-| X   | Marked Teleporter | Give the spot where you stand a name, or send a player to one of your spots            | 3 s              |
-| C   | Future Sight      | For a minute every hit on you misses, and you stand behind whoever tried               | 72 s             |
-| H   | Demon             | Level 10: type a name, and that player has every good effect until they're knocked out | 36 s             |
+| Key | Move              | Does                                                                                     | Wait at level 10 |
+| --- | ----------------- | ---------------------------------------------------------------------------------------- | ---------------- |
+| Z   | Potion Table      | Type any potion and who gets it. Your own works at once; anybody else you touch or punch | 4 s              |
+| X   | Marked Teleporter | Give the spot where you stand a name, or send a player to one of your spots              | 3 s              |
+| C   | Future Sight      | For a minute every hit on you misses, and you stand behind whoever tried                 | 72 s             |
+| H   | Demon             | Level 10: type a name, and that player has every good effect until they're knocked out   | 36 s             |
 
 The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
+
+**Potions for others need a touch.** Somebody else has to be within 30 blocks when you brew it. Then the potion is in your hand for 30 seconds, and the power panel says for whom. Walk into them or punch them and it works, for a minute. After 30 seconds it goes flat. The host checks that you are next to them. Spots and Demons still work at any distance.
 
 **Nobody can refuse** a potion, a teleport or a Demon, not even the headmaster or somebody with the energy eye. Only ghosts (spectators) are left alone. The bad effects can knock somebody out, except in creative mode.
 
@@ -21,6 +23,8 @@ The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 | Flight, unseen by creatures, fireproof, night sight           | Poison, burning (water ends it), dizzy, blind, frozen | Harm (10 health), launch, home |
 
 Frozen lasts at most 4 seconds, with a pause of 10 seconds before somebody can be frozen again, so nobody is held for ever.
+
+**The God Potion** ("god") makes you stronger, faster and able to jump higher, for a minute. It doesn't let you fly and doesn't heal, and as long as it works, shadow attacks do double damage to you: the moves of the shadow power, shadow hands and the shadow teacher. A cure doesn't take that away. "Everything good" is still every good effect.
 
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
 

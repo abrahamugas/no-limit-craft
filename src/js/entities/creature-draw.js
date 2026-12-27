@@ -4,7 +4,7 @@
  * What: copies a creature's simulated state onto its model each frame and animates it.
  * How: position and facing come from the record; the `flags` bits add the status animations (spinning,
  *   dancing sway, tickle wobble, squashed by a pie, frozen stiff). Blobs pulse, floaters bob, wings
- *   flap, a Cairnroot's stones turn and its loose stones circle and strike, Tickler arms wave and legs swing with the distance walked.
+ *   flap, a shadow hand sways and grabs, a Cairnroot's stones turn and its loose stones circle and strike, Tickler arms wave and legs swing with the distance walked.
  * Exports: drawCreature.
  * Careful: this runs for clients too, driven only by what the host sends (position, yaw, size, flags),
  *   so it must not read status timers or anything else that only the host has.
@@ -39,14 +39,14 @@ export function drawCreature(creature, dt, clock) {
   const size = creature.t.s * creature.s;
   const pulse = look === 'blob' && !(flags & GOLD_FLAG) ? 1 + Math.sin(clock * 6 + creature.id) * 0.08 : 1;
   group.scale.set(size / pulse, size * pulse * (pied ? 0.8 : 1), size / pulse);
-  if (look === 'cairn') {
+  if (look === 'cairn' || look === 'hand') {
     // Rise out of the ground once each time the host says so.
     const data = group.userData;
     data.rise = flags & 128 && !data.rose ? 1 : Math.max(0, (data.rise || 0) - dt * 1.4);
     data.rose = flags & 128;
     group.position.y -= data.rise * 1.7 * size;
-    // It walks with a heavy rocking of the whole pile.
-    group.rotation.z += Math.sin(creature.walk * 0.5) * 0.05;
+    // It walks with a heavy rocking of the whole pile. A hand glides.
+    group.rotation.z += look === 'hand' ? 0 : Math.sin(creature.walk * 0.5) * 0.05;
     data.strike = (data.strike || 0) + ((flags & 64 ? 1 : 0) - (data.strike || 0)) * Math.min(1, dt * 14);
   }
   if (look === 'float' && !(flags & GOLD_FLAG)) {
@@ -94,6 +94,15 @@ export function drawCreature(creature, dt, clock) {
         Math.sin(angle) * 0.78 * side * (1 - strike) + strike * 0.95,
       );
       limb.rotation.set(clock * 0.7 * side, clock * 0.5, 0);
+    } else if (limb.userData.reach) {
+      // The arm sways and grabs, the fingers open and close.
+      const strike = group.userData.strike || 0;
+      const sway = frozen ? 0 : Math.sin(clock * (dancing ? 7 : 1.7) + creature.id * 1.3 + i * 0.7);
+      const isArm = limb.userData.reach === 1;
+      limb.rotation.x = isArm ? 0.12 + sway * 0.14 + strike * 0.8 : 0.3 + sway * 0.25 + strike * 0.7;
+      if (isArm) {
+        limb.rotation.z = frozen ? 0 : Math.cos(clock * 1.3 + creature.id) * 0.12;
+      }
     } else if (limb.userData.w) {
       limb.rotation.z = Math.sin(clock * (creature.k === 'bee' ? 40 : 11)) * 0.6 * limb.userData.w;
     } else if (limb.userData.arm) {

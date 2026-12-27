@@ -35,14 +35,15 @@
  *     gift { b block, n amount }                   blocks a guardian collected for you
  *     rootburst { l [[x, y, z], ...] }             the look of golems that burst
  *     thorns { x extra damage }                    your hits on players hurt for a while
- *     struck { d damage, c cause }                 a player or their golems hurt you
+ *     struck { d damage, c cause, s 1 for a shadow attack }   a player or their golems hurt you
  *     out { p peer id }                            the owner removed this player (net/removing.js)
  *     tell { t text }                              the answer to your command
  *     boom { p }                                   show an explosion
  *     mobs { o offset, l last, m rows }            creature positions (see net/sync.js)
  *   Snowcrown's messages are listed in net/snow-messages.js, the storm's in net/storm-messages.js and those of
  *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
- *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js.
+ *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
+ *   the attacks that are stronger against players: net/shadow-messages.js.
  *   From anyone:
  *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
@@ -81,7 +82,13 @@ import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
 import { sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
-import { growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer } from '../player/gloomroot.js';
+import {
+  TRAP_REACH,
+  growForPlayer,
+  raiseForPlayer,
+  orderForPlayer,
+  taskForPlayer,
+} from '../player/gloomroot.js';
 import { friendsRocket } from '../player/rocket-fists.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
 import { isDemon, sendDemons } from '../player/demon.js';
@@ -105,6 +112,7 @@ import {
   handleSingularityAnswer,
   handleSingularityRequest,
 } from './singularity-messages.js';
+import { SHADOW_REQUESTS, handleShadowRequest } from './shadow-messages.js';
 import {
   ALCHEMY_REQUESTS,
   handleAlchemyAnswer,
@@ -304,7 +312,7 @@ function handleHostMessage(message) {
     beThorny(message.x);
   }
   if (message.k === 'struck' && message.to === NET.me && isNumber(message.d)) {
-    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24));
+    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24), message.s === 1);
   }
   if (message.k === 'tell' && message.to === NET.me) {
     say(String(message.t).slice(0, 200));
@@ -425,11 +433,13 @@ function handleGloomroot(from, message, role) {
   const who = { id: from, uid, p: sender.p.clone(), yaw: sender.yaw, role, mayCommand };
   if (message.k === 'grow' && G.mode !== 'adventure') {
     const creature = E.mobs.find((candidate) => candidate.id === message.c);
-    if (creature && creature.p.distanceTo(who.p) < 60) {
+    // The host sees friends a little late, so this is more than their own game allows.
+    const reach = TRAP_REACH + 12;
+    if (creature && creature.p.distanceTo(who.p) < reach) {
       growForPlayer(who, { creature });
     } else if (NET.others.has(message.p) || message.p === NET.me) {
       const prey = everyone().find(({ id }) => id === message.p);
-      if (message.p !== from && prey.p.distanceTo(who.p) < 60) {
+      if (message.p !== from && prey.p.distanceTo(who.p) < reach) {
         growForPlayer(who, { player: message.p });
       }
     } else if (readCell(message.i) && isNumber(message.r)) {
@@ -498,6 +508,9 @@ function handleClientRequest(from, message, role) {
   }
   if (STORM_REQUESTS.includes(message.k)) {
     handleStormRequest(from, message);
+  }
+  if (SHADOW_REQUESTS.includes(message.k)) {
+    handleShadowRequest(from, message, role, hardestHit(from));
   }
   if (['grow', 'unmoss', 'raise', 'task'].includes(message.k)) {
     handleGloomroot(from, message, role);

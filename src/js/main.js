@@ -63,6 +63,7 @@ import { stepServants } from './entities/servants.js';
 import { drawMoss } from './entities/servant-look.js';
 import { stepPlants } from './player/plants.js';
 import { stepAlchemy } from './player/alchemy.js';
+import { stepVial } from './player/singularity.js';
 import { stepGolden } from './player/golden.js';
 import { stepCircles } from './entities/circles.js';
 import { stepFists } from './entities/ground-fists.js';
@@ -311,6 +312,7 @@ function step(dt) {
     stepGolden(dt);
     stepPlayer(own);
     stepEffects(own);
+    stepVial();
     stepAbilities(own);
     stepForm(own);
     stepChallenge(own);

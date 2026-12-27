@@ -80,7 +80,7 @@ const PERSON = { hp: 20, half: 0.3, height: 1.7, eye: 1.6, speed: 1, jump: 1 };
 function creatureAbilities(key) {
   const type = CREATURES[key];
   const extra = CREATURE_EXTRAS[key] || {};
-  const upright = ['biped', 'tickler', 'cairn'].includes(type.look);
+  const upright = ['biped', 'tickler', 'cairn', 'hand'].includes(type.look);
   // Never wider or taller than a doorway needs, except for the really big ones.
   const height = clamp((upright ? 1.6 : 0.95) * type.s, 0.45, 2.6);
   const shoots = extra.shot || type.hos === 2;

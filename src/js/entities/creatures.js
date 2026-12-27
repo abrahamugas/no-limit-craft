@@ -21,9 +21,10 @@
  *   (g is null): entities/crowd.js gives full models to the nearest ones and draws the rest cheaply.
  *   gone is set when a creature is removed, home is a point it keeps close to, wild marks creatures that
  *   appeared by themselves and may vanish again when nobody is near, life is seconds until a training
- *   dummy vanishes (0 for ever).
+ *   dummy or a shadow hand vanishes (0 for ever).
  *   rot is how many seconds moss has worked on it, soul the name of the player inside a moss body, see
- *   entities/servants.js. An owner on any other type than a Cairnroot makes it a servant.
+ *   entities/servants.js. An owner makes it a servant, unless it is a Cairnroot or a shadow hand.
+ *   Shadow hands (entities/shadow-hands.js) are the only owned creatures that ordinary hits hurt.
  *   gold is the hits that a gold statue still takes, 0 for a living creature (entities/gold.js).
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
@@ -56,6 +57,8 @@ import { GOLD_FLAG, chipGold } from './gold.js';
 const SPARK_HITS = 5;
 /** Too heavy, or too much stone, for these. */
 const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire', 'dread'];
+/** The only owned creature that any hit hurts. */
+const isFrail = (creature) => creature.k === 'shadowhand';
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
 
@@ -243,7 +246,7 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
     }
     return;
   }
-  if (creature.owner) {
+  if (creature.owner && !isFrail(creature)) {
     direction = null;
     if (effect === 'spark') {
       damage = creature.t.hp / SPARK_HITS + 0.01;
@@ -292,7 +295,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
     return;
   }
   countHit(creature);
-  if (creature.owner && !isStatue && effect !== 'spark' && !(P.fx.golemNote > 0)) {
+  if (creature.owner && !isFrail(creature) && !isStatue && effect !== 'spark' && !(P.fx.golemNote > 0)) {
     P.fx.golemNote = 8;
     say(
       `That does nothing to a ${creature.k === 'cairnroot' ? 'Cairnroot' : 'servant of the moss'}. Only the Sparkstone pickaxe breaks it, and only the headmaster\u2019s golems know where to dig up Sparkstone.`,

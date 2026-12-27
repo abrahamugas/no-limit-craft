@@ -1,7 +1,7 @@
 /*
  * Using the Gloomroot power.
  *
- * What: C held down grows moss on whatever you look at, X raises two more guardians, Z is Bloomburst.
+ * What: C held down grows moss on whatever you look at and traps any creature or player in sight, X raises two more guardians, Z is Bloomburst.
  *   X held down for two seconds makes all of them burst (golem-burst.js).
  *   H opens the Gloom Domain. Also breaking your own moss, "clear my moss", and telling a guardian what to do.
  * How: stepGloomroot() runs every frame and, while C is held, looks along the crosshair a few times a
@@ -11,7 +11,7 @@
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
  * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss, wantsToLetGo,
- *   taskForAll, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
+ *   taskForAll, namedTask, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
@@ -48,10 +48,15 @@ import { activePower, gainXp } from './abilities.js';
 import { hitFoe, noteUse } from './duel.js';
 import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
+import { friendsNear, smite } from './smite.js';
 import { keysDown, isTyping } from './input.js';
 import { raycastBlock, aimCreature, aimPlayer } from './tools.js';
 
 const REACH = 48;
+/** Traps reach as far as anybody can see. The fog hides everything beyond. */
+export const TRAP_REACH = 128;
+/** See aimCreature(). Somebody who flies far away is tiny and never keeps still. */
+const LOOSE = 0.015;
 const GROW_EVERY = 0.12;
 const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
 
@@ -81,10 +86,12 @@ export function growForPlayer(who, target, radius) {
 }
 
 function growWhereLooking(owned) {
-  const block = raycastBlock(REACH, true);
-  const aimed = aimCreature(REACH);
-  const creature = aimed && (!block || aimed.t < block.t + 0.3) ? aimed.m : null;
-  const friend = aimPlayer(Math.min(REACH, block ? block.t + 0.3 : REACH, creature ? aimed.t : REACH));
+  // Water is no cover: whoever is in it can be seen. But moss grows on top of it.
+  const wall = raycastBlock(TRAP_REACH);
+  const sight = wall ? wall.t + 0.3 : TRAP_REACH;
+  const aimed = aimCreature(sight, LOOSE);
+  const creature = aimed?.m;
+  const friend = aimPlayer(aimed ? aimed.t : sight, LOOSE);
   if (friend) {
     if (NET.client) {
       netSend({ k: 'grow', p: friend.m.id });
@@ -113,6 +120,7 @@ function growWhereLooking(owned) {
     }
     return;
   }
+  const block = raycastBlock(REACH, true);
   if (!block) {
     return;
   }
@@ -280,11 +288,16 @@ const FETCH_OR_STOP =
 /** Changing how they look is an ordinary command. */
 const ABOUT_LOOKS = /^(?:big|small|tiny|giant|huge|fast|slow|normal|little)/i;
 
+/** A task that names golems. Changing how they look is an ordinary command. */
+export function namedTask(raw) {
+  const task = raw.match(TO_ALL)?.[1];
+  return task && !ABOUT_LOOKS.test(task) ? task : null;
+}
+
 /** "golems, get me 100 gold", "tell all my golems to dance", "get me spark stone": the task in it, or null. */
 export function taskForAll(raw) {
-  const task = raw.match(TO_ALL)?.[1];
-  if (task) {
-    return ABOUT_LOOKS.test(task) ? null : task;
+  if (TO_ALL.test(raw)) {
+    return namedTask(raw);
   }
   // Only golems can get Sparkstone, so there is no need to name them.
   const text = raw.toLowerCase();
@@ -405,6 +418,12 @@ export function bloomburst({ move, power, owned, direction }) {
     const push = towards.setY(0).lengthSq() ? towards.normalize() : direction.clone().setY(0).normalize();
     hitCreature(creature, clamp(move.dmg * power, 1, 25), 'shove', push, true);
   }
+  const caught = friendsNear(eye, reach).filter(({ p }) => {
+    const middle = p.clone().setY(p.y + 0.9);
+    const inFan = middle.clone().sub(eye).normalize().dot(direction) > Math.cos(BLOOM_HALF_ANGLE);
+    return (inFan || middle.distanceTo(eye) < 1) && clearPath(eye, middle);
+  });
+  smite('gloomroot', caught, clamp(move.dmg * power, 1, 25));
   // Every blast fills half of the level bar, also when it hits nothing.
   gainXp(owned, Math.ceil(xpForNextLevel(owned.level) / 2));
   const mouth = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4.6 : 0.8);

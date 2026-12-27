@@ -122,6 +122,9 @@ export function drawCreatures(dt, clock) {
       addBox(index++, creature, creature.t.c, 0.95, 0.55, 0.8, 0.35, 0);
       addBox(index++, creature, creature.t.c, 0.7, 0.45, 0.6, 0.85, 0);
       addBox(index++, creature, CAIRN_MOSS, 0.75, 0.12, 0.65, 1.13, 0);
+    } else if (creature.t.look === 'hand') {
+      addBox(index++, creature, creature.t.c, 0.27, 0.9, 0.25, 0.45, 0);
+      addBox(index++, creature, creature.t.c, 0.5, 0.65, 0.2, 1.15, 0);
     } else if (upright) {
       addBox(index++, creature, creature.t.c, 0.55, 1.1, 0.35, 0.6, 0);
       addBox(index++, creature, creature.t.c2, 0.45, 0.42, 0.42, 1.4, 0);

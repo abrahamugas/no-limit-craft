@@ -36,7 +36,7 @@ import { isCloaked, wornSuit } from './body.js';
 import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
 import { ATTACKS } from './duel-attacks.js';
-import { woundFactor } from './effects.js';
+import { shadowFactor, woundFactor } from './effects.js';
 import { sidestep } from './eye.js';
 
 /** Styles of player/duel-attacks.js that don't hurt. */
@@ -252,7 +252,12 @@ function hurt(amount) {
   if (!duel || P.fx.safe > 0 || sidestep({ foe: true }, duel.entry.who, { alone: true })) {
     return;
   }
-  duel.hp -= amount * (1 - (wornSuit()?.def || 0)) * (hasPower('tough') ? 0.5 : 1) * woundFactor();
+  duel.hp -=
+    amount *
+    (1 - (wornSuit()?.def || 0)) *
+    (hasPower('tough') ? 0.5 : 1) *
+    woundFactor() *
+    (duel.entry.key === 'shadow' ? shadowFactor() : 1);
   P.fx.safe = 0.5;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);

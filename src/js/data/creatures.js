@@ -70,10 +70,12 @@ const CREATURE_TABLE = {
   cairnroot: ['Cairnroot', 120, 2.6, '#6f6a5e', '#5a3524', 2, 'cairn', 0, 'cairnroot|guardian|warden'],
   // A player that Gloomroot has corrupted (entities/servants.js).
   mossbody: ['Moss body', 120, 2.8, '#5f6f2a', '#3d4a1f', 1, 'biped', 0, 'moss body'],
+  // Only the shadow power raises these, see entities/shadow-hands.js.
+  shadowhand: ['Shadow hand', 20, 4.2, '#1c1430', '#6a4a9c', 1.3, 'hand', 0, 'shadow hand|dark hand'],
 };
 
 /** Creatures that always belong to a player: no eggs, no spawning by command and never wild. */
-const OWNED = ['cairnroot', 'mossbody'];
+const OWNED = ['cairnroot', 'mossbody', 'shadowhand'];
 
 export const CREATURES = {};
 for (const key in CREATURE_TABLE) {

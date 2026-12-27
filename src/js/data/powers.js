@@ -81,7 +81,7 @@ export const POWERS = {
     c: '#4a3470',
     c2: '#9a7fd0',
     moves: [
-      ['Shadow grab', 'grab'],
+      ['Shadow hands', 'hands'],
       ['Shadow cloak', 'cloak'],
       ['Shadow step', 'blink'],
       ['Total eclipse', 'eclipse'],

@@ -56,6 +56,7 @@ const read = await inside(`const { readPotion, POTION_IDEAS } = ${mod('data/poti
   const of = (text) => (readPotion(text)?.effects || []).slice().sort().join();
   return { speed: of('a potion of speed'), fire: of('fire resistance'), two: of('jump and poison'),
     good: of('everything good') === GOOD.slice().sort().join(), bad: of('all the bad effects') === BAD.slice().sort().join(),
+    god: of('God Potion'), curse: [...GOOD, ...BAD].includes('shadowed'),
     unknown: readPotion('zorble'), empty: readPotion('a potion of'), strange: readPotion('constructor'),
     ideas: POTION_IDEAS.filter((idea) => !readPotion(idea) || readPotion(idea).unknown),
     keys: Object.keys(EFFECTS).filter((key) => !readPotion(key)?.effects.includes(key)),
@@ -63,6 +64,11 @@ const read = await inside(`const { readPotion, POTION_IDEAS } = ${mod('data/poti
 check(
   'potions are read from plain words',
   read.speed === 'speed' && read.fire === 'fireproof' && read.two === 'jump,poison' && read.good && read.bad,
+  read,
+);
+check(
+  'the God Potion is strength, speed and jumping, and weak to shadow',
+  read.god === 'jump,shadowed,speed,strength' && !read.curse,
   read,
 );
 check('every idea and every effect is understood', !read.ideas.length && !read.keys.length, read);
@@ -148,6 +154,21 @@ check(
   'stone skin and glass skin change what hits do to you',
   near(await wound('{ guard: 9 }'), 2, 0.1) && near(await wound('{ fragile: 9 }'), 6.4, 0.1),
 );
+const struck = (effects, shadow) =>
+  inside(`const { beStruck } = ${mod('player/golem-burst.js')};
+    P.effects = ${effects}; P.hp = 20; P.fx.safe = 0; beStruck(4, 'a test', ${shadow}); return 20 - P.hp;`);
+check(
+  'under the God Potion shadow attacks do double damage, others don’t',
+  near(await struck('{ shadowed: 9 }', true), 8, 0.1) &&
+    near(await struck('{ shadowed: 9 }', false), 4, 0.1) &&
+    near(await struck('{}', true), 4, 0.1),
+);
+await arena();
+await run('P.effects = {}');
+await drink('god');
+await run('P.hp = 10; P.fly = true;');
+await tick(20);
+check('it neither heals nor lets you fly', await state('P.hp < 10.8 && !P.fly && P.effects.speed > 0'));
 await arena();
 await run('P.effects = {}');
 await drink('freezing');

@@ -8,7 +8,8 @@
  *   goes down. Slot 3 is the huge move and needs the top level. Each use earns one point and each creature hit earns three, for five creatures at most.
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
- *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, Mimic's in
+ *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, the shadow hands in
+ *   player/shadow-hands.js, Mimic's in
  *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
  *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
  *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
@@ -33,6 +34,7 @@ import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
 import { goldenCircle, groundFist, mendingCircle } from './alchemy.js';
 import { isGolden } from './golden.js';
+import { shadowHands } from './shadow-hands.js';
 import { bloomburst, gloomDomain, raise } from './gloomroot.js';
 import { changeBack, copyLooked } from './form.js';
 import { giantRocket, loadRocket } from './rocket-fists.js';
@@ -51,6 +53,8 @@ const strength = (level) => 0.6 + level * 0.14;
 
 const OWN_KINDS = {
   bloom: bloomburst,
+  // Looked up when used, like those of the plant power.
+  hands: (cast) => shadowHands(cast),
   raise,
   // Looked up when used, like those of the plant power.
   gloomdomain: (cast) => gloomDomain(cast),

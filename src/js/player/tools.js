@@ -10,7 +10,8 @@
  *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, eat a fruit, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
- *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js).
+ *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
+ *   potion in your hand that is for them (singularity.js).
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
@@ -68,6 +69,7 @@ import { rideHit, rideUse } from './storm.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
+import { splash } from './singularity.js';
 import { rocketSlot, shootRocket } from './rocket-fists.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -125,8 +127,11 @@ export function raycastBlock(maxDistance, hitLiquids) {
   return null;
 }
 
-/** The nearest creature under the crosshair within `maxDistance`: { m creature, t distance } or null. */
-export function aimCreature(maxDistance) {
+/**
+ * The nearest creature under the crosshair within `maxDistance`: { m creature, t distance } or null.
+ * `loose` makes aiming easier far away: you may miss by this much more for each block of distance.
+ */
+export function aimCreature(maxDistance, loose = 0) {
   const origin = camera.getWorldPosition(new THREE.Vector3());
   const direction = camera.getWorldDirection(new THREE.Vector3());
   let best = null;
@@ -142,7 +147,11 @@ export function aimCreature(maxDistance) {
     }
     const miss = origin.clone().addScaledVector(direction, along).sub(creature.p);
     miss.y -= halfHeight;
-    if (Math.hypot(miss.x, miss.z) < 0.5 * size + 0.25 && Math.abs(miss.y) < halfHeight + 0.35) {
+    const spare = along * loose;
+    if (
+      Math.hypot(miss.x, miss.z) < 0.5 * size + 0.25 + spare &&
+      Math.abs(miss.y) < halfHeight + 0.35 + spare
+    ) {
       best = creature;
       bestDistance = along;
     }
@@ -150,8 +159,8 @@ export function aimCreature(maxDistance) {
   return best && { m: best, t: bestDistance };
 }
 
-/** The nearest visible friend under the crosshair within `maxDistance`: { m friend, t distance } or null. */
-export function aimPlayer(maxDistance) {
+/** The nearest visible friend under the crosshair within `maxDistance`, as aimCreature(): { m friend, t distance } or null. */
+export function aimPlayer(maxDistance, loose = 0) {
   const origin = camera.getWorldPosition(new THREE.Vector3());
   const direction = camera.getWorldDirection(new THREE.Vector3());
   let best = null;
@@ -163,7 +172,8 @@ export function aimPlayer(maxDistance) {
       continue;
     }
     const miss = origin.clone().addScaledVector(direction, along).sub(centre);
-    if (Math.hypot(miss.x, miss.z) < 0.6 && Math.abs(miss.y) < 1.1) {
+    const spare = along * loose;
+    if (Math.hypot(miss.x, miss.z) < 0.6 + spare && Math.abs(miss.y) < 1.1 + spare) {
       best = { m: friend, t: along };
     }
   }
@@ -226,8 +236,11 @@ export function hit() {
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
-  if (friend && (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx))) {
-    return;
+  if (friend) {
+    const splashed = splash(friend.m);
+    if (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx) || splashed) {
+      return;
+    }
   }
   if (aimed && (!target || aimed.t < target.t + 0.3)) {
     hitCreature(

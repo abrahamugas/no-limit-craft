@@ -6,7 +6,8 @@
  * How: every function gets the cast from player/casting.js. It returns nothing when the move happened, or a
  *   message when there was nothing to do; then the player may try again at once.
  * Exports: KINDS, columnCells, appearBeside, rollWave, standingY.
- * Careful: hurt creatures only through cast.hit(). Moves never change the world for good: anything built
+ * Careful: hurt creatures only through cast.hit(). The kinds of Shadow and Energy find their targets with cast.near()
+ *   and cast.ahead(), because those powers hit players too (player/smite.js). Moves never change the world for good: anything built
  *   goes through raiseBlocks() (world/temp-blocks.js) and disappears again. Adventure mode allows no
  *   building, so there a cage only holds and walls, bridges and towers say why they can't.
  */
@@ -121,10 +122,10 @@ export const KINDS = {
     look('ring', P.p, { s: reach });
     hit(creaturesNear(P.p, reach));
   },
-  chain({ hit, look, reach }) {
+  chain({ hit, look, reach, near, ahead }) {
     let from = P.p.clone();
     from.y += 1.2;
-    let target = creatureAhead(reach) || creaturesNear(P.p, reach * 0.5)[0];
+    let target = ahead(reach) || near(P.p, reach * 0.5)[0];
     if (!target) {
       return 'There is no creature close enough.';
     }
@@ -136,7 +137,7 @@ export const KINDS = {
       const way = to.clone().sub(from);
       look('beam', from, { v: way.clone().normalize(), s: way.length(), d: 0.45 });
       from = to;
-      target = creaturesNear(to, 7).find((creature) => !done.has(creature));
+      target = near(to, 7).find((creature) => !done.has(creature));
     }
     hit([...done]);
   },
@@ -250,11 +251,11 @@ export const KINDS = {
   },
 
   // ---- around you ----
-  repel({ hit, look, reach, time }) {
+  repel({ hit, look, reach, time, near }) {
     look('dome', P.p, { s: reach * 0.7, d: time, follow: true });
     keepGoing(time, 0.5, () => {
       keepSafe(0.6);
-      hit(creaturesNear(P.p, reach));
+      hit(near(P.p, reach));
     });
   },
   orbit({ hit, look, reach, time }) {

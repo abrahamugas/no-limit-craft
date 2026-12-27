@@ -15,17 +15,17 @@
  * Exports: assignTask, joinTask, performForGuardian, digCells.
  * Careful: host only. World commands still need permission (speaker.mayCommand), because members may not
  *   use commands until somebody allows it. Building and digging also need a mode that allows building.
- *   Guardians never attack players.
+ *   Cairnroots never attack players when told to. Shadow hands do, and always go for them first.
  */
 import { WORLD_Y } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS, LOG } from '../data/blocks.js';
 import { SPARKSTONE } from '../data/blocks.js';
-import { otherPlayers } from '../net/link.js';
+import { everyone, otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock, onLand } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
-import { tellPlayer, hasEnemy } from '../entities/guardians.js';
+import { tellPlayer, hasEnemy, nameFor } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 import { findTarget } from '../player/eye.js';
 import { normalize, splitCommands, findCreatureKey, findCount, findBlock, findItem } from './parse.js';
@@ -178,6 +178,9 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
     return { jobs: [{ do: 'stay' }] };
   }
   if (/\b(trap|catch|capture|cage)\b/.test(text) && (kind || ANY_CREATURE.test(text))) {
+    if (guardian.k === 'shadowhand') {
+      return { error: 'Hands can\u2019t grow moss. Tell them to attack it.' };
+    }
     if (!mayChangeBlocks) {
       return { error: 'Moss can\u2019t grow in adventure mode.' };
     }
@@ -197,7 +200,14 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
       otherPlayers().some((player) => text.includes(player.name.toLowerCase())) ||
       /\b(me|players?)\b/.test(text)
     ) {
-      return { error: 'Cairnroots don\u2019t attack players.' };
+      if (guardian.k !== 'shadowhand') {
+        return { error: 'Cairnroots don\u2019t attack players.' };
+      }
+      // They go after players anyway. This is about whom first.
+      const wanted = everyone().find(
+        ({ id }) => id !== speaker.id && text.includes(NET.others.get(id)?.name.toLowerCase() ?? '\n'),
+      );
+      return { jobs: [wanted ? { do: 'hunt', player: wanted.id } : { do: 'guard' }] };
     }
     const justFight = /^\w+( now| them| it| something| stuff)?$/.test(text);
     if (kind || justFight || ANY_CREATURE.test(text)) {
@@ -289,7 +299,7 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
 
 /** "make them dance", "golems dance", "all of you dance": in the box it is clear who is meant. */
 const NAMED =
-  /^\s*(?:please\s+)?(?:(?:tell|make|have|let|ask|order|get|i want|i need|can|could|will)\s+)?(?:all\s+)?(?:(?:of\s+)?(?:(?:my|the|these|those)\s+)?(?:golems|guardians|cairn ?roots)|(?:of\s+)?(?:them|you)(?:\s+(?:all|guys))?|every(?:one|body)|y'?all)\b\s*[,:]?\s*(?:(?:to|should|must|will|please|now|all|go and)\s+)*(\S.*)$/i;
+  /^\s*(?:please\s+)?(?:(?:tell|make|have|let|ask|order|get|i want|i need|can|could|will)\s+)?(?:all\s+)?(?:(?:of\s+)?(?:(?:my|the|these|those)\s+)?(?:golems|guardians|cairn ?roots|(?:shadow |dark )?hands)|(?:of\s+)?(?:them|you)(?:\s+(?:all|guys))?|every(?:one|body)|y'?all)\b\s*[,:]?\s*(?:(?:to|should|must|will|please|now|all|go and)\s+)*(\S.*)$/i;
 /** Changing how they look is an ordinary command. */
 const ABOUT_LOOKS = /^(?:big|small|tiny|giant|huge|fast|slow|normal|little)/i;
 
@@ -348,7 +358,8 @@ export function assignTask(guardians, raw, speaker, all = false) {
     .slice(0, 6)
     .map((part, i) => ({ part, shared: { later: i > 0 } }));
   const task = { parts, speaker, team: guardians.length, id: Math.random() };
-  if (all) {
+  // Nothing joins the hands later.
+  if (all && guardians[0].k !== 'shadowhand') {
     groupTasks.set(speaker.uid, task);
   }
   const results = guardians.map((guardian, place) => giveJobs(guardian, place, task));
@@ -358,7 +369,8 @@ export function assignTask(guardians, raw, speaker, all = false) {
     // The command itself has an answer, and it may turn out that they can't do it.
     return '';
   }
-  return error || (started > 1 ? `${started} of your Cairnroots are on it.` : 'Your Cairnroot is on it.');
+  const name = nameFor(guardians[0], started);
+  return error || (started > 1 ? `${started} of your ${name} are on it.` : `Your ${name} is on it.`);
 }
 
 /** A new one from the moss helps with what all the others are still doing. */
@@ -397,7 +409,7 @@ export async function performForGuardian(guardian, { raw, text, speaker }) {
   if (!(isMe && (await askAI(raw, here.p, runHere)))) {
     tellPlayer(
       speaker.id,
-      'Cairnroots don\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.',
+      `Your ${nameFor(guardian, 2)} don\u2019t understand that. Try: attack the zombies, get me 5 gold, follow me, build a tower.`,
     );
   }
 }

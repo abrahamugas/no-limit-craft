@@ -292,10 +292,12 @@ await value(
   host,
   `${guards}.filter((c) => c.owner !== window.__nlc.store.player).forEach((c) => c.p.set(204, 61, 201)) || 1`,
 );
+// Each golem does more than an ordinary player's full health.
+await value(host, '(m.P.hp = 5000) && (m.P.fx.safe = 0, 1)');
 await say(friend, 'golems, burst');
 check(
   'bursting golems hurt the other player and are gone',
-  (await until(host, 'm.P.hp < 20')) &&
+  (await until(host, 'm.P.hp <= 4970')) &&
     (await until(friend, `!${guards}.some((c) => c.owner === window.__nlc.store.player)`)),
   await value(host, 'm.P.hp'),
 );

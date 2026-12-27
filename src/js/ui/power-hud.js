@@ -17,6 +17,7 @@ import { isSlowByHand, slowText, toggleSlowTime } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
+import { vialText } from '../player/singularity.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox } from './ice-box.js';
 import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
@@ -191,6 +192,7 @@ export function updatePowerHud() {
     rideText(),
     rocketText(),
     sightText(),
+    vialText(),
   ]
     .filter(Boolean)
     .join('\n');

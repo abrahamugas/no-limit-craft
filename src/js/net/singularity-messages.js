@@ -3,7 +3,7 @@
  *
  * What: what a friend's game may ask the host for, and what the host answers.
  * How: from a client to the host:
- *     brew { t peer id, l effect keys, n name }   a potion for this player
+ *     brew { t peer id, l effect keys, n name }   a potion for this player, whom I am touching
  *     send { t peer id, p [x, y, z], n name }     send this player to one of my marks
  *     demon { t player id, v 1 or 0 }             make this player a Demon, or end it (the headmaster may end it too)
  *     foresaw { t peer id }                       this player tried to hit me, and I am behind them
@@ -14,7 +14,7 @@
  *     demon { to, n who, v 1 or 0 }               you are one now, or not any more
  *     shaken { to, l peer ids }                   as for the storm power: your hits hurt these for a moment
  * Exports: SINGULARITY_REQUESTS, handleSingularityRequest, handleSingularityAnswer.
- * Careful: these reach any player anywhere and can't be refused, so the sender's claim on the power is all that protects
+ * Careful: all but potions reach any player anywhere, and they can't be refused, so the sender's claim on the power is all that protects
  *   them. It is checked against the host's own list (ownsPower), which only a headmaster's command can fill for this power. messages.js
  *   has already checked that the sender is at least a member, and that answers come from the host.
  */

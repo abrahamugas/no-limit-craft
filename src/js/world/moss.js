@@ -55,7 +55,8 @@ export const mayGrowInto = (x, y, z, players) =>
 export function placeMoss(owner, cells, trap = 0) {
   let count = 0;
   for (const index of cells) {
-    if (W.moss.has(index) || W.moss.size >= MAX_MOSS) {
+    // A trap always closes, however much moss there is already.
+    if (W.moss.has(index) || (!trap && W.moss.size >= MAX_MOSS)) {
       continue;
     }
     W.moss.set(index, { o: owner, b: readCell(index), t: trap });

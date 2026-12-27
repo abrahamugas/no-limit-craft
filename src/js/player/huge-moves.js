@@ -6,7 +6,8 @@
  *   a message when there was nothing to do.
  * Exports: HUGE_KINDS.
  * Careful: they change nothing for good either. Blocks they raise go away again, and where building isn't
- *   allowed the same move happens without them. They never hurt players.
+ *   allowed the same move happens without them. Only those of Shadow and Energy hurt players, whom
+ *   they find with cast.near() (player/smite.js).
  */
 import { rnd } from '../core/utils.js';
 import { P } from '../core/state.js';
@@ -98,13 +99,13 @@ export const HUGE_KINDS = {
       hit(creaturesNear(P.p, reach));
     });
   },
-  eclipse({ hit, look, reach, time }) {
+  eclipse({ hit, look, reach, time, near }) {
     look('dome', P.p, { s: reach * 0.7, d: time, follow: true });
     look('swirl', P.p, { s: 5, d: time, follow: true });
     P.fx.cloak = Math.max(P.fx.cloak || 0, time);
-    keepGoing(time, 1.2, () => hit(creaturesNear(P.p, reach)));
+    keepGoing(time, 1.2, () => hit(near(P.p, reach)));
   },
-  overload({ hit, look, reach, time }) {
+  overload({ hit, look, reach, time, near }) {
     keepGoing(time, 0.25, () => {
       const ahead = camera.getWorldDirection(new THREE.Vector3());
       const from = P.p.clone();
@@ -116,7 +117,7 @@ export const HUGE_KINDS = {
       }
       look('ray', from.clone().addScaledVector(ahead, 2.2), { v: ahead, s: length - 2, d: 0.4 });
       hit(
-        creaturesNear(from, reach).filter((creature) => {
+        near(from, reach).filter((creature) => {
           const way = creature.p.clone().sub(from);
           way.y += 0.6 * creature.t.s * creature.s;
           const along = way.dot(ahead);

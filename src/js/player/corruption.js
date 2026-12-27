@@ -37,7 +37,8 @@ const REST_SECONDS = 15;
 /** Moss is about to close around you. The energy eye gives you a moment to get away. */
 export function beSnared(name) {
   seeComing(name, () => {
-    if (!playerIsTarget() || P.moss) {
+    // Also in creative mode: moss holds everybody but ghosts and statues.
+    if (G.mode === 'spectator' || P.gold || P.turned || P.moss) {
       return;
     }
     if (NET.client) {
@@ -50,6 +51,9 @@ export function beSnared(name) {
 
 /** The cage has grown. */
 export function beMossed({ cell, trap, pin, name }) {
+  // Out of a storm cloud or off a serpent first.
+  clearStorm();
+  P.fly = false;
   P.moss = { cell, trap, pin, name, seen: false, waited: 0 };
   P.p.copy(pin);
   P.v.set(0, 0, 0);

@@ -107,6 +107,7 @@ export const MOVE_KINDS = {
   bastion: { big: 1, dmg: 6, reach: 9, time: 12, fx: 'shove', block: 'stone', says: 'a fort that heals you' },
   rally: { big: 1, dmg: 0, reach: 24, time: 18, fx: 'charm', says: 'every creature nearby fights for you' },
 
+  hands: { own: 1, wait: 5, dmg: 4, reach: 4.5, fx: 'freeze' },
   bloom: { own: 1, wait: 3, dmg: 12, reach: 13 },
   raise: { own: 1, wait: 0 },
   moss: { own: 1, wait: 0, hold: true },

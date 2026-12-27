@@ -158,6 +158,7 @@ export function beginPlaying(world) {
     wins: cleanWins(own.wins),
     start: own.start || null,
     effects: {},
+    vial: null,
     marks: cleanMarks(own.marks),
   });
   S.third = false;
@@ -376,8 +377,8 @@ export function saveWorld() {
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
-      // Those of a Gloom Domain go with it, and the domain isn't saved. Players in a moss body are free next time.
-      ...E.mobs.filter((creature) => creature.owner && !creature.domain && !creature.soul),
+      // Those of a Gloom Domain go with it, and the domain isn't saved. Shadow hands don't stay either. Players in a moss body are free next time.
+      ...E.mobs.filter((creature) => creature.owner && !creature.life && !creature.domain && !creature.soul),
     ].map((creature) => [
       creature.was || creature.k,
       +creature.p.x.toFixed(1),
