@@ -14,6 +14,7 @@
  */
 import { DIMENSIONS } from '../data/dimensions.js';
 import { CREATURES } from '../data/creatures.js';
+import { DEMON_SECONDS } from '../data/effects.js';
 
 const WORLD_FIELDS = [
   ...['name', 'terrain', 'mode', 'seed', 'size', 'school', 'schoolHoles', 'custom', 'weapons', 'time'],
@@ -108,12 +109,16 @@ function cleanClaims(claims) {
   );
 }
 
-/** [[player id, name], ...], see player/demon.js. */
+/** [[player id, name, seconds left], ...], see player/demon.js. Older worlds have no seconds: those start now. */
 export const cleanDemons = (rows) =>
   list(rows)
     .filter((row) => Array.isArray(row) && Number.isSafeInteger(row[0]))
     .slice(0, 200)
-    .map(([uid, name]) => [uid, String(name ?? '').slice(0, 16)]);
+    .map(([uid, name, left]) => [
+      uid,
+      String(name ?? '').slice(0, 16),
+      Number.isFinite(left) ? Math.max(0, Math.min(DEMON_SECONDS, left)) : DEMON_SECONDS,
+    ]);
 
 /** `theirs`, with everything that differs between `base` and `mine` put on top. */
 function mergeMaps(base, mine, theirs) {

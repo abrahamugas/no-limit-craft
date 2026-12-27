@@ -11,8 +11,8 @@
  *     undemon {}                                  I was knocked out, or gave up being a Demon (anybody may send this)
  *   from the host:
  *     potion { to, l, n, b who from }   sent { to, p, n, b who from }   held { to, n who }
+ *     demons { l: [[player id, name, seconds left], ...] }      all Demons, see player/demon.js
  *     contract { to, i number, n, b who from }     will you let them send you there? (player/contracts.js)
- *     demons { l: [[player id, name], ...] }      all Demons, see player/demon.js
  *     demon { to, n who, v 1 or 0 }               you are one now, or not any more
  *     shaken { to, l peer ids }                   as for the storm power: your hits hurt these for a moment
  * Exports: SINGULARITY_REQUESTS, handleSingularityRequest, handleSingularityAnswer.
@@ -23,7 +23,7 @@
 import { WORLD_Y } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
-import { cleanEffects } from '../data/effects.js';
+import { limitPotion } from '../data/effects.js';
 import { MAX_LEVEL } from '../data/powers.js';
 import { ownsPower } from '../player/claims.js';
 import { receiveContract, settleContract } from '../player/contracts.js';
@@ -100,8 +100,8 @@ export function handleSingularityAnswer(message) {
     return;
   }
   const by = text(message.b, 16);
-  if (message.k === 'potion' && cleanEffects(message.l).length) {
-    bePotioned(by, cleanEffects(message.l), text(message.n, 40));
+  if (message.k === 'potion' && limitPotion(message.l).length) {
+    bePotioned(by, limitPotion(message.l), text(message.n, 40));
   }
   if (message.k === 'contract' && Number.isSafeInteger(message.i)) {
     receiveContract(message.i, by, text(message.n, 20));

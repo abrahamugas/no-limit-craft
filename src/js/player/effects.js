@@ -10,9 +10,8 @@
  *     player/movement.js       speed, slow, jump, heavy, dizzy keys
  *     player/status.js         guard and fragile (woundFactor)
  *     entities/creatures.js and player/golem-burst.js   strength and weak (hitFactor)
- *     player/golem-burst.js and player/duel.js   shadowed (shadowFactor)
  *     player/body.js hidden    player/block-effects.js fireproof    world/sky.js sight    ui/hud.js blind
- * Exports: POTION_SECONDS, hasEffect, speedFactor, jumpFactor, hitFactor, woundFactor, shadowFactor,
+ * Exports: POTION_SECONDS, hasEffect, speedFactor, jumpFactor, hitFactor, woundFactor,
  *   giveEffects, clearEffects,
  *   stepEffects, shownEffects.
  * Careful: effects run in the game of whoever has them. Nobody loses health in creative mode. The harmful ones must
@@ -51,8 +50,6 @@ export const jumpFactor = () => (hasEffect('jump') ? 2.2 : 1);
 export const hitFactor = () => (hasEffect('strength') ? 1.8 : 1) * (hasEffect('weak') ? 0.5 : 1);
 /** What hits do to you. */
 export const woundFactor = () => (hasEffect('guard') ? 0.5 : 1) * (hasEffect('fragile') ? 1.6 : 1);
-/** What shadow attacks do to you, on top of that. */
-export const shadowFactor = () => (hasEffect('shadowed') ? 2 : 1);
 
 const AT_ONCE = {
   heal: () => heal(1000),

@@ -37,7 +37,6 @@ export function handleShadowRequest(from, message, role, hardest) {
         { id: from, p: sender.p, name: sender.name },
         message.l.slice(0, 40),
         clamp(+message.d || 0, 0, hardest),
-        message.w,
       );
     }
     return;

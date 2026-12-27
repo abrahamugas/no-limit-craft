@@ -52,23 +52,25 @@ check(
 
 // ---- reading potions ----
 const read = await inside(`const { readPotion, POTION_IDEAS } = ${mod('data/potions.js')};
-  const { EFFECTS, GOOD, BAD, cleanEffects } = ${mod('data/effects.js')};
+  const { EFFECTS, GOOD, BAD, cleanEffects, limitPotion } = ${mod('data/effects.js')};
   const of = (text) => (readPotion(text)?.effects || []).slice().sort().join();
   return { speed: of('a potion of speed'), fire: of('fire resistance'), two: of('jump and poison'),
-    good: of('everything good') === GOOD.slice().sort().join(), bad: of('all the bad effects') === BAD.slice().sort().join(),
-    god: of('God Potion'), curse: [...GOOD, ...BAD].includes('shadowed'),
+    bad: of('all the bad effects') === BAD.slice().sort().join(),
+    all: ['God Potion', 'super', 'a super potion', 'ultimate', 'everything good', 'all good effects', 'the best potion', 'luck', 'op',
+      'speed jump strength'].filter((text) => !readPotion(text)?.tooMuch),
+    superSpeed: of('super speed'), limited: limitPotion([...GOOD, 'poison']).join(),
     unknown: readPotion('zorble'), empty: readPotion('a potion of'), strange: readPotion('constructor'),
     ideas: POTION_IDEAS.filter((idea) => !readPotion(idea) || readPotion(idea).unknown),
     keys: Object.keys(EFFECTS).filter((key) => !readPotion(key)?.effects.includes(key)),
     clean: cleanEffects(['speed', 'speed', 'toString', 4, 'nope']).join() };`);
 check(
   'potions are read from plain words',
-  read.speed === 'speed' && read.fire === 'fireproof' && read.two === 'jump,poison' && read.good && read.bad,
+  read.speed === 'speed' && read.fire === 'fireproof' && read.two === 'jump,poison' && read.bad,
   read,
 );
 check(
-  'the God Potion is strength, speed and jumping, and weak to shadow',
-  read.god === 'jump,shadowed,speed,strength' && !read.curse,
+  'no potion does everything, whatever it is called',
+  !read.all.length && read.superSpeed === 'speed' && read.limited === 'speed,jump,poison',
   read,
 );
 check('every idea and every effect is understood', !read.ideas.length && !read.keys.length, read);
@@ -155,23 +157,16 @@ check(
   'stone skin and glass skin change what hits do to you',
   near(await wound('{ guard: 9 }'), 2, 0.1) && near(await wound('{ fragile: 9 }'), 6.4, 0.1),
 );
-const struck = (effects, shadow) =>
-  inside(`const { beStruck } = ${mod('player/golem-burst.js')};
-    P.effects = ${effects}; P.hp = 20; P.fx.safe = 0; beStruck(4, 'a test', ${shadow}); return 20 - P.hp;`);
+await arena();
+await run('P.effects = {}');
+await drink('super');
 check(
-  'under the God Potion shadow attacks do double damage, others don’t',
-  near(await struck('{ shadowed: 9 }', true), 8, 0.1) &&
-    near(await struck('{ shadowed: 9 }', false), 4, 0.1) &&
-    near(await struck('{}', true), 4, 0.1),
+  'the Potion Table refuses them',
+  !(await closed()) &&
+    /No potion does everything/.test(await page.textContent('#modal')) &&
+    !(await state('Object.keys(P.effects).length')),
 );
-await arena();
-await run('P.effects = {}');
-await drink('god');
-await run('P.hp = 10; P.fly = true;');
-await tick(20);
-check('it neither heals nor lets you fly', await state('P.hp < 10.8 && !P.fly && P.effects.speed > 0'));
-await arena();
-await run('P.effects = {}');
+await press('Back to game');
 await drink('freezing');
 const held = await state('P.fx.freeze');
 await run('P.fx.freeze = 0');
@@ -366,8 +361,8 @@ check(
 );
 await tick(1300);
 check(
-  'it doesn’t end by itself',
-  /Demon/.test(await state(`document.querySelector('#effects').textContent`)),
+  'it goes on, and the screen shows the time left',
+  /Demon 8:5\d/.test(await state(`document.querySelector('#effects').textContent`)),
 );
 await arena();
 await spawn('sheep', 200.5, 203);
@@ -385,6 +380,18 @@ await press('Make a Demon');
 await inside(`const { drainPlayer } = ${mod('player/status.js')}; drainPlayer(50, 'a test');`);
 await tick(2);
 check('being knocked out ends it', !(await state('G.world.demons.length')));
+// From a world of an older version, without seconds.
+await run('G.world.demons = [[window.__nlc.store.player, "x"]]');
+await tick(1);
+check('ten minutes are the most', near(await state('G.world.demons[0][2]'), 600, 3));
+await run('G.world.demons[0][2] = 1');
+await tick(10);
+check('it is not over early', await state('G.world.demons.length === 1'));
+await tick(12);
+check(
+  'it ends by itself',
+  !(await state('G.world.demons.length')) && /not a Demon any more/.test(await said()),
+);
 
 // ---- how it looks ----
 const looks =

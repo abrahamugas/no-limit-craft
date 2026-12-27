@@ -28,7 +28,7 @@ import { say } from '../ui/log.js';
 import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
 import { isDemon } from './demon.js';
-import { hitFactor, shadowFactor } from './effects.js';
+import { hitFactor } from './effects.js';
 import { seeComing } from './eye.js';
 
 export const BURST_HOLD = 2;
@@ -121,19 +121,19 @@ export function golemBurstText(held) {
 
 // ---- hits on players ----
 
-/** Host: hurt a player, who can be anywhere. `cause` finishes "You were bonked by ...". `shadow`: a shadow attack. */
-export function strike(peerId, damage, cause, shadow = false) {
+/** Host: hurt a player, who can be anywhere. `cause` finishes "You were bonked by ...". */
+export function strike(peerId, damage, cause) {
   if (peerId === NET.me) {
-    beStruck(damage, cause, shadow);
+    beStruck(damage, cause);
   } else {
-    netSend({ k: 'struck', to: peerId, d: damage, c: cause, ...(shadow ? { s: 1 } : {}) });
+    netSend({ k: 'struck', to: peerId, d: damage, c: cause });
   }
 }
 
-export function beStruck(damage, cause, shadow = false) {
+export function beStruck(damage, cause) {
   seeComing(cause, () => {
     burst(P.p, THORN_COLORS, 14, 4);
-    hurtPlayer(damage * (shadow ? shadowFactor() : 1), cause);
+    hurtPlayer(damage, cause);
   });
 }
 

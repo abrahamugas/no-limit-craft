@@ -41,7 +41,7 @@ import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities
 import { stepPlayer } from './player/movement.js';
 import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
-import { isDemon } from './player/demon.js';
+import { isDemon, stepDemons } from './player/demon.js';
 import { stepKeepPowers } from './ui/keep-powers.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight } from './player/body.js';
@@ -314,6 +314,7 @@ function step(dt) {
     stepGolden(dt);
     stepPlayer(own);
     stepEffects(own);
+    stepDemons(dt);
     stepVial();
     stepAbilities(own);
     stepForm(own);
