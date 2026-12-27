@@ -338,7 +338,7 @@ export async function runIceOrder(raw, isAnswer) {
   const text = normalize(raw.slice(0, 120)).replace(/^(ice|moss)[, ]+/, '');
   const realm = ownRealm('gloom') || ownRealm();
   if (!realm) {
-    say('That only works inside your own open realm.');
+    say('The ice only listens inside your own Frost Realm. Press C to open it.');
     return;
   }
   const { kind } = realm;

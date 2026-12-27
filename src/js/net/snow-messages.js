@@ -61,7 +61,7 @@ const mayUseMoss = (sender) =>
 
 /** The ice of their Frost Realm, or the moss of their Gloom Domain, does something or steals. */
 function handleRealmOrder(from, sender, who, message, mayUseIce) {
-  const kind = realmOf(who.uid)?.kind;
+  const kind = realmOf(who.uid)?.kind || 'frost';
   if (!((kind === 'frost' && mayUseIce) || (kind === 'gloom' && mayUseMoss(sender)))) {
     return;
   }

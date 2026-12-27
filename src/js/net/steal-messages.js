@@ -89,7 +89,7 @@ export function startSteal(who, name, victimId, words) {
   const { word } = matterOf(realm?.kind);
   const inside = (p) => realm && p.distanceTo(realm.p) < realm.r;
   if (!inside(who.p)) {
-    return 'That only works inside your own realm.';
+    return `The ${word} only steals inside your own ${word === 'moss' ? 'Gloom Domain' : 'Frost Realm'}.`;
   }
   const local = victimId === NET.me;
   const victim = local ? { name: nickname(), p: P.p, mode: G.mode } : NET.others.get(victimId);
