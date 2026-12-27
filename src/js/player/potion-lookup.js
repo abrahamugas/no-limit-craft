@@ -9,7 +9,7 @@
  * Careful: the typed text is passed on as data, and only effects from data/effects.js come back.
  */
 import { askForJson } from '../core/claude.js';
-import { EFFECTS, cleanEffects } from '../data/effects.js';
+import { EFFECTS, MOST_GOOD, limitPotion } from '../data/effects.js';
 import { readPotion } from '../data/potions.js';
 
 const MOST_EFFECTS = 4;
@@ -21,7 +21,7 @@ const buildPrompt = (
 
 If it means nothing in any language, such as random letters: {"answer":"not a word"}. An obvious misspelling of a real word counts as that word.
 If it is sexual, hateful, or about real drugs or alcohol: {"answer":"no"}.
-Otherwise: {"answer":"potion","effects":[1 to ${MOST_EFFECTS} keys]}. Pick the effects that come closest to what such a potion would really do, whether that is good or bad for whoever drinks it.
+Otherwise: {"answer":"potion","effects":[1 to ${MOST_EFFECTS} keys]}. Pick the effects that come closest to what such a potion would really do, whether that is good or bad for whoever drinks it. At most ${MOST_GOOD} that are good for them.
 
 Effects: ${Object.entries(EFFECTS)
   .map(([key, { says }]) => `${key} (${says})`)
@@ -38,7 +38,7 @@ function readAnswer(value, n) {
   if (value?.answer === 'no') {
     return { message: 'That one isn\u2019t for this game. Try another potion.' };
   }
-  const effects = value?.answer === 'potion' ? cleanEffects(value.effects).slice(0, MOST_EFFECTS) : [];
+  const effects = value?.answer === 'potion' ? limitPotion(value.effects).slice(0, MOST_EFFECTS) : [];
   return effects.length ? { potion: { n, effects } } : null;
 }
 
@@ -51,6 +51,12 @@ export async function lookUpPotion(text) {
   const { n, effects } = found;
   if (found.flying) {
     return { message: 'No potion can make anybody fly. Try \u201chigh jump\u201d.' };
+  }
+  if (found.tooMuch) {
+    return {
+      message:
+        'No potion does everything at once. Choose one or two good things, like \u201cspeed\u201d or \u201cstrength\u201d.',
+    };
   }
   if (!found.unknown) {
     return { potion: { n, effects } };

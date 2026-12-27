@@ -5,9 +5,9 @@
  * How: EFFECTS[key] is { n name, c colour, good, says }. An effect lasts a number of seconds. The ones with `once`
  *   happen in a moment instead. player/effects.js carries them out for the local player and is the place to look for
  *   what each one changes.
- *   `price` marks what a good potion costs you: a Demon neither has nor gives it, and a cure leaves it.
+ *   Only a Demon has more than MOST_GOOD good effects at once from one thing: limitPotion() cuts a potion down.
  *   GOOD are the effects of a Demon, BAD those that a Demon's hit gives.
- * Exports: EFFECTS, GOOD, BAD, cleanEffects.
+ * Exports: EFFECTS, GOOD, BAD, MOST_GOOD, DEMON_SECONDS, cleanEffects, limitPotion.
  * Careful: keys are sent to friends, so never rename them. To add one: a line here, words for it in data/potions.js,
  *   and what it does in player/effects.js.
  */
@@ -31,8 +31,6 @@ export const EFFECTS = {
   fragile: { n: 'Glass skin', c: '#cfe9ee', says: 'more damage from hits' },
   stuck: { n: 'Stuck', c: '#9fdcf2', once: 1, says: 'frozen to the spot for a few seconds' },
 
-  shadowed: { n: 'Weak to shadow', c: '#6a4a9c', price: 1, says: 'shadow attacks do double damage' },
-
   heal: { n: 'Full health', c: '#ff5f7a', once: 1, good: 1, says: 'full health at once' },
   cure: { n: 'Cure', c: '#f3efff', once: 1, good: 1, says: 'takes every bad effect away' },
   harm: { n: 'Harm', c: '#8a1f2d', once: 1, says: 'half of their health gone at once' },
@@ -41,9 +39,7 @@ export const EFFECTS = {
 };
 
 const lasting = (good) =>
-  Object.keys(EFFECTS).filter(
-    (key) => !!EFFECTS[key].good === good && !EFFECTS[key].once && !EFFECTS[key].price,
-  );
+  Object.keys(EFFECTS).filter((key) => !!EFFECTS[key].good === good && !EFFECTS[key].once);
 
 export const GOOD = lasting(true);
 export const BAD = [...lasting(false), 'stuck'];
@@ -53,3 +49,16 @@ export const cleanEffects = (list) =>
   [...new Set(Array.isArray(list) ? list : [])].filter(
     (key) => typeof key === 'string' && Object.hasOwn(EFFECTS, key),
   );
+
+/** No potion does everything: this many good things that last, at most. */
+export const MOST_GOOD = 2;
+
+/** A potion from Claude, a friend or an older version of the game: known effects, without the good ones too many. */
+export function limitPotion(list) {
+  const effects = cleanEffects(list);
+  const tooMany = effects.filter((key) => GOOD.includes(key)).slice(MOST_GOOD);
+  return effects.filter((key) => !tooMany.includes(key));
+}
+
+/** How long somebody stays a Demon (player/demon.js). */
+export const DEMON_SECONDS = 600;

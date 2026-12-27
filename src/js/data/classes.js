@@ -573,7 +573,8 @@ export const OWN_MOVE_SAYS = {
   potions: 'type any potion for yourself, or for somebody near, whom you then touch or punch',
   marks: 'name a spot, and later send anybody there, yourself too',
   foresight: 'for a minute every hit misses, and you stand behind whoever tried',
-  demon: 'somebody gets every good effect until they are knocked out, and their hits give every bad one',
+  demon:
+    'somebody gets every good effect for ten minutes or until they are knocked out, and their hits give every bad one',
   alchemake: 'type anything, and it rises out of a glowing circle, made of the ground around it',
   groundfist: 'slap the ground, and giant fists and spikes of it shoot up under whoever you look at',
   mendcircle: 'a circle that heals everybody in it and puts broken blocks back',

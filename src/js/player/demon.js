@@ -2,16 +2,18 @@
  * Who is a Demon.
  *
  * What: Singularity's huge move makes any player a Demon: every good effect at once, and whoever they hit gets every
- *   bad one. It lasts until they are knocked out, and there can be any number of them.
- * How: the host keeps the list in G.world.demons as [[player id, name], ...], so it is saved with the world and a Demon
- *   who leaves is still one when they come back. Friends get it in a "demons" message and keep it in NET.demons.
+ *   bad one. It lasts ten minutes, or until they are knocked out, and there can be any number of them.
+ * How: the host keeps the list in G.world.demons as [[player id, name, seconds left], ...], so it is saved with the
+ *   world and a Demon who leaves is still one when they come back in time. stepDemons() counts the seconds down while
+ *   the world is played, in every game for the screen, and the host ends it. Friends get it in a "demons" message and keep it in NET.demons.
  *   isDemon() is all that the rest of the game asks. player/effects.js gives a Demon the good effects.
  *     isDemonNamed()   the attacker of a hit, for player/eye.js: whoever a Demon hits is cursed there, in their own game
  *     curseCreature()  the same for creatures, on the host
  *     endOwnDemon()    after being knocked out, or by "stop being a demon"
  *   runDemonCommand() understands "stop being a demon", "end sam's demon" and "end all demons".
  * Exports: isDemon, isDemonNamed, demonList, setDemon, sendDemons, readDemons, beDemon, endOwnDemon, beCursed,
- *   curseCreature, isDemonCommand, runDemonCommand, endDemon.
+ *   curseCreature, isDemonCommand, runDemonCommand, endDemon,
+ *   stepDemons, demonTime.
  * Careful: only the host changes the list, and only the headmaster, whoever has Singularity, or the Demon itself may
  *   end one. In creative mode nobody is knocked out, so the command is the only way out there.
  */
@@ -19,7 +21,7 @@ import { G, NET, P } from '../core/state.js';
 import { cleanDemons } from '../core/world-parts.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
-import { BAD } from '../data/effects.js';
+import { BAD, DEMON_SECONDS } from '../data/effects.js';
 import { netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { freezeCore } from '../entities/core-frost.js';
@@ -54,7 +56,7 @@ export function setDemon(uid, name, on, by = '', tell = true) {
     return false;
   }
   const others = demonList().filter(([id]) => id !== uid);
-  G.world.demons = on ? [...others, [uid, name]].slice(-MOST_DEMONS) : others;
+  G.world.demons = on ? [...others, [uid, name, DEMON_SECONDS]].slice(-MOST_DEMONS) : others;
   sendDemons();
   if (!tell) {
     return true;
@@ -70,6 +72,29 @@ export function setDemon(uid, name, on, by = '', tell = true) {
   return true;
 }
 
+let lastStep = 0;
+
+/** Every frame while the world is played. A frame counts for at most 0.05 seconds, so slow computers use the clock. */
+export function stepDemons(dt) {
+  const now = performance.now();
+  const passed = Math.max(dt, Math.min(2, (now - lastStep) / 1000));
+  lastStep = now;
+  const list = demonList();
+  for (const row of list) {
+    row[2] = Math.max(0, (row[2] ?? DEMON_SECONDS) - passed);
+  }
+  if (!NET.client) {
+    list.filter(([, , left]) => !left).forEach(([uid]) => setDemon(uid, '', false));
+  }
+}
+
+/** The time that you have left as a Demon, like "9:41", or an empty text. */
+export function demonTime() {
+  const row = demonList().find(([uid]) => uid === playerId());
+  const left = Math.ceil(row?.[2] ?? DEMON_SECONDS);
+  return row ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+}
+
 // ---- being one ----
 
 export function beDemon(by, on) {
@@ -82,7 +107,7 @@ export function beDemon(by, on) {
   burst(P.p, SMOKE, 60, 7);
   tone(60, 1.6, 'sawtooth', 140);
   say(
-    `${by && by !== nickname() ? `${by} made you a Demon!` : 'You are a Demon!'} You have every good effect until you are knocked out, and whoever you hit gets every bad one.`,
+    `${by && by !== nickname() ? `${by} made you a Demon!` : 'You are a Demon!'} You have every good effect for ten minutes, or until you are knocked out, and whoever you hit gets every bad one.`,
   );
 }
 

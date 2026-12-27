@@ -126,6 +126,20 @@ await clean();
 // Alex is 12 blocks away. The host refuses a message that comes from too far.
 await send(sam, { k: 'brew', t: alexId, l: ['poison'], n: 'poison' });
 check('nobody can give a potion from afar', await said(sam, '/too far away/'));
+await pause(1600);
+await send(sam, {
+  k: 'brew',
+  t: samId,
+  l: ['speed', 'jump', 'strength', 'regen', 'flight', 'shadowed'],
+  n: 'super',
+});
+check(
+  'the host cuts down a potion that does everything',
+  (await until(sam, 'P.effects.speed > 0')) &&
+    (await value(sam, 'Object.keys(P.effects).join()')) === 'speed,jump',
+  await value(sam, 'P.effects'),
+);
+await run(sam, 'P.effects = {}');
 await stand(alex, 200.5, 235.5, Math.PI);
 await fill(sam, 'KeyZ', { potion: 'poison', 'potion-who': 'alex' }, 'Brew it');
 check(
@@ -292,6 +306,17 @@ await fill(sam, 'KeyH', { 'demon-who': 'alex' }, 'Make a Demon');
 await until(host, 'G.world.demons.length === 1');
 await say(host, "end alex's demon");
 check('the headmaster can end somebody’s Demon', await until(alex, '!NET.demons.length'));
+
+// ---- and the clock ends one ----
+await pause(400);
+await run(sam, 'P.fx["move3:singularity"] = 0');
+await fill(sam, 'KeyH', { 'demon-who': 'alex' }, 'Make a Demon');
+check(
+  'a Demon sees the time',
+  await until(alex, "/Demon (10:00|9:\\d\\d)/.test(document.querySelector('#effects').textContent)"),
+);
+await run(host, 'G.world.demons[0][2] = 1');
+check('and it ends in their game when it is over', await until(alex, '!NET.demons.length'));
 
 for (const [name, game] of Object.entries({ host, sam, alex })) {
   check(`no errors in the page of ${name}`, !game.errors.length, game.errors);

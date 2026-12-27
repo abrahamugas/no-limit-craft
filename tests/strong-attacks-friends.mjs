@@ -214,10 +214,6 @@ check('and do what they are told', await until(host, `${HANDS}.some((m) => m.job
 await there(host, "G.mode = 'survival'; P.hp = 9000; P.fx = {};");
 check('but go after a player first', await until(host, `P.hp < ${LOTS}`), await value(host, 'P.p'));
 check('and do 40 times as much to them', near(await lost(host), 320), await lost(host));
-await there(host, `P.effects = { shadowed: 60 }; P.hp = ${LOTS}; P.fx = {};`);
-await until(host, `P.hp < ${LOTS}`);
-check('twice that under the God Potion', near(await lost(host), 640), await lost(host));
-await there(host, 'P.effects = {}');
 check('never after their owner', (await lost(friend)) === 0);
 await there(host, `const hand = ${HANDS}[0]; window.__hand = hand.id; P.p.copy(hand.p); hand.p.x += 1;`);
 await host.page.evaluate(async () => {

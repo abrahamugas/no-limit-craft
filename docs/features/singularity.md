@@ -2,12 +2,12 @@
 
 **What it does.** A power over every player in the world: potions, teleporting, dodging and Demons. Only the headmaster can hand it out: "give sam singularity" (the headmaster can take it too). It isn't on the PowerSchool list. It starts at level 1, and like every power only one operator, member or visitor can have it.
 
-| Key | Move              | Does                                                                                     | Wait at level 10 |
-| --- | ----------------- | ---------------------------------------------------------------------------------------- | ---------------- |
-| Z   | Potion Table      | Type any potion and who gets it. Your own works at once; anybody else you touch or punch | 4 s              |
-| X   | Marked Teleporter | Give the spot where you stand a name, or send a player to one of your spots              | 3 s              |
-| C   | Future Sight      | For a minute every hit on you misses, and you stand behind whoever tried                 | 72 s             |
-| H   | Demon             | Level 10: type a name, and that player has every good effect until they're knocked out   | 36 s             |
+| Key | Move              | Does                                                                                                       | Wait at level 10 |
+| --- | ----------------- | ---------------------------------------------------------------------------------------------------------- | ---------------- |
+| Z   | Potion Table      | Type any potion and who gets it. Your own works at once; anybody else you touch or punch                   | 4 s              |
+| X   | Marked Teleporter | Give the spot where you stand a name, or send a player to one of your spots                                | 3 s              |
+| C   | Future Sight      | For a minute every hit on you misses, and you stand behind whoever tried                                   | 72 s             |
+| H   | Demon             | Level 10: type a name, and that player has every good effect for ten minutes, or until they're knocked out | 36 s             |
 
 The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 
@@ -15,7 +15,7 @@ The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 
 **Nobody can refuse** a potion, a teleport or a Demon, not even the headmaster or somebody with the energy eye. Only ghosts (spectators) are left alone. The bad effects can knock somebody out, except in creative mode.
 
-**Potions.** The game knows a few hundred words itself: speed, frog, invisibility, fire resistance, poison, anvil, "everything good". On the game page Claude works out any other word. What it can put into a potion is this:
+**Potions.** The game knows a few hundred words itself: speed, frog, invisibility, fire resistance, poison, anvil, "everything bad". On the game page Claude works out any other word. What it can put into a potion is this:
 
 | Good                                                          | Bad                                                   | At once                        |
 | ------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
@@ -24,7 +24,7 @@ The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 
 Frozen lasts at most 4 seconds, with a pause of 10 seconds before somebody can be frozen again, so nobody is held for ever.
 
-**The God Potion** ("god") makes you stronger, faster and able to jump higher, for a minute. It doesn't let you fly and doesn't heal, and as long as it works, shadow attacks do double damage to you: the moves of the shadow power, shadow hands and the shadow teacher. A cure doesn't take that away. "Everything good" is still every good effect.
+**No all-in-one potions.** There is no God Potion, Super Potion or "everything good". A potion does at most two good things that last. The table says so when somebody asks for more, the host cuts a potion down that comes from an older or changed game, and "super speed" is just speed.
 
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
 
@@ -32,9 +32,9 @@ Frozen lasts at most 4 seconds, with a pause of 10 seconds before somebody can b
 
 **No flying.** No potion makes anybody fly, and being a Demon doesn't either. The table says so when somebody types it. A flying power, a flying suit and creative mode still work.
 
-**Demons.** There can be any number. A Demon has a ring of dark horns and glowing eyes, so everybody sees who is one. Whoever a Demon hits gets every bad effect for 25 seconds. A creature loses all its health in about 12 seconds. A Demon who leaves is still one when they come back.
+**Demons.** There can be any number. A Demon has a ring of dark horns and glowing eyes, so everybody sees who is one. Whoever a Demon hits gets every bad effect for 25 seconds. A creature loses all its health in about 12 seconds. It ends by itself after ten minutes of play in that world, and the Demon sees the time left. A Demon who leaves is still one when they come back in time.
 
-These end it: being knocked out, "stop being a demon" by the Demon itself, and "end sam's demon" or "end all demons" by the headmaster or whoever has Singularity. The Demon box lists them too. In creative mode nobody is knocked out, so there the commands are the only way.
+These end it too: being knocked out, "stop being a demon" by the Demon itself, and "end sam's demon" or "end all demons" by the headmaster or whoever has Singularity. The Demon box lists them too. In creative mode nobody is knocked out, so there the commands are the only way.
 
 **The class.** Professor Vantwell teaches it under the entrance hall of the PowerSchool, see [classes and teachers](teachers.md).
 
