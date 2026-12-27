@@ -169,7 +169,9 @@ export function openMarkBox() {
   };
   const sending = marks.length
     ? [
-        note('Send somebody. It works wherever they are:'),
+        note(
+          'Send somebody. It works wherever they are, once they sign the contract. Between the headmaster and whoever has Singularity there always is one:',
+        ),
         form(send, who, where, el('button', { className: 'go', textContent: 'Send' })),
         line,
         choices(playerNames(), (text) => {

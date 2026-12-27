@@ -4,6 +4,8 @@
 
 "clear my moss" takes back your own Gloomroot moss. "golems come back", "stop growing golems", "start growing golems" and "send my golems away" are for your own golems. "stop being a demon" ends it for yourself. None of these need permission.
 
+"contracts always on", "contracts always off", "contracts on", "contracts off" and "contracts ask me" say whether [Singularity](singularity.md) may teleport you. They need no permission either.
+
 "send hello" is not a command for the world but [chat](chat.md).
 
 "give sam singularity" is only for the headmaster. "end sam's demon" and "end all demons" are for the headmaster and whoever has [Singularity](singularity.md).

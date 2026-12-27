@@ -24,6 +24,7 @@ import { openFinder } from '../ui/finder.js';
 import { openIceBox, openMossBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
 import { hit, use } from './tools.js';
+import { answerContract } from './contracts.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
 import { cyclePower, activePower, hasPower } from './abilities.js';
@@ -194,7 +195,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -254,6 +255,9 @@ function onKeyDown(event) {
   if (code === 'KeyY') {
     event.preventDefault();
     openChat();
+  }
+  if (code === 'KeyK' || code === 'KeyN') {
+    answerContract(code === 'KeyK');
   }
   if (code === 'KeyQ') {
     // Punching a guardian opens a text box, which should not start with this letter.

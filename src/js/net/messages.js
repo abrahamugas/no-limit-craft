@@ -589,8 +589,8 @@ export function handleMessage(from, message) {
     handleMossReport(from, message);
     return;
   }
-  // So can visitors be Demons, who are knocked out like everybody else.
-  if (message.k === 'undemon' && NET.hosting) {
+  // So can visitors be Demons, who are knocked out like everybody else, and everybody answers their own contracts.
+  if (['undemon', 'signed'].includes(message.k) && NET.hosting) {
     handleSingularityRequest(from, message, role);
     return;
   }
