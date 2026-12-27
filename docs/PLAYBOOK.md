@@ -86,6 +86,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.
 5. Publish to the existing page, then open it once to make sure it starts.
 6. Merge the finished work into `main` on GitHub and push it, every time. GitHub then runs every test again and, if all pass, releases the version to the game's own address (`docs/HOSTING.md`). Look at the result on the repository's Actions page, then open that address once too. The owner runs `git pull` to get it, so `main` must always start.
+7. Delete the work branch on GitHub once its work is in `main` (section 6).
 
 ## 5. Handoffs
 
@@ -116,3 +117,30 @@ Write it so someone who has never seen the project can continue. Say what was te
 
 (What was run, the result, and what was not tested.)
 ```
+
+## 6. Branches
+
+Only two branches stay on GitHub for good: `main` (the newest work) and `release` (what players have, see `docs/HOSTING.md`). Every other branch is a work branch. It goes away once its work is in `main`.
+
+**After each merge,** the team that merged deletes its own branch: `git push origin --delete <branch>`.
+
+**On handoff days,** sweep up what was left behind:
+
+1. Ask which work is still going on, and leave those branches alone. A branch that was only just made looks finished, because it has no commits of its own yet.
+2. List the work branches whose every commit is in `main`:
+
+   ```sh
+   git fetch --prune origin
+   git for-each-ref --merged origin/main --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin/claude/
+   ```
+
+3. Delete each finished one, with the commit from the list. GitHub then refuses if somebody pushed to it in the meantime:
+
+   ```sh
+   git push --force-with-lease=<branch>:<commit> origin --delete <branch>
+   ```
+
+4. A branch that is not on the list has work that `main` lacks. Never delete it without asking the owner.
+5. Write the names and commits of the deleted branches in the handoff. `git push origin <commit>:refs/heads/<branch>` brings one back.
+
+GitHub can't delete its default branch. That should be `main`. Only the owner of the repository can change it, under Settings, General, Default branch.
