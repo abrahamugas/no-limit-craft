@@ -85,6 +85,8 @@ check(
   /Speed \d+ s/.test(await state(`document.querySelector('#effects').textContent`)),
 );
 const distance = async () => {
+  // Two presses of W soon after each other are a sprint.
+  await page.waitForTimeout(400);
   const from = await state('P.p.z');
   await page.keyboard.down('KeyW');
   await tick(20);
@@ -228,7 +230,13 @@ check('spots are saved with the world', saved === 'Tower,Farm', saved);
 await arena();
 await box('KeyX');
 await page.locator('#modal button:text-is("Farm")').nth(1).click();
-check('a spot can be forgotten', (await state('P.marks.map((m) => m.n).join()')) === 'Tower');
+check(
+  'a spot can be forgotten',
+  (await state('P.marks.map((m) => m.n).join()')) === 'Tower',
+  // Fails about once in fifty runs, as if the click went nowhere. This says what the page looked like.
+  await state(`[P.marks.map((m) => m.n).join(), document.querySelector('#modal').hidden, document.hasFocus(),
+    document.activeElement?.outerHTML.slice(0, 80), document.pointerLockElement?.id, document.querySelector('#modal').textContent]`),
+);
 await press('Back to game');
 
 // ---- Future Sight ----
