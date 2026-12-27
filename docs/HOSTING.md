@@ -29,7 +29,7 @@ A world made at one address isn't at the other. It moves [as a file](features/wo
 
 ## Publish it
 
-**Set up once,** by whoever owns the Cloudflare account:
+**Set up once,** by whoever owns the Cloudflare account (done on 2026-12-26; previews of other branches are turned off, so that unfinished work has no public address):
 
 1. In the Cloudflare dashboard choose the account's `workers.dev` name: `nolimitcraft`.
 2. Workers & Pages, Create, import the GitHub repository `no-limit-craft`. The name has to be `play`, there is no build command, and the deploy command is `npx wrangler@4 deploy`. The production branch has to be `release`, not `main` (while creating it, or afterwards under Settings, Build, Branch control).

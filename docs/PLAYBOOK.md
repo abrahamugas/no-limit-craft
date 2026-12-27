@@ -9,7 +9,7 @@ How any team picks up, changes and hands over this game. Read this first, then t
 | Working code and documents              | `no-limit-craft` in the project's shared files, until the Mac copy exists                                                         |
 | Where it should live                    | `no-limit-craft` inside the `code` folder on the owner's computer. Not copied yet                                                 |
 | Live game                               | The private game page. Ask the owner for the link (always update this page, never make a new one)                                 |
-| Live game for everybody                 | `play.nolimitcraft.workers.dev`, see `docs/HOSTING.md`. The newest handoff says whether it is on                                  |
+| Live game for everybody                 | `play.nolimitcraft.workers.dev`, see `docs/HOSTING.md`. Updates by itself from `release`                                          |
 | Full change history                     | `history.bundle` in the project's shared files, not in this repository. Restore it with `git clone history.bundle no-limit-craft` |
 | How the code fits together              | `docs/ARCHITECTURE.md`                                                                                                            |
 | What each feature does and how it works | `docs/features/`, one file per feature area                                                                                       |
