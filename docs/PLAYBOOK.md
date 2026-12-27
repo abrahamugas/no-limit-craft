@@ -86,7 +86,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.
 5. Publish to the existing page, then open it once to make sure it starts.
 6. Merge the finished work into `main` on GitHub and push it, every time. GitHub then runs every test again and, if all pass, releases the version to the game's own address (`docs/HOSTING.md`). Look at the result on the repository's Actions page, then open that address once too. The owner runs `git pull` to get it, so `main` must always start.
-7. Delete the work branch on GitHub once its work is in `main` (section 6).
+7. If the work branch was pushed to GitHub, put it on the list of branches to delete (section 6).
 
 ## 5. Handoffs
 
@@ -122,9 +122,11 @@ Write it so someone who has never seen the project can continue. Say what was te
 
 Only two branches stay on GitHub for good: `main` (the newest work) and `release` (what players have, see `docs/HOSTING.md`). Every other branch is a work branch. It goes away once its work is in `main`.
 
-**After each merge,** the team that merged deletes its own branch: `git push origin --delete <branch>`.
+**Leave none behind.** Keep the work branch on your own computer and push only `main`. Push a work branch only when unfinished work has to be kept or shared.
 
-**On handoff days,** sweep up what was left behind:
+**Who deletes.** Claude's sessions are not allowed to delete branches on GitHub: the push is refused with "branch deletion is not allowed". They make the list below and give it to the owner, who deletes the branches on the repository's Branches page or with the command in step 3.
+
+**On handoff days,** look for what was left behind:
 
 1. Ask which work is still going on, and leave those branches alone. A branch that was only just made looks finished, because it has no commits of its own yet.
 2. List the work branches whose every commit is in `main`:
@@ -134,7 +136,7 @@ Only two branches stay on GitHub for good: `main` (the newest work) and `release
    git for-each-ref --merged origin/main --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin/claude/
    ```
 
-3. Delete each finished one, with the commit from the list. GitHub then refuses if somebody pushed to it in the meantime:
+3. The owner deletes each finished one, with the commit from the list. GitHub then refuses if somebody pushed to it in the meantime:
 
    ```sh
    git push --force-with-lease=<branch>:<commit> origin --delete <branch>
