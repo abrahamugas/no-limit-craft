@@ -120,6 +120,8 @@ const speedNow = async () => {
   const speed = await state('Math.hypot(P.v.x, P.v.z)');
   await page.keyboard.up('KeyW');
   await tick(10);
+  // Pressing W again at once would be a sprint.
+  await page.waitForTimeout(400);
   return speed;
 };
 const slow = await speedNow();

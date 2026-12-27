@@ -27,7 +27,7 @@ const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(op
 const NAMES = 'const { G, P, W, E, S, NET } = window.__nlc;';
 const run = (game, code) => game.page.evaluate(`(() => { ${NAMES} ${code} })()`);
 const value = (game, expression) => run(game, `return ${expression};`);
-const until = (game, expression, timeout = 8000) =>
+const until = (game, expression, timeout = 30000) =>
   game.page
     .waitForFunction(`(() => { ${NAMES} return ${expression}; })()`, null, { timeout, polling: 50 })
     .then(() => true)
@@ -57,6 +57,8 @@ const fill = async (game, key, fields, button) => {
     game,
     'P.fx["move0:singularity"] = P.fx["move1:singularity"] = P.fx["move2:singularity"] = P.fx["move3:singularity"] = 0',
   );
+  // The host also refuses moves that follow each other too soon, in real time.
+  await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
   await game.page.keyboard.press(key);
   for (const [id, text] of Object.entries(fields)) {
     await game.page.fill('#' + id, text);
@@ -177,6 +179,7 @@ check('with full health', await until(alex, 'P.hp === 20'));
 check('everybody sees the horns', await until(host, `!!NET.others.get('${alexId}').g.userData.demon`));
 await fill(sam, 'KeyH', { 'demon-who': 'me' }, 'Make a Demon');
 check('there can be more than one', await until(host, 'G.world.demons.length === 2'));
+await until(sam, 'NET.demons.length === 2');
 await say(sam, 'stop being a demon');
 check('a Demon can stop', await until(host, 'G.world.demons.length === 1'));
 
@@ -214,6 +217,28 @@ await sam.page.keyboard.press('KeyC');
 await until(sam, 'P.fx.foresight > 55');
 await until(alex, `P.powers.length > 0`);
 await run(alex, 'P.fx["move0:plant"] = 0; P.active = 0;');
+// The hold lasts three seconds, too short to follow from out here on a slow computer. So both games watch for it.
+await alex.page.evaluate(() => {
+  setInterval(() => (window.__held ||= window.__nlc.P.fx.freeze > 0), 30);
+});
+await sam.page.evaluate(() => {
+  const { P } = window.__nlc;
+  const waiting = setInterval(() => {
+    if (P.p.z > 204) {
+      clearInterval(waiting);
+      // Several clicks, as a player would: on a slow computer the first can come before the other side is ready.
+      let clicks = 0;
+      const clicking = setInterval(() => {
+        P.cool = 0;
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', key: 'q', bubbles: true }));
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyQ', key: 'q', bubbles: true }));
+        if (++clicks === 5) {
+          clearInterval(clicking);
+        }
+      }, 500);
+    }
+  }, 30);
+});
 await alex.page.keyboard.press('KeyZ');
 check(
   'a friend’s move misses, and you are behind them',
@@ -229,11 +254,7 @@ check(
   return Math.cos(P.yaw - Math.atan2(o.p.x - P.p.x, o.p.z - P.p.z)) > 0.9; })()`,
   ),
 );
-check('they can’t move for a moment', await until(alex, 'P.fx.freeze > 0'));
-await run(sam, 'P.cool = 0');
-await pause(300);
-await run(sam, 'P.cool = 0');
-await sam.page.keyboard.press('KeyQ');
+check('they can’t move for a moment', await until(alex, 'window.__held'));
 check('and your clicks hurt them', await until(alex, 'P.hp < 20'), await value(alex, 'P.hp'));
 
 // ---- the headmaster ends one ----

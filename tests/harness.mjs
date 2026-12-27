@@ -7,6 +7,7 @@
  *   outside requests (fonts) are dropped. Math.random and Date.now are replaced by seeded, repeatable
  *   versions, and requestAnimationFrame and setInterval are silenced so that only explicit step(dt)
  *   calls move time. window.__said records every message the game shows the player.
+ *   NLC_PAINT=no runs a suite without painting, about five times faster; GitHub does that. tests/paints.mjs always paints.
  * Exports: ROOT, serve, openGame.
  * Careful: headless WebGL is software rendered and slow, which is why tests never wait for frames.
  */
@@ -51,6 +52,26 @@ export function serve(folder) {
   });
 }
 
+/**
+ * Runs in the page before any game code: everything works as always and shaders are still compiled, but nothing is
+ * painted. The many small calls that only prepare the painting go too: with three players on one computer they
+ * alone can hold up the games for seconds.
+ */
+function noPainting() {
+  const isPainting =
+    /^(draw|clear$|buffer(Sub)?Data$|tex|generateMipmap$|uniform\d|uniformMatrix|bind(Buffer|Texture|VertexArray)$|useProgram$|activeTexture$|vertexAttrib|(en|dis)able|depth|stencil|color|blend|cull|frontFace$|polygon|scissor$|viewport$|pixelStorei$)/;
+  for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    for (const name of Object.getOwnPropertyNames(kind?.prototype || {})) {
+      if (
+        isPainting.test(name) &&
+        typeof Object.getOwnPropertyDescriptor(kind.prototype, name).value === 'function'
+      ) {
+        kind.prototype[name] = () => {};
+      }
+    }
+  }
+}
+
 /** Runs in the page before any game code. `realTime` leaves the frame loop and timers running. */
 function deterministicPage(realTime) {
   let state = 12345;
@@ -64,6 +85,10 @@ function deterministicPage(realTime) {
   };
   let clock = 1700000000000;
   Date.now = () => (clock += 1000);
+  // Playwright moves the mouse before it clicks. If the game has just caught the mouse, that would turn the player.
+  for (const name of ['movementX', 'movementY']) {
+    Object.defineProperty(MouseEvent.prototype, name, { get: () => 0 });
+  }
   if (!realTime) {
     window.requestAnimationFrame = () => 0;
     // Autosave and network timers run on wall-clock time, which would make runs differ. Tests save explicitly.
@@ -87,11 +112,20 @@ function deterministicPage(realTime) {
  * `errors` collects uncaught page errors and console errors (blocked fonts are ignored).
  * Options: realTime keeps the frame loop and timers running (needed for multiplayer);
  * site is a running server ({ url, close }) to use instead of serving `folder`, path an address on it;
+ * paint always paints, whatever NLC_PAINT says;
  * beforeLoad(page) runs before the game is loaded, to add scripts or bindings.
  */
 export async function openGame(
   folder,
-  { width = 960, height = 600, realTime = false, beforeLoad, site: other, path: start = '' } = {},
+  {
+    width = 960,
+    height = 600,
+    realTime = false,
+    paint = false,
+    beforeLoad,
+    site: other,
+    path: start = '',
+  } = {},
 ) {
   const site = other || (await serve(folder));
   const browser = await chromium.launch({
@@ -104,6 +138,8 @@ export async function openGame(
   });
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
+  // Suites choose short timeouts for clicks. Loading the page again takes longer on a slow computer.
+  page.setDefaultNavigationTimeout(60000);
   const errors = [];
   page.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
   page.on('console', (message) => {
@@ -122,6 +158,9 @@ export async function openGame(
     return route.abort();
   });
   await page.addInitScript(deterministicPage, realTime);
+  if (process.env.NLC_PAINT === 'no' && !paint) {
+    await page.addInitScript(noPainting);
+  }
   if (beforeLoad) {
     await beforeLoad(page);
   }

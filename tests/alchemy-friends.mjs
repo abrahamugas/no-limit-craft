@@ -27,7 +27,7 @@ const [host, sam, alex] = await Promise.all(['host-1', 'sam-2', 'alex-3'].map(op
 const NAMES = 'const { G, P, W, E, S, NET } = window.__nlc;';
 const run = (game, code) => game.page.evaluate(`(() => { ${NAMES} ${code} })()`);
 const value = (game, expression) => run(game, `return ${expression};`);
-const until = (game, expression, timeout = 8000) =>
+const until = (game, expression, timeout = 30000) =>
   game.page
     .waitForFunction(`(() => { ${NAMES} return ${expression}; })()`, null, { timeout, polling: 50 })
     .then(() => true)
@@ -56,6 +56,8 @@ const press = async (game, key) => {
     game,
     'P.fx["move0:alchemy"] = P.fx["move1:alchemy"] = P.fx["move2:alchemy"] = P.fx["move3:alchemy"] = 0',
   );
+  // The host also refuses moves that follow each other too soon, in real time.
+  await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
   await game.page.keyboard.press(key);
 };
 /** Seen from another game: is this player a statue? */
@@ -212,10 +214,13 @@ check('they stay gold while somebody could help', await value(alex, '!!P.gold'))
 // The host walks over and hits the statue.
 await stand(host, 200.5, 213.5, Math.PI);
 await stand(sam, 190.5, 190.5);
+await until(alex, `Math.abs(NET.others.get('host-1')?.p.z - 213.5) < 0.5`);
 for (let i = 0; i < 2; i++) {
+  await until(host, 'P.cool <= 0');
   await host.page.evaluate(async () => (await import('/js/player/tools.js')).hit());
-  await pause(900);
+  await until(alex, `P.gold?.left === ${2 - i}`);
 }
+await until(host, 'P.cool <= 0');
 check('two hits are not enough', await value(alex, 'P.gold?.left === 1'), await value(alex, 'P.gold'));
 await host.page.evaluate(async () => (await import('/js/player/tools.js')).hit());
 check('the third one frees them', await until(alex, '!P.gold'));

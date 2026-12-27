@@ -100,13 +100,17 @@ await tick(20);
 const walk = async (double) => {
   await place(192.5, 18, 185.5);
   await tick(10);
-  if (double) {
-    await key('KeyW');
-  }
-  await page.keyboard.down('KeyW');
+  // Pressed inside the page: on a busy computer two presses from out here can be too far apart.
+  const press = (...types) =>
+    page.evaluate((all) => {
+      for (const type of all) {
+        document.body.dispatchEvent(new KeyboardEvent(type, { code: 'KeyW', key: 'w', bubbles: true }));
+      }
+    }, types);
+  await press(...(double ? ['keydown', 'keyup', 'keydown'] : ['keydown']));
   await tick(20);
   const speed = await state('Math.hypot(P.v.x, P.v.z)');
-  await page.keyboard.up('KeyW');
+  await press('keyup');
   await tick(5);
   await page.waitForTimeout(400);
   return speed;
