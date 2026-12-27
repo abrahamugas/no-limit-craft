@@ -9,6 +9,7 @@
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
  *        world commands (run here when we are the host, sent to the host when we are a client),
  *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
+ *   "send hello" is chat (net/chat.js) and comes before everything else: everybody may write.
  *   "clear my moss", "melt my snow", "clear my plants", "clear my alchemy", "free sam" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
  * Exports: runCommand.
@@ -19,6 +20,7 @@
  */
 import { G, P, W, NET } from '../core/state.js';
 import { netSend, otherPlayers, actor } from '../net/link.js';
+import { chatWords, sendChat } from '../net/chat.js';
 import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { normalize, splitCommands } from './parse.js';
@@ -83,6 +85,12 @@ function notUnderstood(text) {
 export async function runCommand(raw, noAI) {
   const whole = normalize(raw);
   if (!whole) {
+    return;
+  }
+  // Claude's own commands never speak for the player.
+  const words = noAI ? null : chatWords(raw);
+  if (words !== null) {
+    sendChat(words);
     return;
   }
   if (P.turned) {

@@ -45,6 +45,7 @@
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   From anyone:
+ *     chat { t text }   shown to everybody (net/chat.js)
  *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
@@ -91,6 +92,7 @@ import {
 } from '../player/gloomroot.js';
 import { friendsRocket } from '../player/rocket-fists.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
+import { receiveChat } from './chat.js';
 import { isDemon, sendDemons } from '../player/demon.js';
 import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
@@ -571,6 +573,11 @@ export function handleMessage(from, message) {
     return;
   }
   if (message.to && message.to !== NET.me) {
+    return;
+  }
+  // Everybody may write, whatever their rank, servants of the moss too.
+  if (message.k === 'chat') {
+    receiveChat(from, message);
     return;
   }
   // Visitors have powers too.

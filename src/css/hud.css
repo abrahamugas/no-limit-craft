@@ -113,6 +113,13 @@
   padding: 4px 10px;
   border-radius: 8px;
   width: fit-content;
+  overflow-wrap: anywhere;
+}
+#log .chat {
+  border-left: 4px solid var(--coral);
+}
+#log .chat b {
+  color: #ffd9a8;
 }
 #say {
   position: absolute;

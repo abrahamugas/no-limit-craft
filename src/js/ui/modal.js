@@ -8,7 +8,8 @@
  *   runCommand(), Escape closes it.
  *   Earlier commands are remembered in the store. Tab or the up arrow steps back through them, the
  *   down arrow or Shift+Tab steps forward again.
- * Exports: showModal, closeModal, backButton, openCommandBar, openLastCommand, closeCommandBar,
+ *   The Chat button or Y opens the same bar with "Send " in it. Everything written there is a message (net/chat.js).
+ * Exports: showModal, closeModal, backButton, openCommandBar, openChat, openLastCommand, closeCommandBar,
  *   initCommandBar.
  * Careful: opening either one releases the mouse and forgets held keys, otherwise the player would
  *   keep walking behind the dialog. While a dialog is open in single player the game is paused
@@ -19,11 +20,14 @@ import { G } from '../core/state.js';
 import { store, persist } from '../core/storage.js';
 import { releaseInput, lockPointer } from '../player/input.js';
 import { runCommand } from '../commands/run.js';
+import { chatWords, sendChat } from '../net/chat.js';
 
 const HISTORY_LENGTH = 50;
 
 /** How many commands back the bar is showing; 0 is the new one being typed. */
 let stepsBack = 0;
+/** The bar was opened to write to the other players. */
+let chatting = false;
 
 export function showModal(...content) {
   document.exitPointerLock?.();
@@ -43,21 +47,45 @@ export function closeModal() {
 export const backButton = () =>
   el('button', { className: 'go', onclick: closeModal, textContent: 'Back to game' });
 
-export function openCommandBar() {
+/** What Enter would send to the other players, or null when it is a command. */
+const messageIn = (text) => (chatting ? text.replace(/^\s*send\b[\s:,]*/i, '') : chatWords(text));
+
+function labelButton() {
+  $('say').querySelector('button').textContent = messageIn($('cmd').value) === null ? 'Do it' : 'Send';
+}
+
+function openBar(text) {
   if (!G.on) {
     return;
   }
   document.exitPointerLock?.();
   $('say').hidden = false;
-  $('cmd').value = '';
+  $('cmd').value = text;
   stepsBack = 0;
+  labelButton();
   $('cmd').focus();
 }
 
+export function openCommandBar() {
+  chatting = false;
+  openBar('');
+}
+
+/** The Chat button, or Y. */
+export function openChat() {
+  chatting = true;
+  openBar('Send ');
+}
+
 function browseHistory(direction) {
+  if (chatting) {
+    // An old command would go out as a message.
+    return;
+  }
   const history = store.history || [];
   stepsBack = clamp(stepsBack + direction, 0, history.length);
   $('cmd').value = stepsBack ? history[history.length - stepsBack] : '';
+  labelButton();
 }
 
 /** Tab in the game: open the bar with the last command filled in. */
@@ -82,12 +110,19 @@ export function initCommandBar() {
   $('say').onsubmit = (event) => {
     event.preventDefault();
     const text = $('cmd').value.trim();
+    const message = messageIn(text);
     closeCommandBar();
-    if (text) {
+    if (message !== null) {
+      // Pressing Enter without writing anything only closes the bar.
+      if (message || !chatting) {
+        sendChat(message);
+      }
+    } else if (text) {
       remember(text);
       runCommand(text);
     }
   };
+  $('cmd').oninput = labelButton;
   $('cmd').onkeydown = (event) => {
     const back = event.code === 'ArrowUp' || (event.code === 'Tab' && !event.shiftKey);
     const forward = event.code === 'ArrowDown' || (event.code === 'Tab' && event.shiftKey);
