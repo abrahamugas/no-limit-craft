@@ -64,6 +64,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                 |
 | `npm run test:switching`     | Using one power never locks another one, domains included                        |
 | `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling              |
+| `npm run test:chat`          | Chat between a host and two friends: button, command, who may, flooding          |
 | `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                |
 | `npm run test:files`         | Worlds as files, and removing a player on the Claude page                        |
 | `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power             |
@@ -303,6 +304,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                      | What it does                                                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `away.js`                 | Playing in a world while its owner is away: who runs it, handing it over, and taking in what friends built. |
+| `chat.js`                 | Chat between the players of a world: which commands are messages, sending, showing and the limits.          |
 | `cloud.js`                | The line to our own server; looks like Claude's room, db and user services.                                 |
 | `removing.js`             | The owner sends somebody out for good, and lets them back in.                                               |
 | `sharing.js`              | Links, private and public worlds, at our own address.                                                       |

@@ -4,6 +4,8 @@
 
 "clear my moss" takes back your own Gloomroot moss. "golems come back", "stop growing golems", "start growing golems" and "send my golems away" are for your own golems. "stop being a demon" ends it for yourself. None of these need permission.
 
+"send hello" is not a command for the world but [chat](chat.md).
+
 "give sam singularity" is only for the headmaster. "end sam's demon" and "end all demons" are for the headmaster and whoever has [Singularity](singularity.md).
 
 "give sam alchemy" is only for the headmaster too. "free sam" and "free everyone" wake gold statues, for the headmaster and whoever has [Alchemy](alchemy.md). "clear my alchemy" puts back the ground you used and needs no permission.

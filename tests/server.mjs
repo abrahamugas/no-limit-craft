@@ -152,6 +152,10 @@ try {
   await vic.page.waitForTimeout(900);
   check("a visitor can't build, whatever their game sends", await value(pat, `${at(C)} === 0`));
 
+  await vic.page.evaluate(() => window.__nlc.runCommand('send hello from Vic'));
+  const wrote = "window.__said.includes('Vic: hello from Vic')";
+  check('but can chat with everybody', (await until(pat, wrote)) && (await until(sam, wrote)));
+
   // ---- what the server refuses ----
   const id = await value(pat, 'String(G.world.id)');
   const patAccount = await value(pat, 'G.world.online.o');
