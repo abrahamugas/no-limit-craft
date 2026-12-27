@@ -1,7 +1,7 @@
 /*
  * The settings controls.
  *
- * What: graphics mode, render scale, the world rules, sound and mouse look speed.
+ * What: graphics mode, render scale, the world rules, teleport contracts, sound and mouse look speed.
  * How: buildSettings() returns a list of elements; the start menu's Settings tab and the pause screen
  *   both insert it. Toggles flip a field of G.set and save at once.
  * Exports: buildSettings.
@@ -14,6 +14,7 @@ import { el } from '../core/utils.js';
 import { RANK } from '../core/constants.js';
 import { G, S, NET, saveSettings } from '../core/state.js';
 import { MIN_RENDER_SCALE, setRenderScale } from '../core/renderer.js';
+import { CONTRACT_RULES, contractRule, setContractRule } from '../player/contracts.js';
 import { setGraphics } from '../world/graphics.js';
 import { reloadCastles } from '../session.js';
 
@@ -57,6 +58,32 @@ function renderScaleSlider() {
     }),
     amount,
   );
+}
+
+/** Whether somebody with Singularity may teleport you. Yours to choose, whatever your rank. */
+function contractChoice() {
+  const says = el('p', { style: 'margin:0' });
+  const buttons = Object.entries(CONTRACT_RULES).map(([rule, { label }]) =>
+    el('button', {
+      textContent: label,
+      onclick() {
+        setContractRule(rule);
+        update();
+      },
+    }),
+  );
+  const update = () => {
+    Object.keys(CONTRACT_RULES).forEach((rule, index) =>
+      buttons[index].setAttribute('aria-pressed', rule === contractRule()),
+    );
+    says.textContent = `${CONTRACT_RULES[contractRule()].says} The headmaster always has a contract with whoever has Singularity.`;
+  };
+  update();
+  return [
+    el('div', { textContent: 'Teleport contracts' }),
+    el('div', { className: 'row', id: 'contract-rule' }, ...buttons),
+    says,
+  ];
 }
 
 export function buildSettings() {
@@ -115,6 +142,7 @@ export function buildSettings() {
     }),
     el('div', { textContent: 'World rules' }),
     el('div', { className: 'row' }, ...worldRules),
+    ...contractChoice(),
     el('div', { textContent: 'Sound and mouse' }),
     el('div', { className: 'row' }, toggle('sound', 'Sound'), lookSpeed),
   ];

@@ -571,7 +571,7 @@ export const OWN_MOVE_SAYS = {
   loadheavy: 'a big, slow rocket with the widest explosion of the three',
   giantrocket: 'a rocket as big as a truck, with a huge explosion',
   potions: 'type any potion for yourself, or for somebody near, whom you then touch or punch',
-  marks: 'name a spot, and later send anybody there, yourself too',
+  marks: 'name a spot, and later send yourself there, or anybody who signs a contract',
   foresight: 'for a minute every hit misses, and you stand behind whoever tried',
   demon: 'somebody gets every good effect until they are knocked out, and their hits give every bad one',
   alchemake: 'type anything, and it rises out of a glowing circle, made of the ground around it',

@@ -174,6 +174,16 @@ await clean();
 await fill(sam, 'KeyX', { 'mark-name': 'Den' }, 'Mark it');
 await stand(sam, 210.5, 230.5);
 await fill(sam, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'den' }, 'Send');
+check('a friend is asked first', await until(alex, `!document.querySelector('#contract').hidden`));
+check(
+  'the contract says who and where',
+  /Sam wants to send you to .Den./.test(await alex.page.textContent('#contract')),
+);
+// Nobody else can sign it.
+await send(sam, { k: 'signed', i: 1, v: 1 });
+await pause(800);
+check('until then nothing happens', (await value(alex, 'P.p.x')) > 219);
+await alex.page.keyboard.press('KeyK');
 check(
   'X sends a friend to your spot, wherever they are',
   await until(alex, 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) < 1'),
@@ -186,6 +196,87 @@ await stand(alex, 240.5, 220.5);
 await fill(sam, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'den' }, 'Send');
 check('ghosts are left alone', (await said(sam, '/is a ghost now/')) && (await value(alex, 'P.p.x')) > 239);
 await run(alex, `G.mode = 'survival'`);
+
+// ---- contracts ----
+await until(host, `NET.others.get('${alexId}').mode === 'survival'`);
+const sendAlex = async () => {
+  await stand(alex, 240.5, 220.5);
+  await clean();
+  await fill(sam, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'den' }, 'Send');
+};
+const cardShown = `!document.querySelector('#contract').hidden`;
+const inDen = 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) < 1';
+const refused = () => said(sam, '/Alex didn.t sign your contract/');
+await sendAlex();
+await until(alex, cardShown);
+// The card is below the edge of these tiny windows, so this isn't a real click.
+await run(alex, `document.querySelector('#contract button:nth-child(2)').click();`);
+check('they can refuse', (await refused()) && !(await value(alex, inDen)));
+check('and the card is gone', !(await value(alex, cardShown)));
+await alex.page.keyboard.press('KeyM');
+await alex.page.click('#contract-rule button:text-is("Always on")');
+await alex.page.click('#modal button:has-text("Back to game")');
+for (const time of ['first', 'second']) {
+  await sendAlex();
+  check(`always on signs by itself, the ${time} time`, await until(alex, inDen));
+}
+await say(alex, 'contracts always off');
+for (const time of ['first', 'second']) {
+  await sendAlex();
+  check(`always off refuses by itself, the ${time} time`, (await refused()) && !(await value(alex, inDen)));
+}
+await say(alex, 'contracts on');
+await sendAlex();
+check('on signs the next one', await until(alex, inDen));
+await sendAlex();
+check('and then you are asked again', await until(alex, cardShown));
+await say(alex, 'contracts off');
+check('off also answers the one that waits', (await refused()) && !(await value(alex, cardShown)));
+check('and only that one', await value(alex, `G.set.contracts === 'ask'`));
+await say(host, 'make alex visitor');
+await until(alex, `G.role === 'visitor'`);
+await sendAlex();
+await until(alex, cardShown);
+await alex.page.keyboard.press('KeyK');
+check('a visitor can sign too', await until(alex, inDen));
+await say(host, 'make alex member');
+await until(alex, `G.role === 'member'`);
+await sendAlex();
+await until(alex, cardShown);
+await run(host, 'const now = performance.now.bind(performance); performance.now = () => now() + 40000;');
+check('without an answer it runs out', await said(sam, '/Alex didn.t answer your contract/'));
+await alex.page.keyboard.press('KeyK');
+await pause(600);
+check('and can\u2019t be signed any more', !(await value(alex, inDen)));
+
+// The headmaster and whoever has Singularity always have a contract.
+const hostName = await value(host, `document.querySelector('#nick').value || 'Player'`);
+await run(host, `G.set.contracts = 'never';`);
+await fill(sam, 'KeyX', { 'mark-who': hostName, 'mark-where': 'den' }, 'Send');
+check('the headmaster is never asked, whatever their setting', await until(host, inDen));
+await say(host, 'give me singularity');
+await run(sam, `G.set.contracts = 'never';`);
+await run(
+  host,
+  `P.marks = [{ n: 'Hall', p: [230.5, 61, 230.5], d: W.dimension }]; P.active = P.powers.findIndex((p) => p.key === 'singularity');`,
+);
+await fill(host, 'KeyX', { 'mark-who': 'Sam', 'mark-where': 'hall' }, 'Send');
+check(
+  'nor is whoever has Singularity, by the headmaster',
+  await until(sam, 'Math.hypot(P.p.x - 230.5, P.p.z - 230.5) < 1'),
+);
+await fill(host, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'hall' }, 'Send');
+check('the headmaster asks everybody else', await until(alex, cardShown));
+await alex.page.keyboard.press('KeyN');
+await run(host, `G.role = 'operator'; G.set.contracts = 'ask';`);
+await stand(host, 240.5, 240.5);
+await fill(sam, 'KeyX', { 'mark-who': hostName, 'mark-where': 'den' }, 'Send');
+check('a creator who isn\u2019t headmaster is asked', await until(host, cardShown));
+await host.page.keyboard.press('KeyK');
+check('and can sign', await until(host, inDen));
+await run(host, `G.role = 'headmaster';`);
+await say(host, 'take away my powers');
+await stand(host, 230.5, 240.5);
 
 // ---- Demon ----
 await clean();

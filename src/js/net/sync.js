@@ -24,6 +24,7 @@ import { stormLevel, stormState } from '../player/storm.js';
 import { mossGrowth } from '../player/corruption.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
+import { stepContracts } from '../player/contracts.js';
 import { singularityLevel } from '../player/singularity.js';
 import { alchemyLevel } from '../player/alchemy.js';
 import { isGolden } from '../player/golden.js';
@@ -119,5 +120,6 @@ export function startNetworkTimers() {
   setInterval(publishPresence, 110);
   setInterval(broadcastCreatures, 280);
   setInterval(stepClaims, 250);
+  setInterval(stepContracts, 250);
   setInterval(stepSteals, 500);
 }

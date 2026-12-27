@@ -12,6 +12,7 @@
  *   "send hello" is chat (net/chat.js) and comes before everything else: everybody may write.
  *   "clear my moss", "melt my snow", "clear my plants", "clear my alchemy", "free sam" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
+ *   "contracts always on" (player/contracts.js) works for everybody too, servants of the moss included.
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
  *   visitor can always get back. A client gets its answer to a world command later as a "tell"
@@ -31,6 +32,7 @@ import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
+import { isContractCommand, runContractCommand } from '../player/contracts.js';
 import { isDemonCommand, runDemonCommand } from '../player/demon.js';
 import { isClearAlchemy, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { isFreeCommand, runFreeCommand } from '../player/golden.js';
@@ -91,6 +93,11 @@ export async function runCommand(raw, noAI) {
   const words = noAI ? null : chatWords(raw);
   if (words !== null) {
     sendChat(words);
+    return;
+  }
+  // Whether you may be teleported is up to you, whatever your rank.
+  if (!noAI && isContractCommand(whole)) {
+    say(runContractCommand(whole));
     return;
   }
   if (P.turned) {

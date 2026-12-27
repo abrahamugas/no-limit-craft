@@ -52,6 +52,9 @@ const EXAMPLES = [
   'give me rocket fists powers',
   'give me singularity',
   'end all demons',
+  'contracts always on',
+  'contracts always off',
+  'contracts ask me',
   'give me alchemy',
   'clear my alchemy',
   'free everyone',
@@ -77,7 +80,8 @@ const CONTROLS =
   'Stormcaller: Z throws a tornado, X calls the lightning serpent (W flies where you look, left click strikes), C scares everybody stiff, H makes you a storm cloud (left click lightning, right click tornado)\n' +
   'Thornbloom: Z winds poison ivy around whoever you look at, X lets you type what to grow, C heals your friends and you, H at level 10 opens a garden whose plants fight for you\n' +
   'Rocket Fists: Z, X and C load a rocket, left click or Q shoots it, 1 to 9 puts your fists down\n' +
-  'Singularity: Z brews any potion, for you or for somebody within 30 blocks, whom you then touch or punch, X marks a spot or sends somebody to one, C makes every hit miss for a minute and puts you behind them, H at level 10 makes anybody a Demon\n' +
+  'Singularity: Z brews any potion, for you or for somebody within 30 blocks, whom you then touch or punch, X marks a spot or sends somebody to one if they sign the contract, C makes every hit miss for a minute and puts you behind them, H at level 10 makes anybody a Demon\n' +
+  'Teleport contracts: K signs, N refuses. In Settings you can choose always on, always off, or on or off for the next one\n' +
   'Alchemy: Z lets you type what to make out of the ground, then right-click. X brings fists out of the ground, C heals and mends what was broken, H at level 10 turns everybody around you to gold until another player hits them three times\n' +
   'PowerSchool: right-click a teacher to see moves, take a challenge, ask something or battle\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu';

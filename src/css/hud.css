@@ -179,6 +179,25 @@
 #effects .bad {
   color: #ffc0b8;
 }
+/* Somebody with Singularity wants to teleport you. */
+#contract {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border: 3px solid #8a6bff;
+  background: #1c102ae6;
+  overflow-wrap: anywhere;
+}
+#contract p {
+  margin: 4px 0 8px;
+}
+#contract output {
+  min-width: 3em;
+}
 #hurt {
   position: absolute;
   inset: 0;

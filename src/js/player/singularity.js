@@ -18,8 +18,9 @@
  * Exports: MOST_MARKS, findPlayer, playersHere, brew, tooFar, stepVial, splash, vialText, sendTo, makeDemon,
  *   brewForPlayer, sendForPlayer, demonForPlayer,
  *   bePotioned, beSent, marksHere, addMark, removeMark, findMark, cleanMarks, singularityLevel.
- * Careful: nobody can refuse any of this, not even the headmaster or somebody with the energy eye. The owner of the game
- *   chose that. So it doesn't go through player/eye.js. Only ghosts (spectators) are left alone.
+ *   Sending somebody else needs a contract that they sign for each time (player/contracts.js).
+ * Careful: nobody can refuse a potion or a Demon, not even the headmaster or somebody with the energy eye. The owner of
+ *   the game chose that. So it doesn't go through player/eye.js. Only ghosts (spectators) are left alone.
  */
 import { G, NET, P, W } from '../core/state.js';
 import { playerId } from '../core/identity.js';
@@ -32,6 +33,7 @@ import { burst } from '../entities/particles.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 import { findPower, gainXp, startWait } from './abilities.js';
+import { hasStandingContract, offerContract } from './contracts.js';
 import { isDemon, setDemon } from './demon.js';
 import { POTION_SECONDS, giveEffects } from './effects.js';
 import { unstickPlayer } from './status.js';
@@ -190,7 +192,7 @@ export const vialText = () =>
     ? `Potion of ${P.vial.potion.n}: touch or punch ${P.vial.name}, ${Math.ceil(P.fx.vial)} s`
     : '';
 
-/** X: send a player to one of marksHere(). */
+/** X: send a player to one of marksHere(). Somebody else may have to sign a contract first. */
 export function sendTo(mark, player) {
   if (NET.client) {
     netSend({ k: 'send', t: player.id, p: mark.p, n: mark.n });
@@ -248,6 +250,19 @@ export function brewForPlayer(who, peerId, list, name) {
 }
 
 export function sendForPlayer(who, peerId, p, name) {
+  const player = reach(who, ({ id }) => id === peerId);
+  if (!player) {
+    return;
+  }
+  if (player.id === who.id || hasStandingContract(who, player)) {
+    moveForPlayer(who, peerId, p, name);
+  } else {
+    offerContract(who, player, name, () => moveForPlayer(who, peerId, p, name));
+  }
+}
+
+/** The contract is signed. They may have become a ghost since it was offered. */
+function moveForPlayer(who, peerId, p, name) {
   const player = reach(who, ({ id }) => id === peerId);
   if (!player) {
     return;
