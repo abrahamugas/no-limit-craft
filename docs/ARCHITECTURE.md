@@ -38,37 +38,38 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                      | What it checks                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)             |
-| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds                    |
-| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out         |
-| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds                   |
-| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles                 |
-| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it               |
-| `npm run test:servants`      | Creatures and players that turn into servants, alone and with a friend           |
-| `npm run test:moss-orders`   | P in the Gloom Domain, alone and with a friend                                   |
-| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains       |
-| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                              |
-| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                |
-| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                    |
-| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                      |
-| `npm run test:steal`         | The ice stealing between players, also with lost messages                        |
-| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone         |
-| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye              |
-| `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends     |
-| `npm run test:strong`        | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands     |
-| `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends |
-| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it              |
-| `npm run test:school`        | The big school, every class and teacher, battles, older worlds                   |
-| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                 |
-| `npm run test:switching`     | Using one power never locks another one, domains included                        |
-| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling              |
-| `npm run test:chat`          | Chat between a host and two friends: button, command, who may, flooding          |
-| `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                |
-| `npm run test:files`         | Worlds as files, and removing a player on the Claude page                        |
-| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power             |
-| `npm run test:screenshots`   | Pictures to look at                                                              |
+| Command                      | What it checks                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)               |
+| `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds                      |
+| `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out           |
+| `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds                     |
+| `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles                   |
+| `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it                 |
+| `npm run test:servants`      | Creatures and players that turn into servants, alone and with a friend             |
+| `npm run test:moss-orders`   | P in the Gloom Domain, alone and with a friend                                     |
+| `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains         |
+| `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                                |
+| `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
+| `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |
+| `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                        |
+| `npm run test:steal`         | The ice stealing between players, also with lost messages                          |
+| `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone           |
+| `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye                |
+| `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends       |
+| `npm run test:strong`        | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands       |
+| `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends   |
+| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it                |
+| `npm run test:school`        | The big school, every class and teacher, battles, older worlds                     |
+| `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                   |
+| `npm run test:switching`     | Using one power never locks another one, domains included                          |
+| `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling                |
+| `npm run test:touch`         | Playing on an iPad: every button, several fingers, typing, hints, nothing overlaps |
+| `npm run test:chat`          | Chat between a host and two friends: button, command, who may, flooding            |
+| `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                  |
+| `npm run test:files`         | Worlds as files, and removing a player on the Claude page                          |
+| `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power               |
+| `npm run test:screenshots`   | Pictures to look at                                                                |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -360,6 +361,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `pause.js`             | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                                      |
 | `portal-screen.js`     | Choose which dimension to travel to.                                                                                                                                                                                                                                                                 |
 | `power-hud.js`         | Shows the active power with its level and four moves, the powers that are always on, the time left on boosts and domains, and the energy eye.                                                                                                                                                        |
+| `touch-controls.js`    | The buttons for playing without a keyboard, made for an iPad: arrows, powers, the ultimate, Hit, Use, Jump and more.                                                                                                                                                                                 |
+| `touch-words.js`       | Says hints with the names of buttons instead of keys on touch screens.                                                                                                                                                                                                                               |
 | `power-register.js`    | The front desk screen where you choose your powers, or type any power you like.                                                                                                                                                                                                                      |
 | `settings.js`          | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                                            |
 | `shape-box.js`         | The box for typing what Mimic should turn you into.                                                                                                                                                                                                                                                  |

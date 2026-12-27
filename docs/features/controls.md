@@ -29,6 +29,27 @@
 | G                                   | Suit power                                                        |
 | V, M or Esc, 1 to 9                 | See yourself, menu, pick a slot                                   |
 
-On phones and tablets there are buttons for moving, Jump, Down, Hit, Use and Power. The power panel can be tapped.
+## On an iPad
 
-**How it works.** `player/input.js` reads keys, mouse and touch. `player/movement.js` turns them into movement. `ui/modal.js` keeps the last 50 commands.
+A device with a touch screen shows buttons by itself, at the same address. Nothing needs a keyboard.
+
+| Button                               | Does                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Four arrows, bottom left             | Move. A thumb can slide between them, and a corner means both arrows next to it   |
+| Up arrow twice, hold the second      | Sprint. Holding Run does it too                                                   |
+| Run, Fly, View, above the arrows     | Run is Down while flying. View shows yourself                                     |
+| Drag anywhere                        | Look around. A finger on a button on the right can drag as well, to aim           |
+| Three power buttons, on the right    | The moves of Z, X and C, with their names and the seconds still to wait           |
+| The round button above them          | The ultimate, H, from level 10                                                    |
+| Use, Hit, Jump, below them           | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
+| Suit power, left of the ultimate     | G. Only there while you wear a suit that has one                                  |
+| The name of the power, top left      | Next power                                                                        |
+| Find, Tell the ice, Tell the moss    | I, J and P, below the name of the power, only while they do something             |
+| Chat, Command, Items, Menu           | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Sign, Refuse, on a teleport contract | K and N                                                                           |
+| Last and Close, in the command bar   | Tab and Esc                                                                       |
+| Hold Run and tap Use on lone wood    | Build against it instead of making a crafting table                               |
+
+Messages and the help say "tap Use" there instead of "right-click" (`ui/touch-words.js`). Phones get the same buttons, smaller. A mouse click on the world switches back to keyboard and mouse, a finger to touch.
+
+**How it works.** `ui/touch-controls.js` has the buttons, which write into the same held keys as a keyboard. `player/input.js` reads keys, mouse and looking around. `player/movement.js` turns them into movement. `ui/modal.js` keeps the last 50 commands.

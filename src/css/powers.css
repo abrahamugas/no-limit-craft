@@ -83,9 +83,6 @@
     transform: scale(1.18);
   }
 }
-body.touch #pow button {
-  min-height: 40px;
-}
 #goal {
   position: absolute;
   top: 14px;
@@ -267,16 +264,6 @@ body.touch #pow button {
   min-height: 1.3em;
 }
 
-/* Touch: messages go above the movement buttons, small, and never catch a tap. */
-body.touch #log {
-  bottom: 292px;
-  max-width: min(300px, 66vw);
-  max-height: 104px;
-  overflow: hidden;
-  align-content: end;
-  font-size: 13px;
-  pointer-events: none;
-}
 @media (max-width: 520px) {
   #info {
     top: 60px;

@@ -6,8 +6,10 @@
  *   are too many, the oldest line that is not chat goes first.
  * Exports: say, sayChat.
  * Careful: almost every module calls say(), so this file must stay free of game imports.
+ *   On touch screens say() names buttons instead of keys (ui/touch-words.js).
  */
 import { $ } from '../core/utils.js';
+import { forTouch } from './touch-words.js';
 
 const MAX_LINES = 5;
 
@@ -23,7 +25,7 @@ function show(line, seconds) {
 
 export function say(text) {
   const line = document.createElement('div');
-  line.textContent = text;
+  line.textContent = forTouch(text);
   show(line, 7);
 }
 

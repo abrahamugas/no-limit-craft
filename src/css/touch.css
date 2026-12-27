@@ -1,0 +1,264 @@
+/*
+ * The game without a keyboard, for iPads, other tablets and phones: move buttons on the left, powers and actions on
+ * the right (ui/touch-controls.js). Everything here only counts while body has the class "touch".
+ * --key is the size of a move button, --act of one on the right, --low how far the buttons stay from the bottom.
+ */
+#touch,
+#say-last,
+#say-close {
+  display: none;
+}
+body.touch {
+  --key: 74px;
+  --act: 80px;
+  --low: 16px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body.touch input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+body.touch #touch {
+  display: block;
+}
+body.touch #hud button {
+  touch-action: manipulation;
+}
+body.touch #touch button {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  background: #1c102ab8;
+  border: 2px solid #ffffff47;
+  border-radius: 16px;
+  text-shadow: 0 1px 3px #000;
+  touch-action: none;
+  position: relative;
+  overflow: hidden;
+}
+body.touch #touch .on {
+  background: #fff4e6;
+  border-color: #fff;
+  color: #2b1a3d;
+  text-shadow: none;
+}
+.walk,
+.act {
+  position: absolute;
+  bottom: var(--low);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.walk {
+  left: 16px;
+  width: calc(var(--key) * 3 + 16px);
+}
+.act {
+  right: 16px;
+  width: calc(var(--act) * 3 + 16px);
+}
+.walk > button {
+  height: 50px;
+}
+
+/* The pad catches every finger itself, so that a thumb can slide from one arrow to the next. */
+#pad {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template: repeat(3, var(--key)) / repeat(3, 1fr);
+  gap: 8px;
+  pointer-events: auto;
+  touch-action: none;
+}
+body.touch #pad button {
+  pointer-events: none;
+}
+#pad button::before {
+  content: '';
+  position: absolute;
+  inset: 27%;
+  background: currentColor;
+  clip-path: polygon(50% 8%, 100% 88%, 0 88%);
+}
+#pad [data-go='KeyW'] {
+  grid-area: 1 / 2;
+}
+#pad [data-go='KeyA'] {
+  grid-area: 2 / 1;
+}
+#pad [data-go='KeyD'] {
+  grid-area: 2 / 3;
+}
+#pad [data-go='KeyS'] {
+  grid-area: 3 / 2;
+}
+#pad [data-go='KeyA']::before {
+  transform: rotate(-90deg);
+}
+#pad [data-go='KeyD']::before {
+  transform: rotate(90deg);
+}
+#pad [data-go='KeyS']::before {
+  transform: rotate(180deg);
+}
+
+.act > button {
+  grid-row: 3;
+  height: var(--act);
+}
+.act [data-do='suit'] {
+  grid-area: 1 / 1;
+  align-self: end;
+  height: 56px;
+  font-size: 14px;
+  line-height: 1.1;
+}
+/* The three powers in one row, the ultimate above the middle one. */
+body.touch #touch .power {
+  padding: 2px;
+  background: #14181cd9;
+  border: 3px solid var(--power, #ffffff47);
+  font-size: 12.5px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+body.touch #touch .power.on {
+  background: var(--power, #fff4e6);
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.act .power {
+  grid-row: 2;
+  margin-bottom: 8px;
+}
+body.touch #touch .huge {
+  grid-area: 1 / 2;
+  justify-self: center;
+  width: calc(var(--act) + 14px);
+  height: calc(var(--act) + 14px);
+  margin-bottom: 0;
+  border-width: 4px;
+  border-radius: 50%;
+}
+body.touch #touch .none {
+  border-style: dashed;
+  color: #ffffffa6;
+}
+body.touch #touch .locked {
+  color: #ffffffb3;
+}
+body.touch #touch .loaded {
+  outline: 3px solid var(--power);
+  outline-offset: 2px;
+}
+/* What is still to wait drains out of the button. */
+.power i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  background: #000000a8;
+}
+.power b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+.power.waiting span {
+  opacity: 0.35;
+}
+.power span {
+  position: relative;
+}
+
+/* The moves have their own buttons, so the panel only keeps the name, the level and the times. */
+body.touch #pow .mv:not(.see, .ice, .more) {
+  display: none;
+}
+body.touch #pow button {
+  min-height: 44px;
+}
+body.touch #pow .mv b {
+  display: none;
+}
+body.touch #pow .pn b {
+  font-size: 0;
+}
+body.touch #pow .pn b::after {
+  content: 'Next';
+  font-size: 12px;
+}
+body.touch #bar button {
+  flex-basis: 52px;
+}
+
+/* Messages go above the move buttons, small, and never catch a tap. */
+body.touch #log {
+  left: 16px;
+  bottom: calc(var(--low) + var(--key) * 3 + 86px);
+  max-width: min(300px, 66vw);
+  max-height: 104px;
+  overflow: hidden;
+  align-content: end;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* The keyboard of a tablet covers the lower half, so the command bar goes to the top. */
+body.touch #say {
+  top: 64px;
+  bottom: auto;
+  z-index: 1;
+}
+body.touch #say-last,
+body.touch #say-close {
+  display: block;
+}
+
+/* Upright: the item slots need the whole width, so the buttons go above them. */
+@media (max-width: 1000px) and (orientation: portrait) {
+  body.touch {
+    --low: 112px;
+  }
+  body.touch #duel,
+  body.touch #goal {
+    top: 64px;
+  }
+  body.touch #contract {
+    top: 150px;
+  }
+}
+/* Phones. */
+@media (max-width: 700px), (max-height: 560px) {
+  body.touch {
+    --key: 48px;
+    --act: 56px;
+  }
+  body.touch .walk > button {
+    height: 40px;
+    font-size: 13px;
+  }
+  body.touch #touch .power {
+    padding: 0;
+    border-width: 2px;
+    font-size: 8.8px;
+  }
+  body.touch #touch .act > button:not(.power) {
+    font-size: 13px;
+  }
+  body.touch #bar button:nth-child(n + 7) {
+    display: none;
+  }
+}
+/* A phone on its side has no room above the move buttons. */
+@media (max-height: 560px) {
+  body.touch #log {
+    left: 192px;
+    bottom: 104px;
+    max-width: 34vw;
+  }
+}
