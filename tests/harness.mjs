@@ -52,13 +52,17 @@ export function serve(folder) {
   });
 }
 
-/** Runs in the page before any game code: everything works as always, but nothing is painted. */
+/**
+ * Runs in the page before any game code: everything works as always and shaders are still compiled, but nothing is
+ * painted. The many small calls that only prepare the painting go too: with three players on one computer they
+ * alone can hold up the games for seconds.
+ */
 function noPainting() {
+  const isPainting =
+    /^(draw|clear$|buffer(Sub)?Data$|tex|generateMipmap$|uniform\d|uniformMatrix|bind(Buffer|Texture|VertexArray)$|useProgram$|activeTexture$|vertexAttrib|(en|dis)able|depth|stencil|color|blend|cull|frontFace$|polygon|scissor$|viewport$|pixelStorei$)/;
   for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
-    const drawing = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear'];
-    const uploads = ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'generateMipmap'];
-    for (const name of [...drawing, ...uploads]) {
-      if (kind?.prototype[name]) {
+    for (const name of Object.getOwnPropertyNames(kind?.prototype || {})) {
+      if (isPainting.test(name) && typeof Object.getOwnPropertyDescriptor(kind.prototype, name).value === 'function') {
         kind.prototype[name] = () => {};
       }
     }
