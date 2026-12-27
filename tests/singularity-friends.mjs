@@ -233,7 +233,10 @@ check('they can’t move for a moment', await until(alex, 'P.fx.freeze > 0'));
 await run(sam, 'P.cool = 0');
 await pause(300);
 await run(sam, 'P.cool = 0');
+await sam.page.evaluate(() => { const { P, NET } = window.__nlc; const t0 = performance.now(); window.__log = []; const f = () => { const o = [...NET.others.values()].find((x) => x.name === 'Alex'); window.__log.push([Math.round(performance.now() - t0), +(P.cool||0).toFixed(2), P.p.toArray().map((v) => +v.toFixed(1)).join(), +P.yaw.toFixed(2), +P.pitch.toFixed(2), o.p.toArray().map((v) => +v.toFixed(1)).join(), +(P.fx.foresight||0).toFixed(1), o.g.visible, P.fx.dread||0, P.fx.freeze||0, document.querySelector('#modal').hidden, window.__nlc.S.swing]); if (performance.now() - t0 < 700) setTimeout(f, 60); }; f(); });
 await sam.page.keyboard.press('KeyQ');
+await pause(800);
+console.log('DBG', await value(sam, 'window.__log.map((l) => l.join(" ")).join("\\n")'), await value(sam, 'window.__said.slice(-4)'), await value(alex, '[P.hp, P.fx, window.__said.slice(-4)]'));
 check('and your clicks hurt them', await until(alex, 'P.hp < 20'), await value(alex, 'P.hp'));
 
 // ---- the headmaster ends one ----
