@@ -15,9 +15,10 @@
  *   its goal, so walls and water never stop a task.
  *   Creatures and players that the moss has corrupted (servants.js) have an owner too and do the same jobs.
  *   Guardians with `born` climbed out of the moss by themselves (moss-golems.js).
+ *   Shadow hands (shadow-hands.js) do these jobs too, but only while there is no player to go after.
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
- * Exports: MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
+ * Exports: standingSpot, riseAt, sendOff, walkTo, work, creaturesToGrab, nameFor, hasEnemy, MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
  *   raiseHunter, raiseGiant, isGiant, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
  * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
@@ -39,6 +40,7 @@ import { say } from '../ui/log.js';
 import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
 import { trapCreature } from './moss-trap.js';
+import { HAND_DAMAGE, isHand, stepHand } from './shadow-hands.js';
 import { golemsOf, isServant, letGo, letOneGo } from './servants.js';
 
 /** This many can be made with X. Those out of the moss don't count. */
@@ -50,8 +52,8 @@ const SERVANT_STRIKE = 15;
 const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
-/** What the golems of a Gloom Domain do to a player with one hit, and seconds between two hits. */
-const HUNT_DAMAGE = 3;
+/** What the golems of a Gloom Domain do to a player with one hit: ten times STRIKE (player/smite.js), and seconds between two hits. */
+const HUNT_DAMAGE = 400;
 const HUNT_PAUSE = 1.6;
 const GROUP_WIND_UP = 0.8;
 /** Guardians near their owner stand on rings, this far from the owner and from each other. */
@@ -60,7 +62,9 @@ const RING_GAP = 3.5;
 const EARTH_COLORS = ['#6f6a5e', '#5a3524', '#7f8f35'];
 
 export const isGuardian = (creature) => !!creature.t.owned;
-export const guardiansOf = (owner) => E.mobs.filter((creature) => creature.owner === owner);
+/** Cairnroots and servants. Shadow hands take orders separately. */
+export const guardiansOf = (owner) =>
+  E.mobs.filter((creature) => creature.owner === owner && !isHand(creature));
 
 /** Show a line to one player, wherever they are. */
 export function tellPlayer(peerId, text) {
@@ -72,7 +76,7 @@ export function tellPlayer(peerId, text) {
 }
 
 /** Somewhere to stand in this column, close to height y, or null. */
-function standingSpot(x, y, z) {
+export function standingSpot(x, y, z) {
   x = onLand(x, 2);
   z = onLand(z, 2);
   const free = (cy) => !isSolid(Math.floor(x), cy, Math.floor(z));
@@ -117,7 +121,7 @@ function puff(position, amount, dust, speed) {
 }
 
 /** Sink into the ground here and rise there. dust 1 is a lot, less for a crowd. */
-function riseAt(guardian, position, dust = 1) {
+export function riseAt(guardian, position, dust = 1) {
   puff(guardian.p, 14, dust, 3);
   guardian.p.copy(position);
   guardian.v.set(0, 0, 0);
@@ -267,7 +271,7 @@ export function callGuardians(owner, position) {
     : 'You have no Cairnroots. Press X to raise two.';
 }
 
-function sendOff(leaving) {
+export function sendOff(leaving) {
   leaving.forEach((guardian) => puff(guardian.p, 20, dustFor(leaving.length), 3));
   removeCreatures(leaving);
 }
@@ -281,7 +285,9 @@ const jobsToTake = ({ jobs = [] }) =>
 
 /** Before everybody travels: take the guardians out of this place. Trapped ones stay in their trap. */
 export function takeAlong() {
-  const leaving = E.mobs.filter((creature) => creature.owner && !creature.trap && !creature.domain);
+  const leaving = E.mobs.filter(
+    (creature) => creature.owner && !creature.trap && !creature.domain && !creature.life,
+  );
   removeCreatures(leaving);
   return leaving.map((guardian) => {
     const { k, id, soul, owner, hp, s, slot, born, group } = guardian;
@@ -326,7 +332,7 @@ export function dismissGuardians(owner, servants = false) {
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Walk to a point. True when it is within `stop` blocks. */
-function walkTo({ guardian, plan }, point, stop, hurry = 1.7) {
+export function walkTo({ guardian, plan }, point, stop, hurry = 1.7) {
   plan.goal = point;
   plan.stop = stop;
   plan.speed *= hurry;
@@ -354,7 +360,7 @@ function slotOf(guardian) {
   return guardian.slot;
 }
 
-function work(guardian, seconds = 0.4) {
+export function work(guardian, seconds = 0.4) {
   guardian.st.work = seconds;
 }
 
@@ -367,7 +373,9 @@ function strike(context, enemy) {
     thud(95, 0.12, 'square', 55);
     hurtCreature(
       enemy,
-      (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
+      isHand(guardian)
+        ? HAND_DAMAGE
+        : (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
       null,
       enemy.p.clone().sub(guardian.p).setY(0).normalize(),
     );
@@ -388,6 +396,16 @@ function findCreature({ guardian }, { kind, hostile }, reach = 90) {
   });
   return found && found.p.distanceTo(guardian.p) < reach ? found : null;
 }
+
+/** Whatever stands close to a point and can be hurt, for shadow hands that come up there. */
+export const creaturesToGrab = (point, reach) =>
+  E.mobs.filter(
+    (creature) =>
+      !creature.owner &&
+      creature.t.sp > 0 &&
+      !(creature.k === 'tickler' && G.set.tickSafe) &&
+      creature.p.distanceTo(point) < reach,
+  );
 
 export const hasEnemy = (guardian, wanted) => !!findCreature({ guardian }, wanted);
 
@@ -426,15 +444,19 @@ function giveBlocks(owner, block, amount) {
   }
 }
 
+/** What the owner calls this one, or a group of them. */
+export const nameFor = (guardian, count) =>
+  (isHand(guardian) ? 'shadow hand' : 'Cairnroot') + (count > 1 ? 's' : '');
+
 /** Give the owner what this one collected. The last one of a group to finish says how much it was. */
-function handOver({ load, block, got = 0 }, owner) {
+function handOver({ load, block, got = 0 }, owner, guardian) {
   if (got) {
     giveBlocks(owner, block, got);
   }
   load.got += got;
   load.busy--;
   if (!load.busy && load.got) {
-    const who = load.team > 1 ? 'Cairnroots' : 'Cairnroot';
+    const who = nameFor(guardian, load.team);
     const rest = load.wanted > load.got ? ' That was all there is close by.' : '';
     tellPlayer(owner.id, `Your ${who} brought you ${load.got} ${BLOCKS[block].n}.${rest}`);
   }
@@ -597,7 +619,7 @@ const JOBS = {
     if (!owner || (job.got && !walkTo(context, owner.p, 3))) {
       return !owner;
     }
-    handOver(job, owner);
+    handOver(job, owner, guardian);
     return true;
   },
   /**
@@ -626,7 +648,7 @@ const JOBS = {
           load.news = performance.now() + NEWS_EVERY * 1000;
           tellPlayer(
             owner.id,
-            `${load.got} Sparkstone so far, and your Cairnroots go on. To end it, say: golems, stop`,
+            `${load.got} Sparkstone so far, and your ${nameFor(guardian, 2)} go on. To end it, say: ${isHand(guardian) ? 'hands' : 'golems'}, stop`,
           );
         }
         job.spot = null;
@@ -782,7 +804,12 @@ export function stepGuardian(guardian, dt, players, plan) {
   const jobs = (guardian.jobs = guardian.jobs || []);
   const job = jobs[0] || { do: guardian.tasked ? 'wait' : 'guard' };
   const owner = players.find((player) => player.uid === guardian.owner);
-  let done = JOBS[job.do]({ guardian, owner, players, plan, dt }, job);
+  const context = { guardian, owner, players, plan, dt };
+  if (isHand(guardian) && stepHand(context)) {
+    helpWhenStuck(guardian, plan, dt);
+    return;
+  }
+  let done = JOBS[job.do](context, job);
   if (guardian.gone) {
     return;
   }

@@ -27,6 +27,7 @@
     "test:storm": "node tests/storm.mjs",
     "test:storm-friends": "node tests/storm-friends.mjs",
     "test:singularity": "node tests/singularity.mjs && node tests/singularity-friends.mjs",
+    "test:strong": "node tests/strong-attacks-friends.mjs",
     "test:alchemy": "node tests/alchemy.mjs && node tests/alchemy-friends.mjs",
     "test:realm": "node tests/frost-realm.mjs",
     "test:rockets": "node tests/rocket-fists.mjs && node tests/rocket-friends.mjs",

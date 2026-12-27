@@ -1,8 +1,8 @@
 /*
  * The box for giving a guardian a task.
  *
- * What: opens when you punch your own Cairnroot. Type a task: all of them do it, or only this one.
- * How: a plain dialog. sendTask() in player/gloomroot.js passes the words on; the answer appears as a
+ * What: opens when you punch your own Cairnroot or shadow hand. Type a task: all of them do it, or only this one.
+ * How: a plain dialog. sendTask() in player/gloomroot.js, or sendHandTask() in player/shadow-hands.js, passes the words on; the answer appears as a
  *   message on the screen.
  * Exports: openTaskBox.
  *   Enter in the text box sends the form; the buttons don't need it.
@@ -12,6 +12,8 @@ import { el } from '../core/utils.js';
 import { E } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { giveGolemOrder, sendTask } from '../player/gloomroot.js';
+import { giveHandOrder, sendHandTask } from '../player/shadow-hands.js';
+import { isHand } from '../entities/shadow-hands.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
 const IDEAS = [
@@ -27,6 +29,21 @@ const IDEAS = [
   'build a tower',
 ];
 
+const HAND_IDEAS = [
+  'attack everything',
+  'attack all monsters',
+  'follow me',
+  'stay here',
+  'guard me',
+  'get me 10 wood',
+  'bring me a cow',
+  'dance',
+];
+const HANDS_FOR_ALL = [
+  ['Call them back to me', 'call'],
+  ['Send them all away', 'leave'],
+];
+
 const FOR_ALL = [
   ['Call them back to me', 'call'],
   ['Stop growing golems', 'still'],
@@ -36,7 +53,11 @@ const FOR_ALL = [
 ];
 
 export function openTaskBox(guardian) {
-  const count = E.mobs.filter((creature) => creature.owner === playerId()).length;
+  const hands = isHand(guardian);
+  const count = E.mobs.filter(
+    (creature) => creature.owner === playerId() && isHand(creature) === hands,
+  ).length;
+  const name = (hands ? 'shadow hand' : 'Cairnroot') + (count > 1 ? 's' : '');
   const input = el('input', {
     id: 'task',
     maxLength: 200,
@@ -53,16 +74,11 @@ export function openTaskBox(guardian) {
       input.focus();
     } else {
       closeModal();
-      sendTask(guardian.id, text.trim(), both);
+      (hands ? sendHandTask : sendTask)(guardian.id, text.trim(), both);
     }
   };
   showModal(
-    el(
-      'div',
-      { className: 'row' },
-      el('h2', { textContent: count > 1 ? 'Give your Cairnroots a task' : 'Give your Cairnroot a task' }),
-      backButton(),
-    ),
+    el('div', { className: 'row' }, el('h2', { textContent: `Give your ${name} a task` }), backButton()),
     el(
       'form',
       {
@@ -93,18 +109,21 @@ export function openTaskBox(guardian) {
     el(
       'div',
       { className: 'row small' },
-      ...IDEAS.map((idea) => el('button', { textContent: idea, onclick: () => give(idea, true) })),
+      ...(hands ? HAND_IDEAS : IDEAS).map((idea) =>
+        el('button', { textContent: idea, onclick: () => give(idea, true) }),
+      ),
     ),
+    ...(hands ? [el('p', { textContent: 'Whatever you say, they go after players first.' })] : []),
     el('p', { textContent: 'For all of them:' }),
     el(
       'div',
       { className: 'row small' },
-      ...FOR_ALL.map(([textContent, order]) =>
+      ...(hands ? HANDS_FOR_ALL : FOR_ALL).map(([textContent, order]) =>
         el('button', {
           textContent,
           onclick() {
             closeModal();
-            giveGolemOrder(order);
+            (hands ? giveHandOrder : giveGolemOrder)(order);
           },
         }),
       ),

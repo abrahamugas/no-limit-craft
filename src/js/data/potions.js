@@ -42,7 +42,9 @@ const WORDS = [
   ['harm harming hurt damage pain death deadly doom explosion explosive boom bomb', 'harm'],
   ['launch rocket trampoline throw geyser', 'launch'],
   ['home homesick return recall spawn', 'home'],
-  ['luck lucky best everything ultimate super hero god', GOOD.join(' ')],
+  ['luck lucky best everything ultimate super hero', GOOD.join(' ')],
+  // The God Potion: stronger, faster and higher, but no flying or healing, and shadows hurt.
+  ['god godly', 'speed jump strength shadowed'],
   ['worst curse cursed evil nightmare', BAD.join(' ')],
   ['snow winter cold frost', 'slow stuck'],
   ['storm thunder', 'speed launch'],
@@ -69,6 +71,7 @@ const meanings = new Map(
 const lookUp = (word) => meanings.get(word) || meanings.get(word.replace(/s$/, ''));
 
 export const POTION_IDEAS = [
+  'god',
   'speed',
   'flight',
   'strength',

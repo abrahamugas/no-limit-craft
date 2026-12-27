@@ -3,7 +3,7 @@
  *
  * What: whoever is held by somebody's moss for ROT_SECONDS, in a trap from C or in a Gloom Domain, turns into a
  *   servant of the player who grew it. Servants take orders like Cairnroots and are just as tough.
- * How: host only. A servant is a creature with an owner that is not a Cairnroot (isServant), so
+ * How: host only. A servant is a creature with an owner that is not a Cairnroot or shadow hand (isServant), so
  *   entities/guardians.js moves it and nothing but the Sparkstone pickaxe hurts it (creatures.js).
  *   A creature counts the seconds in `rot` and keeps its own kind when it turns.
  *   A player counts in their own game (player/corruption.js) and then asks. They get a creature of the kind
@@ -14,7 +14,7 @@
  *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
  * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
  *   letGo, letOneGo, stepServants, isTurned, forgetServants, rotShare.
- * Careful: the headmaster never turns, a Tickler that can't be hurt and straw dummies don't either, and nobody
+ * Careful: the headmaster and players in creative mode are held by a trap but never turn, a Tickler that can't be hurt and straw dummies don't either, and nobody
  *   has more than MOST_SERVANTS creatures, because wild animals keep coming into a domain. Players always turn.
  */
 import { clamp } from '../core/utils.js';
@@ -40,11 +40,12 @@ const bodies = new Map();
 /** Host: peer id -> { uid who grew it, trap, until } of the moss that holds a player, or is about to. */
 const held = new Map();
 
-export const isServant = (creature) => !!creature.owner && creature.k !== 'cairnroot';
+export const isServant = (creature) =>
+  !!creature.owner && creature.k !== 'cairnroot' && creature.k !== 'shadowhand';
 export const servantsOf = (owner) =>
   E.mobs.filter((creature) => creature.owner === owner && isServant(creature));
 export const golemsOf = (owner) =>
-  E.mobs.filter((creature) => creature.owner === owner && !isServant(creature));
+  E.mobs.filter((creature) => creature.owner === owner && creature.k === 'cairnroot');
 
 const friendOf = (peerId) => (peerId === NET.me ? null : NET.others.get(peerId));
 const nameOf = (uid) =>
@@ -141,13 +142,17 @@ function turnBack(creature) {
 
 /** Whoever is a gold statue (the Alchemy power) is safe. */
 const isGold = (peerId) => (friendOf(peerId) || P).gold > 0;
+/** Moss can hold them: anybody but ghosts, also in creative mode, where they never turn. */
+const canHold = (peerId) =>
+  !isGold(peerId) && (peerId === NET.me ? G.mode : (friendOf(peerId)?.mode ?? 'spectator')) !== 'spectator';
+/** Moss works on them, so that they turn. */
 const isPrey = (peerId) => !isGold(peerId) && everyone().some(({ id, target }) => id === peerId && target);
 
 /** `who` { uid } grows moss around the player with this peer id. Returns false when that can't be. */
 export function snarePlayer(who, peerId) {
   const known = held.get(peerId);
   const busy = known && (known.trap ? isHolding(known) : performance.now() < known.until);
-  if (busy || bodies.has(peerId) || !isPrey(peerId) || friendOf(peerId)?.uid === who.uid) {
+  if (busy || bodies.has(peerId) || !canHold(peerId) || friendOf(peerId)?.uid === who.uid) {
     return false;
   }
   held.set(peerId, { uid: who.uid, trap: 0, until: performance.now() + SNARE_MS });
@@ -161,7 +166,7 @@ const isHolding = ({ trap, cell }) => trap > 0 && W.moss.get(cell)?.t === trap;
 /** Their game says that the moss hit them, so the cage grows where they are now. */
 export function holdPlayer(peerId, position) {
   const snare = held.get(peerId);
-  if (!snare || snare.trap || performance.now() > snare.until || !isPrey(peerId)) {
+  if (!snare || snare.trap || performance.now() > snare.until || !canHold(peerId)) {
     return;
   }
   const cage = growCage(position, snare.uid, everyone());

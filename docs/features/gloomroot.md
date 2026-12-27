@@ -2,14 +2,16 @@
 
 **What it does.** Moss, any number of golems and a blast. Only a headmaster can have this power. A headmaster can share it: "give sam gloomroot powers". The names, looks and sounds are the game's own.
 
-| Key    | Does                                                                                                                                                                                            |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature or another player is trapped in moss, and turns into your servant after 10 seconds       |
-| X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                  |
-| Z      | Bloomburst: a fan of petals that hurts creatures in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
-| H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again. P inside it tells the moss what to do                                                                   |
+| Key    | Does                                                                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hold C | Whatever you look at turns into moss: blocks, plants, water, chests, portals and buildings. A creature or another player is trapped in moss, as far as you can see, and turns into your servant after 10 seconds                |
+| X      | Raises two more Cairnroots, with no wait. X makes at most 100: after that the two oldest from X leave for every new two. Held for 2 seconds: all of them burst                                                                  |
+| Z      | Bloomburst: a fan of petals that hurts creatures, and players ten times as much, in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
+| H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again. P inside it tells the moss what to do                                                                                                   |
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
+
+**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Only ghosts and gold statues can't be trapped.
 
 **Servants.** Whoever is held by your moss for 10 seconds, in a trap from C or in your Gloom Domain, is corrupted: moss creeps over them and then they serve you.
 
@@ -18,7 +20,7 @@
 - **They work like golems.** Servants guard you, fight your enemies and take the same tasks: punch one, or say "golems, dance". A servant hits for 15. They don't attack players. The burst and "send my golems away" leave them alone.
 - **They are as tough as golems.** Only the Sparkstone pickaxe breaks one, in five hits. When a moss body breaks, its player starts again at their starting place with full health.
 - **Letting go:** "let sam go", "free the zombies" or "let my servants go", or the button in the task box. There is no time limit. Leaving the world, losing the power or giving up the power also frees them. A creature you let go isn't turned by the domain again, only by a new trap.
-- **The headmaster never turns.** A friend with Gloomroot can hold them, not more. Players in creative or spectator mode can't be trapped.
+- **The headmaster never turns.** A friend with Gloomroot can hold them, not more. Neither do players in creative mode, who are only held until you break the trap.
 - The [energy eye](energy-eye.md) gives its owner time to step away before the moss closes. The moss on somebody shrinks again when they get out in time.
 
 **Golems out of the moss.** A patch of your own moss of 5 by 5 blocks, on the ground or on a wall, makes one more Cairnroot every 10 seconds. There is no limit, and they don't count towards the 100 of X.
@@ -30,7 +32,7 @@
 **The Gloom Domain.** A dome of moss, 624 blocks from side to side: twice as wide as the Frost Realm. Roots as thick as trees and standing stones grow where you opened it.
 
 - **Nobody gets out.** Everybody inside is caught, except you and your golems. There is no heart to break and no time limit. Teleporting away brings them back to the wall. Only you can let them go, with H. It also ends when you leave the world or travel to another dimension, but not when you are knocked out.
-- **Golems hunt them.** Every 2.5 seconds another Cairnroot climbs out of the ground next to each of the ten nearest enemies, up to four per enemy. Enemies are players who can be hurt, and hostile or angry creatures. These golems hit players too, for 3 damage. They go away with the domain and are not saved.
+- **Golems hunt them.** Every 2.5 seconds another Cairnroot climbs out of the ground next to each of the ten nearest enemies, up to four per enemy. Enemies are players who can be hurt, and hostile or angry creatures. These golems hit players too, for 400 damage, ten times what they do to a creature, so one hit knocks out. They go away with the domain and are not saved.
 - **The moss drains them.** Everybody caught moves at half speed and loses health all the time, peaceful animals too. You get 0.25 health a second for each one inside, counting at most eight.
 - A player who is knocked out starts again at their starting place and is still caught, but the moss leaves them alone for 15 seconds. To get away they can leave the world.
 - There is no waiting: H opens the next domain as soon as one is closed. Two domains or realms can't overlap. The [energy eye](energy-eye.md) warns before it catches somebody.
@@ -42,8 +44,9 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 
 - **Everything the ice can:** grab, throw, crush, push, bring, free, dance, spin, shrink, grow and fight, building ("make a wall", out of moss, and "clear my moss" takes it away), stealing, "heal me" and "shield me". Moss doesn't freeze, so "freeze sam" holds them.
 - **Corrupt:** "corrupt sam" or "turn the cow into my servant" makes a servant at once, without the 10 seconds.
+- **Crush:** 14 damage to a creature and 140 to a player.
 - **Giant golem:** "grow a giant golem". It hits for 80 and takes ten hits with the Sparkstone pickaxe. You can have 5.
-- **Drain:** takes 40 percent of a creature's health, or 6 of a player's 20, and gives you 3 for each, at most 9.
+- **Drain:** takes 40 percent of a creature's health, ten times that share from a player, which knocks them out, and gives you 3 for each, at most 9.
 - **Swallow:** pulls somebody under and spits them out somewhere else in the domain.
 - **Anything else** runs as an ordinary command: "make it night", "spawn 3 cows", "golems, dance", "give me a sword". Those need permission for commands, as always. "get me 10 wood" goes to the golems.
 - **Never the headmaster:** a friend's moss orders do nothing to them. The domain itself still holds them.
@@ -62,7 +65,7 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 
 **Hold X: the burst.** Hold X for 2 seconds and every golem you have bursts, also those in traps and those out of the moss. The power panel counts down, and letting go in time keeps them. The press itself still raises two, which burst along with the others. "burst my golems" does the same.
 
-- Every golem does 3 damage to each other player within 7 blocks of it. The one who does it isn't hurt, and creatures aren't either.
+- Every golem does 30 damage to each other player within 7 blocks of it. The one who does it isn't hurt, and creatures aren't either.
 - For 30 seconds your own hits on players do extra damage: 2, and 0.2 more for each golem, at most 20 (a player's full health, reached with 90 golems). Without a burst, a normal hit on a player does nothing. Shots don't count.
 - Players in creative or spectator mode can't be hurt. Armour helps against the burst and the stronger hits.
 - The moss goes on making new golems.

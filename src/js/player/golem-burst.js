@@ -28,12 +28,13 @@ import { say } from '../ui/log.js';
 import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
 import { isDemon } from './demon.js';
-import { hitFactor } from './effects.js';
+import { hitFactor, shadowFactor } from './effects.js';
 import { seeComing } from './eye.js';
 
 export const BURST_HOLD = 2;
 const BURST_REACH = 7;
-const BURST_DAMAGE = 3;
+/** For each golem. Gloomroot is hard on players, see player/smite.js. */
+const BURST_DAMAGE = 30;
 const THORN_SECONDS = 30;
 /** Extra damage of a hit: this much, and more for each golem, up to a player's full health. */
 const THORN_START = 2;
@@ -120,19 +121,19 @@ export function golemBurstText(held) {
 
 // ---- hits on players ----
 
-/** Host: hurt a player, who can be anywhere. `cause` finishes "You were bonked by ...". */
-export function strike(peerId, damage, cause) {
+/** Host: hurt a player, who can be anywhere. `cause` finishes "You were bonked by ...". `shadow`: a shadow attack. */
+export function strike(peerId, damage, cause, shadow = false) {
   if (peerId === NET.me) {
-    beStruck(damage, cause);
+    beStruck(damage, cause, shadow);
   } else {
-    netSend({ k: 'struck', to: peerId, d: damage, c: cause });
+    netSend({ k: 'struck', to: peerId, d: damage, c: cause, ...(shadow ? { s: 1 } : {}) });
   }
 }
 
-export function beStruck(damage, cause) {
+export function beStruck(damage, cause, shadow = false) {
   seeComing(cause, () => {
     burst(P.p, THORN_COLORS, 14, 4);
-    hurtPlayer(damage, cause);
+    hurtPlayer(damage * (shadow ? shadowFactor() : 1), cause);
   });
 }
 

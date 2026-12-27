@@ -153,7 +153,7 @@ export const CLASSES = [
     n: 'Shadow class',
     who: 'Professor Duskery',
     hello: 'You found me. Most people walk past twice.',
-    tip: 'Shadow step behind them, then Shadow grab. It heals you while it holds.',
+    tip: 'Call Shadow hands where they stand, then Shadow step away. Punch a hand to tell the crowd what to do.',
     look: {
       skin: '#6b4436',
       hair: '#17131f',
@@ -543,9 +543,11 @@ export const CLASSES = [
 
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
 export const OWN_MOVE_SAYS = {
+  hands:
+    'a crowd of dark hands reaches out of the ground, does what you tell it, and goes after players first',
   bloom: 'a wide blast that throws everything in front of you back',
   raise: 'two stone guardians come out of the ground and do what you tell them',
-  moss: 'hold the key and moss grows over whatever you look at, creatures too',
+  moss: 'hold the key and moss grows over whatever you look at, and traps any creature or player you can see',
   gloomdomain:
     'a giant dome of moss that nobody gets out of, where moss drains your enemies and golems hunt them',
   copy: 'you take the shape of the creature, block or player you look at',
@@ -568,7 +570,7 @@ export const OWN_MOVE_SAYS = {
   loadmiddle: 'a rocket that explodes like a grenade',
   loadheavy: 'a big, slow rocket with the widest explosion of the three',
   giantrocket: 'a rocket as big as a truck, with a huge explosion',
-  potions: 'type any potion and whose it is, and it works on them at once',
+  potions: 'type any potion for yourself, or for somebody near, whom you then touch or punch',
   marks: 'name a spot, and later send anybody there, yourself too',
   foresight: 'for a minute every hit misses, and you stand behind whoever tried',
   demon: 'somebody gets every good effect until they are knocked out, and their hits give every bad one',

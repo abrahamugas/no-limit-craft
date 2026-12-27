@@ -1,8 +1,9 @@
 /*
  * Singularity: potions, marks, seeing hits before they land, and Demons.
  *
- * What: the headmaster's power that reaches every player in the world, wherever they are.
- *     Z  Potion Table        any potion you can put into words, for anyone, at once
+ * What: the headmaster's power over every player in the world.
+ *     Z  Potion Table        any potion you can put into words. Your own you drink at once. One for somebody else is
+ *                            brewed while they are within BREW_REACH, and then you have to touch or punch them
  *     X  Marked Teleporter   name a spot, and send anyone to any of your spots
  *     C  Future Sight        player/future-sight.js
  *     H  Demon               player/demon.js
@@ -10,8 +11,12 @@
  *   from findPlayer(). In your own world, or as the host, that is done at once by the ...ForPlayer() functions. A friend's
  *   game asks the host (net/singularity-messages.js), who checks that they have the power and runs the same functions.
  *   The one it is for hears from the host and does it in their own game: bePotioned(), beSent().
+ *   A potion for somebody else waits in P.vial, { potion, id, name }, for VIAL_SECONDS (P.fx.vial). stepVial() gives it
+ *   to them when you walk into them, and splash() when you punch them (player/tools.js). The host checks that you are
+ *   next to them (GIVE_REACH, which leaves room for a slow connection).
  *   P.marks is the list of spots, { n name, p [x, y, z], d dimension }. It is saved like your powers.
- * Exports: MOST_MARKS, findPlayer, playersHere, brew, sendTo, makeDemon, brewForPlayer, sendForPlayer, demonForPlayer,
+ * Exports: MOST_MARKS, findPlayer, playersHere, brew, tooFar, stepVial, splash, vialText, sendTo, makeDemon,
+ *   brewForPlayer, sendForPlayer, demonForPlayer,
  *   bePotioned, beSent, marksHere, addMark, removeMark, findMark, cleanMarks, singularityLevel.
  * Careful: nobody can refuse any of this, not even the headmaster or somebody with the energy eye. The owner of the game
  *   chose that. So it doesn't go through player/eye.js. Only ghosts (spectators) are left alone.
@@ -22,7 +27,7 @@ import { tone } from '../core/audio.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { EFFECTS, cleanEffects } from '../data/effects.js';
 import { MAX_LEVEL } from '../data/powers.js';
-import { netSend, nickname, otherPlayers } from '../net/link.js';
+import { everyone, netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
@@ -33,6 +38,13 @@ import { unstickPlayer } from './status.js';
 import { endRide } from './storm.js';
 
 export const MOST_MARKS = 12;
+/** How near somebody has to be when you brew a potion for them. */
+export const BREW_REACH = 30;
+export const VIAL_SECONDS = 30;
+/** Walking into somebody: this near sideways, and this much higher or lower. */
+const TOUCH = 1.4;
+const TOUCH_HEIGHT = 2.2;
+const GIVE_REACH = 10;
 /** The huge move only exists at level 10, where waits are 0.6 of this: 36 seconds. */
 const DEMON_WAIT = 60;
 const COLORS = ['#e9dcff', '#8a6bff', '#1b1030'];
@@ -113,15 +125,70 @@ function used(slot, wait) {
 
 const me = () => ({ id: NET.me, uid: playerId(), name: nickname() });
 
-/** Z: potion { n, effects } for a player of playersHere(). */
-export function brew(potion, player) {
+function give(potion, peerId) {
   if (NET.client) {
-    netSend({ k: 'brew', t: player.id, l: potion.effects, n: potion.n.slice(0, 40) });
+    netSend({ k: 'brew', t: peerId, l: potion.effects, n: potion.n.slice(0, 40) });
   } else {
-    brewForPlayer(me(), player.id, potion.effects, potion.n);
+    brewForPlayer(me(), peerId, potion.effects, potion.n);
+  }
+}
+
+/** Somebody else who is too far away to brew a potion for. */
+export const tooFar = ({ id }) => id !== NET.me && !(NET.others.get(id)?.p.distanceTo(P.p) <= BREW_REACH);
+
+/** Z: potion { n, effects } for a player of playersHere(). For somebody else it waits in your hand. */
+export function brew(potion, player) {
+  if (player.id === NET.me) {
+    give(potion, player.id);
+  } else {
+    P.vial = { potion, id: player.id, name: player.name };
+    P.fx.vial = VIAL_SECONDS;
+    say(`The potion of ${potion.n} is in your hand. Touch or punch ${player.name} to give it to them.`);
   }
   used(0, 4);
 }
+
+function emptyHand() {
+  P.vial = null;
+  P.fx.vial = 0;
+}
+
+/** You punched this friend. True when that gave them the potion. */
+export function splash(friend) {
+  if (!(P.fx.vial > 0) || P.vial?.id !== friend.id) {
+    return false;
+  }
+  const { potion } = P.vial;
+  emptyHand();
+  burst(friend.p.clone().setY(friend.p.y + 1), COLORS, 20, 4);
+  give(potion, friend.id);
+  return true;
+}
+
+/** Every frame: walking into them is enough. */
+export function stepVial() {
+  if (!P.vial) {
+    return;
+  }
+  const { potion, id, name } = P.vial;
+  const friend = NET.others.get(id);
+  if (!friend || !(P.fx.vial > 0)) {
+    emptyHand();
+    say(
+      friend ? `The potion of ${potion.n} has gone flat.` : `${name} has left, so you pour the potion away.`,
+    );
+    return;
+  }
+  const near = Math.hypot(friend.p.x - P.p.x, friend.p.z - P.p.z) < TOUCH;
+  if (near && Math.abs(friend.p.y - P.p.y) < TOUCH_HEIGHT && G.mode !== 'spectator') {
+    splash(friend);
+  }
+}
+
+export const vialText = () =>
+  P.vial && P.fx.vial > 0
+    ? `Potion of ${P.vial.potion.n}: touch or punch ${P.vial.name}, ${Math.ceil(P.fx.vial)} s`
+    : '';
 
 /** X: send a player to one of marksHere(). */
 export function sendTo(mark, player) {
@@ -162,6 +229,11 @@ export function brewForPlayer(who, peerId, list, name) {
   const player = reach(who, ({ id }) => id === peerId);
   const effects = cleanEffects(list);
   if (!player || !effects.length) {
+    return;
+  }
+  const spot = (id) => everyone().find((other) => other.id === id)?.p;
+  if (player.id !== who.id && !(spot(who.id)?.distanceTo(spot(player.id)) <= GIVE_REACH)) {
+    tellPlayer(who.id, `${player.name} is too far away. You have to touch or punch them.`);
     return;
   }
   const by = player.id === who.id ? '' : who.name;

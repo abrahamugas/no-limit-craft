@@ -30,8 +30,11 @@ const MOST = 30;
 const HOLD_SECONDS = 8;
 const CRUSH_CREATURE = 14;
 const CRUSH_PLAYER = 4;
+/** Moss is ten times as hard on players as on creatures (player/smite.js). Ice is not. */
+const MOSS_CRUSH = CRUSH_CREATURE * 10;
 const DRAIN_SHARE = 0.4;
-const DRAIN_PLAYER = 6;
+/** Only moss drains: ten times the share of a player's full health. */
+const DRAIN_PLAYER = 20 * DRAIN_SHARE * 10;
 /** How far from the middle of the domain somebody comes out after being swallowed. */
 const SPIT_NEAR = 40;
 const SPIT_FAR = 150;
@@ -210,7 +213,7 @@ function iceMe(name, action, spot, kind) {
     P.fx.freeze = HOLD_SECONDS / 2;
   } else if (action === 'crush') {
     if (playerIsTarget()) {
-      hurtPlayer(CRUSH_PLAYER, `${name}\u2019s ${word}`);
+      hurtPlayer(kind === 'gloom' ? MOSS_CRUSH : CRUSH_PLAYER, `${name}\u2019s ${word}`);
     }
   } else if (action === 'drain') {
     hurtPlayer(DRAIN_PLAYER, `${name}\u2019s ${word}`);

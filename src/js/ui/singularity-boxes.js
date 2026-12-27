@@ -1,7 +1,7 @@
 /*
  * The three boxes of Singularity.
  *
- * What: Z, the Potion Table: type a potion and who gets it. X, the Marked Teleporter: mark the spot where you stand
+ * What: Z, the Potion Table: type a potion and who gets it (somebody else has to be near). X, the Marked Teleporter: mark the spot where you stand
  *   under a name, or send somebody to one of your spots. H, Demon: type who becomes one, and end those there are.
  * How: plain dialogs like ui/shape-box.js. Every name can also be tapped. The words are read by lookUpPotion(),
  *   findPlayer() and findMark(), and the doing is in player/singularity.js. A problem is written in the box, which
@@ -18,6 +18,7 @@ import { demonList, endDemon } from '../player/demon.js';
 import { POTION_SECONDS } from '../player/effects.js';
 import { lookUpPotion } from '../player/potion-lookup.js';
 import {
+  BREW_REACH,
   addMark,
   brew,
   findMark,
@@ -27,6 +28,7 @@ import {
   playersHere,
   removeMark,
   sendTo,
+  tooFar,
 } from '../player/singularity.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
@@ -101,6 +103,10 @@ export function openPotionBox() {
     if (!player || make.disabled) {
       return;
     }
+    if (tooFar(player)) {
+      show(line, `${player.name} is too far away. Get within ${BREW_REACH} blocks of them first.`);
+      return;
+    }
     make.disabled = true;
     show(line, 'Mixing\u2026');
     const { potion, message } = await lookUpPotion(what.value);
@@ -122,7 +128,9 @@ export function openPotionBox() {
   };
   showModal(
     heading('Potion Table'),
-    note(`Type any potion, good or bad. It works at once, wherever they are, for ${POTION_SECONDS} seconds.`),
+    note(
+      `Type any potion, good or bad. It works for ${POTION_SECONDS} seconds. Yours you drink at once. Somebody else has to be within ${BREW_REACH} blocks, and then you touch or punch them.`,
+    ),
     form(submit, what, who, make),
     line,
     choices(POTION_IDEAS, pick(what)),

@@ -80,7 +80,7 @@ While waiting for an answer, work on parts that no answer could change. Anything
 
 ## 4. Before updating the live game
 
-1. Run the tests: `npm test`, `npm run test:features`, `npm run test:eye`, `npm run test:gloomroot`, `npm run test:mimic`, `npm run test:switching`, `npm run test:snowcrown`, `npm run test:realm`, `npm run test:school`, `npm run test:singularity`, `npm run test:alchemy`, `npm run test:powers`, `npm run test:multiplayer`, `npm run test:invites`, `npm run test:away`, `npm run test:files`, `npm run test:server`, `npm run test:accounts` and `npm run test:owners`. All must pass.
+1. Run the tests: `npm test`, `npm run test:features`, `npm run test:eye`, `npm run test:gloomroot`, `npm run test:mimic`, `npm run test:switching`, `npm run test:snowcrown`, `npm run test:realm`, `npm run test:school`, `npm run test:singularity`, `npm run test:strong`, `npm run test:alchemy`, `npm run test:powers`, `npm run test:multiplayer`, `npm run test:invites`, `npm run test:away`, `npm run test:files`, `npm run test:server`, `npm run test:accounts` and `npm run test:owners`. All must pass.
 2. Play it for a few minutes in both graphics modes, and try the new feature.
 3. Open a world saved by the previous version and check that nothing is missing.
 4. For anything multiplayer, check with two players. If that wasn't possible, say so in the handoff.

@@ -82,6 +82,7 @@ export const P = {
   storm: null, // what the storm power lets you ride, see player/storm.js
   start: null, // the kind of place chosen as start: castle, camp or school
   effects: {}, // seconds left of each potion and curse, see player/effects.js
+  vial: null, // a potion in your hand for somebody, see player/singularity.js
   marks: [], // spots of the Marked Teleporter, see player/singularity.js
 };
 

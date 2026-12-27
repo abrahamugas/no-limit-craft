@@ -41,6 +41,7 @@ import {
   taskForAll,
   sendTask,
 } from '../player/gloomroot.js';
+import { giveHandOrder, handOrder, handTask, sendHandTask } from '../player/shadow-hands.js';
 
 const RANK_NAMES = '(visitor|member|operator|headmaster)';
 const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
@@ -121,6 +122,18 @@ export async function runCommand(raw, noAI) {
   if (order) {
     giveGolemOrder(order);
     return;
+  }
+  if (G.role !== 'visitor') {
+    const forHands = handOrder(whole);
+    const handJob = forHands ? null : handTask(raw);
+    if (forHands) {
+      giveHandOrder(forHands);
+      return;
+    }
+    if (handJob) {
+      sendHandTask(0, handJob, true);
+      return;
+    }
   }
   const captive = G.role !== 'visitor' && wantsToLetGo(whole);
   if (captive) {

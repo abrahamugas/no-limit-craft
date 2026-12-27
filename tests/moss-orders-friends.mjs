@@ -90,10 +90,12 @@ check(
   await said(friend),
 );
 await rest();
+// It takes ten times as much from a player as from a creature, so an ordinary player is knocked out.
+await there(friend, 'P.hp = 500;');
 await order(host, 'drain sam');
 check(
   'it drains them',
-  /moss drained you/.test(await said(friend)) && (await there(friend, 'return P.hp')) < 17,
+  /moss drained you/.test(await said(friend)) && (await there(friend, 'return P.hp')) < 430,
   await said(friend),
 );
 await rest();

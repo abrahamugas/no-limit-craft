@@ -123,23 +123,49 @@ check('only one friend can have it', await said(host, '/can.t have Singularity, 
 
 // ---- potions ----
 await clean();
-await fill(sam, 'KeyZ', { potion: 'poison and slowness', 'potion-who': 'alex' }, 'Brew it');
+// Alex is 12 blocks away. The host refuses a message that comes from too far.
+await send(sam, { k: 'brew', t: alexId, l: ['poison'], n: 'poison' });
+check('nobody can give a potion from afar', await said(sam, '/too far away/'));
+await stand(alex, 200.5, 235.5, Math.PI);
+await fill(sam, 'KeyZ', { potion: 'poison', 'potion-who': 'alex' }, 'Brew it');
 check(
-  'a friend gets a bad potion at once',
-  await until(alex, 'P.effects.poison > 50 && P.effects.slow > 50'),
+  'further than 30 blocks it isn\u2019t even brewed',
+  /too far away/.test(await sam.page.textContent('#modal')) && (await value(sam, '!P.vial')),
 );
+await sam.page.click('#modal button:has-text("Back to game")');
+await stand(alex, 200.5, 212.5, Math.PI);
+await fill(sam, 'KeyZ', { potion: 'poison and slowness', 'potion-who': 'alex' }, 'Brew it');
+await pause(800);
+check(
+  'for a friend it waits in your hand',
+  (await value(sam, 'P.fx.vial > 20 && P.vial.name === "Alex"')) &&
+    (await value(alex, '!Object.keys(P.effects).length')) &&
+    /touch or punch Alex/.test(await sam.page.textContent('#pow')),
+);
+// Walk up to them.
+await run(sam, 'P.p.set(200.5, 61, 206);');
+await until(host, `NET.others.get('${samId}').p.z > 205`);
+await run(sam, 'P.p.set(200.5, 61, 211.4);');
+check('touching them gives it to them', await until(alex, 'P.effects.poison > 50 && P.effects.slow > 50'));
 check('and hears from whom', await said(alex, '/Sam gave you a potion of poison/'));
 check('whoever brewed it hears that it worked', await said(sam, '/Alex got the potion/'));
 check('others see the effect', await until(host, `NET.others.get('${alexId}').effects.includes('poison')`));
 check('it takes health', await until(alex, 'P.hp < 19'));
 await pause(1600);
+await stand(sam, 230.5, 237.6);
 await fill(
   sam,
   'KeyZ',
   { potion: 'jump', 'potion-who': await value(host, `document.querySelector('#nick').value || 'Player'`) },
   'Brew it',
 );
-check('the headmaster can’t refuse either', await until(host, 'P.effects.jump > 50'));
+await pause(500);
+check('close is not a touch', await value(host, '!P.effects.jump'));
+await run(sam, 'P.cool = 0; P.sel = 0; P.bar[0] = null;');
+await sam.page.keyboard.press('KeyQ');
+check('a punch works too, and the headmaster can’t refuse', await until(host, 'P.effects.jump > 50'));
+check('the hand is empty then', await value(sam, '!P.vial'));
+await stand(sam, 200.5, 200.5);
 await run(host, `G.role = 'headmaster'; P.effects = {};`);
 
 // ---- marks ----
@@ -202,6 +228,9 @@ await run(sam, 'P.hp = 1');
 check('which can knock out', await said(sam, '/bonked by Alex, the Demon/'));
 check('and that ends the curse', await until(sam, '!Object.keys(P.effects).length'));
 await run(alex, 'P.hp = 0.1; P.effects = { harm: 0, poison: 5, burn: 5 }; P.fx.safe = 0;');
+await run(sam, 'P.p.set(200.5, 61, 201);');
+await until(host, `NET.others.get('${samId}').p.z < 202 && NET.others.get('${samId}').p.x < 202`);
+await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
 await send(sam, { k: 'brew', t: alexId, l: ['harm'], n: 'harm' });
 check('knocking out the Demon ends it for everybody', await until(host, '!G.world.demons.length'));
 check('also in its own game', await until(alex, '!NET.demons.length'));

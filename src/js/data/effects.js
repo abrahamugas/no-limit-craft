@@ -5,6 +5,7 @@
  * How: EFFECTS[key] is { n name, c colour, good, says }. An effect lasts a number of seconds. The ones with `once`
  *   happen in a moment instead. player/effects.js carries them out for the local player and is the place to look for
  *   what each one changes.
+ *   `price` marks what a good potion costs you: a Demon neither has nor gives it, and a cure leaves it.
  *   GOOD are the effects of a Demon, BAD those that a Demon's hit gives.
  * Exports: EFFECTS, GOOD, BAD, cleanEffects.
  * Careful: keys are sent to friends, so never rename them. To add one: a line here, words for it in data/potions.js,
@@ -31,6 +32,8 @@ export const EFFECTS = {
   fragile: { n: 'Glass skin', c: '#cfe9ee', says: 'more damage from hits' },
   stuck: { n: 'Stuck', c: '#9fdcf2', once: 1, says: 'frozen to the spot for a few seconds' },
 
+  shadowed: { n: 'Weak to shadow', c: '#6a4a9c', price: 1, says: 'shadow attacks do double damage' },
+
   heal: { n: 'Full health', c: '#ff5f7a', once: 1, good: 1, says: 'full health at once' },
   cure: { n: 'Cure', c: '#f3efff', once: 1, good: 1, says: 'takes every bad effect away' },
   harm: { n: 'Harm', c: '#8a1f2d', once: 1, says: 'half of their health gone at once' },
@@ -39,7 +42,9 @@ export const EFFECTS = {
 };
 
 const lasting = (good) =>
-  Object.keys(EFFECTS).filter((key) => !!EFFECTS[key].good === good && !EFFECTS[key].once);
+  Object.keys(EFFECTS).filter(
+    (key) => !!EFFECTS[key].good === good && !EFFECTS[key].once && !EFFECTS[key].price,
+  );
 
 export const GOOD = lasting(true);
 export const BAD = [...lasting(false), 'stuck'];
