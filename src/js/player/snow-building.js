@@ -14,7 +14,7 @@
  *   Alchemy makes things out of the ground (Z). payWith() in player/alchemy-ground.js finds the blocks for it around
  *   the place, and taking those away is part of the same build, so undoing it fills the hole again. The words for a
  *   real weapon or suit go to makeItem() in player/alchemy.js instead.
- *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm.
+ *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm or Gloom Domain.
  * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
@@ -88,6 +88,15 @@ const MATTERS = {
     remove: 'clear my plants',
     gone: 'Your plants have gone back into the ground, and everything is as it was.',
     none: 'You have no plant builds here.',
+  },
+  // Only by order in a Gloom Domain, see buildHere().
+  moss: {
+    power: 'gloomroot',
+    flakes: ['#7f8f35', '#a9b53c', '#ffb84a'],
+    busy: 'The moss is still building',
+    remove: 'clear my moss',
+    gone: 'What your moss built is gone, and everything is back as it was.',
+    none: '',
   },
   alchemy: {
     power: 'alchemy',
@@ -320,11 +329,12 @@ function payFor(cells, spot) {
 
 /** Build in front of the player, only in free cells inside `realm`. Returns the message to show. */
 export function buildHere(design, realm) {
-  if (!canPlace('snow')) {
+  const matter = design.matter || 'snow';
+  if (!canPlace(matter)) {
     return 'You can\u2019t build here.';
   }
   if (job) {
-    return 'The ice is still building. Wait until it is finished.';
+    return `${job.matter === 'snow' ? 'The ice is still building' : MATTERS[job.matter].busy}. Wait until it is finished.`;
   }
   const [forwardX, forwardZ] = facing();
   const nearest = Math.min(...design.cells.map(([, , z]) => z));

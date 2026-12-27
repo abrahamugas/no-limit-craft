@@ -21,6 +21,7 @@
 | Z, X, C, with Mimic                 | Copy what you look at, type what to be, change back               |
 | Right click, after Z with Snowcrown | Build the waiting snow design                                     |
 | J, with Snowcrown                   | Tell the ice what to do, inside your own Frost Realm              |
+| P, with Gloomroot                   | Tell the moss what to do, inside your own Gloom Domain            |
 | Z, X, C, with Rocket Fists          | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists |
 | Hit your own guardian               | Give it a task                                                    |
 | G                                   | Suit power                                                        |

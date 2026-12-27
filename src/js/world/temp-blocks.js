@@ -30,6 +30,7 @@ import {
   WHITE,
   NIGHT,
   BARS,
+  GLOOMROOT,
 } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
 import { inWorld, voxelIndex, writeBlock, cellOf, isCell, readCell } from './voxels.js';
@@ -52,6 +53,7 @@ const IDS = {
   candy: CANDY,
   white: WHITE,
   metal: BARS,
+  moss: GLOOMROOT,
 };
 const MOST_AT_ONCE = 260;
 const MOST_IN_WORLD = 2600;

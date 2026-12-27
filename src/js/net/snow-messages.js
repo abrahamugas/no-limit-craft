@@ -6,11 +6,11 @@
  *     core { i creature id } or { p peer id } or { l creature ids }   freeze from the inside out
  *     realm {}                            open or close my Frost Realm
  *     heart {}                            I used the heart of the realm I am in
- *     ice { a action, l creature ids, p peer ids }   the ice of my realm does this (player/ice-actions.js)
+ *     ice { a action, l creature ids, p peer ids }   the ice of my realm, or the moss of my Gloom Domain, does this (player/ice-actions.js)
  *     steal { p peer id, t what }         the ice steals from this player (net/steal-messages.js)
  *   from the host:
  *     cored { to, n name, s seconds }     somebody froze you
- *     iced { to, n name, a action, p }    the ice of somebody's realm did something to you
+ *     iced { to, n name, a action, p, m 1 for moss }   the ice or moss of somebody's realm did something to you
  *     realms { r rows }                   the open realms, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
@@ -54,6 +54,29 @@ const creaturesOf = (ids) => {
   return E.mobs.filter((creature) => wanted.has(creature.id));
 };
 
+const mayUseMoss = (sender) =>
+  (G.world.gloom || []).includes(sender.uid) &&
+  sender.mode !== 'spectator' &&
+  !holderFor(sender.uid, powerNames({ key: 'gloomroot' }));
+
+/** The ice of their Frost Realm, or the moss of their Gloom Domain, does something or steals. */
+function handleRealmOrder(from, sender, who, message, mayUseIce) {
+  const kind = realmOf(who.uid)?.kind;
+  if (!((kind === 'frost' && mayUseIce) || (kind === 'gloom' && mayUseMoss(sender)))) {
+    return;
+  }
+  if (message.k === 'ice' && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
+    const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
+    iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
+  }
+  if (message.k === 'steal' && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
+    const problem = startSteal(who, sender.name, message.p, message.t.slice(0, 60));
+    if (problem) {
+      netSend({ k: 'tell', to: from, t: problem });
+    }
+  }
+}
+
 export function handleSnowRequest(from, message) {
   const sender = NET.others.get(from);
   if (!sender?.uid) {
@@ -77,10 +100,7 @@ export function handleSnowRequest(from, message) {
   const who = { id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw };
   const tell = (text) => netSend({ k: 'tell', to: from, t: text });
   if (gloom) {
-    const mayOpen =
-      (G.world.gloom || []).includes(who.uid) &&
-      sender.mode !== 'spectator' &&
-      !holderFor(who.uid, powerNames({ key: 'gloomroot' }));
+    const mayOpen = mayUseMoss(sender);
     if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'realm'))) {
       tell(toggleRealm(who, 'gloom'));
     }
@@ -92,6 +112,10 @@ export function handleSnowRequest(from, message) {
     if (realmOf(who.uid) || (mayOpen && !tooSoon(sender, 'realm'))) {
       tell(toggleRealm(who, plants ? 'garden' : 'frost'));
     }
+    return;
+  }
+  if (message.k === 'ice' || message.k === 'steal') {
+    handleRealmOrder(from, sender, who, message, mayUse && !plants);
     return;
   }
   if (!mayUse) {
@@ -110,20 +134,6 @@ export function handleSnowRequest(from, message) {
       freezeFriend(who, message.p, sender.name, plants);
     }
   }
-  if ((realmOf(who.uid)?.kind || 'frost') !== 'frost') {
-    // Only ice takes orders.
-    return;
-  }
-  if (message.k === 'ice' && !plants && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
-    const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
-    iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
-  }
-  if (message.k === 'steal' && !plants && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
-    const problem = startSteal(who, sender.name, message.p, message.t.slice(0, 60));
-    if (problem) {
-      tell(problem);
-    }
-  }
 }
 
 export function handleSnowAnswer(message) {
@@ -139,7 +149,7 @@ export function handleSnowAnswer(message) {
   }
   if (message.k === 'iced' && ICE_ACTIONS.includes(message.a)) {
     const spot = isNumberList(message.p) && message.p.length === 3 ? new THREE.Vector3(...message.p) : null;
-    beIced(name, message.a, spot);
+    beIced(name, message.a, spot, message.m ? 'gloom' : 'frost');
   }
 }
 

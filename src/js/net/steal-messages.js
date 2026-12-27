@@ -5,7 +5,7 @@
  *   is inside that realm, one thing per order, with WAIT seconds in between.
  * How: the host decides and keeps a list of deals. Every player's things are in their own browser, so:
  *     thief to host    steal  { p victim, t what }
- *     host to victim   rob    { i deal, n thief's name, t what }
+ *     host to victim   rob    { i deal, n thief's name, t what, w ice or moss }
  *     victim to host   robbed { i, l loot or null }     it is out of their things now, and waits in P.taken
  *     host to thief    loot   { i, n victim's name, l } they put it with their things
  *     thief to host    got    { i }
@@ -31,6 +31,7 @@ import {
   takeLoot,
   unstowLoot,
 } from '../player/ice-steal.js';
+import { matterOf } from '../player/ice-actions.js';
 import { saveWorld } from '../session.js';
 import { say } from '../ui/log.js';
 import { netSend, nickname } from './link.js';
@@ -85,9 +86,10 @@ const tellThief = (deal, text) => {
 /** Host: `who` { id, uid, p } orders the ice to steal. Returns the message to show them. */
 export function startSteal(who, name, victimId, words) {
   const realm = realmOf(who.uid);
+  const { word } = matterOf(realm?.kind);
   const inside = (p) => realm && p.distanceTo(realm.p) < realm.r;
   if (!inside(who.p)) {
-    return 'The ice only steals inside your own Frost Realm.';
+    return 'That only works inside your own realm.';
   }
   const local = victimId === NET.me;
   const victim = local ? { name: nickname(), p: P.p, mode: G.mode } : NET.others.get(victimId);
@@ -95,17 +97,17 @@ export function startSteal(who, name, victimId, words) {
     return 'They are not in your realm.';
   }
   if ((local ? G.role : G.roles[victimId]) === 'headmaster') {
-    return 'The ice never steals from the headmaster.';
+    return `The ${word} never steals from the headmaster.`;
   }
   const left = Math.ceil(((waits.get(who.uid) || 0) - now()) / 1000);
   if (left > 0) {
-    return `The ice can steal again in ${left} second${left === 1 ? '' : 's'}.`;
+    return `The ${word} can steal again in ${left} second${left === 1 ? '' : 's'}.`;
   }
   waits.set(who.uid, now() + WAIT * 1000);
   const id = `${Date.now().toString(36)}-${++counter}`;
-  const deal = { thief: who.id, uid: who.uid, victim: victimId, victimName: victim.name, words };
+  const deal = { thief: who.id, uid: who.uid, victim: victimId, victimName: victim.name, words, word };
   deals.set(id, { ...deal, state: 'asked', since: now(), sentAt: 0, missing: 0 });
-  toPlayer(victimId, { k: 'rob', i: id, n: name, t: words });
+  toPlayer(victimId, { k: 'rob', i: id, n: name, t: words, w: word });
   return '';
 }
 
@@ -117,7 +119,7 @@ function failed(deal, text) {
 
 function sendLoot(id, deal) {
   deal.sentAt = now();
-  toPlayer(deal.thief, { k: 'loot', i: id, n: deal.victimName, l: deal.loot });
+  toPlayer(deal.thief, { k: 'loot', i: id, n: deal.victimName, l: deal.loot, w: deal.word });
 }
 
 function handleRobbed(from, message) {
@@ -127,7 +129,10 @@ function handleRobbed(from, message) {
   }
   if (deal?.state === 'asked') {
     if (!message.l) {
-      failed(deal, `The ice looked through ${deal.victimName}\u2019s things but didn\u2019t find that.`);
+      failed(
+        deal,
+        `The ${deal.word} looked through ${deal.victimName}\u2019s things but didn\u2019t find that.`,
+      );
       return;
     }
     deal.loot = readLoot(message.l);
@@ -136,7 +141,7 @@ function handleRobbed(from, message) {
       sendLoot(message.i, deal);
       return;
     }
-    failed(deal, 'The ice couldn\u2019t carry that.');
+    failed(deal, `The ${deal.word} couldn\u2019t carry that.`);
   }
   if (!message.l || deal?.state === 'taken') {
     return;
@@ -174,7 +179,7 @@ export function handleStealAnswer(from, message) {
 
 function stepDeal(id, deal, time) {
   if (deal.state === 'asked' && time - deal.since > ANSWER_MS) {
-    failed(deal, `The ice got nothing from ${deal.victimName}.`);
+    failed(deal, `The ${deal.word} got nothing from ${deal.victimName}.`);
   }
   if (deal.state === 'taken') {
     const here = deal.thief === NET.me || NET.others.has(deal.thief);
@@ -218,7 +223,9 @@ export function forgetSteals() {
 
 // ---- the victim and the thief ----
 
-function beRobbed({ i, n, t }) {
+const wordOf = (w) => (w === 'moss' ? 'moss' : 'ice');
+
+function beRobbed({ i, n, t, w }) {
   if (answered.has(i)) {
     return;
   }
@@ -230,11 +237,11 @@ function beRobbed({ i, n, t }) {
   if (loot) {
     burst(P.p, FLAKES, 24, 3);
     tone(700, 0.4, 'triangle', 180);
-    say(`${thief}\u2019s ice stole this from you: ${amountOf(loot)}.`);
+    say(`${thief}\u2019s ${wordOf(w)} stole this from you: ${amountOf(loot)}.`);
   }
 }
 
-function receiveLoot({ i, n, l }) {
+function receiveLoot({ i, n, l, w }) {
   if (!stowed.has(i)) {
     const loot = readLoot(l);
     if (!loot) {
@@ -243,7 +250,7 @@ function receiveLoot({ i, n, l }) {
     stowed.set(i, loot);
     stowLoot(loot);
     tone(420, 0.4, 'triangle', 840);
-    say(`The ice stole this from ${String(n).slice(0, 16)} for you: ${amountOf(loot)}.`);
+    say(`The ${wordOf(w)} stole this from ${String(n).slice(0, 16)} for you: ${amountOf(loot)}.`);
   }
   toHost({ k: 'got', i });
 }

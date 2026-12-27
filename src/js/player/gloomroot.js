@@ -31,6 +31,7 @@ import { trapCreature } from '../entities/moss-trap.js';
 import { isServant, letGo, snarePlayer } from '../entities/servants.js';
 import {
   raiseGuardians,
+  raiseGiant,
   callGuardians,
   dismissGuardians,
   guardiansOf,
@@ -299,6 +300,11 @@ export function orderForPlayer(who, order, words = '') {
     tellPlayer(who.id, setMossGolems(who.uid, order === 'grow'));
   } else if (order === 'burst') {
     burstForPlayer(who);
+  } else if (order === 'giant') {
+    const domain = realmOf(who.uid);
+    if (domain?.kind === 'gloom' && domain.p.distanceTo(who.p) < domain.r) {
+      tellPlayer(who.id, raiseGiant(who.uid, who.p, who.yaw));
+    }
   } else if (order === 'free') {
     tellPlayer(who.id, letGo(who.uid, words));
   } else if (order === 'leave') {
