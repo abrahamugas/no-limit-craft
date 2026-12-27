@@ -109,7 +109,7 @@ export function stepHand(context) {
   if (there && Math.abs(prey.p.y - hand.p.y) < STRETCH && hand.cd < 0) {
     hand.cd = HUNT_PAUSE;
     work(hand);
-    strikePlayer(prey.id, HAND_DAMAGE * AGAINST_PLAYERS, 'a shadow hand', true);
+    strikePlayer(prey.id, HAND_DAMAGE * AGAINST_PLAYERS, 'a shadow hand');
   }
   return true;
 }

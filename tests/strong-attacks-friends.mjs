@@ -195,6 +195,8 @@ await there(host, "G.mode = 'creative'");
 await until(friend, "other.mode === 'creative'");
 await stand(host, 225.5, 61, 212);
 await stand(friend, 200.5, 61, 200.5, { pitch: -0.12 });
+// The move comes up at what is in the crosshair, so the friend has to see the bear first.
+await until(friend, "E.mobs.some((m) => m.k === 'bear' && Math.hypot(m.p.x - 200.5, m.p.z - 212) < 2)");
 await use(friend, 'shadow', 'KeyZ');
 check('Z raises a crowd of hands', await until(host, `${HANDS}.length === 8`), await said(friend));
 check('the friend sees them', await until(friend, `${HANDS}.length === 8`));
