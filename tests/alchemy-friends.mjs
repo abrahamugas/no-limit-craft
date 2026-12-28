@@ -229,6 +229,57 @@ check('and others see them as they were', await isStatue(sam, alexId, false));
 await pause(300);
 check('without the gold', (await statueParts(sam, alexId)) === 0);
 
+// ---- H against the energy eye ----
+await say(host, 'give alex the energy eye');
+await until(alex, `P.powers.some((p) => p.key === 'eye')`);
+await until(host, `NET.others.get('${alexId}').slows === false`);
+const speeds = (game) =>
+  game.page.evaluate(async () => {
+    const { ownSpeed, speedAt } = await import('/js/player/slow-time.js');
+    return [ownSpeed(), speedAt(window.__nlc.P.p)];
+  });
+const isSlow = (game, wanted, timeout = 60000) =>
+  game.page
+    .waitForFunction(
+      async (want) => {
+        const { speedAt } = await import('/js/player/slow-time.js');
+        return speedAt(window.__nlc.P.p) < 1 === want;
+      },
+      wanted,
+      { timeout, polling: 50 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+// The host has no eye and stands further out, where the gold comes later.
+await stand(host, 200.5, 178.5);
+await stand(alex, 200.5, 210.5);
+await stand(sam, 200.5, 200.5);
+await clean();
+await press(sam, 'KeyH');
+check('time slows down when the circle is about to touch the eye\u2019s owner', await isSlow(alex, true));
+await until(host, `NET.others.get('${alexId}').slows`);
+const [fast, held] = [await speeds(alex), await speeds(sam)];
+check('only they keep moving', fast[0] === 1 && fast[1] < 0.01 && held[0] < 0.01, [fast, held]);
+await alex.page.keyboard.down('KeyW');
+await until(alex, 'P.p.z > 226');
+await alex.page.keyboard.up('KeyW');
+check('the circle waits meanwhile', await value(host, '!P.gold'));
+check('they walk out of it', await value(alex, 'P.p.z > 225 && !P.gold'), await value(alex, 'P.p.z'));
+check('then the gold reaches whoever has no eye', await until(host, '!!P.gold', 60000));
+await isSlow(alex, false);
+await pause(2500);
+check('but not whoever got out', await value(alex, '!P.gold'));
+await say(host, 'free me');
+await stand(host, 230.5, 240.5);
+await stand(alex, 200.5, 210.5);
+await press(sam, 'KeyH');
+await isSlow(alex, true);
+check('whoever stays in it turns to gold after that', await until(alex, '!!P.gold', 60000));
+await say(host, 'free everyone');
+await until(alex, '!P.gold');
+
 // ---- the host in gold, and in words ----
 await alex.page.evaluate(async () => (await import('/js/player/golden.js')).turnMeToGold('Sam'));
 await host.page.evaluate(async () => (await import('/js/player/golden.js')).turnMeToGold('Sam'));

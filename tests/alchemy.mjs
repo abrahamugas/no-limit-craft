@@ -262,4 +262,23 @@ const slow = await inside(`const { takeGround } = ${mod('player/alchemy-ground.j
   return { ms: performance.now() - start, got: got?.length };`);
 check('finding the ground for the biggest build takes no time', slow.ms < 400, slow);
 
+// ---- H while the energy eye slows down time ----
+await ground();
+await say('give me the energy eye');
+await spawn('zombie', 204.5, 208.5);
+await tick(3);
+await ready();
+await key('KeyJ');
+await tick(2);
+await key('KeyH');
+await tick(60);
+check('slow motion with J holds the golden circle back', await run('return !E.mobs[0].gold;'));
+await key('KeyJ');
+await tick(60);
+check(
+  'and it goes on afterwards',
+  await run('return E.mobs[0].gold === 3;'),
+  await run('return E.mobs[0].gold;'),
+);
+
 await finish();

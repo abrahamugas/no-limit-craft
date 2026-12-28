@@ -23,7 +23,8 @@
 **Golden circle (H).**
 
 - **Creatures** stand still, can't be hurt and are saved with the world as statues. Your own guardians stay as they are, and peaceful creatures that aren't yours turn to gold too.
-- **Players** can't move, hit, or use anything, and nothing hurts them. Creative mode doesn't help, but ghosts (spectators) are left alone. With the [energy eye](energy-eye.md) somebody can still run out of the circle.
+- **Players** can't move, hit, or use anything, and nothing hurts them. Creative mode doesn't help, but ghosts (spectators) are left alone.
+- **With the [energy eye](energy-eye.md)** time slows down by itself for 10 seconds just before the gold touches you. The circle and everybody else nearly stand still, and only you keep moving, so you can get out: from the middle that takes about 5 seconds. If you are still inside after that, you turn to gold. J holds the circle back as well. Without the eye there is no help.
 - **Getting free:** another player hits the statue three times. The headmaster and whoever has Alchemy can also say "free sam" or "free everyone", and the headmaster "free me". The gold also lets go when nobody else is left who could help, and when the player leaves or travels.
 - **Teachers** in a battle are only held for a moment.
 
