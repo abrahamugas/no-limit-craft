@@ -11,7 +11,7 @@
 
 **Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
-**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Only ghosts and gold statues can't be trapped.
+**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it, except the headmaster, for whom it is the way out.
 
 **Servants.** Whoever is held by your moss for 10 seconds, in a trap from C or in your Gloom Domain, is corrupted: moss creeps over them and then they serve you.
 
@@ -20,8 +20,8 @@
 - **They work like golems.** Servants guard you, fight your enemies and take the same tasks: punch one, or say "golems, dance". A servant hits for 15. They don't attack players. The burst and "send my golems away" leave them alone.
 - **They are as tough as golems.** Only the Sparkstone pickaxe breaks one, in five hits. When a moss body breaks, its player starts again at their starting place with full health.
 - **Letting go:** "let sam go", "free the zombies" or "let my servants go", or the button in the task box. There is no time limit. Leaving the world, losing the power or giving up the power also frees them. A creature you let go isn't turned by the domain again, only by a new trap.
-- **The headmaster never turns.** A friend with Gloomroot can hold them, not more. Neither do players in creative mode, who are only held until you break the trap.
-- The [energy eye](energy-eye.md) gives its owner time to step away before the moss closes. The moss on somebody shrinks again when they get out in time.
+- **The headmaster never turns.** A friend with Gloomroot can hold them, not more.
+- **Every other player does, always:** in creative mode, as a Demon, unseen, as a gold statue (the gold breaks), and also when they are knocked out in between, which doesn't start the 10 seconds again. The moss on somebody shrinks again when you open their trap in time.
 
 **Golems out of the moss.** A patch of your own moss of 5 by 5 blocks, on the ground or on a wall, makes one more Cairnroot every 10 seconds. There is no limit, and they don't count towards the 100 of X.
 
@@ -34,8 +34,9 @@
 - **Nobody gets out.** Everybody inside is caught, except you and your golems. There is no heart to break and no time limit. Teleporting away brings them back to the wall. Only you can let them go, with H. It also ends when you leave the world or travel to another dimension, but not when you are knocked out.
 - **Golems hunt them.** Every 2.5 seconds another Cairnroot climbs out of the ground next to each of the ten nearest enemies, up to four per enemy. Enemies are players who can be hurt, and hostile or angry creatures. These golems hit players too, for 400 damage, ten times what they do to a creature, so one hit knocks out. They go away with the domain and are not saved.
 - **The moss drains them.** Everybody caught moves at half speed and loses health all the time, peaceful animals too. You get 0.25 health a second for each one inside, counting at most eight.
-- A player who is knocked out starts again at their starting place and is still caught, but the moss leaves them alone for 15 seconds. To get away they can leave the world.
-- There is no waiting: H opens the next domain as soon as one is closed. Two domains or realms can't overlap. The [energy eye](energy-eye.md) warns before it catches somebody.
+- Everybody inside is a servant after 10 seconds, see above. Whoever breaks out of their moss body while it is open turns again after another 10. Only "let sam go" keeps the same domain from turning them again.
+- A player who is knocked out starts again at their starting place and is still caught. The moss doesn't drain them for 15 seconds, but the 10 seconds go on. To get away they can leave the world.
+- There is no waiting: H opens the next domain as soon as one is closed. Two domains or realms can't overlap. It catches everybody at once, without a warning from the [energy eye](energy-eye.md).
 - It replaced Overgrowth, the huge move before it.
 
 It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/gloom-plan.js`, its golems in `entities/gloom-golems.js` and its look in `entities/realm-look.js`.

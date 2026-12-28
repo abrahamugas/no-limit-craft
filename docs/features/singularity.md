@@ -46,7 +46,7 @@ Guesses the owner has not confirmed: a contract is for one teleport, it starts a
 
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
 
-**Future Sight.** The hit misses, you appear right behind the attacker and look at them, and they can't move for 3 seconds. Then you click to hit. Your normal hits hurt other players during those seconds, which they don't do otherwise. It works on creatures, whoever shot something, teachers in a battle and other players. An explosion just misses. With the [energy eye](energy-eye.md) both happen together: you jump, and the slow motion starts in the same moment. Not dodged: tornadoes, realms that close around you, potions, and poison that is in you already.
+**Future Sight.** The hit misses, you appear right behind the attacker and look at them, and they can't move for 3 seconds. Then you click to hit. Your normal hits hurt other players during those seconds, which they don't do otherwise. It works on creatures, whoever shot something, teachers in a battle and other players. An explosion just misses. With the [energy eye](energy-eye.md) both happen together: you jump, and the slow motion starts in the same moment. Not dodged: the moss trap of [Gloomroot](gloomroot.md), tornadoes, realms that close around you, potions, and poison that is in you already.
 
 **No flying.** No potion makes anybody fly, and being a Demon doesn't either. The table says so when somebody types it. A flying power, a flying suit and creative mode still work.
 
