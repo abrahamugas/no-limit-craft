@@ -261,6 +261,8 @@ const speed = async (press) => {
   await up(1);
   return ahead;
 };
+// Longer than a double tap, or a fast computer would sprint here already.
+await page.waitForTimeout(400);
 const walk = await speed(() => down(1, pad('KeyW')));
 await page.waitForTimeout(400);
 const sprint = await speed(async () => {
