@@ -43,6 +43,7 @@ import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
 import { isDemon, stepDemons } from './player/demon.js';
 import { stepKeepPowers } from './ui/keep-powers.js';
+import { stepCanceled } from './player/canceled.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
@@ -310,6 +311,7 @@ function step(dt) {
     // While an energy eye slows down time, `own` is the player's time and `around` that of things near them.
     const own = dt * ownSpeed();
     const around = dt * speedAt(P.p);
+    stepCanceled();
     stepStorm(dt, own);
     stepGolden(dt);
     stepPlayer(own);

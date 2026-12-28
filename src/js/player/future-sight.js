@@ -6,7 +6,7 @@
  * How: every hit asks player/eye.js first, with or without the energy eye. Its sidestep() asks dodgeHit() here, which
  *   works out who it was: a creature, whoever shot something, a teacher in a battle, or a friend by name. Then it
  *   looks for a free place behind them, puts you there and holds them. A hit from nobody in particular (an
- *   explosion) just misses. Several at once make you move once.
+ *   explosion) just misses, and in a domain every hit does, because Singularity can't teleport there. Several at once make you move once.
  *   A friend is held by the host ("foresaw", net/singularity-messages.js), whose list also makes your ordinary hits
  *   hurt them meanwhile (player/dread.js).
  * Exports: futureSight, dodgeHit, holdPlayer, holdForPlayer, sightText, HOLD_SECONDS.
@@ -20,6 +20,7 @@ import { netSend, nickname, otherPlayers } from '../net/link.js';
 import { applyEffect } from '../entities/creatures.js';
 import { collides } from '../entities/physics.js';
 import { burst, floatWord } from '../entities/particles.js';
+import { inDomain, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, eyeHeight } from './body.js';
 import { shake } from './dread.js';
@@ -100,7 +101,7 @@ function hold({ creature, friend }) {
  * Future Sight makes it miss: { p, n } of whoever is behind it now, or {} when it only misses.
  */
 export function dodgeHit(key, by) {
-  if (!(P.fx.foresight > 0) || !G.on || G.mode === 'spectator') {
+  if (!(P.fx.foresight > 0) || !G.on || G.mode === 'spectator' || isCanceled()) {
     return null;
   }
   if (P.fx.dodged > 0) {
@@ -109,7 +110,9 @@ export function dodgeHit(key, by) {
   P.fx.dodged = PAUSE;
   P.fx.safe = Math.max(P.fx.safe || 0, PAUSE);
   const attacker = findAttacker(key, by);
-  const spot = attacker && !P.storm ? placeBehind(attacker) : null;
+  // Singularity can't teleport in, into or out of a domain, not even in your own.
+  const mayJump = attacker && !P.storm && !inDomain(P.p) && !inDomain(attacker.p);
+  const spot = mayJump ? placeBehind(attacker) : null;
   if (!spot) {
     floatWord(P.p, 'missed!');
     return {};

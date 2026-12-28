@@ -19,6 +19,7 @@
  *   brewForPlayer, sendForPlayer, demonForPlayer,
  *   bePotioned, beSent, marksHere, addMark, removeMark, findMark, cleanMarks, singularityLevel.
  *   Sending somebody else needs a contract that they sign for each time (player/contracts.js).
+ *   A domain stops every teleport: from, to and inside it, also for its maker (world/domain-rule.js).
  * Careful: nobody can refuse a potion or a Demon, not even the headmaster or somebody with the energy eye. The owner of
  *   the game chose that. So it doesn't go through player/eye.js. Only ghosts (spectators) are left alone.
  */
@@ -31,6 +32,7 @@ import { MAX_LEVEL } from '../data/powers.js';
 import { everyone, netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { tellPlayer } from '../entities/guardians.js';
+import { CANCELED, NO_TELEPORT, inDomain, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { findPower, gainXp, startWait } from './abilities.js';
 import { hasStandingContract, offerContract } from './contracts.js';
@@ -140,6 +142,10 @@ export const tooFar = ({ id }) => id !== NET.me && !(NET.others.get(id)?.p.dista
 
 /** Z: potion { n, effects } for a player of playersHere(). For somebody else it waits in your hand. */
 export function brew(potion, player) {
+  if (isCanceled()) {
+    say(CANCELED);
+    return;
+  }
   if (player.id === NET.me) {
     give(potion, player.id);
   } else {
@@ -157,7 +163,7 @@ function emptyHand() {
 
 /** You punched this friend. True when that gave them the potion. */
 export function splash(friend) {
-  if (!(P.fx.vial > 0) || P.vial?.id !== friend.id) {
+  if (!(P.fx.vial > 0) || isCanceled() || P.vial?.id !== friend.id) {
     return false;
   }
   const { potion } = P.vial;
@@ -192,8 +198,17 @@ export const vialText = () =>
     ? `Potion of ${P.vial.potion.n}: touch or punch ${P.vial.name}, ${Math.ceil(P.fx.vial)} s`
     : '';
 
+/** Is whoever sends, whoever is sent or the spot in a domain? Then there is no teleport, also not in your own domain. */
+const domainStops = (whoId, peerId, p) =>
+  inDomain(new THREE.Vector3(...p)) ||
+  everyone().some((player) => [whoId, peerId].includes(player.id) && inDomain(player.p));
+
 /** X: send a player to one of marksHere(). Somebody else may have to sign a contract first. */
 export function sendTo(mark, player) {
+  if (domainStops(NET.me, player.id, mark.p)) {
+    say(NO_TELEPORT);
+    return;
+  }
   if (NET.client) {
     netSend({ k: 'send', t: player.id, p: mark.p, n: mark.n });
   } else {
@@ -204,6 +219,10 @@ export function sendTo(mark, player) {
 
 /** H: make a player a Demon. player/demon.js ends it. */
 export function makeDemon(player) {
+  if (isCanceled()) {
+    say(CANCELED);
+    return;
+  }
   if (singularityLevel() < MAX_LEVEL) {
     return;
   }
@@ -254,6 +273,10 @@ export function sendForPlayer(who, peerId, p, name) {
   if (!player) {
     return;
   }
+  if (domainStops(who.id, peerId, p)) {
+    tellPlayer(who.id, NO_TELEPORT);
+    return;
+  }
   if (player.id === who.id || hasStandingContract(who, player)) {
     moveForPlayer(who, peerId, p, name);
   } else {
@@ -261,10 +284,14 @@ export function sendForPlayer(who, peerId, p, name) {
   }
 }
 
-/** The contract is signed. They may have become a ghost since it was offered. */
+/** The contract is signed. Since it was offered they may have become a ghost, or a domain may have opened. */
 function moveForPlayer(who, peerId, p, name) {
   const player = reach(who, ({ id }) => id === peerId);
   if (!player) {
+    return;
+  }
+  if (domainStops(who.id, peerId, p)) {
+    tellPlayer(who.id, NO_TELEPORT);
     return;
   }
   const by = player.id === who.id ? '' : who.name;
@@ -316,12 +343,6 @@ export function beSent(by, p, name) {
   P.p.set(...p);
   P.v.set(0, 0, 0);
   P.fx.safe = Math.max(P.fx.safe || 0, 1);
-  const realm = W.realms.find(({ id }) => id === P.caught);
-  if (realm && realm.p.distanceTo(P.p) > realm.r) {
-    // A realm doesn't pull anybody back who was taken out of it.
-    P.freed = realm.id;
-    P.caught = 0;
-  }
   unstickPlayer();
   burst(P.p.clone().setY(P.p.y + 1), COLORS, 40, 5);
   tone(300, 0.5, 'triangle', 1100);

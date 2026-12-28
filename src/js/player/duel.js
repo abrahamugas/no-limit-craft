@@ -31,7 +31,7 @@ import { moveAndSlide } from '../entities/physics.js';
 import { burst, floatWord, CONFETTI } from '../entities/particles.js';
 import { showLook } from '../entities/power-looks.js';
 import { say } from '../ui/log.js';
-import { activePower, findPower, gainXp, hasPower, isLasting, levelUp } from './abilities.js';
+import { activePower, findPower, gainXp, hasWorkingPower, isLasting, levelUp } from './abilities.js';
 import { isCloaked, wornSuit } from './body.js';
 import { stopCasting } from './casting.js';
 import { stopChallenge } from './challenges.js';
@@ -252,7 +252,7 @@ function hurt(amount) {
   if (!duel || P.fx.safe > 0 || sidestep({ foe: true }, duel.entry.who, { alone: true })) {
     return;
   }
-  duel.hp -= amount * (1 - (wornSuit()?.def || 0)) * (hasPower('tough') ? 0.5 : 1) * woundFactor();
+  duel.hp -= amount * (1 - (wornSuit()?.def || 0)) * (hasWorkingPower('tough') ? 0.5 : 1) * woundFactor();
   P.fx.safe = 0.5;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);

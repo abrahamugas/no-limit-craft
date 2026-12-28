@@ -7,7 +7,7 @@
  *   heal, or one of the area powers that hit every creature within 8 blocks with an effect.
  * Exports: usePower.
  * Careful: the default cooldown is 2 s; blast, shield and heal set their own. Spectators and visitors
- *   cannot use powers. Area powers go through hitCreature() so they also work for clients.
+ *   cannot use powers, and nobody can in somebody else's domain. Area powers go through hitCreature() so they also work for clients.
  */
 import { G, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -17,6 +17,7 @@ import { collides } from '../entities/physics.js';
 import { burst } from '../entities/particles.js';
 import { hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
+import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
 import { isGolden } from './golden.js';
@@ -75,6 +76,10 @@ export function usePower() {
     return;
   }
   if (isGolden() || P.fx.pw > 0 || G.mode === 'spectator' || G.role === 'visitor') {
+    return;
+  }
+  if (isCanceled()) {
+    say(CANCELED);
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());

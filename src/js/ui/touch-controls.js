@@ -14,6 +14,7 @@
  * Careful: iPads open their keyboard only for a text box that gets the focus when a finger is lifted, not when it is
  *   put down. That is why wakeKeyboard() focuses the box of a move that opens one a second time.
  */
+import { isCanceled } from '../world/domain-rule.js';
 import { $ } from '../core/utils.js';
 import { G, P, S } from '../core/state.js';
 import { resumeAudio } from '../core/audio.js';
@@ -214,7 +215,7 @@ function updatePower(button, owned, info) {
   write(seconds, waiting > 1 ? String(Math.ceil(waiting)) : '');
   shade.style.height = part * 100 + '%';
   button.classList.toggle('none', !move);
-  button.classList.toggle('locked', locked);
+  button.classList.toggle('locked', locked || isCanceled());
   button.classList.toggle('loaded', loaded);
   button.classList.toggle('waiting', waiting > 1);
 }

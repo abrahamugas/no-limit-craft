@@ -32,6 +32,7 @@ import { findCreatureKey, findItem, hasWord } from '../commands/parse.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { drawPowerHud } from '../ui/power-hud.js';
+import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { cleanPowers, findPower, gainXp, hasPower, returnPowers } from './abilities.js';
 import { takenBy } from './claims.js';
 import { bodyHalf, bodyHeight } from './body.js';
@@ -49,7 +50,8 @@ const NEEDS_MIMIC = 'You need the Mimic power for that. A headmaster can say: gi
 
 const mimicPower = () => findPower({ key: 'mimic' });
 
-export const canMimic = () => !!mimicPower() && G.mode !== 'spectator' && G.role !== 'visitor';
+export const canMimic = () =>
+  !!mimicPower() && !isCanceled() && G.mode !== 'spectator' && G.role !== 'visitor';
 
 /** The powers of mine that somebody who copies me may use, as sent in presence. */
 export const lendablePowers = () =>
@@ -109,7 +111,11 @@ export function become(key, powers) {
     return 'You can\u2019t turn into that.';
   }
   if (!canMimic()) {
-    return hasPower('mimic') ? 'You can\u2019t change shape right now.' : NEEDS_MIMIC;
+    return isCanceled()
+      ? CANCELED
+      : hasPower('mimic')
+        ? 'You can\u2019t change shape right now.'
+        : NEEDS_MIMIC;
   }
   if (P.fx.tired > 0) {
     return `You need ${Math.ceil(P.fx.tired)} more seconds before you can change again.`;

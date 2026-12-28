@@ -37,6 +37,15 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 
 **Raised blocks.** Walls, bridges, cages, towers and forts disappear after a few seconds. They are never saved and never replace a block. Where building isn't allowed, the move happens without blocks. Moves never hurt other players, except those of Stormcaller, Snowcrown, Thornbloom, Rocket Fists, Shadow, Energy and Gloomroot.
 
+**Domains cancel abilities.** In a Frost Realm, Plant Domain or Gloom Domain only its maker's abilities work. Everybody else in there, the headmaster too:
+
+- can't use Z, X, C, H, the power of a suit (G), a shape of Mimic, or orders for golems and shadow hands. The power panel turns pale and says why
+- loses what was running: riding a storm, flying with a power, speed, a cloak, Future Sight, loaded rockets, Snowcrown's healing and boosts, and what a Demon can do. A Demon's ten minutes go on
+- has no [energy eye](energy-eye.md) from the moment the domain has caught them. Until then it still warns them, so that they can get out
+- can still walk, fight with weapons, build, drink potions, break the heart, send golems away and let servants go
+
+It counts where the player stands who uses the ability. Somebody outside can still aim into a domain, except with Singularity's [teleport](singularity.md), and golems that were raised before stay. The rule is in `world/domain-rule.js`, `player/canceled.js` ends what was running, and the host checks friends in `net/messages.js`. `npm run test:domain-rule` checks it.
+
 **Ten times as strong against players.** Every attack of Shadow, Energy and Gloomroot does ten times as much to a player as to a creature: Total eclipse, Chain lightning, Force field, Overload beam, Bloomburst, the burst of golems, the golems of a Gloom Domain, and its moss when told to crush or drain. Most of them knock out a player with one hit, armour or not. A word that means the same as one of these powers, such as "dark", counts too. Players in creative mode, ghosts and gold statues feel nothing, and nobody else is hit while you battle a teacher. Golems never burst creatures, so their 30 each is ten times what it was. What drains slowly inside a Gloom Domain, and the extra damage of your punches after a burst, are as before. The rules are in `player/smite.js`.
 
 **Shadow hands.** Z calls eight dark hands out of the ground where you look, up to 24 in all. They sink back after a minute.

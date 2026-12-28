@@ -48,6 +48,10 @@
 #pow .locked {
   opacity: 0.6;
 }
+/* In somebody else's domain (world/domain-rule.js). */
+#pow.canceled .mv {
+  opacity: 0.45;
+}
 #pow .left {
   white-space: pre-line;
   max-width: 250px;
