@@ -66,6 +66,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:multiplayer`   | A host and a friend in two pages, with ranks, powers and travelling                |
 | `npm run test:touch`         | Playing on an iPad: every button, several fingers, typing, hints, nothing overlaps |
 | `npm run test:chat`          | Chat between a host and two friends: button, command, who may, flooding            |
+| `npm run test:voice`         | Talking between a host and two friends, muting, listening only, leaving            |
 | `npm run test:server`        | The own address: links, public worlds, ranks, removing, a restart                  |
 | `npm run test:files`         | Worlds as files, and removing a player on the Claude page                          |
 | `npm run test:owners`        | A host and two friends: the headmaster rule and one player per power               |
@@ -324,6 +325,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `singularity-messages.js` | The messages of Singularity, and the checks on them.                                                        |
 | `shadow-messages.js`      | The messages of the shadow hands and of attacks on players, and the checks on them.                         |
 | `alchemy-messages.js`     | The messages of Alchemy, and the checks on them.                                                            |
+| `voice.js`                | Talking to the other players: turning it on, the links between browsers, muting and silencing.              |
 | `sync.js`                 | Three timers that keep friends in step.                                                                     |
 
 ### `server/`: The game's own web address
@@ -362,6 +364,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `portal-screen.js`     | Choose which dimension to travel to.                                                                                                                                                                                                                                                                 |
 | `power-hud.js`         | Shows the active power with its level and four moves, the powers that are always on, the time left on boosts and domains, and the energy eye.                                                                                                                                                        |
 | `touch-controls.js`    | The buttons for playing without a keyboard, made for an iPad: arrows, powers, the ultimate, Hit, Use, Jump and more.                                                                                                                                                                                 |
+| `voice-panel.js`       | Who you talk with, Mute and Stop voice, at the top right while your voice is on.                                                                                                                                                                                                                     |
 | `touch-words.js`       | Says hints with the names of buttons instead of keys on touch screens.                                                                                                                                                                                                                               |
 | `power-register.js`    | The front desk screen where you choose your powers, or type any power you like.                                                                                                                                                                                                                      |
 | `settings.js`          | Graphics mode, render scale, the world rules, sound and mouse look speed.                                                                                                                                                                                                                            |

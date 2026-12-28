@@ -28,6 +28,7 @@ import { openPause } from '../ui/pause.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 import { isTouch } from '../ui/touch-words.js';
 import { hit, use } from './tools.js';
+import { toggleMic } from '../net/voice.js';
 import { answerContract } from './contracts.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
@@ -233,7 +234,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -293,6 +294,9 @@ function onKeyDown(event) {
   if (code === 'KeyY') {
     event.preventDefault();
     openChat();
+  }
+  if (code === 'KeyU') {
+    toggleMic();
   }
   if (code === 'KeyK' || code === 'KeyN') {
     answerContract(code === 'KeyK');
