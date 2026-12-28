@@ -34,6 +34,7 @@ const WORDS = [
   [/press F to fly/gi, 'tap Fly to fly'],
   [/press B\b/gi, 'tap the name of your power'],
   [/press I\b/gi, 'tap Find'],
+  [/press U to mute yourself/gi, 'tap Mute to mute yourself'],
   [/press J again/gi, 'tap End slow time'],
   [
     /\b(press|hold) ([ZXCH])\b/gi,

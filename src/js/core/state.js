@@ -143,7 +143,8 @@ export const NET = {
   //   crown level of an active Snowcrown, rockets level of active Rocket Fists, fists loaded kind or -1,
   //   frost seconds left of being frozen from inside, storm level of an active storm power,
   //   riding see STORM_STATES in player/storm.js, plants level of an active plant power,
-  //   ivy that freeze is poison, herbs is being healed, singular level of Singularity, effects under which they are }
+  //   ivy that freeze is poison, herbs is being healed, singular level of Singularity, effects under which they are,
+  //   voice { turn, mic } while they talk or null }
   unsubscribe: [],
   claims: {}, // client: who has which power, from the host (player/claims.js)
   demons: [], // client: who is a Demon, from the host (player/demon.js)

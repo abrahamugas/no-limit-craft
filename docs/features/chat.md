@@ -4,6 +4,8 @@
 
 It also works as a command: press T and type "send hello". The button next to the box then says Send instead of Do it.
 
+The button Voice next to the box lets you [talk](voice.md) instead.
+
 **Who may.** Everybody, visitors and servants of the moss too. No permission for commands is needed.
 
 **Commands that begin with "send"** stay commands when typed after T: "send me home", "send me to 10 70 20", "send me to the castle", "send my golems away". After the Chat button everything is a message.

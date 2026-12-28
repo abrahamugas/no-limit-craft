@@ -148,6 +148,7 @@ export async function logIn(page, name, password) {
  * site is a running server ({ url, close }) to use instead of serving `folder`, path an address on it;
  * paint always paints, whatever NLC_PAINT says;
  * touch is a device with a touch screen and no mouse, such as an iPad;
+ * args are more switches for the browser, such as a pretended microphone;
  * beforeLoad(page) runs before the game is loaded, to add scripts or bindings.
  */
 export async function openGame(
@@ -158,6 +159,7 @@ export async function openGame(
     realTime = false,
     paint = false,
     touch = false,
+    args = [],
     beforeLoad,
     site: other,
     path: start = '',
@@ -170,6 +172,7 @@ export async function openGame(
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       '--ignore-gpu-blocklist',
+      ...args,
     ],
   });
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });

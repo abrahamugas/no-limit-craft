@@ -9,6 +9,7 @@
  *   Earlier commands are remembered in the store. Tab or the up arrow steps back through them, the
  *   down arrow or Shift+Tab steps forward again.
  *   The Chat button or Y opens the same bar with "Send " in it. Everything written there is a message (net/chat.js).
+ *   There it also has the button Voice, if this device can play or record sound (net/voice.js).
  *   Without a keyboard the buttons Last and Close do what Tab and Escape do.
  * Exports: showModal, closeModal, backButton, openCommandBar, openChat, openLastCommand, closeCommandBar,
  *   initCommandBar.
@@ -22,6 +23,7 @@ import { store, persist } from '../core/storage.js';
 import { releaseInput, lockPointer } from '../player/input.js';
 import { runCommand } from '../commands/run.js';
 import { chatWords, sendChat } from '../net/chat.js';
+import { canTalk, joinVoice, leaveVoice, voiceIsOn } from '../net/voice.js';
 import { translateForTouch } from './touch-words.js';
 
 const HISTORY_LENGTH = 50;
@@ -72,6 +74,7 @@ function openBar(text) {
 export function openCommandBar() {
   chatting = false;
   $('say-last').hidden = false;
+  $('say-voice').hidden = true;
   openBar('');
 }
 
@@ -80,6 +83,12 @@ export function openChat() {
   chatting = true;
   $('say-last').hidden = true;
   openBar('Send ');
+  offerVoice();
+}
+
+async function offerVoice() {
+  $('say-voice').textContent = voiceIsOn() ? 'Stop voice' : 'Voice';
+  $('say-voice').hidden = !((await canTalk()) && chatting);
 }
 
 function browseHistory(direction) {
@@ -105,9 +114,13 @@ function remember(text) {
   persist();
 }
 
-export function closeCommandBar() {
+function hideBar() {
   $('say').hidden = true;
   $('cmd').blur();
+}
+
+export function closeCommandBar() {
+  hideBar();
   lockPointer();
 }
 
@@ -132,6 +145,17 @@ export function initCommandBar() {
     $('cmd').focus();
   };
   $('say-close').onclick = closeCommandBar;
+  $('say-voice').onclick = () => {
+    $('say-voice').blur();
+    if (voiceIsOn()) {
+      closeCommandBar();
+      leaveVoice();
+    } else {
+      // The mouse stays free, to answer when the browser asks about the microphone.
+      hideBar();
+      joinVoice();
+    }
+  };
   $('cmd').oninput = labelButton;
   $('cmd').onkeydown = (event) => {
     const back = event.code === 'ArrowUp' || (event.code === 'Tab' && !event.shiftKey);
