@@ -71,6 +71,7 @@ const KEYS =
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'Y or the Chat button, or T and then "send hello": write to everybody in this world\n' +
+  'Voice, next to the chat box: talk to everybody here who turned it on too    U: mute yourself\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
@@ -82,6 +83,7 @@ const TOUCH =
   'Hit: hit or break. Drag while you hold it to aim    Use: place, open, wear or eat    Jump, or Up while flying\n' +
   'Fly: start or stop flying    Down: while flying    View: see yourself\n' +
   'The three buttons above Use, Hit and Jump: power moves    The round one on top: your ultimate, from level 10\n' +
+  'Chat, then Voice: talk to everybody here who turned it on too\n' +
   'Tap the name of your power at the top left for the next one\n' +
   'Crafting: put down one piece of wood and tap Use on it for a crafting table. Hold Run and tap Use to put a block against the wood instead\n';
 

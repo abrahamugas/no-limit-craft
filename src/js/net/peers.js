@@ -10,6 +10,7 @@
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
  *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
  *   i level of Singularity, g level of active Alchemy, x 1 while they are a gold statue, o keys of the potions and curses they are under (data/effects.js),
+ *   v while their voice is on (net/voice.js),
  *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
@@ -39,6 +40,7 @@ import { joinNote } from './connection.js';
 import { accountOf, followRun, newcomerRank } from './away.js';
 import { isAccount, keyOf } from './online.js';
 import { isBlocked, isOut, sendOut } from './removing.js';
+import { readVoice, stepVoice } from './voice.js';
 import { quitToMenu } from '../session.js';
 
 function removeDeparted(leftPeers) {
@@ -156,7 +158,9 @@ export function handlePeers(change) {
     other.alchemy = Number.isInteger(presence.g) ? clamp(presence.g, 0, MAX_LEVEL) : 0;
     other.gold = presence.x === 1;
     other.effects = cleanEffects(presence.o);
+    other.voice = readVoice(presence.v);
     // Whoever is the eye of the storm is only a cloud.
     other.g.visible = presence.m !== 'spectator' && other.riding !== 2;
   }
+  stepVoice();
 }

@@ -27,6 +27,8 @@ const site = { url, close: async () => {} };
 const open = (nick, start = '') =>
   openGame('', {
     ...{ site, path: start, realTime: true, width: 460, height: 420 },
+    // A pretended microphone that beeps.
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
     beforeLoad: (page) =>
       page.addInitScript((name) => {
         const begin = 1700000000000 + Math.floor(performance.timeOrigin % 1e9);
@@ -156,6 +158,27 @@ try {
   const wrote = "window.__said.includes('Vic: hello from Vic')";
   check('but can chat with everybody', (await until(pat, wrote)) && (await until(sam, wrote)));
 
+  // ---- voice ----
+  const mayTalk = (game) => value(game, 'NET.room.mayTalk()');
+  check('invited players may talk with their voice', (await mayTalk(pat)) && (await mayTalk(vic)));
+  const offer = (n) => `NET.queue.push({ k: 'voice', to: '${patId}', n: ${n} })`;
+  const patId = await value(pat, 'NET.me');
+  await pat.page.evaluate(() => {
+    window.__offers = [];
+    window.__nlc.NET.room.on('g', ({ data }) => data.k === 'voice' && window.__offers.push(data.n));
+  });
+  const talk = (game, what) =>
+    game.page.evaluate(async (name) => (await import('/js/net/voice.js'))[name](), what);
+  await Promise.all([talk(pat, 'joinVoice'), talk(sam, 'joinVoice')]);
+  const hears = (game, name) =>
+    until(
+      game,
+      `[...document.querySelectorAll('#voice .loud')].some((talker) => talker.textContent === '${name}')`,
+    );
+  check('and hear each other', (await hears(pat, 'Sam')) && (await hears(sam, 'Pat')));
+  await value(sam, offer(1));
+  check('the server passes on what sets up a talk', await until(pat, 'window.__offers.includes(1)'));
+
   // ---- what the server refuses ----
   const id = await value(pat, 'String(G.world.id)');
   const patAccount = await value(pat, 'G.world.online.o');
@@ -238,6 +261,14 @@ try {
   await pick(pat, 'Who can come in', 'public');
   check('public worlds have more settings', await shows(pat, '#share', '/People from the list/'));
   await ready(pat);
+  check(
+    'nobody can talk in a public world',
+    (await until(sam, '!NET.room.mayTalk()')) && (await until(pat, '!NET.room.mayTalk()')),
+  );
+  check('and whoever was talking stops', await until(sam, `document.querySelector('#voice').hidden`));
+  await value(sam, offer(2));
+  await sam.page.waitForTimeout(900);
+  check('whatever their game sends', await value(pat, '!window.__offers.includes(2)'));
   check('a public world is in the list', (await ask(eve, 'list')).result?.[0]?.n === 'My world');
   await tab(eve, 'join');
   await shows(eve, '#hosts', '/by Pat, look around, 3 players/');

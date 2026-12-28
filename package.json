@@ -39,6 +39,7 @@
     "test:multiplayer": "node tests/multiplayer.mjs src src",
     "test:touch": "node tests/touch.mjs",
     "test:chat": "node tests/chat.mjs",
+    "test:voice": "node tests/voice.mjs",
     "test:invites": "node tests/invites.mjs",
     "test:away": "node tests/away.mjs",
     "test:files": "node tests/world-file.mjs",
