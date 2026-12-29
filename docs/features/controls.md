@@ -5,6 +5,7 @@
 | W A S D or arrows                             | Move                                                                          |
 | W twice, hold the second                      | Sprint                                                                        |
 | Space                                         | Jump, or up while flying                                                      |
+| Space and a walking key, in water             | Climb out onto an edge, up to one block above the water                       |
 | Space twice, or F                             | Start or stop flying                                                          |
 | Shift                                         | Down while flying, sprint on the ground                                       |
 | Left click or Q                               | Hit or break                                                                  |

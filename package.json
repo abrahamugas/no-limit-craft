@@ -37,6 +37,7 @@
     "test:rockets": "node tests/rocket-fists.mjs && node tests/rocket-friends.mjs",
     "test:school": "node tests/school.mjs",
     "test:steal": "node tests/ice-steal.mjs",
+    "test:swimming": "node tests/swimming.mjs",
     "test:plants": "node tests/plants.mjs",
     "test:powers": "node tests/powers.mjs",
     "test:switching": "node tests/switching.mjs",

@@ -56,6 +56,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |
 | `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                        |
+| `npm run test:swimming`      | Climbing out of the water onto its edge                                            |
 | `npm run test:steal`         | The ice stealing between players, also with lost messages                          |
 | `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone           |
 | `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye                |
