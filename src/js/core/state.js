@@ -122,7 +122,7 @@ export const S = {
   handKey: '', // what the held-item model was last built for
   me: null, // the player's own body model (third person)
   clock: 0, // seconds of animation time
-  target: null, // what the energy eye points at: { n, p, creature }
+  target: null, // what the energy eye points at, see findTarget in player/eye.js
   danger: null, // what the eye warns about: { n, p }
   sight: false, // the player sees in the dark, see player/effects.js
 };
