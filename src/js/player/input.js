@@ -22,6 +22,7 @@ import { canvas } from '../core/renderer.js';
 import { drawHud } from '../ui/hud.js';
 import { openChat, openCommandBar, openLastCommand, closeCommandBar, closeModal } from '../ui/modal.js';
 import { openChestOfThings } from '../ui/inventory-screen.js';
+import { openEffectBox } from '../ui/effect-box.js';
 import { openFinder } from '../ui/finder.js';
 import { openIceBox, openMossBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
@@ -132,6 +133,9 @@ function onCanvasPointerDown(event) {
     return;
   }
   if (isControlled()) {
+    if (event.button === 0) {
+      hit();
+    }
     return;
   }
   buttonsDown[event.button] = 1;
@@ -249,6 +253,10 @@ function onKeyDown(event) {
     return;
   }
   if (isControlled() && !FREE_KEYS.includes(code)) {
+    if (code === 'KeyQ' && !event.repeat) {
+      // Only wears down the suit.
+      hit();
+    }
     return;
   }
   if (/^(Arrow|Space|Tab)/.test(code)) {
@@ -337,6 +345,10 @@ function onKeyDown(event) {
   }
   if (code === 'KeyL') {
     leaveSuit();
+  }
+  if (code === 'KeyO' && P.wearer) {
+    event.preventDefault();
+    openEffectBox();
   }
   if (code === 'KeyF') {
     toggleFly();

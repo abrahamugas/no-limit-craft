@@ -23,7 +23,7 @@ export const bodyHalf = () => P.form?.half ?? HALF_WIDTH;
 export const bodyHeight = () => P.form?.height ?? HEIGHT;
 export const eyeHeight = () => P.form?.eye ?? EYE_HEIGHT;
 
-export const wornSuitKey = () => (P.form ? P.form.suit || null : P.worn ? P.worn.suit : P.armor);
+export const wornSuitKey = () => (P.form ? P.form.suit || null : P.worn?.suit || P.armor);
 export const wornSuit = () => SUITS[wornSuitKey()];
 
 export function heal(amount) {

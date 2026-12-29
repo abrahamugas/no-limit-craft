@@ -54,7 +54,9 @@ function belongings() {
   );
   const worn = P.armor ? ['a:' + P.armor] : [];
   const held = P.bar[P.sel];
-  const keys = [...new Set([...own, ...inBar, ...worn])].filter((key) => itemName(key));
+  const keys = [...new Set([...own, ...inBar, ...worn])].filter(
+    (key) => itemName(key) && key !== P.worn?.key,
+  );
   return keys.sort((a, b) => (b === held) - (a === held));
 }
 
@@ -136,6 +138,10 @@ export function forgetTaken(id) {
 /** P.inv, with everything that is still on its way. */
 export function inventoryToSave() {
   const all = { ...P.inv };
+  // A living weapon is a player and doesn't stay (player/living-suit.js).
+  if (P.worn && !P.worn.suit && all[P.worn.key] && --all[P.worn.key] < 1) {
+    delete all[P.worn.key];
+  }
   for (const { key, n } of Object.values(P.taken)) {
     all[key] = (all[key] || 0) + n;
   }

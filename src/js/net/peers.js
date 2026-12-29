@@ -11,7 +11,7 @@
  *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
  *   i level of Singularity, g level of active Alchemy, x 1 while they are a gold statue, o keys of the potions and curses they are under (data/effects.js),
  *   v while their voice is on (net/voice.js),
- *   j [the peer they are on as a living suit, and what its keys say], k the peer of the suit they wear (player/living-suit.js),
+ *   j [the peer they are on as a living suit, and what its keys say], k [the peer who is the suit or weapon they have, its hits left, seconds they are free] (player/living-suit.js),
  *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
@@ -169,9 +169,11 @@ export function handlePeers(change) {
     other.gold = presence.x === 1;
     other.effects = cleanEffects(presence.o);
     const [on, ...steer] = Array.isArray(presence.j) ? presence.j : [];
-    other.on = look[0] === 'a' && typeof on === 'string' ? on : '';
+    other.on = ['a', 'w'].includes(look[0]) && typeof on === 'string' ? on : '';
     other.steer = other.on ? readSteer(steer) : null;
-    other.wears = typeof presence.k === 'string' ? presence.k : '';
+    const [item, hits, free] = Array.isArray(presence.k) ? presence.k : [];
+    other.wears = typeof item === 'string' ? item : '';
+    other.durability = [hits, free].every(Number.isInteger) ? [hits, free] : null;
     other.voice = readVoice(presence.v);
     // Whoever is the eye of the storm is only a cloud, and a suit that is worn shows on its wearer.
     other.g.visible = presence.m !== 'spectator' && other.riding !== 2 && !other.on;

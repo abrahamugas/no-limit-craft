@@ -30,7 +30,7 @@ const NAMES = `const { G, P, W, E, S, NET, BLOCKS } = window.__nlc; const other 
   const lying = window.__lying;`;
 const run = (game, code) => game.page.evaluate(`(() => { ${NAMES} ${code} })()`);
 const value = (game, expression) => run(game, `return ${expression};`);
-const until = (game, expression, timeout = 20000) =>
+const until = (game, expression, timeout = 10000) =>
   game.page
     .waitForFunction(`(() => { ${NAMES} return ${expression}; })()`, null, { timeout, polling: 50 })
     .then(() => true)
@@ -126,10 +126,46 @@ check(
   await last(host),
 );
 check('and then it is gone for all', await until(sam, 'lying.size === 0'));
+// The player among them goes along too.
+await run(host, `P.bar = []; P.inv = {}; P.sel = 0; window.__said.length = 0;`);
 await stand(host, 200.5, 197, 0, -0.18);
 await press(host, 'KeyR');
-check('the player can not be picked up', await said(host, '/You found Sam/'), await last(host));
-check('and is told so', await said(sam, '/tried to pick you up/'));
+check(
+  'the player is picked up like any other',
+  await until(host, `P.inv['w:sword'] === 1 && P.worn?.bound`),
+  await last(host),
+);
+check(
+  'and nothing tells who it is',
+  await value(
+    host,
+    `!window.__said.some((line) => /Sam/.test(line)) && !/hits left/.test(document.getElementById('info').textContent)`,
+  ),
+);
+check('they go along in the inventory', await until(sam, `P.wearer && !P.wearer.control`));
+check('and are not seen', await until(host, '!other.g.visible'));
+await press(sam, 'KeyO');
+await sam.page.click('#modal button:has-text("Speed")');
+check('they can give an effect', await until(host, 'P.effects.speed > 50'), await last(host));
+await pause(1700);
+await press(sam, 'KeyO');
+await sam.page.click('#modal button:has-text("Dizziness")');
+check('good and bad ones', await until(host, 'P.effects.dizzy > 50'));
+await press(host, 'KeyL');
+await pause(400);
+check('the holder can not get rid of them', await value(host, '!!P.worn'));
+await run(host, 'P.worn.hits = 1; P.cool = 0; P.sel = P.bar.indexOf("w:sword"); P.pitch = -1;');
+// The view follows in the next frame.
+await pause(300);
+await press(host, 'KeyQ');
+check('a hit with them wears them down', await until(host, 'P.worn.free > 0'));
+await press(host, 'KeyL');
+check(
+  'then L gets rid of them',
+  await until(host, `!P.worn && !P.inv['w:sword'] && !P.bar.includes('w:sword')`),
+);
+await until(sam, '!P.wearer');
+await run(host, 'P.effects = {};');
 await say(sam, 'change back');
 await until(host, `!other.look`);
 await send(sam, { k: 'copy', f: 'w:sword', p: [200, 61, 200], y: 0 });
@@ -217,12 +253,71 @@ await press(sam, 'KeyQ');
 check('and hit', await until(host, `W.edits.size > 0`), await last(host));
 await press(host, 'KeyL');
 check(
-  'it can not be taken off at once',
+  'it can not be taken off',
   (await said(host, '/It holds on tight/')) && (await value(host, '!!P.worn')),
 );
-await run(host, 'P.worn.time = 11;');
+await say(host, 'spectator mode');
+await say(host, 'turn me into a fox');
+check(
+  'nor by turning into a ghost or a fox',
+  await value(host, `G.mode !== 'spectator' && !P.form && !!P.worn`),
+);
+check('it starts with 200 hits', await until(host, 'P.worn.hits === 200'));
+for (let i = 0; i < 3; i++) {
+  await press(host, 'KeyQ');
+  await pause(250);
+}
+check(
+  'the wearer\u2019s own hits wear it down',
+  await value(host, 'P.worn.hits === 197'),
+  await value(host, 'P.worn.hits'),
+);
+await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
+check('and those of others', await until(host, 'P.worn.hits === 196'));
+check(
+  'the suit sees that',
+  await until(sam, `/196 of 200 hits left/.test(document.getElementById('info').textContent)`),
+);
+await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
+await press(host, 'KeyQ');
+check('at none left it breaks', await until(host, 'P.worn.free > 0'));
+check('and tells the suit', await said(sam, '/You broke!/'));
+const standing = await value(host, 'P.p.toArray()');
+await sam.page.keyboard.down('KeyW');
+await pause(700);
+await sam.page.keyboard.up('KeyW');
+check(
+  'it has no control then',
+  await value(host, `P.p.distanceTo({ x: ${standing[0]}, y: ${standing[1]}, z: ${standing[2]} }) < 0.2`),
+);
+await run(host, 'P.worn.free = 0.05;');
+check(
+  'without L it is whole again and in control',
+  await until(host, 'P.worn.hits === 200 && !(P.worn.free > 0)'),
+);
+await run(sam, 'P.yaw = 0;');
+check('really in control', await until(host, 'Math.abs(Math.sin(P.yaw)) < 0.1'));
+await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
+await press(host, 'KeyQ');
+await until(host, 'P.worn.free > 0');
 await press(host, 'KeyL');
-check('but later it can', await until(sam, '!P.wearer'));
+check('with L the wearer is rid of it', (await until(host, '!P.worn')) && (await until(sam, '!P.wearer')));
+
+// ---- being knocked out ----
+await stand(sam, 200.5, 200.5);
+await stand(host, 200.5, 196.5);
+await press(host, 'KeyR');
+await until(sam, 'P.wearer?.control');
+await run(host, `G.mode = 'survival'; P.hp = 1; P.fx.safe = 0;`);
+await pause(1000);
+await press(sam, 'KeyO');
+await sam.page.click('#modal button:text-is("Harm")');
+check(
+  'being knocked out frees the wearer',
+  (await until(host, '!P.worn')) && (await until(sam, '!P.wearer')),
+  await last(host),
+);
+await run(host, `G.mode = 'creative'; P.effects = {};`);
 
 await stand(sam, 200.5, 200.5);
 await stand(host, 200.5, 196.5);
@@ -232,8 +327,9 @@ await say(sam, 'change back');
 check('changing back lets go', (await until(host, '!P.worn')) && (await until(sam, '!P.wearer && !P.form')));
 await send(sam, { k: 'steer', to: 'host-1', a: 'fly' });
 await send(sam, { k: 'wear', to: 'host-1', a: 'on' });
+await send(sam, { k: 'wear', to: 'host-1', a: 'fx', e: 'slow' });
 await pause(700);
-check('nobody is worn without being a suit', await value(host, '!P.worn && !P.fly'));
+check('nobody is worn without being a suit', await value(host, '!P.worn && !P.fly && !P.effects.slow'));
 
 await say(sam, 'turn me into a max suit');
 await until(host, `other.look === 'a:max'`);

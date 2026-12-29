@@ -1,39 +1,55 @@
 /*
- * A suit that is a player: somebody whom Mimic turned into a suit, worn by somebody else.
+ * Items that are players: somebody whom Mimic turned into a suit or a weapon, worn or carried by somebody else.
  *
- * What: the wearer gets everything the suit does. The suit goes along with them, unseen and out of harm.
- *   If the suit got onto the wearer (right click on them), the wearer stays their own master. If the wearer put it on
- *   (right click on the suit), the suit controls them: it walks, looks, jumps, hits, uses, flies and uses the
- *   power on G. The wearer can take it off with L, a controlling one only after CONTROL_SECONDS. The suit lets go
- *   with L or by changing back.
- * How: P.worn = { id, n, suit, control, time } belongs to the wearer, P.wearer = { id, n, suit, control } to the suit.
+ * What: the living item goes along with its wearer, unseen and out of harm, and can put any effect of
+ *   data/effects.js on them (O, ui/effect-box.js). There are three ways:
+ *     the suit gets onto somebody (right click on them)   they get what the suit does and stay their own master.
+ *                                                         They can take it off with L at any time
+ *     somebody puts the suit on (right click on it)       the suit controls them: it walks, looks, jumps, hits, uses,
+ *                                                         flies and uses the power on G
+ *     somebody picks the weapon up (right click on it)    it is in their things and stays there, like any other
+ *   The last two hold for ever ("bound"). They end when the wearer is knocked out, or when the item breaks: it is the
+ *   only thing in the game with durability, DURABILITY hits. Every hit that lands on the wearer counts, from anybody
+ *   or anything, and so do the wearer's own clicks on the suit and their hits with the weapon. Once broken, the wearer
+ *   is free for FREE_SECONDS and can press L. If they don't, it is whole again and holds them as before.
+ *   The living item lets go with L or by changing back.
+ * How: P.worn = { id, n, key form key, suit, control, hits left, free seconds, known } belongs to the wearer, P.wearer =
+ *   { id, n, key, control } to the item.
  *   They agree with "wear" messages (net/mimic-messages.js):
  *     take   "I put you on", to the suit        on    "I am on you", to the wearer, who alone decides
  *     yes    { c 1 if it controls } and no, the answer   off   it is over, from either
+ *     fx     { e effect key }, from the item             bash  "I hit you", from any player to the wearer
+ *     broke  the item is broken, to the item
  *   What the suit's keys say travels in its presence (field j), what happens once in "steer" messages.
  *   relay(action) stands at the start of hit(), use(), usePower() and toggleFly(): the suit's own go to the wearer,
  *   and those of a controlled wearer do nothing.
- * Exports: relay, isControlled, steering, wearPresence, useFriend, leaveSuit, handleWear, handleSteer,
- *   stepLivingSuit, asSuit.
+ * Exports: relay, isControlled, steering, isBound, wearPresence, useFriend, leaveSuit, handleWear, handleSteer,
+ *   stepLivingSuit, asSuit, wearDown, bash, knockedOut, sendEffect, livingText.
  * Careful: everything the wearer does happens in their own browser with their own rank and permissions, so a suit
  *   can't do anything through them that they may not do. Commands, moves of powers and the hotbar stay theirs.
  *   Either side also ends it by itself when the other is gone or no longer says so in their presence.
  */
 import { G, NET, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
+import { EFFECTS, cleanEffects } from '../data/effects.js';
 import { SUITS } from '../data/suits.js';
 import { netSend } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
-import { refreshBody } from './inventory.js';
+import { POTION_SECONDS, giveEffects } from './effects.js';
+import { gainItem, itemName, refreshBody } from './inventory.js';
 import { canMimic } from './form.js';
 import { buttonsDown, isSprinting, isTyping, keysDown, releaseInput } from './input.js';
 import { usePower } from './powers.js';
 import { toggleFly, unstickPlayer } from './status.js';
 import { hit, use } from './tools.js';
 
-const CONTROL_SECONDS = 10;
+export const DURABILITY = 200;
+const FREE_SECONDS = 10;
+/** Shortest time between two hits that count, and between two effects. */
+const HIT_PAUSE = 0.15;
+const EFFECT_PAUSE = 1.5;
 /** So long a suit can't get onto somebody again who took one off. */
 const PAUSE_SECONDS = 10;
 const REACH = 16;
@@ -54,7 +70,9 @@ let asked = null;
 /** The wearer's buttons are pressed by the suit just now. */
 let acting = false;
 
-export const isControlled = () => !!P.worn?.control;
+/** Held by a living item that can't be taken off now. */
+export const isBound = () => !!P.worn?.bound && !(P.worn.free > 0);
+export const isControlled = () => isBound() && P.worn.control;
 
 /** Run something of a controlled wearer on behalf of the suit. */
 export function asSuit(action) {
@@ -74,15 +92,22 @@ export function relay(action) {
     }
     return true;
   }
-  return isControlled() && !acting;
+  if (isControlled() && !acting) {
+    if (action === 'hit') {
+      wearDown();
+    }
+    return true;
+  }
+  return false;
 }
 
 // ---- presence ----
 
-/** Fields j (whom I am on, and my keys) and k (which suit I wear). */
+/** Fields j (whom I am on, and my keys) and k (which living item I have, its hits left and my seconds free). */
 export function wearPresence() {
   if (!P.wearer) {
-    return { j: 0, k: P.worn?.id || '' };
+    const { worn } = P;
+    return { j: 0, k: worn ? [worn.id, worn.hits, Math.ceil(Math.max(0, worn.free))] : 0 };
   }
   const row = [P.wearer.id];
   if (P.wearer.control) {
@@ -101,7 +126,7 @@ export function wearPresence() {
       +P.pitch.toFixed(2),
     );
   }
-  return { j: row, k: '' };
+  return { j: row, k: 0 };
 }
 
 /** What the suit wants a controlled wearer to do: { forward, strafe, up, down, run }, or null. */
@@ -116,20 +141,16 @@ export function steering() {
 // ---- getting on and off ----
 
 const isSuit = () => P.form?.kind === 'a' && canMimic();
+const isItem = () => ['a', 'w'].includes(P.form?.kind) && canMimic();
 
 /** Right click on a friend. Returns true if it meant something. */
 export function useFriend(friend) {
   const kind = friend.look[0];
-  if (kind === 'w') {
-    say(`That one won\u2019t come along. You found ${friend.name}!`);
-    netSend({ k: 'wear', to: friend.id, a: 'found' });
-    return true;
-  }
-  if (kind === 'a') {
+  if (kind === 'a' || kind === 'w') {
     if (P.form) {
       say('Change back first. Say \u201cchange back\u201d.');
     } else if (P.worn) {
-      say('You are wearing a living suit already.');
+      say('Something alive has hold of you already.');
     } else {
       asked = { id: friend.id, left: ASK_SECONDS };
       netSend({ k: 'wear', to: friend.id, a: 'take' });
@@ -153,12 +174,35 @@ const refuses = (friend) =>
   !G.on ||
   G.mode === 'spectator' ||
   !!(P.form || P.worn || P.wearer || P.turned || P.gold) ||
-  friend.look[0] !== 'a' ||
+  !['a', 'w'].includes(friend.look[0]) ||
   friend.p.distanceTo(P.p) > REACH;
 
-function putOn(friend, control) {
-  const suit = friend.look.slice(2);
-  P.worn = { id: friend.id, n: friend.name, suit, control, time: 0, quiet: 0 };
+/** bound: they put it on or picked it up themselves. */
+function putOn(friend, bound) {
+  const key = friend.look;
+  const suit = key[0] === 'a' ? key.slice(2) : null;
+  const control = bound && !!suit;
+  P.worn = {
+    id: friend.id,
+    n: friend.name,
+    key,
+    suit,
+    bound,
+    control,
+    known: !!suit,
+    hits: DURABILITY,
+    pause: 0,
+    free: 0,
+    quiet: 0,
+  };
+  if (!suit) {
+    // Just like any other weapon: who it is shows only once it does something.
+    P.worn.had = P.bar.includes(key);
+    gainItem(key, 1);
+    tone(520, 0.12, 'triangle', 900);
+    say(`You picked up: ${itemName(key)}.`);
+    return;
+  }
   refreshBody();
   if (control) {
     releaseInput();
@@ -168,16 +212,33 @@ function putOn(friend, control) {
   const power = SUITS[suit].pw && !control ? ' Press G to use the power.' : '';
   say(
     control
-      ? `This suit is alive! ${friend.name} is in it and controls you. After ${CONTROL_SECONDS} seconds, press L to take it off.`
+      ? `This suit is alive! ${friend.name} is in it and controls you. Hit it ${DURABILITY} times to break it.`
       : `${friend.name} is your ${SUITS[suit].n} now and gives you what it can do.${power} Press L to take it off.`,
   );
+}
+
+/** The living weapon is no longer among my things. `had`: another one was on the hotbar before. */
+function dropItem(key, had) {
+  if (P.inv[key] > 1) {
+    P.inv[key]--;
+  } else {
+    delete P.inv[key];
+    if (!had) {
+      P.bar = P.bar.map((held) => (held === key ? null : held));
+    }
+  }
+  drawHud();
 }
 
 function endWorn(message) {
   if (isControlled()) {
     releaseInput();
   }
+  const { key, suit, had } = P.worn;
   P.worn = null;
+  if (!suit) {
+    dropItem(key, had);
+  }
   P.fx.unworn = PAUSE_SECONDS;
   refreshBody();
   burst(P.p, COLORS, 30, 4);
@@ -199,35 +260,124 @@ export function leaveSuit() {
     netSend({ k: 'wear', to: P.wearer.id, a: 'off' });
     endWearer(`You let go of ${P.wearer.n}.`);
   } else if (P.worn) {
-    const wait = P.worn.control ? Math.ceil(CONTROL_SECONDS - P.worn.time) : 0;
-    if (wait > 0) {
-      say(`It holds on tight. You can take it off in ${wait} seconds.`);
+    if (isBound()) {
+      if (P.worn.known) {
+        say(`It holds on tight. ${P.worn.hits} more hits break it.`);
+      }
       return;
     }
     netSend({ k: 'wear', to: P.worn.id, a: 'off' });
-    endWorn('You took the living suit off.');
+    endWorn(`You got rid of ${P.worn.n}.`);
   }
 }
 
+// ---- breaking it ----
+
+/** One hit on the living item that holds me. */
+export function wearDown() {
+  const { worn } = P;
+  if (!isBound() || worn.pause > 0) {
+    return;
+  }
+  worn.pause = HIT_PAUSE;
+  worn.hits--;
+  if (worn.hits > 0) {
+    return;
+  }
+  worn.free = FREE_SECONDS;
+  worn.known = true;
+  releaseInput();
+  burst(P.p, COLORS, 60, 6);
+  tone(900, 0.4, 'square', 120);
+  netSend({ k: 'wear', to: worn.id, a: 'broke' });
+  say(`${itemName(worn.key)} broke! Press L in the next ${FREE_SECONDS} seconds to get rid of ${worn.n}.`);
+}
+
+/** I hit a friend: that wears down what holds them. */
+export function bash(friend) {
+  if (friend.wears) {
+    netSend({ k: 'wear', to: friend.id, a: 'bash' });
+  }
+}
+
+/** The local player was knocked out, which sets them free. */
+export function knockedOut() {
+  if (P.worn?.bound) {
+    netSend({ k: 'wear', to: P.worn.id, a: 'off' });
+    endWorn(`You were knocked out, so ${P.worn.n} has lost you. You are free!`);
+  }
+}
+
+// ---- effects ----
+
+let effectPause = 0;
+
+/** The living item puts an effect on its wearer. */
+export function sendEffect(key) {
+  if (!P.wearer) {
+    return;
+  }
+  if (effectPause > 0) {
+    say('Wait a moment before the next effect.');
+    return;
+  }
+  effectPause = EFFECT_PAUSE;
+  netSend({ k: 'wear', to: P.wearer.id, a: 'fx', e: key });
+  say(`You gave ${P.wearer.n}: ${EFFECTS[key].n}.`);
+}
+
+function takeEffect(key) {
+  const { worn } = P;
+  if (!(worn.free > 0) && !(worn.fxPause > 0) && cleanEffects([key]).length) {
+    // A little less than the sender waits, because messages don't arrive evenly.
+    worn.fxPause = EFFECT_PAUSE / 2;
+    worn.known = true;
+    say(`${worn.n} is your ${itemName(worn.key)} and gave you: ${EFFECTS[key].n}.`);
+    giveEffects([key], POTION_SECONDS, worn.n);
+  }
+}
+
+/** A line for the corner of the screen, or an empty text. */
+export function livingText() {
+  const { worn, wearer } = P;
+  if (worn?.bound && worn.known) {
+    return worn.free > 0
+      ? `Free for ${Math.ceil(worn.free)} s`
+      : `${itemName(worn.key)}: ${worn.hits} of ${DURABILITY} hits left`;
+  }
+  if (!wearer) {
+    return '';
+  }
+  const [hits, free] = NET.others.get(wearer.id)?.durability || [DURABILITY, 0];
+  const state = free ? `broken for ${free} s` : `${hits} of ${DURABILITY} hits left`;
+  return `With ${wearer.n}${wearer.bound ? ', ' + state : ''}\nO: give an effect`;
+}
+
 /** A "wear" message for me. */
-export function handleWear(from, { a: action, c: control }) {
+export function handleWear(from, { a: action, c: control, e: effect }) {
   const friend = NET.others.get(from);
   if (!friend) {
     return;
   }
   const isAnswer = asked?.id === from;
-  if (action === 'found' && P.form?.kind === 'w') {
-    say(`${friend.name} tried to pick you up, so they know it is you!`);
+  if (action === 'bash') {
+    wearDown();
+  }
+  if (action === 'fx' && P.worn?.id === from) {
+    takeEffect(effect);
+  }
+  if (action === 'broke' && P.wearer?.id === from) {
+    say(`You broke! ${friend.name} can get away for ${FREE_SECONDS} seconds.`);
   }
   if (action === 'take') {
-    if (isSuit() && !P.wearer) {
+    if (isItem() && !P.wearer) {
       getOnto(friend);
     } else {
       netSend({ k: 'wear', to: from, a: 'no' });
     }
   }
   if (action === 'on') {
-    if (refuses(friend) || (!isAnswer && P.fx.unworn > 0)) {
+    if (refuses(friend) || (!isAnswer && (P.fx.unworn > 0 || friend.look[0] !== 'a'))) {
       netSend({ k: 'wear', to: from, a: 'no' });
       return;
     }
@@ -241,24 +391,34 @@ export function handleWear(from, { a: action, c: control }) {
   }
   if (action === 'yes' && isAnswer) {
     asked = null;
-    if (!isSuit() || P.wearer) {
+    if (!isItem() || P.wearer) {
       netSend({ k: 'wear', to: from, a: 'off' });
       return;
     }
-    P.wearer = { id: from, n: friend.name, suit: P.form.id, control: !!control, quiet: 0 };
+    const isWeapon = P.form.kind === 'w';
+    P.wearer = {
+      id: from,
+      n: friend.name,
+      key: P.form.key,
+      bound: !!control,
+      control: !!control && !isWeapon,
+      quiet: 0,
+    };
     releaseInput();
     tone(320, 0.35, 'sine', 900);
     say(
-      control
-        ? `${friend.name} put you on, and now you control them! Walk, look, jump, hit and use things as always. Press L to let go.`
-        : `${friend.name} is wearing you and can do what you can. Press L to let go.`,
+      isWeapon
+        ? `${friend.name} picked you up! You are in their things now. Press O to give them an effect. Press L to let go.`
+        : control
+          ? `${friend.name} put you on, and now you control them! Walk, look, jump, hit and use things as always. Press O to give them an effect. Press L to let go.`
+          : `${friend.name} is wearing you and can do what you can. Press O to give them an effect. Press L to let go.`,
     );
   }
   if (action === 'off') {
     if (P.worn?.id === from) {
-      endWorn('The living suit let go of you.');
+      endWorn(`${P.worn.n} let go of you.`);
     } else if (P.wearer?.id === from) {
-      endWearer(`${friend.name} took you off.`);
+      endWearer(`${friend.name} got away from you.`);
     }
   }
 }
@@ -282,8 +442,8 @@ function isOver(link, agrees, dt) {
 
 function stepWearer(dt) {
   const friend = NET.others.get(P.wearer.id);
-  const stillSuit = isSuit() && P.form.id === P.wearer.suit && G.mode !== 'spectator';
-  if (!stillSuit || !friend || isOver(P.wearer, friend.wears === NET.me, dt)) {
+  const stillItem = isItem() && P.form.key === P.wearer.key && G.mode !== 'spectator';
+  if (!stillItem || !friend || isOver(P.wearer, friend.wears === NET.me, dt)) {
     if (friend) {
       netSend({ k: 'wear', to: friend.id, a: 'off' });
     }
@@ -299,15 +459,25 @@ function stepWearer(dt) {
 function stepWorn(dt) {
   const { worn } = P;
   const friend = NET.others.get(worn.id);
-  const isGone = !friend || friend.look !== 'a:' + worn.suit;
+  const isGone = !friend || friend.look !== worn.key;
   if (isGone || P.form || P.turned || G.mode === 'spectator' || isOver(worn, friend.on === NET.me, dt)) {
     if (friend) {
       netSend({ k: 'wear', to: worn.id, a: 'off' });
     }
-    endWorn('The living suit is gone.');
+    endWorn(`${worn.n} has lost hold of you.`);
     return;
   }
-  worn.time += dt;
+  worn.pause -= dt;
+  worn.fxPause = (worn.fxPause || 0) - dt;
+  if (worn.free > 0) {
+    worn.free -= dt;
+    if (worn.free <= 0) {
+      worn.hits = DURABILITY;
+      releaseInput();
+      say(`Too late: the ${itemName(worn.key)} is whole again and has hold of you.`);
+    }
+    return;
+  }
   if (!worn.control || !friend.steer) {
     return;
   }
@@ -330,6 +500,7 @@ function stepWorn(dt) {
 }
 
 export function stepLivingSuit(dt) {
+  effectPause -= dt;
   if (asked) {
     asked.left -= dt;
     if (asked.left < 0) {

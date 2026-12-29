@@ -35,6 +35,7 @@ import { drawPowerHud } from '../ui/power-hud.js';
 import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { cleanPowers, findPower, gainXp, hasPower, returnPowers } from './abilities.js';
 import { takenBy } from './claims.js';
+import { isBound } from './living-suit.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { aimCreature, aimPlayer, raycastBlock } from './tools.js';
 import { unstickPlayer } from './status.js';
@@ -125,6 +126,9 @@ export function become(key, powers) {
   }
   if (P.fx.tired > 0) {
     return `You need ${Math.ceil(P.fx.tired)} more seconds before you can change again.`;
+  }
+  if (isBound()) {
+    return 'Something has hold of you, so you can\u2019t change shape.';
   }
   const abilities = formAbilities(form);
   if (!fits(abilities.half, abilities.height)) {

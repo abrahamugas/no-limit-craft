@@ -17,6 +17,7 @@ import { otherPlayers } from '../net/link.js';
 import { itemName, isInfinite } from '../player/inventory.js';
 import { refreshHand } from '../player/hand.js';
 import { demonTime } from '../player/demon.js';
+import { livingText } from '../player/living-suit.js';
 import { shownEffects } from '../player/effects.js';
 import { challengeStatus } from '../player/challenges.js';
 import { mineSize, sizeName } from '../player/mining-size.js';
@@ -91,7 +92,9 @@ export function updateHudEveryFrame() {
   const friends = otherPlayers().length;
   const modeName = G.mode[0].toUpperCase() + G.mode.slice(1);
   const playersLine = friends ? `\n${friends + 1} players` : '';
-  $('info').textContent = `${G.world?.name || 'World'}\n${modeName}, ${G.role}${playersLine}`;
+  const living = forTouch(livingText());
+  $('info').textContent =
+    `${G.world?.name || 'World'}\n${modeName}, ${G.role}${playersLine}${living ? '\n' + living : ''}`;
   $('hp').firstElementChild.style.width = (P.form ? (P.form.hp / P.form.max) * 100 : P.hp * 5) + '%';
   const goal = challengeStatus();
   $('goal').hidden = !goal;

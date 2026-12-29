@@ -24,7 +24,7 @@ import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
-import { relay } from './living-suit.js';
+import { isBound, knockedOut, relay, wearDown } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
@@ -97,6 +97,7 @@ function checkKnockOut(cause) {
   }
   if (P.hp <= 0) {
     say(`You were bonked by ${cause}. Back to the start!`);
+    knockedOut();
     P.hp = 20;
     clearSnowcrown();
     clearStorm();
@@ -118,6 +119,7 @@ export function hurtPlayer(damage, cause) {
   } else {
     P.hp -= taken;
   }
+  wearDown();
   P.fx.safe = 0.45;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
@@ -136,7 +138,13 @@ export function drainPlayer(amount, cause) {
   checkKnockOut(cause);
 }
 
+/** Returns false when that is not possible now. */
 export function setMode(mode) {
+  if (mode === 'spectator' && isBound()) {
+    // Being a ghost would be a way out of a living suit.
+    say('Something has hold of you, so you can\u2019t be a spectator now.');
+    return false;
+  }
   G.mode = mode;
   P.fly = mode === 'spectator' || (mode === 'creative' && P.fly);
   P.canFly = false;
@@ -144,6 +152,7 @@ export function setMode(mode) {
     unstickPlayer();
   }
   drawHud();
+  return true;
 }
 
 /** Creative mode, a "let me fly" command, a flying suit or a flying power. No potion does it, and being a Demon doesn't. */

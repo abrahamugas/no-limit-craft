@@ -22,6 +22,7 @@ import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox, openMossBox } from './ice-box.js';
+import { openEffectBox } from './effect-box.js';
 import { openFinder } from './finder.js';
 import { forTouch, isTouch } from './touch-words.js';
 import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
@@ -172,6 +173,8 @@ export function drawPowerHud() {
     content.push(...touchButton('moss', 'Tell the moss', openMossBox, true));
   }
   if (P.form) {
+    // Shown by updatePowerHud() while somebody wears or carries you.
+    content.push(...touchButton('fx', 'Give an effect', openEffectBox, true));
     content.push(el('small', { className: 'form', textContent: `You look like: ${P.form.n}` }));
   }
   if (boosts.length) {
@@ -202,6 +205,10 @@ export function updatePowerHud() {
   const moss = panel.querySelector('.moss');
   if (moss) {
     moss.hidden = !gloom;
+  }
+  const effect = panel.querySelector('.fx');
+  if (effect) {
+    effect.hidden = !P.wearer;
   }
   const see = panel.querySelector('.see');
   if (see) {
