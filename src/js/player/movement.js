@@ -9,6 +9,7 @@
  *     2. work out the wanted horizontal velocity from keys, speed boosts and slow-downs,
  *     3. ease the real velocity towards it (slowly in the air and on ice),
  *     4. vertical: flying follows Space (up) and Shift (down); otherwise gravity, swimming and jumping,
+ *        Swimming up against an edge climbs out of the water (climbOutSpeed),
  *     5. block effects (player/block-effects.js),
  *     6. move: spectators pass through blocks, everyone else collides and slides,
  *        and stops at players who changed shape (entities/bumping.js),
@@ -25,7 +26,7 @@ import { WORLD_Y, LAND_FROM, LAND_TO } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
-import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
+import { collides, moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
 import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
@@ -44,6 +45,40 @@ import { stepMining, stepHeldButtons } from './tools.js';
 
 const WALK_SPEED = 4.7;
 const RUN_SPEED = 7.5;
+const GRAVITY = 26;
+/** How far above the water a ledge can be to climb onto it from there, in blocks. */
+const CLIMB_OUT = 1;
+
+/**
+ * The upward speed that gets a swimmer onto the ledge they push against, or 0 if there is none in reach.
+ * A swimming stroke alone ends just below the edge, because it stops working once the feet are half out.
+ */
+function climbOutSpeed(wantedX, wantedZ) {
+  const cell = Math.floor(P.p.y);
+  const wanted = Math.hypot(wantedX, wantedZ);
+  // Only at the surface: the feet are in the topmost layer of the liquid.
+  if (!wanted || P.p.y - cell >= 0.5 || BLOCKS[blockAt(P.p, 1)]?.liquid) {
+    return 0;
+  }
+  const fits = (x, y, z) => !collides({ x: P.p.x + x, y: P.p.y + y, z: P.p.z + z }, bodyHalf(), bodyHeight());
+  const highest = cell + 1 + CLIMB_OUT - P.p.y;
+  for (const [x, z] of [
+    [wantedX / wanted, 0],
+    [0, wantedZ / wanted],
+  ]) {
+    // Swimming along an edge is not pushing against it.
+    if (Math.abs(x + z) < 0.3 || fits(Math.sign(x) * 0.3, 0, Math.sign(z) * 0.3)) {
+      continue;
+    }
+    // Rise bit by bit until there is room ahead, or until something is overhead.
+    for (let rise = 1 / 16; rise < highest + 1 / 16 && fits(0, rise, 0); rise += 1 / 16) {
+      if (fits(Math.sign(x) * 0.3, rise, Math.sign(z) * 0.3)) {
+        return Math.sqrt(2 * GRAVITY * gravityScale() * (rise + 0.1));
+      }
+    }
+  }
+  return 0;
+}
 
 /** Hostile creatures hurt on contact, unless they are busy with an order or a status effect. */
 function takeBitesAndHeal(dt) {
@@ -151,11 +186,11 @@ export function stepPlayer(dt) {
     const wantedY = ((goUp ? 1 : 0) - (goDown ? 1 : 0)) * 9;
     P.v.y += (wantedY - P.v.y) * Math.min(1, dt * 10);
   } else {
-    P.v.y -= (inLiquid ? 6 : 26) * gravityScale() * dt;
+    P.v.y -= (inLiquid ? 6 : GRAVITY) * gravityScale() * dt;
     if (inLiquid) {
       P.v.y = Math.max(P.v.y, -3);
       if (goUp) {
-        P.v.y = 4.2;
+        P.v.y = Math.max(4.2, climbOutSpeed(wantedX, wantedZ));
       }
     } else if (timers.glide > 0 && P.v.y < 0) {
       // Updraft: float down, and stop floating on the ground.
