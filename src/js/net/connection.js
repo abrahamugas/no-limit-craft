@@ -29,6 +29,7 @@ import { beSentOut } from './removing.js';
 import { nickname } from './link.js';
 import { handleMessage } from './messages.js';
 import { handlePeers } from './peers.js';
+import { leaveVoice } from './voice.js';
 import { forgetSteals } from './steal-messages.js';
 
 function learnOwnPeerId(lobby) {
@@ -210,6 +211,7 @@ export async function joinWorld(host) {
 }
 
 export function leaveWorld() {
+  leaveVoice();
   clearTimeout(NET.retryTimer);
   NET.unsubscribe.forEach((unsubscribe) => unsubscribe());
   NET.unsubscribe = [];

@@ -9,13 +9,15 @@
  *   A player counts in their own game (player/corruption.js) and then asks. They get a creature of the kind
  *   "mossbody" with `soul`, their name, and look through its eyes. `bodies` remembers which body is whose:
  *   when that creature is gone, for any reason, the player is free.
- *   Trapping a player: snarePlayer() warns them, their game answers when the moss really hits them (the
- *   energy eye may help them away), and holdPlayer() then grows the cage.
+ *   Trapping a player: snarePlayer() tells their game, which answers with where they are (nobody can dodge it),
+ *   and holdPlayer() then grows the cage there.
  *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
  * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
  *   letGo, letOneGo, stepServants, isTurned, forgetServants, rotShare.
- * Careful: the headmaster and players in creative mode are held by a trap but never turn, a Tickler that can't be hurt and straw dummies don't either, and nobody
- *   has more than MOST_SERVANTS creatures, because wild animals keep coming into a domain. Players always turn.
+ * Careful: the headmaster is held by a trap but never turns. Every other player does, whatever helps them otherwise
+ *   (player/corruption.js). Don't ask everyone().target here: it is false for a Demon and anybody else unseen.
+ *   A Tickler that can't be hurt and straw dummies don't turn either, and nobody has more than MOST_SERVANTS
+ *   creatures, because wild animals keep coming into a domain. Players always turn.
  */
 import { clamp } from '../core/utils.js';
 import { playerId } from '../core/identity.js';
@@ -31,8 +33,8 @@ import { burst } from './particles.js';
 
 export const ROT_SECONDS = 10;
 const MOST_SERVANTS = 100;
-/** A player's game has this long to say that the moss hit them. Slow motion can take ten seconds. */
-const SNARE_MS = 25000;
+/** A player's game has this long to say that the moss hit them. */
+const SNARE_MS = 5000;
 const COLORS = ['#7f8f35', '#a9b53c', '#ffb84a'];
 
 /** Host: peer id -> id of the creature they look through. */
@@ -140,13 +142,9 @@ function turnBack(creature) {
 
 // ---- players ----
 
-/** Whoever is a gold statue (the Alchemy power) is safe. */
-const isGold = (peerId) => (friendOf(peerId) || P).gold > 0;
-/** Moss can hold them: anybody but ghosts, also in creative mode, where they never turn. */
+/** Moss can hold them, and works on them: anybody but ghosts. */
 const canHold = (peerId) =>
-  !isGold(peerId) && (peerId === NET.me ? G.mode : (friendOf(peerId)?.mode ?? 'spectator')) !== 'spectator';
-/** Moss works on them, so that they turn. */
-const isPrey = (peerId) => !isGold(peerId) && everyone().some(({ id, target }) => id === peerId && target);
+  (peerId === NET.me ? G.mode : (friendOf(peerId)?.mode ?? 'spectator')) !== 'spectator';
 
 /** `who` { uid } grows moss around the player with this peer id. Returns false when that can't be. */
 export function snarePlayer(who, peerId) {
@@ -198,7 +196,7 @@ function holderOf(peerId, position) {
 /** Their game says that the time is over. */
 export function turnPlayer(peerId, position, yaw = 0) {
   const owner = holderOf(peerId, position);
-  if (!owner || bodies.has(peerId) || !isPrey(peerId) || isHeadmaster(peerId)) {
+  if (!owner || bodies.has(peerId) || !canHold(peerId) || isHeadmaster(peerId)) {
     return;
   }
   const snare = held.get(peerId);

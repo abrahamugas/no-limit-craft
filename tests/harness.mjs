@@ -147,6 +147,8 @@ export async function logIn(page, name, password) {
  * Options: realTime keeps the frame loop and timers running (needed for multiplayer);
  * site is a running server ({ url, close }) to use instead of serving `folder`, path an address on it;
  * paint always paints, whatever NLC_PAINT says;
+ * touch is a device with a touch screen and no mouse, such as an iPad;
+ * args are more switches for the browser, such as a pretended microphone;
  * beforeLoad(page) runs before the game is loaded, to add scripts or bindings.
  */
 export async function openGame(
@@ -156,6 +158,8 @@ export async function openGame(
     height = 600,
     realTime = false,
     paint = false,
+    touch = false,
+    args = [],
     beforeLoad,
     site: other,
     path: start = '',
@@ -168,9 +172,10 @@ export async function openGame(
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       '--ignore-gpu-blocklist',
+      ...args,
     ],
   });
-  const context = await browser.newContext({ viewport: { width, height } });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   // Suites choose short timeouts for clicks. Loading the page again takes longer on a slow computer.
   page.setDefaultNavigationTimeout(60000);

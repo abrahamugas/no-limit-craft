@@ -1,5 +1,5 @@
 /*
- * Keyboard, mouse and touch.
+ * Keyboard, mouse and looking around by touch. The on-screen buttons are in ui/touch-controls.js.
  *
  * What: turns browser events into held-key state, camera turning and calls to game actions.
  * How: keysDown holds every pressed key by its `code` (the on-screen touch buttons write into it too, so
@@ -7,11 +7,13 @@
  *   number, plus `t`, the countdown to the next repeated "use". The mouse is captured with pointer lock;
  *   where the page is not allowed to lock it (some embedded views) the game falls back to
  *   drag-to-look and click-to-act. initInput() attaches every listener once.
- * Exports: keysDown, buttonsDown, isTyping, lockPointer, releaseInput, initInput.
+ * Exports: keysDown, buttonsDown, isTyping, isSprinting, lockPointer, releaseInput, startLooking, onForwardPressed,
+ *   onSpacePressed, initInput.
  * Careful: nearly every handler first checks isTyping(), which is true while the command bar or a
  *   dialog is open or the menu is showing, so typed letters do not move the player. Escape is handled
- *   before that check because it has to close those very things. The first non-mouse pointer press
- *   switches the page to touch layout (class "touch" on body).
+ *   before that check because it has to close those very things. A device whose main pointer is a
+ *   finger starts in the touch layout (class "touch" on body). Elsewhere the first press on the world decides:
+ *   a finger switches to it, a mouse back.
  */
 import { $, clamp } from '../core/utils.js';
 import { G, P, S } from '../core/state.js';
@@ -23,11 +25,14 @@ import { openChestOfThings } from '../ui/inventory-screen.js';
 import { openFinder } from '../ui/finder.js';
 import { openIceBox, openMossBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
+import { drawPowerHud } from '../ui/power-hud.js';
+import { isTouch } from '../ui/touch-words.js';
 import { hit, use } from './tools.js';
+import { toggleMic } from '../net/voice.js';
 import { answerContract } from './contracts.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
-import { cyclePower, activePower, hasPower } from './abilities.js';
+import { cyclePower, hasPower } from './abilities.js';
 import { toggleSlowTime } from './eye.js';
 import { ownRealm } from './snowcrown.js';
 import { toggleFly } from './status.js';
@@ -39,7 +44,7 @@ const DOUBLE_TAP_MS = 320;
 
 let pointerLockRefused = false;
 let pointerLocked = false;
-/** A press that may turn into a drag-to-look: { id, x, y, m distance moved, b mouse button }. */
+/** A press that may turn into a drag-to-look: { id, x, y, m distance moved, b mouse button, slack }. */
 let drag = null;
 let lastSpacePress = 0;
 let lastControlPress = 0;
@@ -72,8 +77,28 @@ function look(dx, dy) {
   P.pitch = clamp(P.pitch - dy * sensitivity, -1.54, 1.54);
 }
 
+/** Switch between the layout for touch and the one for keyboard and mouse. */
+function setTouch(on) {
+  if (isTouch() !== on) {
+    document.body.classList.toggle('touch', on);
+    drawPowerHud();
+  }
+}
+
+/**
+ * This finger turns the view when it moves, unless another one already does. `slack` is how far it has to go first,
+ * so that tapping a button doesn't spoil the aim.
+ */
+export function startLooking(event, slack = 10) {
+  drag ||= { id: event.pointerId, x: event.clientX, y: event.clientY, m: 0, slack };
+}
+
 export function lockPointer() {
-  if (document.body.classList.contains('touch')) {
+  if (isTouch()) {
+    return;
+  }
+  if (!canvas.requestPointerLock) {
+    pointerLockRefused = true;
     return;
   }
   try {
@@ -91,10 +116,11 @@ function onCanvasPointerDown(event) {
   }
   resumeAudio();
   if (event.pointerType !== 'mouse') {
-    document.body.classList.add('touch');
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, m: 0 };
+    setTouch(true);
+    startLooking(event, 0);
     return;
   }
+  setTouch(false);
   if (!pointerLocked) {
     lockPointer();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, m: 0, b: event.button };
@@ -118,6 +144,16 @@ function onPointerMove(event) {
   } else if (drag && event.pointerId === drag.id) {
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
+    if (drag.slack && Math.hypot(dx, dy) < drag.slack) {
+      return;
+    }
+    if (drag.slack) {
+      // Start turning from here, without a jump.
+      drag.slack = 0;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      return;
+    }
     drag.m += Math.abs(dx) + Math.abs(dy);
     look(dx * 2, dy * 2);
     drag.x = event.clientX;
@@ -126,7 +162,10 @@ function onPointerMove(event) {
 }
 
 function onPointerUp(event) {
-  delete buttonsDown[event.button];
+  if (event.pointerType === 'mouse') {
+    // Every finger has button 0. Lifting one must not end what another one holds.
+    delete buttonsDown[event.button];
+  }
   if (drag && drag.id === event.pointerId) {
     // Without pointer lock, a mouse click that did not turn into a drag counts as a button press.
     const wasClick = !pointerLocked && drag.m < 8 && event.pointerType === 'mouse' && drag.b !== undefined;
@@ -141,7 +180,7 @@ function onPointerUp(event) {
   }
 }
 
-function onSpacePressed(doubleTapMs) {
+export function onSpacePressed(doubleTapMs) {
   const now = performance.now();
   if (now - lastSpacePress < doubleTapMs) {
     toggleFly();
@@ -149,7 +188,7 @@ function onSpacePressed(doubleTapMs) {
   lastSpacePress = now;
 }
 
-function onForwardPressed() {
+export function onForwardPressed() {
   const now = performance.now();
   sprinting = now - lastForwardPress < DOUBLE_TAP_MS;
   lastForwardPress = now;
@@ -195,7 +234,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -256,6 +295,9 @@ function onKeyDown(event) {
     event.preventDefault();
     openChat();
   }
+  if (code === 'KeyU') {
+    toggleMic();
+  }
   if (code === 'KeyK' || code === 'KeyN') {
     answerContract(code === 'KeyK');
   }
@@ -284,43 +326,6 @@ function onKeyDown(event) {
   }
 }
 
-function wireTouchButton(button) {
-  const heldKey = button.dataset.h;
-  const action = button.dataset.a;
-  button.onpointerdown = (event) => {
-    event.preventDefault();
-    if (P.turned) {
-      return;
-    }
-    if (heldKey) {
-      keysDown[heldKey] = 1;
-      if (heldKey === 'Space') {
-        onSpacePressed(320);
-      }
-    } else if (action === 'hit') {
-      hit();
-      buttonsDown[0] = 1;
-    } else if (action === 'pow') {
-      if (activePower()) {
-        useMove(0);
-      } else {
-        usePower();
-      }
-    } else {
-      use();
-    }
-  };
-  button.onpointerup =
-    button.onpointercancel =
-    button.onpointerleave =
-      () => {
-        delete keysDown[heldKey];
-        if (action === 'hit') {
-          delete buttonsDown[0];
-        }
-      };
-}
-
 export function initInput() {
   document.addEventListener('pointerlockerror', () => {
     pointerLockRefused = true;
@@ -334,6 +339,7 @@ export function initInput() {
   canvas.onpointerdown = onCanvasPointerDown;
   addEventListener('pointermove', onPointerMove);
   addEventListener('pointerup', onPointerUp);
+  addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   addEventListener(
     'wheel',
@@ -349,7 +355,6 @@ export function initInput() {
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', (event) => delete keysDown[event.code]);
   addEventListener('blur', releaseInput);
-  document.querySelectorAll('#touch button').forEach(wireTouchButton);
   if (matchMedia('(pointer:coarse)').matches) {
     document.body.classList.add('touch');
   }

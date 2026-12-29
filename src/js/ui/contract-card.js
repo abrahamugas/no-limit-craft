@@ -9,6 +9,7 @@
  *   call to the next, because a button that is replaced between pressing and letting go is never clicked.
  */
 import { $, el } from '../core/utils.js';
+import { forTouch } from './touch-words.js';
 
 let shownNumber = 0;
 
@@ -22,8 +23,8 @@ export function showContract({ i, by, n }, seconds, answer) {
       el(
         'div',
         { className: 'row' },
-        el('button', { className: 'go', textContent: 'Sign (K)', onclick: () => answer(true) }),
-        el('button', { textContent: 'Refuse (N)', onclick: () => answer(false) }),
+        el('button', { className: 'go', textContent: forTouch('Sign (K)'), onclick: () => answer(true) }),
+        el('button', { textContent: forTouch('Refuse (N)'), onclick: () => answer(false) }),
         el('output', {}),
       ),
     );

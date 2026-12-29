@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/crafting.css" />
     <link rel="stylesheet" href="css/powers.css" />
+    <link rel="stylesheet" href="css/touch.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
@@ -90,7 +91,10 @@
       <div id="top" class="row">
         <button id="b-chat">Chat</button><button id="b-cmd">Command</button><button id="b-inv">Items</button><button id="b-menu">Menu</button>
       </div>
-      <div id="effects"></div>
+      <div id="side">
+        <div id="voice" role="group" aria-label="Voice chat" hidden></div>
+        <div id="effects"></div>
+      </div>
       <div id="log" role="log"></div>
       <form id="say" hidden>
         <input
@@ -98,18 +102,29 @@
           autocomplete="off"
           aria-label="Command"
           placeholder="Try: have zombies move towards me"
-        /><button class="go">Do it</button>
+        /><button class="go">Do it</button
+        ><button type="button" id="say-voice" hidden>Voice</button
+        ><button type="button" id="say-last">Last</button><button type="button" id="say-close">Close</button>
       </form>
       <div id="touch">
-        <button data-h="KeyW" style="left: 74px; bottom: 226px">Go</button
-        ><button data-h="KeyA" style="left: 12px; bottom: 164px">Left</button
-        ><button data-h="KeyD" style="left: 136px; bottom: 164px">Right</button
-        ><button data-h="KeyS" style="left: 74px; bottom: 164px">Back</button>
-        <button data-h="Space" style="right: 12px; bottom: 164px">Jump</button
-        ><button data-h="ShiftLeft" style="right: 76px; bottom: 164px">Down</button
-        ><button data-a="hit" style="right: 12px; bottom: 226px">Hit</button
-        ><button data-a="use" style="right: 76px; bottom: 226px">Use</button
-        ><button data-a="pow" style="right: 12px; bottom: 288px">Power</button>
+        <div class="walk">
+          <button data-do="run">Run</button><button data-do="fly">Fly</button
+          ><button data-do="view">View</button>
+          <div id="pad" role="group" aria-label="Move">
+            <button data-go="KeyW" aria-label="Forward"></button
+            ><button data-go="KeyA" aria-label="Left"></button
+            ><button data-go="KeyD" aria-label="Right"></button
+            ><button data-go="KeyS" aria-label="Back"></button>
+          </div>
+        </div>
+        <div class="act">
+          <button data-do="suit" hidden>Suit power</button
+          ><button class="power huge" data-move="3"></button>
+          <button class="power" data-move="0"></button><button class="power" data-move="1"></button
+          ><button class="power" data-move="2"></button>
+          <button data-do="use">Use</button><button data-do="hit">Hit</button
+          ><button data-do="jump">Jump</button>
+        </div>
       </div>
       <div id="bot">
         <div id="held"></div>

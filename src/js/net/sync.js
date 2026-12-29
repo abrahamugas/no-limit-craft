@@ -30,6 +30,7 @@ import { alchemyLevel } from '../player/alchemy.js';
 import { isGolden } from '../player/golden.js';
 import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
+import { voicePresence } from './voice.js';
 import { stepSteals } from './steal-messages.js';
 
 const CREATURES_PER_MESSAGE = 36;
@@ -72,6 +73,7 @@ function publishPresence() {
         g: alchemyLevel(),
         x: isGolden() ? 1 : 0,
         o: Object.keys(P.effects),
+        v: voicePresence(),
       })
       .catch(() => {});
   }

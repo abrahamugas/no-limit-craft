@@ -14,7 +14,7 @@
  *     ['ask', number, what, ...] a question; the answer is ['answer', number, result] or ['no', number, error].
  *                                `what` is one of ASKS below
  *     ['bye']                    the page is closing
- *   and the hub sends 'welcome', 'lobby', 'peers', 'gone', 'say', 'out' and 'guests' (see src/js/net/cloud.js).
+ *   and the hub sends 'welcome', 'lobby', 'peers', 'gone', 'say', 'voice', 'out' and 'guests' (see src/js/net/cloud.js).
  *   Documents work as in src/js/net/online.js: worlds/, away/ and runs/. own/<account>/ holds the whole worlds of
  *   somebody with an account, with their own things in it, and nobody else can read it (src/js/net/own-worlds.js).
  *   When a connection breaks, its messages are kept for GRACE_MS. A page that is back by then missed nothing.
@@ -285,6 +285,13 @@ export class Hub extends DurableObject {
       }
     }
     this.showLobby(about);
+    for (const [name, room] of this.rooms) {
+      if (room.key === key) {
+        for (const member of [...room.members.keys()].map((id) => this.peers.get(id)).filter(Boolean)) {
+          this.send(member, ['voice', name, this.mayTalk(member, room)]);
+        }
+      }
+    }
   }
 
   // ---- rooms ----
@@ -326,8 +333,14 @@ export class Hub extends DurableObject {
     peer.rooms.add(name);
     const list = [...room.members].map(([id, presence]) => [id, presence]);
     this.send(peer, ['peers', name, list, true]);
+    this.send(peer, ['voice', name, this.mayTalk(peer, room)]);
     this.toRoom(room, ['peers', name, [[peer.id, {}]]], peer.id);
     this.showLobby([...room.members.keys()]);
+  }
+
+  /** Voice chat (src/js/net/voice.js) is only for invited players, and off while strangers can come in. */
+  mayTalk(peer, { key }) {
+    return !this.rules.world(key)?.pub && this.rules.mayEnter(peer.account, key);
   }
 
   toRoom(room, message, except) {
@@ -371,6 +384,9 @@ export class Hub extends DurableObject {
       const [kind, name, data] = action;
       const room = peer.rooms.has(name) ? this.rooms.get(name) : null;
       if (kind === 'say' && room && isObject(data)) {
+        if (data.k === 'voice' && !this.mayTalk(peer, room)) {
+          continue;
+        }
         const message = ['say', name, peer.id, data];
         if (typeof data.to === 'string') {
           const to = room.members.has(data.to) && this.peers.get(data.to);
