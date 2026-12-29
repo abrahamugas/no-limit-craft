@@ -5,6 +5,7 @@
  * How: showCircle() lays one flat square on top of each block inside the circle and paints one picture across all
  *   of them, so that the circle bends over hills. A circle that spreads grows by zooming in on its picture, not by
  *   making new squares. The picture is drawn once for each graphics mode, in coarse pixels or fine lines.
+ *   Slow motion holds a circle back by where its middle is, like the gold itself (player/alchemy.js).
  *   Friends get the same circle in a "circle" message (net/alchemy-messages.js).
  * Exports: showCircle, stepCircles, clearCircles, circleCount.
  * Careful: only a picture. The drawing is original to this game: rings, a turned square, small dots and plain
@@ -13,6 +14,7 @@
 import { makeCanvas } from '../core/utils.js';
 import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
+import { speedAt } from '../player/slow-time.js';
 import { getBlock, isSolid } from '../world/voxels.js';
 import { BLOCKS } from '../data/blocks.js';
 
@@ -160,7 +162,7 @@ export function showCircle({ p, r, seconds, grow = 0.4, color = '#ffd06a', spin 
 
 export function stepCircles(dt) {
   for (const circle of [...circles]) {
-    circle.age += dt;
+    circle.age += dt * speedAt(circle.mesh.position);
     const left = circle.seconds - circle.age;
     if (left <= 0) {
       drop(circle);
