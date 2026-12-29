@@ -42,7 +42,7 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 | Somebody right clicks you as a weapon | You are in their things like any weapon. Nothing says that it is you until you give them an effect. You don't control them, and they can't put you away | Being knocked out, or breaking you |
 
 - **Effects:** O opens a box with every good and bad effect of a potion. They last a minute, like a potion's, and you can give one every second and a half.
-- **Durability:** you are the only item that has any, 200 hits. Every hit that lands on whoever has you counts, from players and creatures. So do their own clicks on a suit that controls them, and what they hit with you as a weapon. The number is in the corner of the screen.
+- **Durability:** you are the only item that has any, 200 hits. Only hits of other players on whoever has you count, not those of creatures and not their own. The number is in the corner of the screen.
 - **Broken:** they are free for 10 seconds and can press L to get rid of you. If they don't, you are whole again with 200 hits and hold them as before.
 - **No other way out:** they can't change shape with a Mimic of their own or become a spectator. Leaving the world does end it, and so does losing Mimic.
 - You let go with L or by changing back. For 10 seconds after that no suit can get onto them, but they can still put one on.

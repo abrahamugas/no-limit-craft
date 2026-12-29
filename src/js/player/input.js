@@ -133,9 +133,6 @@ function onCanvasPointerDown(event) {
     return;
   }
   if (isControlled()) {
-    if (event.button === 0) {
-      hit();
-    }
     return;
   }
   buttonsDown[event.button] = 1;
@@ -253,10 +250,6 @@ function onKeyDown(event) {
     return;
   }
   if (isControlled() && !FREE_KEYS.includes(code)) {
-    if (code === 'KeyQ' && !event.repeat) {
-      // Only wears down the suit.
-      hit();
-    }
     return;
   }
   if (/^(Arrow|Space|Tab)/.test(code)) {

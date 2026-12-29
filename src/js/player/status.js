@@ -24,7 +24,7 @@ import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
-import { isBound, knockedOut, relay, wearDown } from './living-suit.js';
+import { isBound, knockedOut, relay } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
@@ -119,7 +119,6 @@ export function hurtPlayer(damage, cause) {
   } else {
     P.hp -= taken;
   }
-  wearDown();
   P.fx.safe = 0.45;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);

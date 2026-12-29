@@ -9,8 +9,8 @@
  *                                                         flies and uses the power on G
  *     somebody picks the weapon up (right click on it)    it is in their things and stays there, like any other
  *   The last two hold for ever ("bound"). They end when the wearer is knocked out, or when the item breaks: it is the
- *   only thing in the game with durability, DURABILITY hits. Every hit that lands on the wearer counts, from anybody
- *   or anything, and so do the wearer's own clicks on the suit and their hits with the weapon. Once broken, the wearer
+ *   only thing in the game with durability, DURABILITY hits. Only hits of other players on the wearer count,
+ *   not those of creatures or of the wearer. Once broken, the wearer
  *   is free for FREE_SECONDS and can press L. If they don't, it is whole again and holds them as before.
  *   The living item lets go with L or by changing back.
  * How: P.worn = { id, n, key form key, suit, control, hits left, free seconds, known } belongs to the wearer, P.wearer =
@@ -24,7 +24,7 @@
  *   relay(action) stands at the start of hit(), use(), usePower() and toggleFly(): the suit's own go to the wearer,
  *   and those of a controlled wearer do nothing.
  * Exports: relay, isControlled, steering, isBound, wearPresence, useFriend, leaveSuit, handleWear, handleSteer,
- *   stepLivingSuit, asSuit, wearDown, bash, knockedOut, sendEffect, livingText.
+ *   stepLivingSuit, asSuit, bash, knockedOut, sendEffect, livingText.
  * Careful: everything the wearer does happens in their own browser with their own rank and permissions, so a suit
  *   can't do anything through them that they may not do. Commands, moves of powers and the hotbar stay theirs.
  *   Either side also ends it by itself when the other is gone or no longer says so in their presence.
@@ -92,13 +92,7 @@ export function relay(action) {
     }
     return true;
   }
-  if (isControlled() && !acting) {
-    if (action === 'hit') {
-      wearDown();
-    }
-    return true;
-  }
-  return false;
+  return isControlled() && !acting;
 }
 
 // ---- presence ----
@@ -212,7 +206,7 @@ function putOn(friend, bound) {
   const power = SUITS[suit].pw && !control ? ' Press G to use the power.' : '';
   say(
     control
-      ? `This suit is alive! ${friend.name} is in it and controls you. Hit it ${DURABILITY} times to break it.`
+      ? `This suit is alive! ${friend.name} is in it and controls you. Other players can break it with ${DURABILITY} hits.`
       : `${friend.name} is your ${SUITS[suit].n} now and gives you what it can do.${power} Press L to take it off.`,
   );
 }
@@ -262,7 +256,7 @@ export function leaveSuit() {
   } else if (P.worn) {
     if (isBound()) {
       if (P.worn.known) {
-        say(`It holds on tight. ${P.worn.hits} more hits break it.`);
+        say(`It holds on tight. ${P.worn.hits} more hits by other players break it.`);
       }
       return;
     }
@@ -273,8 +267,8 @@ export function leaveSuit() {
 
 // ---- breaking it ----
 
-/** One hit on the living item that holds me. */
-export function wearDown() {
+/** Another player hit the living item that holds me. */
+function wearDown() {
   const { worn } = P;
   if (!isBound() || worn.pause > 0) {
     return;

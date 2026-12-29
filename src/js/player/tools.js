@@ -73,7 +73,7 @@ import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js
 import { rideHit, rideUse } from './storm.js';
 import { aimItem } from '../entities/lying-items.js';
 import { askToPickUp } from '../net/mimic-messages.js';
-import { bash, relay, useFriend, wearDown } from './living-suit.js';
+import { bash, relay, useFriend } from './living-suit.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
@@ -220,9 +220,6 @@ export function hit() {
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());
-  if (weapon?.shot && P.worn?.key === itemKey) {
-    wearDown();
-  }
   if (weapon?.shot && !(P.form?.digs && canBuild() && raycastBlock(S.third ? 8 : 4.5))) {
     const origin = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, S.third ? 4 : 0.7);
     const sentOrigin = origin.toArray().map((value) => +value.toFixed(1));
@@ -247,10 +244,6 @@ export function hit() {
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
-  // A living weapon wears down with every hit.
-  if (P.worn?.key === itemKey && (friend || aimed || target)) {
-    wearDown();
-  }
   if (friend) {
     bash(friend.m);
     const splashed = splash(friend.m);

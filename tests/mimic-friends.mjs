@@ -158,7 +158,10 @@ await run(host, 'P.worn.hits = 1; P.cool = 0; P.sel = P.bar.indexOf("w:sword"); 
 // The view follows in the next frame.
 await pause(300);
 await press(host, 'KeyQ');
-check('a hit with them wears them down', await until(host, 'P.worn.free > 0'));
+await pause(400);
+check('hitting with them does not wear them down', await value(host, 'P.worn.hits === 1'));
+await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
+check('a hit by another player does', await until(host, 'P.worn.free > 0'));
 await press(host, 'KeyL');
 check(
   'then L gets rid of them',
@@ -267,19 +270,15 @@ for (let i = 0; i < 3; i++) {
   await press(host, 'KeyQ');
   await pause(250);
 }
-check(
-  'the wearer\u2019s own hits wear it down',
-  await value(host, 'P.worn.hits === 197'),
-  await value(host, 'P.worn.hits'),
-);
+check('the wearer can not wear it down', await value(host, 'P.worn.hits === 200'));
 await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
-check('and those of others', await until(host, 'P.worn.hits === 196'));
+check('but others can', await until(host, 'P.worn.hits === 199'));
 check(
   'the suit sees that',
-  await until(sam, `/196 of 200 hits left/.test(document.getElementById('info').textContent)`),
+  await until(sam, `/199 of 200 hits left/.test(document.getElementById('info').textContent)`),
 );
 await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
-await press(host, 'KeyQ');
+await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
 check('at none left it breaks', await until(host, 'P.worn.free > 0'));
 check('and tells the suit', await said(sam, '/You broke!/'));
 const standing = await value(host, 'P.p.toArray()');
@@ -298,7 +297,7 @@ check(
 await run(sam, 'P.yaw = 0;');
 check('really in control', await until(host, 'Math.abs(Math.sin(P.yaw)) < 0.1'));
 await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
-await press(host, 'KeyQ');
+await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
 await until(host, 'P.worn.free > 0');
 await press(host, 'KeyL');
 check('with L the wearer is rid of it', (await until(host, '!P.worn')) && (await until(sam, '!P.wearer')));
