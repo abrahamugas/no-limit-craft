@@ -92,7 +92,9 @@ function growWhereLooking(owned) {
   const sight = wall ? wall.t + 0.3 : TRAP_REACH;
   const aimed = aimCreature(sight, LOOSE);
   const creature = aimed?.m;
-  const friend = aimPlayer(aimed ? aimed.t : sight, LOOSE);
+  const mine = creature?.owner === playerId();
+  // Your own golems and servants crowd around you, and don't get in the way of your moss.
+  const friend = aimPlayer(aimed && !mine ? aimed.t : sight, LOOSE);
   if (friend) {
     if (NET.client) {
       netSend({ k: 'grow', p: friend.m.id });
@@ -101,7 +103,6 @@ function growWhereLooking(owned) {
     }
     return;
   }
-  const mine = creature?.owner === playerId();
   if (creature?.foe) {
     // Moss doesn't stay on a teacher; it scratches and slows them down.
     if (!(P.fx.mossBite > 0)) {

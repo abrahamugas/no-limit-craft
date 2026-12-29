@@ -24,7 +24,7 @@ import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
-import { openTrap } from '../world/moss.js';
+import { flushMoss, openTrap } from '../world/moss.js';
 import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 import { tellPlayer } from './guardians.js';
@@ -33,8 +33,8 @@ import { burst } from './particles.js';
 
 export const ROT_SECONDS = 10;
 const MOST_SERVANTS = 100;
-/** A player's game has this long to say that the moss hit them. */
-const SNARE_MS = 5000;
+/** A player's game has this long to say that the moss hit them. A slow connection with much to send takes seconds. */
+const SNARE_MS = 25000;
 const COLORS = ['#7f8f35', '#a9b53c', '#ffb84a'];
 
 /** Host: peer id -> id of the creature they look through. */
@@ -173,6 +173,8 @@ export function holdPlayer(peerId, position) {
     return;
   }
   Object.assign(snare, { trap: cage.trap, cell: cage.cell });
+  // The cage has to arrive before the news about it, or a slow connection would let them walk away.
+  flushMoss();
   const name = nameOf(snare.uid);
   const pin = cage.pin.toArray().map((value) => +value.toFixed(2));
   toPlayer(peerId, { k: 'mossed', c: cage.cell, t: cage.trap, p: pin, n: name }, () =>

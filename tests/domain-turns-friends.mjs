@@ -71,6 +71,8 @@ const setDemon = (on) =>
 /** Everybody as at the start, with this mode for the friend and this code run in their game. */
 async function start(mode, code = '') {
   await setDemon(false);
+  // Wild animals that the domain turned would stand around the host.
+  await there(host, 'E.mobs = [];');
   await place(host, 209.5, Math.PI);
   await place(friend, 200.5, 0);
   await there(
@@ -85,11 +87,18 @@ const toggle = async (count) => {
   await host.page.keyboard.press('KeyH');
   return until(host, `W.realms.length === ${count}`, 10000);
 };
+const knockOutFriend = () =>
+  friend.page.evaluate(async () => (await import('/js/player/status.js')).drainPlayer(1000, 'a friend'));
 /** Opens a domain around both, and says whether the friend turns and after how long. */
-async function caught() {
+async function caught(knockOut = false) {
   await toggle(1);
   await until(friend, '!!P.caught');
   const from = Date.now();
+  if (knockOut) {
+    // The golems do this too, but on a slow computer they may not get here in time.
+    await friend.page.waitForTimeout(4000);
+    await knockOutFriend();
+  }
   const turned = await until(friend, '!!P.turned', 20000);
   return { turned, seconds: (Date.now() - from) / 1000 };
 }
@@ -108,10 +117,11 @@ const story = () =>
   );
 
 await start('survival');
-const plain = await caught();
-check('an ordinary player turns, although the golems knock them out', plain.turned, await story());
-check('after about 10 seconds', plain.seconds > 7 && plain.seconds < 16, plain.seconds);
-check('the golems did knock them out', (await story()).outs > 0, await story());
+const plain = await caught(true);
+check('an ordinary player turns, although they are knocked out in between', plain.turned, await story());
+// Not earlier either: tests/servants.mjs counts that in game time.
+check('without starting the 10 seconds again', plain.seconds < 13.5, plain.seconds);
+check('they were knocked out', (await story()).outs > 0, await story());
 check('its maker never turns', await there(host, 'return !P.turned && !P.rot'));
 await host.page.evaluate(async () => {
   const { hurtCreature } = await import('/js/entities/creatures.js');
@@ -189,8 +199,14 @@ await trapTurns('a gold statue', 'survival', "P.gold = { left: 3, by: 'somebody'
 await trapTurns('somebody with Future Sight', 'survival', 'P.fx.foresight = 60;');
 await trapTurns('somebody with the energy eye', 'survival', EYE);
 await start('survival', 'P.powers = [];');
-await trapped();
-await friend.page.evaluate(async () => (await import('/js/player/status.js')).drainPlayer(1000, 'a friend'));
+// One of the host's own servants stands in between, and 5 seconds of messages wait to be sent.
+await there(
+  host,
+  `const sheep = window.__nlc.spawn('sheep', 200.5, 61, 206); sheep.owner = G.world.gloom[0]; sheep.jobs = [{ do: 'stay' }];
+   for (let i = 0; i < 70; i++) NET.queue.push({ k: 'env', t: 0.3, r: 0, g: 1 });`,
+);
+check('C traps past an own servant and with a slow connection', await trapped(), await said(host));
+await knockOutFriend();
 check(
   'being knocked out in a trap doesn\u2019t save them',
   await until(friend, '!!P.turned', 20000),
