@@ -208,6 +208,8 @@ function makeRoom(name, key) {
   };
   const room = {
     ...{ name, key, entered: null, refuse: null, retry: 0 },
+    /** Whether the server allows voice chat here. */
+    talk: false,
     /** After a restart: messages kept until everybody who was here is back, and who is not back yet. */
     held: null,
     missing: new Set(),
@@ -218,6 +220,7 @@ function makeRoom(name, key) {
     },
     face: {
       peers,
+      mayTalk: () => room.talk,
       onPeers(handler) {
         peerHandlers.add(handler);
         queueMicrotask(tell);
@@ -317,6 +320,12 @@ const RECEIVERS = {
       if (isAll) {
         room.entered?.();
       }
+    }
+  },
+  voice(name, may) {
+    const room = rooms.get(name);
+    if (room) {
+      room.talk = may === true;
     }
   },
   gone: (name, peer) => rooms.get(name)?.drop([peer]),

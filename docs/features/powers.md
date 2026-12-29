@@ -41,7 +41,7 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 
 - can't use Z, X, C, H, the power of a suit (G), a shape of Mimic, or orders for golems and shadow hands. The power panel turns pale and says why
 - loses what was running: riding a storm, flying with a power, speed, a cloak, Future Sight, loaded rockets, Snowcrown's healing and boosts, and what a Demon can do. A Demon's ten minutes go on
-- has no [energy eye](energy-eye.md) from the moment the domain has caught them. Until then it still warns them, so that they can get out
+- has no [energy eye](energy-eye.md) from the moment the domain has caught them. A Frost Realm or Plant Domain still warns them first, so that they can get out
 - can still walk, fight with weapons, build, drink potions, break the heart, send golems away and let servants go
 
 It counts where the player stands who uses the ability. Somebody outside can still aim into a domain, except with Singularity's [teleport](singularity.md), and golems that were raised before stay. The rule is in `world/domain-rule.js`, `player/canceled.js` ends what was running, and the host checks friends in `net/messages.js`. `npm run test:domain-rule` checks it.

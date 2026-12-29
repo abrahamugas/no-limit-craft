@@ -300,6 +300,10 @@ function stepCaught(dt) {
     return;
   }
   const kind = REALM_KINDS[realm.kind];
+  if (P.caught !== realm.id && kind.sealed) {
+    // Nobody gets out of that one, so there is nothing to warn about either.
+    beCaught(realm, kind);
+  }
   if (P.caught !== realm.id) {
     // Being caught goes on until the realm ends, so the energy eye has to warn before it begins.
     const key = `realm ${realm.id}`;
@@ -366,12 +370,16 @@ export function stepSnowcrown(dt) {
   hadKind = kind;
 }
 
-/** After being knocked out, or in another world: nothing holds you any more, and your own realm ends. */
+/**
+ * After being knocked out: a realm doesn't hold you any more, and your own ends. Gloomroot's moss and domain do, and
+ * its seconds go on (player/corruption.js), or its golems would save everybody by knocking them out.
+ */
 export function clearSnowcrown() {
   P.fx.core = 0;
-  // Moss that held you stays behind, empty.
-  P.moss = null;
-  P.rot = 0;
+  if (G.role === 'headmaster') {
+    // They never turn, so for them it is the way out of a trap. The moss stays behind, empty.
+    P.moss = null;
+  }
   if (P.caught && REALM_KINDS[caughtKind()].sealed) {
     // There is no way out of that one, but it leaves you alone for a moment.
     P.fx.breath = BREATH_SECONDS;

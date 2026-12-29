@@ -71,6 +71,7 @@ const KEYS =
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'Y or the Chat button, or T and then "send hello": write to everybody in this world\n' +
+  'Voice, next to the chat box: talk to everybody here who turned it on too    U: mute yourself\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
@@ -82,12 +83,13 @@ const TOUCH =
   'Hit: hit or break. Drag while you hold it to aim    Use: place, open, wear or eat    Jump, or Up while flying\n' +
   'Fly: start or stop flying    Down: while flying    View: see yourself\n' +
   'The three buttons above Use, Hit and Jump: power moves    The round one on top: your ultimate, from level 10\n' +
+  'Chat, then Voice: talk to everybody here who turned it on too\n' +
   'Tap the name of your power at the top left for the next one\n' +
   'Crafting: put down one piece of wood and tap Use on it for a crafting table. Hold Run and tap Use to put a block against the wood instead\n';
 
 const POWERS =
   'Shadow: Z calls dark hands out of the ground that go after players first. Punch one or say "hands, dance" to tell them what to do\n' +
-  'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant: say "let sam go" to free them\n' +
+  'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant, and nobody but the headmaster can resist: say "let sam go" to free them\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back\n' +
   'Snowcrown: Z lets you type what to build, then right-click. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
   'Stormcaller: Z throws a tornado, X calls the lightning serpent (W flies where you look, left click strikes), C scares everybody stiff, H makes you a storm cloud (left click lightning, right click tornado)\n' +

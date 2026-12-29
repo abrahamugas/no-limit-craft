@@ -12,6 +12,7 @@
 | Right click on one piece of wood    | Turn it into a crafting table. With Shift, build against it       |
 | T, or Control twice                 | Type a command                                                    |
 | Y                                   | Chat: write to everybody in this world                            |
+| U                                   | Mute yourself while [voice](voice.md) is on                       |
 | K or N                              | Sign or refuse a teleport contract                                |
 | Tab                                 | Last command. Tab again goes further back, Shift+Tab goes forward |
 | E                                   | Your chest. Click it to see your things                           |
@@ -46,6 +47,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | The name of the power, top left      | Next power                                                                        |
 | Find, Tell the ice, Tell the moss    | I, J and P, below the name of the power, only while they do something             |
 | Chat, Command, Items, Menu           | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Voice, next to the chat box          | Talk to the others. Mute and Stop voice are at the top right then                 |
 | Sign, Refuse, on a teleport contract | K and N                                                                           |
 | Last and Close, in the command bar   | Tab and Esc                                                                       |
 | Hold Run and tap Use on lone wood    | Build against it instead of making a crafting table                               |

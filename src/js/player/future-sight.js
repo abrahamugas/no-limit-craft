@@ -10,7 +10,7 @@
  *   A friend is held by the host ("foresaw", net/singularity-messages.js), whose list also makes your ordinary hits
  *   hurt them meanwhile (player/dread.js).
  * Exports: futureSight, dodgeHit, holdPlayer, holdForPlayer, sightText, HOLD_SECONDS.
- * Careful: things that aren't hits, such as a tornado, poison or a realm that closes around you, are not dodged.
+ * Careful: things that aren't hits, such as a tornado, poison or a realm that closes around you, are not dodged, and neither is Gloomroot's moss.
  */
 import { E, G, NET, P } from '../core/state.js';
 import { clamp } from '../core/utils.js';

@@ -208,6 +208,10 @@ body.touch #log {
   pointer-events: none;
 }
 
+body.touch #voice button {
+  min-height: 36px;
+}
+
 /* The keyboard of a tablet covers the lower half, so the command bar goes to the top. */
 body.touch #say {
   top: 64px;
@@ -260,5 +264,12 @@ body.touch #say-close {
     left: 192px;
     bottom: 104px;
     max-width: 34vw;
+  }
+  /* Nor below the buttons at the top, so the names go side by side. */
+  body.touch #voice:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    max-width: 50vw;
   }
 }

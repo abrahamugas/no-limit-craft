@@ -46,6 +46,7 @@
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   From anyone:
  *     chat { t text }   shown to everybody (net/chat.js)
+ *     voice { n, t, f, o } or { n, a }   sets up talking with one player (net/voice.js)
  *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
@@ -95,6 +96,7 @@ import {
 import { friendsRocket } from '../player/rocket-fists.js';
 import { broadcastRoles, rankRefusal, readRank } from '../ranks.js';
 import { receiveChat } from './chat.js';
+import { receiveVoice } from './voice.js';
 import { isDemon, sendDemons } from '../player/demon.js';
 import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
@@ -597,9 +599,13 @@ export function handleMessage(from, message) {
   if (message.to && message.to !== NET.me) {
     return;
   }
-  // Everybody may write, whatever their rank, servants of the moss too.
+  // Everybody may write and talk, whatever their rank, servants of the moss too.
   if (message.k === 'chat') {
     receiveChat(from, message);
+    return;
+  }
+  if (message.k === 'voice') {
+    receiveVoice(from, message);
     return;
   }
   // Visitors have powers too.

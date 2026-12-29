@@ -127,22 +127,15 @@ await run(`const body = new THREE.Group();
     to: new THREE.Vector3(230, 61, 230), g: body, mode: 'survival', hp: 20, powers: [], effects: [] });
   W.realms = [{ id: 77, kind: 'gloom', uid: 4242, p: new THREE.Vector3(200.5, 61, 200.5), r: 312, left: 1e9,
     before: new Map(), queue: [], heart: -1 }]; P.caught = 0; P.hp = 20;`);
-// The golems of the domain knock an ordinary player out with one hit.
-const keepAlive = async (ticks) => {
-  for (let i = 0; i < ticks; i += 10) {
-    await run('P.hp = 9000; P.fx.breath = 0;');
-    await tick(10);
-  }
-};
 check('you are the headmaster', await state("G.role === 'headmaster'"));
-await keepAlive(260);
+await tick(260);
 check(
   'the headmaster never turns',
   await state('!P.turned && P.caught === 77'),
   await state('[P.rot, P.caught]'),
 );
 await run("G.role = 'member';");
-await keepAlive(230);
+await tick(230);
 check(
   'anybody else turns after 10 seconds',
   await state('!!P.turned'),

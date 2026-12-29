@@ -117,7 +117,7 @@ const clashes = () =>
   page.evaluate(() => {
     const seen = [
       ...document.querySelectorAll(
-        '#touch button, #bar button, #top button, #pow button, #hp, #log, #goal, #duel',
+        '#touch button, #bar button, #top button, #voice button, #pow button, #hp, #log, #goal, #duel',
       ),
     ]
       .filter((element) => element.checkVisibility({ visibilityProperty: true }))
@@ -154,6 +154,14 @@ for (const [name, width, height] of [
   await page.setViewportSize({ width, height });
   await tick();
   const found = await clashes();
+  await there(`
+    const other = (name) => ({ id: name, name, state: 'on', loud: false, silenced: false });
+    const others = ['Sam', 'Alex', 'Somebody Longer'].map(other);
+    (await import('/js/ui/voice-panel.js')).drawVoice({ mic: 'on', loud: true, others });`);
+  const withVoice = await clashes();
+  check(`nor with voice on: ${name}`, !withVoice.length, withVoice);
+  await shot('voice-' + name.replaceAll(' ', '-'));
+  await there(`(await import('/js/ui/voice-panel.js')).drawVoice(null);`);
   check(`nothing overlaps: ${name}`, !found.length, found);
   await shot(name.replaceAll(' ', '-'));
 }

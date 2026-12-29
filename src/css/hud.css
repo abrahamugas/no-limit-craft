@@ -156,11 +156,42 @@
   opacity: 0;
   background: radial-gradient(circle at center, #0a0712b3 0, #0a0712f2 16vmin, #07050c 34vmin);
 }
-/* The potions and curses on you. */
-#effects {
+/* Below the buttons in the corner: who you talk with, then the potions and curses on you. */
+#side {
   position: absolute;
   right: 12px;
   top: 66px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+#voice:not([hidden]) {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+#voice button {
+  min-height: 0;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+#voice .talker {
+  max-width: min(260px, 60vw);
+  padding: 2px 9px;
+  background: #1c102acc;
+  border: 0;
+  border-right: 5px solid #ffffff47;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+#voice .loud {
+  border-color: #6be08a;
+  background: #1f5a35e6;
+}
+#effects {
   display: grid;
   justify-items: end;
   gap: 3px;
