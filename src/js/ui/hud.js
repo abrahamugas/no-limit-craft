@@ -19,7 +19,10 @@ import { refreshHand } from '../player/hand.js';
 import { demonTime } from '../player/demon.js';
 import { shownEffects } from '../player/effects.js';
 import { challengeStatus } from '../player/challenges.js';
+import { mineSize, sizeName } from '../player/mining-size.js';
+import { SPARK_PICK } from '../world/sparkstone.js';
 import { makeIcon } from './icons.js';
+import { forTouch } from './touch-words.js';
 import { caughtKind } from '../player/snowcrown.js';
 
 function hotbarButton(slot) {
@@ -43,12 +46,20 @@ function hotbarButton(slot) {
   return button;
 }
 
+/** The Sparkstone pickaxe also says how much it mines. */
+function heldName() {
+  const itemKey = P.bar[P.sel];
+  return itemKey === SPARK_PICK
+    ? forTouch(`${itemName(itemKey)}, ${sizeName(mineSize())} (right-click to change)`)
+    : itemName(itemKey);
+}
+
 export function drawHud() {
   if (!G.on) {
     return;
   }
   $('bar').replaceChildren(...Array.from({ length: 9 }, (unused, slot) => hotbarButton(slot)));
-  $('held').textContent = itemName(P.bar[P.sel]);
+  $('held').textContent = heldName();
   $('hp').hidden = !playerIsTarget();
   $('cross').hidden = false;
   refreshHand();

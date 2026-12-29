@@ -319,6 +319,134 @@ await page.keyboard.press('KeyQ');
 await tick(1, 0.01);
 check('the sword doesn\u2019t', (await ahead()) === 'Gold');
 
+// ---- how much the pickaxe mines ----
+/** A wall of gold right ahead, three blocks thick, from the floor up. */
+const wall = async () => {
+  await arena({ 'w:sparkpick': 1 }, ['w:sparkpick']);
+  await inPage(`const edits = [];
+    for (let x = 192; x < 209; x++) for (let y = 58; y < 74; y++) for (let z = 203; z < 206; z++)
+      edits.push([voxelIndex(x, y, z), id('Gold')]);
+    setBlocks(edits); P.pitch = 0; window.__nlc.step(0.01);`);
+};
+const mineOnce = async () => {
+  await inPage('P.cool = 0;');
+  await page.keyboard.press('KeyQ');
+  await tick(1, 0.01);
+};
+/** What is gone from the wall: [how many, wide, high, deep, lowest y]. */
+const hole = () =>
+  inPage(`const gone = [];
+    for (let x = 192; x < 209; x++) for (let y = 58; y < 74; y++) for (let z = 203; z < 206; z++)
+      if (!at(x, y, z)) gone.push([x, y, z]);
+    const span = (i) => new Set(gone.map((c) => c[i])).size;
+    return [gone.length, span(0), span(1), span(2), Math.min(...gone.map((c) => c[1]))].join();`);
+const sayIt = async (text) => {
+  await page.evaluate((words) => window.__nlc.runCommand(words), text);
+  await tick(1, 0.01);
+};
+await wall();
+await mineOnce();
+check('the pickaxe starts at one block', /^1,1,1,1,/.test(await hole()), await hole());
+await use();
+check('right click with it opens the sizes', (await page.locator('#minesizes button').count()) === 8);
+await page.screenshot({ path: path.join(OUTPUT, 'mining-sizes.png') });
+await click('#minesizes button:has-text("4 x 4")');
+await tick(1, 0.01);
+check('the hotbar says the size', /4 x 4/.test(await page.innerText('#held')), await page.innerText('#held'));
+await wall();
+await mineOnce();
+check('4 x 4 takes a flat square and keeps the floor', (await hole()) === '16,4,4,1,61', await hole());
+check(
+  'in survival you get all of it and keep the pickaxe in hand',
+  await state("P.inv[item('Gold')] === 16 && P.bar[P.sel] === 'w:sparkpick'"),
+  await state('P.inv'),
+);
+await use();
+await page.fill('#minesize', '11 x 2');
+await page.keyboard.press('Enter');
+check('more than 10 is refused', /up to 10 x 10/.test(await page.innerText('#modal [role=status]')));
+await page.fill('#minesize', '3 x 5');
+await page.keyboard.press('Enter');
+await wall();
+await mineOnce();
+check('any size can be typed', (await hole()) === '15,3,5,1,61', await hole());
+for (const [words, expected] of [
+  ['mine 2 x 2', '4,2,2,1,'],
+  ['mine 8x8', '64,8,8,1,61'],
+  ['set my pickaxe to 10 by 10', '100,10,10,1,61'],
+]) {
+  await sayIt(words);
+  await wall();
+  await mineOnce();
+  check(`"${words}" works`, (await hole()).startsWith(expected), await hole());
+}
+await sayIt('mine 20 x 20');
+check('a command can\u2019t go over 10 either', await state("G.set.mine.join() === '10,10'"), await said());
+await wall();
+await inPage(
+  "P.bar = ['Soil','Sand','Slate','Trunk','Planks','Crystal','Turf','Glass'].map(item); P.bar.unshift('w:sparkpick');",
+);
+await mineOnce();
+check(
+  'a full hotbar doesn\u2019t push the pickaxe out',
+  await state("P.bar[0] === 'w:sparkpick' && P.sel === 0 && P.inv[item('Gold')] === 100"),
+);
+await wall();
+await inPage(`const gloom = await import('/js/data/blocks.js');
+  setBlocks([[voxelIndex(201, 62, 203), id('Chest')], [voxelIndex(199, 62, 203), id('Crafting table')], [voxelIndex(199, 63, 203), id('Water')], [voxelIndex(202, 63, 203), gloom.GLOOMROOT], [voxelIndex(202, 64, 203), gloom.GLOOMGLOW]]);
+  G.chests[voxelIndex(201, 62, 203)] = [['b:3', 5]];`);
+await mineOnce();
+check(
+  'chests, tables and water around it stay',
+  await state(
+    "at(201, 62, 203) === id('Chest') && at(199, 62, 203) === id('Crafting table') && at(199, 63, 203) === id('Water') && !!G.chests[voxelIndex(201, 62, 203)] && !at(200, 62, 203)",
+  ),
+);
+check(
+  'Gloomroot blocks stay as well, and give nothing',
+  await inPage(`const { GLOOMROOT, GLOOMGLOW } = await import('/js/data/blocks.js');
+    return at(202, 63, 203) === GLOOMROOT && at(202, 64, 203) === GLOOMGLOW && !P.inv['b:' + GLOOMROOT] && !P.inv['b:' + GLOOMGLOW];`),
+);
+await sayIt('give me gloomroot powers level 1');
+await wall();
+await inPage(`const gloom = await import('/js/data/blocks.js');
+  setBlocks([[voxelIndex(202, 63, 203), gloom.GLOOMROOT], [voxelIndex(202, 64, 203), gloom.GLOOMGLOW]]);`);
+await mineOnce();
+check(
+  'with the Gloomroot power they go along',
+  await inPage(`const { GLOOMROOT, GLOOMGLOW } = await import('/js/data/blocks.js');
+    return !at(202, 63, 203) && !at(202, 64, 203) && P.inv['b:' + GLOOMROOT] === 1 && P.inv['b:' + GLOOMGLOW] === 1;`),
+  await inPage('return [at(202, 63, 203), at(202, 64, 203), P.powers.map((p) => p.key), G.log?.slice(-3)];'),
+);
+await inPage(`P.powers = P.powers.filter((p) => p.key !== 'gloomroot');
+  (await import('/js/ui/power-hud.js')).drawPowerHud();`);
+await sayIt('mine 4 x 4');
+await wall();
+await inPage('P.pitch = -1.4; window.__nlc.step(0.01);');
+await mineOnce();
+check(
+  'looking down it digs a flat square too',
+  (await inPage(
+    `let n = 0; for (let x = 190; x < 211; x++) for (let z = 190; z < 203; z++) n += !at(x, 60, z); return n;`,
+  )) === 16,
+);
+await inPage("G.mode = 'creative';");
+await wall();
+await mineOnce();
+check('it works in creative mode', (await hole()) === '16,4,4,1,61', await hole());
+await wall();
+await inPage("P.sel = 1; P.bar[1] = 'w:sword'; window.__nlc.step(0.01);");
+await mineOnce();
+check('other tools still take one block', /^1,1,1,1,/.test(await hole()), await hole());
+await inPage("G.mode = 'survival'; G.role = 'visitor';");
+await wall();
+await mineOnce();
+check('visitors can\u2019t mine with it', /^0,/.test(await hole()));
+await inPage("G.role = 'headmaster';");
+await wall();
+await page.screenshot({ path: path.join(OUTPUT, 'mining-frame.png') });
+await sayIt('mine 1 x 1');
+
 // ---- fighting ----
 const fight = async (tool, kind, distance, times = 1) => {
   await arena({ [tool]: 1 }, [tool]);

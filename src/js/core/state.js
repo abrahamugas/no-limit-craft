@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   sens: 1, // mouse look speed
   story: false, // realistic graphics instead of pixel graphics
   castles: true, // pink castles exist
+  mine: [1, 1], // what the Sparkstone pickaxe mines at once, [wide, high], see player/mining-size.js
   contracts: 'ask', // teleport contracts, see CONTRACT_RULES in player/contracts.js
   renderScale: 1, // share of full resolution to draw, 0.2 to 1
 };

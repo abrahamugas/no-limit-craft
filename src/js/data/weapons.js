@@ -9,8 +9,8 @@
  *   The rows of FOUND can only be found or crafted, never picked from the Items screen, given or copied (found: 1).
  *   Sparkstone, as a tool or as the plain stone in your hand, beats everything in one hit (BEATS_ALL),
  *   except a Cairnroot: that takes the pickaxe and five hits, see entities/creatures.js. The sword is the
- *   quickest of the three, the spear reaches farthest, and the pickaxe also breaks any block in one hit
- *   (player/tools.js).
+ *   quickest of the three, the spear reaches farthest, and the pickaxe also breaks any block in one hit,
+ *   up to 10 x 10 of them (player/mining-size.js).
  * Exports: WEAPONS, BEATS_ALL, RAW_SPARKSTONE, isFree.
  * Careful: invented weapons are added to WEAPONS at run time under keys starting with "x" and are saved
  *   with the world using the same record shape, so do not rename the record fields.

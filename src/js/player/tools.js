@@ -12,11 +12,12 @@
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
  *   potion in your hand that is for them (singularity.js).
+ *   The Sparkstone pickaxe breaks as many blocks at once as you chose (mining-size.js), and use() opens the box for that.
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker and for
  *   players with the Gloomroot power, and other Gloomroot only for them.
- * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
+ * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, showMineFrame, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
  *   four ids (two facings, open and closed). Block placement refuses cells the player is standing in.
@@ -62,6 +63,8 @@ import { openClassBoard, openTeacher } from '../ui/teacher-screen.js';
 import { aimTeacher } from '../entities/teachers.js';
 import { openTaskBox } from '../ui/task-box.js';
 import { SPARK_PICK, hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
+import { drawMineFrame, mineCells } from './mining-size.js';
+import { openMineBox } from '../ui/mine-box.js';
 import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
@@ -257,11 +260,48 @@ export function hit() {
   if (!target || !canBuild()) {
     return;
   }
-  if (isInfinite()) {
+  if (minesAtOnce()) {
+    breakWithPick(target);
+    if (!isInfinite()) {
+      P.cool = PICK_PAUSE;
+    }
+  } else if (isInfinite()) {
     breakBlockAt(target);
-  } else if (minesAtOnce()) {
-    breakBlockAt(target);
-    P.cool = PICK_PAUSE;
+  }
+}
+
+/** Every frame: what the Sparkstone pickaxe would break, as far as hit() reaches with it. */
+export function showMineFrame() {
+  const ready = G.on && minesAtOnce() && canBuild() && rocketSlot() < 0 && !P.turned && !isGolden();
+  drawMineFrame(ready ? raycastBlock(WEAPONS.sparkpick.r + (S.third ? 4 : 0) + 1.5) : null);
+}
+
+/** The block a ray cast found and the ones around it that go along. The pickaxe stays in its slot. */
+function breakWithPick(target) {
+  const slot = P.sel;
+  // Before the first one breaks, because that decides what else may.
+  const others = mineCells(target);
+  breakBlockAt(target);
+  const edits = [];
+  const loot = new Map();
+  for (const index of others) {
+    if (hidesSparkstone(index)) {
+      showSparkstone(index);
+      continue;
+    }
+    const block = readCell(index);
+    edits.push([index, 0]);
+    loot.set(block, (loot.get(block) || 0) + 1);
+  }
+  // mineCells() already left out the Gloomroot that this player may not break.
+  putBack(edits, false, true);
+  if (G.mode === 'survival') {
+    for (const [block, amount] of loot) {
+      gainItem('b:' + block, amount);
+    }
+    P.bar[slot] = SPARK_PICK;
+    P.sel = slot;
+    drawHud();
   }
 }
 
@@ -429,6 +469,12 @@ export function use(held = false) {
   if (!canBuild()) {
     if (target && (itemKey[0] === 'b' || itemKey[0] === 'm')) {
       say('Adventure mode only lets you open doors and chests.');
+    }
+    return;
+  }
+  if (minesAtOnce()) {
+    if (!held) {
+      openMineBox();
     }
     return;
   }
