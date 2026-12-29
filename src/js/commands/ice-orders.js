@@ -8,7 +8,8 @@
  *     2. stealing: "steal sam's sword", "take the gold from sam". What is left after the verb and the name
  *        says what, and the victim's game looks for it (net/steal-messages.js),
  *     3. something to build ("make a ..."): a design from commands/snow-designs.js or Claude, turned to
- *        ice, that builds itself in front of you and only as far as the realm reaches,
+ *        ice, as big as the words or the box say. You see it first, and a punch builds it, only as far as the
+ *        realm reaches (holdDesign() in player/snow-building.js),
  *     4. something to do to those inside: the first verb of ACTIONS that fits, on the creatures and friends
  *        that the words name (or else the one you look at, or the nearest).
  *   The moss can do more: corrupt, drain, swallow and giant golems. It never touches the headmaster, and holds
@@ -42,11 +43,12 @@ import { askIce, isHeadmaster, matterOf } from '../player/ice-actions.js';
 import { giveGolemOrder, wantsToLetGo } from '../player/gloomroot.js';
 import { wantsSparkstone } from '../world/sparkstone.js';
 import { runCommand } from './run.js';
-import { buildHere, isMeltSnow, meltSnow } from '../player/snow-building.js';
+import { fitted, holdDesign, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { freezeMany, freezePlayer, frostRealm, ownRealm } from '../player/snowcrown.js';
 import { say } from '../ui/log.js';
 import { askForSnow } from './snow-ai.js';
-import { findDesign, letterDesign } from './snow-designs.js';
+import { sizeFrom, stripSize } from './build-size.js';
+import { findDesign, letterDesign, resizeDesign } from './snow-designs.js';
 import { normalize, findCreatureKey, selectCreatures } from './parse.js';
 import { wantsSpawn } from './creature-commands.js';
 
@@ -187,26 +189,31 @@ function wantsBuild(text) {
     : !EVERYONE.test(text) && !/\b(him|her|it|come|go)\b/.test(text);
 }
 
-async function buildInIce(text, kind) {
+async function buildInIce(text, kind, size) {
   const { word } = matterOf(kind);
-  const words = text
+  const typed = text
     .replace(BUILD_VERB, '')
     .replace(/^\s*(me|us)\b/, '')
     .trim();
-  const own = findDesign(words);
-  let design = own?.exact ? own : null;
-  if (!design) {
+  const wanted = sizeFrom(typed) || size;
+  const words = stripSize(typed) || typed;
+  const own = findDesign(typed);
+  let make = own?.exact ? (scale) => findDesign(typed, scale) : null;
+  if (!make) {
     say(`The ${word} is thinking about \u201c${words}\u201d\u2026`);
-    design = (await askForSnow(words)) || own || letterDesign(words);
+    const dreamed = await askForSnow(words);
+    make = (scale) =>
+      dreamed || !own ? resizeDesign(dreamed || letterDesign(words), scale) : findDesign(typed, scale);
   }
+  const { design, scale } = fitted(make, wanted);
   const realm = ownRealm(kind);
-  if (!design?.cells || !realm) {
+  if (!design || !realm) {
     say(realm ? `Say what the ${word} should make, like: make a wall` : 'You left your realm.');
     return;
   }
   const cells = design.cells.map(([x, y, z, block]) => [x, y, z, BLOCKS_FOR[kind][block] ?? block]);
   const name = design.name.replace(/\bsnow\b/, word).replace(/^A ice/, 'An ice');
-  say(buildHere({ name, cells, matter: kind === 'gloom' ? 'moss' : 'snow' }, realm));
+  holdDesign({ name, cells }, { matter: kind === 'gloom' ? 'moss' : 'snow', wanted, scale, realm });
 }
 
 /** The message to show after an order to steal, or null when it is another kind of order. */
@@ -333,8 +340,8 @@ function runMossOrder(raw, text) {
   return false;
 }
 
-/** The order goes to the realm you stand in: ice in your Frost Realm, moss in your Gloom Domain. */
-export async function runIceOrder(raw, isAnswer) {
+/** The order goes to the realm you stand in: ice in your Frost Realm, moss in your Gloom Domain. `size` is for something to build. */
+export async function runIceOrder(raw, size = 1, isAnswer = false) {
   const text = normalize(raw.slice(0, 120)).replace(/^(ice|moss)[, ]+/, '');
   const realm = ownRealm('gloom') || ownRealm();
   if (!realm) {
@@ -386,7 +393,7 @@ export async function runIceOrder(raw, isAnswer) {
     return;
   }
   if (wantsBuild(text)) {
-    await buildInIce(text, kind);
+    await buildInIce(text, kind, size);
     return;
   }
   const answer = actOn(text, realm);
@@ -395,14 +402,14 @@ export async function runIceOrder(raw, isAnswer) {
     return;
   }
   if (findDesign(text)) {
-    await buildInIce(text, kind);
+    await buildInIce(text, kind, size);
     return;
   }
   if (!isAnswer) {
     const { value } = await askForJson(askPrompt(text, isMoss));
     const order = typeof value?.order === 'string' ? value.order.trim() : '';
     if (order) {
-      await runIceOrder(order, true);
+      await runIceOrder(order, sizeFrom(text) || size, true);
       return;
     }
     if (isMoss) {

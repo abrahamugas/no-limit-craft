@@ -1,7 +1,7 @@
 /*
  * What the plant power can build without asking Claude.
  *
- * What: its own designs (giant flower, tree house, snapping plant, hedge maze, mushroom), and every design the snow
+ * What: its own designs (flower, tree house, snapping plant, hedge maze, mushroom), and every design the snow
  *   builder knows, grown out of plants instead.
  * How: findPlantDesign() and plantLetters() give the same kind of design as commands/snow-designs.js.
  *   Everything that comes from there is made of six kinds of snow, and PLANT_FOR says which plant stands for each.
@@ -22,7 +22,8 @@ import {
   DEWPANE,
   GLOWBUD,
 } from '../data/blocks.js';
-import { findDesign, finishDesign, letterDesign, makePen } from './snow-designs.js';
+import { stripSize } from './build-size.js';
+import { findDesign, finishDesign, letterDesign, makePen, resizeDesign } from './snow-designs.js';
 
 const PLANT_FOR = {
   [SNOW]: LIVEHEDGE,
@@ -75,7 +76,7 @@ const DESIGNS = [
     },
   ],
   [
-    'A giant flower',
+    'A flower',
     /\b(flower|rose|daisy|tulip|blossom|sunflower)s?\b/,
     ({ set, box }) => {
       box(0, 0, 0, 0, 11, 0, VINEWOOD);
@@ -154,7 +155,7 @@ const DESIGNS = [
     },
   ],
   [
-    'A giant mushroom',
+    'A mushroom',
     /\b(mushroom|toadstool)s?\b/,
     ({ set, box }) => {
       box(-1, 0, -1, 1, 7, 1, VINEWOOD);
@@ -177,7 +178,7 @@ const DESIGNS = [
 ];
 
 const GREEN_WORDS =
-  /\b(plants?|leaf|leaves|leafy|vines?|green|living|growing|giant|made|out|of|from|with|a|an|the|big|huge|me|my|make|build|grow|create|please)\b/g;
+  /\b(plants?|leaf|leaves|leafy|vines?|green|living|growing|made|out|of|from|with|a|an|the|me|my|make|build|grow|create|please)\b/g;
 
 /** The same design, grown instead of frozen. */
 function inPlants(design) {
@@ -196,8 +197,8 @@ function inPlants(design) {
 }
 
 /** Like findDesign() in commands/snow-designs.js: the best design for the words, or null. */
-export function findPlantDesign(text) {
-  const words = text.toLowerCase();
+export function findPlantDesign(text, scale = 1) {
+  const words = stripSize(text.toLowerCase());
   const own = DESIGNS.find(([, pattern]) => pattern.test(words));
   if (own) {
     const pen = makePen();
@@ -206,10 +207,11 @@ export function findPlantDesign(text) {
       .replace(own[1], ' ')
       .replace(GREEN_WORDS, ' ')
       .replace(/[^a-z0-9]/g, '');
-    return { ...finishDesign({ name: own[0], cells: [...pen.cells.values()] }), exact: !left };
+    const design = finishDesign({ name: own[0], cells: pen.cells.values() });
+    return { ...resizeDesign(design, scale), exact: !left };
   }
   const bare = words.replace(/\b(plants?|leaf|leaves|leafy|vines?)\b/g, ' ').trim();
-  return bare ? inPlants(findDesign(bare)) : null;
+  return bare ? inPlants(findDesign(bare, scale)) : null;
 }
 
 export const plantLetters = (text) => inPlants(letterDesign(text));

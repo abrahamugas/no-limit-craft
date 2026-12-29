@@ -439,7 +439,7 @@ check(
 );
 check(
   'and explains it with buttons',
-  /tap Use/.test(await text('#modal')) && !/right-click/i.test(await text('#modal')),
+  /tap Hit/.test(await text('#modal')) && !/punch|right-click/i.test(await text('#modal')),
 );
 await page.locator('#modal button:has-text("Back to game")').tap();
 await page.tap('#b-menu');

@@ -4,7 +4,7 @@
 
 | Key | Move             | Does                                                                                     | Wait at level 10 |
 | --- | ---------------- | ---------------------------------------------------------------------------------------- | ---------------- |
-| Z   | Circle of making | Type anything, right-click where you want it, and it rises out of a glowing circle       | 0.6 s            |
+| Z   | Circle of making | Type anything, [choose how big](snowcrown.md), punch, and it rises out of a circle       | 0.6 s            |
 | X   | Ground fists     | A giant fist and a row of spikes shoot up under whoever you aim at                       | 1.5 s            |
 | C   | Mending circle   | For 5 seconds a circle heals everybody in it and puts back what was broken there         | 7.2 s            |
 | H   | Golden circle    | Level 10: a circle of 24 blocks turns every creature and player it reaches into a statue | 36 s             |

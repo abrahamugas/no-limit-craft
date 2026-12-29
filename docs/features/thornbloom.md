@@ -5,13 +5,13 @@
 | Key | Move             | Does                                                                                                    |
 | --- | ---------------- | ------------------------------------------------------------------------------------------------------- |
 | Z   | Poison ivy twist | Winds poison ivy around the creature or player you look at. They slow down and die within 10 seconds    |
-| X   | Plant creation   | Type anything, then right-click where you want it. It grows out of plants, layer by layer               |
+| X   | Plant creation   | Type anything, [choose how big](snowcrown.md), then punch. It grows out of plants, layer by layer       |
 | C   | Medicine twist   | Healing herbs wrap around the friend you look at, or every friend within 14 blocks, and around yourself |
 | H   | Plant domain     | Level 10: a huge garden for 10 minutes whose giant plants fight for you. H again closes it              |
 
 **Poison ivy.** The poison takes exactly the health that is there when it starts, so healing can save you: a healing tile or the medicine twist. In creative mode a player is only slowed. Golems and safe Ticklers don't mind it.
 
-**Growing things.** The game has its own giant flower, tree house, hedge maze, mushroom and snapping plant. It also knows everything Snowcrown can build, such as castles, slides and a statue of every creature, and grows it out of hedge, vines and petals. On the game page Claude designs anything else. Without Claude, other words become big leaf letters. "clear my plants" puts everything back that you grew since you came into this place.
+**Growing things.** The game has its own flower, tree house, hedge maze, mushroom and snapping plant. It also knows everything Snowcrown can build, such as castles, slides and a statue of every creature, and grows it out of hedge, vines and petals. On the game page Claude designs anything else. Without Claude, other words become big leaf letters. "clear my plants" puts everything back that you grew since you came into this place.
 
 **Medicine.** It gives 8 health plus 1 for each level over 5 seconds, and ends poison ivy and Snowcrown's freeze at once.
 

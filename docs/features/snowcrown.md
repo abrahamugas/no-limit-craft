@@ -4,7 +4,7 @@
 
 | Key | Move               | Does                                                                                                   |
 | --- | ------------------ | ------------------------------------------------------------------------------------------------------ |
-| Z   | Build in snow      | Type anything, then right-click where you want it. It builds itself out of snow, layer by layer        |
+| Z   | Build in snow      | Type anything, choose how big, look at it, then punch. It builds itself out of snow, layer by layer    |
 | X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out |
 | C   | Frost Realm        | A huge dome with an ice castle around you for 10 minutes. C again closes it                            |
 | J   | Tell the ice       | Only inside your own realm: type an order and the ice does it (Shift+J is the energy eye)              |
@@ -15,6 +15,13 @@
 **Boosts.** Every freeze gives 2% more damage, 5% more speed and 10% higher jumps for one minute. They add up, and each has its own minute. At most 20 count at once.
 
 **Building in snow.** The game has its own designs for castle, igloo, snowman, throne, slide, crown and fountain, the shapes of the "build" command, and a statue of every creature. On the game page Claude designs anything else. Without Claude, such as in `npm run dev`, other words are written in big snow letters. "melt my snow" puts everything back that you built since you came into this place. The host can also say "undo".
+
+**Sizes and the preview.** The same for Snowcrown, Thornbloom and Alchemy, and for "make a ..." in your own Frost Realm or Gloom Domain.
+
+- Choose Small, Normal, Big, Giant, Colossal or Biggest, or type it: "giant castle", "super mega giant castle", "3 times bigger castle". [All the words](commands.md).
+- A see-through picture shows where you look. Something big stands in front of you, far enough away to see it. Punch to build it. Z again changes the words or the size, or throws it away. In a realm, give the order again.
+- Nothing can go through the top of the world, which is 80 blocks high at home and 64 in other dimensions, and one build has at most 30,000 blocks. Something that would be bigger gets as big as it can, and the game says so.
+- Alchemy still needs enough loose ground for it.
 
 **Being frozen.** The freeze takes exactly the health that is there when it starts, so healing can save you: a healing tile gives more than the cold takes. In creative mode a player is only slowed.
 
@@ -28,7 +35,7 @@
 
 **Orders for the ice (J).**
 
-- Make something: "make a wall", "make a throne". It is built in front of you, only as far as the realm reaches, and stays until "melt my snow".
+- Make something: "make a wall", "make a giant throne". You see it first, and a punch builds it, only as far as the realm reaches, and stays until "melt my snow".
 - Do something to somebody: grab, freeze, crush, throw, bring, push, let go, dance, spin, shrink, grow, fight. "grab that zombie", "throw everyone", "freeze sam". Without a name it takes the one you look at, or the nearest.
 - Steal from another player who is inside the realm: "steal sam's sword", "take the gold from sam", "steal what sam is holding", "steal something". See below.
 - "heal me", "shield me", "close the realm".
@@ -56,4 +63,4 @@
 
 **Limits.** One snow design has at most 9,000 blocks and only one builds at a time. Realms can't overlap, so there is hardly ever room for two in one world. A realm is 156 blocks in every direction (`REALM_RADIUS` in `world/frost-realm.js`). A friend's order can freeze one player at a time.
 
-**Tests.** `npm run test:snowcrown`, `npm run test:realm`, `npm run test:steal`, and a part of `npm run test:multiplayer`.
+**Tests.** `npm run test:size`, `npm run test:snowcrown`, `npm run test:realm`, `npm run test:steal`, and a part of `npm run test:multiplayer`.

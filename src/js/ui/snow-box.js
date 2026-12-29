@@ -2,7 +2,8 @@
  * The box for typing what to build in snow (Snowcrown, Z) or grow out of plants (plant power, X) or make out of the
  * ground (alchemy, Z).
  *
- * What: type anything, then right-click in the world to place it.
+ * What: type anything and choose how big, look at the picture of it in the world, and punch to build it. While one
+ *   waits, the box has its words and size again, to change them or to throw it away.
  * How: a plain dialog. planSnow() in player/snow-building.js finds a design for the words. A few ideas are
  *   offered as buttons.
  * Exports: openSnowBox.
@@ -10,7 +11,8 @@
  */
 import { el } from '../core/utils.js';
 import { canAskForSnow } from '../commands/snow-ai.js';
-import { planSnow } from '../player/snow-building.js';
+import { dropDesign, planSnow, waitingDesign } from '../player/snow-building.js';
+import { sizePicker } from './size-picker.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
 const IDEAS = [
@@ -27,7 +29,7 @@ const IDEAS = [
 ];
 
 const PLANT_IDEAS = [
-  'giant flower',
+  'flower',
   'tree house',
   'hedge maze',
   'mushroom',
@@ -73,10 +75,13 @@ export function openSnowBox(matter = 'snow') {
     autocomplete: 'off',
     style: 'flex:1 1 260px',
   });
+  const waiting = waitingDesign(matter);
+  input.value = waiting?.words || '';
+  const size = sizePicker(input, 'How big?', waiting?.scale);
   const choose = (text) => {
     if (text.trim()) {
       closeModal();
-      planSnow(text, matter);
+      planSnow(text, matter, size.scale());
     }
   };
   showModal(
@@ -85,8 +90,8 @@ export function openSnowBox(matter = 'snow') {
       style: 'margin:0',
       textContent:
         (canAskForSnow()
-          ? 'Type anything you can think of. Then right-click where you want it.'
-          : `Type one of these, any creature in the game, or a word to write in ${letters} letters. Then right-click where you want it.`) +
+          ? 'Type anything you can think of. You see it first, and if you like it, punch to build it.'
+          : `Type one of these, any creature in the game, or a word to write in ${letters} letters. You see it first, and if you like it, punch to build it.`) +
         more,
     }),
     el(
@@ -100,7 +105,20 @@ export function openSnowBox(matter = 'snow') {
       },
       input,
       el('button', { className: 'go', textContent: 'Make it' }),
+      ...(waiting
+        ? [
+            el('button', {
+              type: 'button',
+              textContent: 'Throw it away',
+              onclick() {
+                closeModal();
+                dropDesign();
+              },
+            }),
+          ]
+        : []),
     ),
+    size.row,
     el(
       'div',
       { className: 'row small' },
@@ -108,4 +126,5 @@ export function openSnowBox(matter = 'snow') {
     ),
   );
   input.focus();
+  input.select();
 }
