@@ -12,6 +12,7 @@
  *   "send hello" is chat (net/chat.js) and comes before everything else: everybody may write.
  *   "clear my moss", "melt my snow", "clear my plants", "clear my alchemy", "free sam" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
+ *   "mine 8 x 8" (player/mining-size.js) sets your own pickaxe and needs no permission either.
  *   "contracts always on" (player/contracts.js) works for everybody too, servants of the moss included.
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
@@ -24,6 +25,7 @@ import { netSend, otherPlayers, actor } from '../net/link.js';
 import { chatWords, sendChat } from '../net/chat.js';
 import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { say } from '../ui/log.js';
+import { drawHud } from '../ui/hud.js';
 import { normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
@@ -33,6 +35,7 @@ import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
 import { isContractCommand, runContractCommand } from '../player/contracts.js';
+import { isMineCommand, runMineCommand } from '../player/mining-size.js';
 import { isDemonCommand, runDemonCommand } from '../player/demon.js';
 import { isClearAlchemy, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { isFreeCommand, runFreeCommand } from '../player/golden.js';
@@ -118,6 +121,11 @@ export async function runCommand(raw, noAI) {
           : 'You can\u2019t change your own rank here. Ask the headmaster.',
       );
     }
+    return;
+  }
+  if (isMineCommand(whole) && G.role !== 'visitor') {
+    say(runMineCommand(whole));
+    drawHud();
     return;
   }
   // Taking back your own moss needs no permission: nobody else can do it.

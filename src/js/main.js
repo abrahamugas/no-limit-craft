@@ -39,6 +39,7 @@ import { stepCreature } from './entities/creature-ai.js';
 import { shoot, stepShots } from './entities/projectiles.js';
 import { spawnWildCreature, keepPopulated, spawnMenuCreatures } from './entities/population.js';
 import { stepPlayer } from './player/movement.js';
+import { showMineFrame } from './player/tools.js';
 import { animateHand, handGroup, renderHand } from './player/hand.js';
 import { stepAbilities } from './player/abilities.js';
 import { isDemon, stepDemons } from './player/demon.js';
@@ -367,6 +368,7 @@ function step(dt) {
   } else {
     placeMenuCamera();
   }
+  showMineFrame();
   const daylight = updateSky(seen, clockAround);
   tintFog();
   renderer.render(scene, camera);
