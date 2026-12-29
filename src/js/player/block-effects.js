@@ -77,7 +77,7 @@ export function applyBlockEffects(touched, suit, dt) {
     touched.has('hurt') &&
     !((suit.fire || P.form?.fire || hasEffect('fireproof')) && blockAt(P.p, 0.1) === LAVA)
   ) {
-    hurtPlayer(3, 'something hot or prickly');
+    hurtPlayer(3, 'something hot or prickly', 'touch');
   }
   if (touched.has('tickle') && !(timers.tk > 0)) {
     timers.tk = 2;

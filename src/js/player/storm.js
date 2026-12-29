@@ -526,7 +526,7 @@ export function beZapped(name) {
   }
   seeComing(name, () => {
     burst(P.p, SPARKS, 20, 5);
-    hurtPlayer(BOLT_DAMAGE, `${name}\u2019s lightning`);
+    hurtPlayer(BOLT_DAMAGE, `${name}\u2019s lightning`, 'player');
   });
 }
 
