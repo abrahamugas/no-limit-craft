@@ -23,6 +23,8 @@
 | H                                       | Your power's huge move, from level 10                             |
 | C held, with Gloomroot                  | Grow moss on what you look at                                     |
 | Z, X, C, with Mimic                     | Copy what you look at, type what to be, change back               |
+| M, as a block, weapon or suit of Mimic  | Make more of yourself. Hold it while you walk                     |
+| L                                       | Take off a living suit, or let go of whoever wears you            |
 | Right click, after Z with Snowcrown     | Build the waiting snow design                                     |
 | J, with Snowcrown                       | Tell the ice what to do, inside your own Frost Realm              |
 | P, with Gloomroot                       | Tell the moss what to do, inside your own Gloom Domain            |
@@ -35,23 +37,24 @@
 
 A device with a touch screen shows buttons by itself, at the same address. Nothing needs a keyboard.
 
-| Button                               | Does                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| Four arrows, bottom left             | Move. A thumb can slide between them, and a corner means both arrows next to it   |
-| Up arrow twice, hold the second      | Sprint. Holding Run does it too                                                   |
-| Run, Fly, View, above the arrows     | Run is Down while flying. View shows yourself                                     |
-| Drag anywhere                        | Look around. A finger on a button on the right can drag as well, to aim           |
-| Three power buttons, on the right    | The moves of Z, X and C, with their names and the seconds still to wait           |
-| The round button above them          | The ultimate, H, from level 10                                                    |
-| Use, Hit, Jump, below them           | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
-| Suit power, left of the ultimate     | G. Only there while you wear a suit that has one                                  |
-| The name of the power, top left      | Next power                                                                        |
-| Find, Tell the ice, Tell the moss    | I, J and P, below the name of the power, only while they do something             |
-| Chat, Command, Items, Menu           | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
-| Voice, next to the chat box          | Talk to the others. Mute and Stop voice are at the top right then                 |
-| Sign, Refuse, on a teleport contract | K and N                                                                           |
-| Last and Close, in the command bar   | Tab and Esc                                                                       |
-| Hold Run and tap Use on lone wood    | Build against it instead of making a crafting table                               |
+| Button                                        | Does                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| Four arrows, bottom left                      | Move. A thumb can slide between them, and a corner means both arrows next to it   |
+| Up arrow twice, hold the second               | Sprint. Holding Run does it too                                                   |
+| Run, Fly, View, above the arrows              | Run is Down while flying. View shows yourself                                     |
+| Drag anywhere                                 | Look around. A finger on a button on the right can drag as well, to aim           |
+| Three power buttons, on the right             | The moves of Z, X and C, with their names and the seconds still to wait           |
+| The round button above them                   | The ultimate, H, from level 10                                                    |
+| Use, Hit, Jump, below them                    | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
+| Suit power, left of the ultimate              | G. Only there while you wear a suit that has one                                  |
+| Copy, Let go, Take off, right of the ultimate | M and L of Mimic. Only there while it does something                              |
+| The name of the power, top left               | Next power                                                                        |
+| Find, Tell the ice, Tell the moss             | I, J and P, below the name of the power, only while they do something             |
+| Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
+| Sign, Refuse, on a teleport contract          | K and N                                                                           |
+| Last and Close, in the command bar            | Tab and Esc                                                                       |
+| Hold Run and tap Use on lone wood             | Build against it instead of making a crafting table                               |
 
 Messages and the help say "tap Use" there instead of "right-click" (`ui/touch-words.js`). Phones get the same buttons, smaller. A mouse click on the world switches back to keyboard and mouse, a finger to touch.
 

@@ -61,7 +61,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:strong`        | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands       |
 | `npm run test:turns`         | Gloomroot turns everybody into a servant, whatever helps them otherwise            |
 | `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends   |
-| `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it                |
+| `npm run test:mimic`         | Every kind of shape, what it can do, who may have it, copies and living suits      |
 | `npm run test:school`        | The big school, every class and teacher, battles, older worlds                     |
 | `npm run test:powers`        | Every move of every power, typed words, raised blocks going away                   |
 | `npm run test:switching`     | Using one power never locks another one, domains included                          |
@@ -187,6 +187,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `bloom.js`            | The look and sound of Bloomburst.                                                                                                                                        |
 | `rootburst.js`        | The look and sound of a Cairnroot that bursts.                                                                                                                           |
 | `bumping.js`          | Makes a player who changed shape with Mimic solid to creatures and other players.                                                                                        |
+| `lying-items.js`      | Weapons and suits that lie in the world: the copies Mimic makes.                                                                                                         |
 | `block-model.js`      | One textured block as a model, for the hand and for Mimic.                                                                                                               |
 | `core-frost.js`       | Freezing from the inside out: health per second, and the ice that grows out of the middle.                                                                               |
 | `creature-ai.js`      | Decides where a creature wants to go, applies the blocks it touches, and moves it.                                                                                       |
@@ -246,6 +247,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `class-travel.js`     | Takes you to a class, from the class board or by command.                                                                                                                                                      |
 | `eye.js`              | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
 | `slow-time.js`        | Slow motion within 30 blocks of whoever has the energy eye and is in danger or pressed J, shared between friends.                                                                                              |
+| `copies.js`           | Making more of yourself with Mimic (M).                                                                                                                                                                        |
+| `living-suit.js`      | A player who is a suit, worn by another: abilities, control, taking it off.                                                                                                                                    |
 | `form.js`             | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
 | `frost-rush.js`       | The one-minute boosts for freezing somebody.                                                                                                                                                                   |
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
@@ -321,6 +324,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `invites.js`              | Inviting a waiting player by name, and who may always come back.                                            |
 | `link.js`                 | Queueing a message for friends, listing the other players, and describing "who is acting".                  |
 | `messages.js`             | Decides what to do with every message that arrives in the shared room.                                      |
+| `mimic-messages.js`       | The messages about copies made with Mimic: laying them down and picking them up.                            |
 | `moss-messages.js`        | The messages about players who are trapped in moss, turn or go free.                                        |
 | `peers.js`                | Keeps NET.others, the list of friends in the room with their body models, up to date.                       |
 | `plant-messages.js`       | Healing friends and the giant plants of the domain.                                                         |

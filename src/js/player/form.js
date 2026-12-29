@@ -91,6 +91,12 @@ function describe(form) {
   if (form.hides) {
     notes.push('Stand still and creatures won\u2019t notice you.');
   }
+  if (['b', 'w', 'a'].includes(form.kind)) {
+    notes.push('Press M to make more of yourself.');
+  }
+  if (form.kind === 'a') {
+    notes.push('Right-click a friend to get onto them.');
+  }
   if (form.weapon?.shot) {
     notes.push('Left click shoots.');
   }

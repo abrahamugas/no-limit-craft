@@ -32,6 +32,8 @@ import { toggleMic } from '../net/voice.js';
 import { answerContract } from './contracts.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
+import { canCopySelf, copySelf } from './copies.js';
+import { isControlled, leaveSuit } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
 import { toggleSlowTime } from './eye.js';
 import { ownRealm } from './snowcrown.js';
@@ -72,6 +74,9 @@ export const isSprinting = (flying) =>
   (sprinting && !!(keysDown.KeyW || keysDown.ArrowUp)) || (!flying && !!keysDown.ShiftLeft);
 
 function look(dx, dy) {
+  if (isControlled()) {
+    return;
+  }
   const sensitivity = 0.0024 * G.set.sens;
   P.yaw -= dx * sensitivity;
   P.pitch = clamp(P.pitch - dy * sensitivity, -1.54, 1.54);
@@ -124,6 +129,9 @@ function onCanvasPointerDown(event) {
   if (!pointerLocked) {
     lockPointer();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, m: 0, b: event.button };
+    return;
+  }
+  if (isControlled()) {
     return;
   }
   buttonsDown[event.button] = 1;
@@ -214,6 +222,8 @@ function pressEyeOrIce(shift) {
   }
 }
 
+/** What somebody still can press while a living suit controls them. */
+const FREE_KEYS = ['KeyL', 'KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'KeyV', 'Slash', 'Enter'];
 const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyH'];
 
 function onKeyDown(event) {
@@ -236,6 +246,9 @@ function onKeyDown(event) {
   }
   if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
+    return;
+  }
+  if (isControlled() && !FREE_KEYS.includes(code)) {
     return;
   }
   if (/^(Arrow|Space|Tab)/.test(code)) {
@@ -316,7 +329,14 @@ function onKeyDown(event) {
     S.third = !S.third;
   }
   if (code === 'KeyM') {
-    openPause();
+    if (canCopySelf()) {
+      copySelf();
+    } else {
+      openPause();
+    }
+  }
+  if (code === 'KeyL') {
+    leaveSuit();
   }
   if (code === 'KeyF') {
     toggleFly();

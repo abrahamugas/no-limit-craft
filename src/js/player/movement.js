@@ -32,6 +32,7 @@ import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasWorkingPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
 import { hasEffect, jumpFactor, speedFactor } from './effects.js';
+import { asSuit, steering } from './living-suit.js';
 import { isHeld } from './slow-time.js';
 import { hurtPlayer, goToSpawn, mayFly } from './status.js';
 import { bodyHalf, bodyHeight, heal, isHidden, wornSuit, wornSuitKey } from './body.js';
@@ -86,12 +87,20 @@ export function stepPlayer(dt) {
   if (timers.soar > 0 || P.storm) {
     P.fly = true;
   }
+  if (P.wearer) {
+    // A living suit goes where its wearer goes (player/living-suit.js).
+    return;
+  }
   const flying = P.fly || spectating;
-  const typing = isTyping();
+  /** What a living suit makes its wearer do. Their own keys count for nothing then. */
+  const steer = steering();
+  const typing = !steer && isTyping();
 
   let forward = 0;
   let strafe = 0;
-  if (!typing) {
+  if (steer) {
+    ({ forward, strafe } = steer);
+  } else if (!typing) {
     forward = (keysDown.KeyW || keysDown.ArrowUp ? 1 : 0) - (keysDown.KeyS || keysDown.ArrowDown ? 1 : 0);
     strafe = (keysDown.KeyD || keysDown.ArrowRight ? 1 : 0) - (keysDown.KeyA || keysDown.ArrowLeft ? 1 : 0);
   }
@@ -100,7 +109,9 @@ export function stepPlayer(dt) {
     strafe = -strafe;
   }
   let speed =
-    (!typing && isSprinting(flying) ? RUN_SPEED : WALK_SPEED) *
+    ((steer ? steer.run && !(flying && steer.down) : !typing && isSprinting(flying))
+      ? RUN_SPEED
+      : WALK_SPEED) *
     (flying ? 2 : 1) *
     P.fast *
     (P.form?.speed || 1) *
@@ -133,8 +144,9 @@ export function stepPlayer(dt) {
   P.v.z += (wantedZ - P.v.z) * grip;
 
   const inLiquid = BLOCKS[blockAt(P.p, 0.5)]?.liquid;
-  const goUp = !typing && keysDown.Space && !(P.gold || timers.dread > 0 || timers.rooted > 0);
-  const goDown = !typing && (keysDown.ShiftLeft || keysDown.ShiftRight);
+  const goUp =
+    (steer ? steer.up : !typing && keysDown.Space) && !(P.gold || timers.dread > 0 || timers.rooted > 0);
+  const goDown = steer ? steer.down : !typing && (keysDown.ShiftLeft || keysDown.ShiftRight);
   if (flying) {
     const wantedY = ((goUp ? 1 : 0) - (goDown ? 1 : 0)) * 9;
     P.v.y += (wantedY - P.v.y) * Math.min(1, dt * 10);
@@ -194,6 +206,13 @@ export function stepPlayer(dt) {
   }
 
   takeBitesAndHeal(dt);
-  stepMining(dt, typing);
-  stepHeldButtons(dt, typing);
+  const press = () => {
+    stepMining(dt, typing);
+    stepHeldButtons(dt, typing);
+  };
+  if (steer) {
+    asSuit(press);
+  } else {
+    press();
+  }
 }

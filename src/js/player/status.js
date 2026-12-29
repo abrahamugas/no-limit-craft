@@ -24,6 +24,7 @@ import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
+import { relay } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
@@ -107,7 +108,7 @@ function checkKnockOut(cause) {
 
 /** `cause` finishes the sentence "You were bonked by ...". */
 export function hurtPlayer(damage, cause) {
-  if (!playerIsTarget() || P.gold || P.fx.safe > 0) {
+  if (!playerIsTarget() || P.gold || P.wearer || P.fx.safe > 0) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
@@ -126,7 +127,7 @@ export function hurtPlayer(damage, cause) {
 
 /** Take away a little health every frame. */
 export function drainPlayer(amount, cause) {
-  if (!playerIsTarget() || P.gold) {
+  if (!playerIsTarget() || P.gold || P.wearer) {
     return;
   }
   const body = P.form || P;
@@ -157,7 +158,7 @@ export const mayFly = () =>
     hasWorkingPower('fly'));
 
 export function toggleFly() {
-  if (G.mode === 'spectator') {
+  if (relay('fly') || G.mode === 'spectator') {
     return;
   }
   if (mayFly()) {

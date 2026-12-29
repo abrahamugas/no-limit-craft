@@ -27,6 +27,7 @@ import { stepClaims } from '../player/claims.js';
 import { stepContracts } from '../player/contracts.js';
 import { singularityLevel } from '../player/singularity.js';
 import { alchemyLevel } from '../player/alchemy.js';
+import { wearPresence } from '../player/living-suit.js';
 import { isGolden } from '../player/golden.js';
 import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
@@ -53,7 +54,7 @@ function publishPresence() {
       .presence({
         n: nickname(),
         p: [P.p.x, P.p.y, P.p.z, P.yaw].map((value) => +value.toFixed(2)),
-        a: P.armor,
+        a: P.worn?.suit || P.armor,
         m: P.turned ? 'spectator' : G.mode,
         d: +mossGrowth().toFixed(1),
         h: isHidden() ? 1 : 0,
@@ -74,6 +75,7 @@ function publishPresence() {
         x: isGolden() ? 1 : 0,
         o: Object.keys(P.effects),
         v: voicePresence(),
+        ...wearPresence(),
       })
       .catch(() => {});
   }

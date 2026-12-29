@@ -36,7 +36,8 @@ import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
-import { isGoneItem, wearSuit } from './player/inventory.js';
+import { clearItems } from './entities/lying-items.js';
+import { isGoneItem, refreshBody, wearSuit } from './player/inventory.js';
 import { inventoryToSave } from './player/ice-steal.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
@@ -107,6 +108,12 @@ function leavePlace() {
   forgetBroken();
   P.gold = null;
   forgetSnow();
+  clearItems();
+  if (P.worn) {
+    P.worn = null;
+    refreshBody();
+  }
+  P.wearer = null;
   P.caught = 0;
   P.freed = 0;
   P.moss = null;

@@ -11,6 +11,7 @@
  *   r level of active Rocket Fists, l the loaded kind of rocket or -1, e 1 while their energy eye slows down time,
  *   i level of Singularity, g level of active Alchemy, x 1 while they are a gold statue, o keys of the potions and curses they are under (data/effects.js),
  *   v while their voice is on (net/voice.js),
+ *   j [the peer they are on as a living suit, and what its keys say], k the peer of the suit they wear (player/living-suit.js),
  *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
@@ -103,6 +104,15 @@ function addPlayer(peerId, name, suitKey, position, look) {
   return other;
 }
 
+/** [forward, strafe, bits, yaw, pitch] from a suit that controls its wearer, or null. */
+function readSteer(row) {
+  if (row.length !== 5 || !row.every(Number.isFinite)) {
+    return null;
+  }
+  const [forward, strafe, bits, yaw, pitch] = row;
+  return [Math.sign(forward), Math.sign(strafe), bits & 31, yaw, clamp(pitch, -1.54, 1.54)];
+}
+
 export function handlePeers(change) {
   removeDeparted(change.left);
   for (const peer of change.peers) {
@@ -158,9 +168,13 @@ export function handlePeers(change) {
     other.alchemy = Number.isInteger(presence.g) ? clamp(presence.g, 0, MAX_LEVEL) : 0;
     other.gold = presence.x === 1;
     other.effects = cleanEffects(presence.o);
+    const [on, ...steer] = Array.isArray(presence.j) ? presence.j : [];
+    other.on = look[0] === 'a' && typeof on === 'string' ? on : '';
+    other.steer = other.on ? readSteer(steer) : null;
+    other.wears = typeof presence.k === 'string' ? presence.k : '';
     other.voice = readVoice(presence.v);
-    // Whoever is the eye of the storm is only a cloud.
-    other.g.visible = presence.m !== 'spectator' && other.riding !== 2;
+    // Whoever is the eye of the storm is only a cloud, and a suit that is worn shows on its wearer.
+    other.g.visible = presence.m !== 'spectator' && other.riding !== 2 && !other.on;
   }
   stepVoice();
 }

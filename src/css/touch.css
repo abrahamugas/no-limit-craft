@@ -109,12 +109,16 @@ body.touch #pad button {
   grid-row: 3;
   height: var(--act);
 }
-.act [data-do='suit'] {
+.act [data-do='suit'],
+.act [data-do='mimic'] {
   grid-area: 1 / 1;
   align-self: end;
   height: 56px;
   font-size: 14px;
   line-height: 1.1;
+}
+.act [data-do='mimic'] {
+  grid-column: 3;
 }
 /* The three powers in one row, the ultimate above the middle one. */
 body.touch #touch .power {

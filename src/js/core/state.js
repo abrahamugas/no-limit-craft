@@ -74,6 +74,8 @@ export const P = {
   wins: {}, // battles won against teachers, by class key, see player/duel.js
   form: null, // the shape taken with Mimic, see player/form.js
   still: 0, // seconds without moving, counted while in another shape
+  worn: null, // the living suit on you, see player/living-suit.js
+  wearer: null, // whom you are on while you are a suit, see the same file
   rush: [], // seconds left of each boost for freezing somebody, see player/frost-rush.js
   fists: null, // { slot, sel } while a rocket is loaded, see player/rocket-fists.js
   moss: null, // the moss cage that holds you, and the two after it: player/corruption.js
@@ -141,6 +143,7 @@ export const NET = {
   hostId: null,
   joined: null, // client: what the host shows in the lobby (net/connection.js)
   others: new Map(), // peer id -> { id, name, a, g, p, to, yaw, w, mode, look, body, still, powers,
+  //   on whose suit they are, steer what its keys say, wears the peer id of the suit on them,
   //   crown level of an active Snowcrown, rockets level of active Rocket Fists, fists loaded kind or -1,
   //   frost seconds left of being frozen from inside, storm level of an active storm power,
   //   riding see STORM_STATES in player/storm.js, plants level of an active plant power,

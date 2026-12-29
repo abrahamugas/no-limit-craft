@@ -44,6 +44,7 @@
  *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
+ *   Mimic's copies and living suits: net/mimic-messages.js.
  *   From anyone:
  *     chat { t text }   shown to everybody (net/chat.js)
  *     voice { n, t, f, o } or { n, a }   sets up talking with one player (net/voice.js)
@@ -126,6 +127,8 @@ import {
   showFriendsCircle,
   showFriendsFists,
 } from './alchemy-messages.js';
+import { COPY_REQUESTS, handleCopyAnswer, handleCopyRequest, sendCopiesTo } from './mimic-messages.js';
+import { handleSteer, handleWear } from '../player/living-suit.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { noteBroken } from '../world/broken.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
@@ -176,6 +179,7 @@ export function sendWorldTo(peerId) {
   sendRealms(peerId);
   sendClaims(peerId);
   sendDemons(peerId);
+  sendCopiesTo(peerId);
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
@@ -296,6 +300,7 @@ function handleHostMessage(message) {
   handleMossAnswer(message);
   handleSingularityAnswer(message);
   handleAlchemyAnswer(message);
+  handleCopyAnswer(message);
   if (message.to === NET.me) {
     handleStealOrder(message);
   }
@@ -532,6 +537,9 @@ function handleClientRequest(from, message, role) {
   if (ALCHEMY_REQUESTS.includes(message.k)) {
     handleAlchemyRequest(from, message, role);
   }
+  if (COPY_REQUESTS.includes(message.k)) {
+    handleCopyRequest(from, message);
+  }
   if (STORM_REQUESTS.includes(message.k)) {
     handleStormRequest(from, message);
   }
@@ -606,6 +614,13 @@ export function handleMessage(from, message) {
   }
   if (message.k === 'voice') {
     receiveVoice(from, message);
+    return;
+  }
+  // Between a living suit and its wearer. Both only ever act for themselves.
+  if (message.k === 'wear' || message.k === 'steer') {
+    if (message.to === NET.me) {
+      (message.k === 'wear' ? handleWear : handleSteer)(from, message);
+    }
     return;
   }
   // Visitors have powers too.
