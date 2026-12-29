@@ -13,7 +13,7 @@
  *   and holdPlayer() then grows the cage there.
  *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
  * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
- *   letGo, letOneGo, stepServants, isTurned, forgetServants, rotShare.
+ *   letGo, letOneGo, stepServants, isTurned, isTrapped, forgetServants, rotShare.
  * Careful: the headmaster is held by a trap but never turns. Every other player does, whatever helps them otherwise
  *   (player/corruption.js). Don't ask everyone().target here: it is false for a Demon and anybody else unseen.
  *   A Tickler that can't be hurt and straw dummies don't turn either, and nobody has more than MOST_SERVANTS
@@ -160,6 +160,8 @@ export function snarePlayer(who, peerId) {
 }
 
 const isHolding = ({ trap, cell }) => trap > 0 && W.moss.get(cell)?.t === trap;
+/** Host: does a trap hold this player right now? */
+export const isTrapped = (peerId) => held.has(peerId) && isHolding(held.get(peerId));
 
 /** Their game says that the moss hit them, so the cage grows where they are now. */
 export function holdPlayer(peerId, position) {

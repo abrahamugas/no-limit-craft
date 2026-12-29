@@ -21,7 +21,7 @@ import { WORLD_Y } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS, LOG } from '../data/blocks.js';
-import { SPARKSTONE } from '../data/blocks.js';
+import { SPARKSTONE, isGloomroot } from '../data/blocks.js';
 import { everyone, otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock, onLand } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
@@ -250,6 +250,9 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   if (block) {
     if (!mayChangeBlocks) {
       return { error: 'Blocks can\u2019t be collected in adventure mode.' };
+    }
+    if (isGloomroot(block)) {
+      return { error: 'Golems can\u2019t break Gloomroot.' };
     }
     if (!shared.load) {
       const wanted = clamp(findCount(text, /\b(all|every)\b/.test(text) ? MOST_BLOCKS : 8), 1, MOST_BLOCKS);

@@ -10,7 +10,8 @@
  *   (entities/servants.js). The host or single player does it at once; a friend's game asks the host with a
  *   message. The functions with a `who` do the work for any player and are also called by
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
- * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, clearOwnMoss, sendTask, isClearMoss, wantsToLetGo,
+ * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, mayBreakGloomroot, refuseGloomroot,
+ *   clearOwnMoss, sendTask, isClearMoss, wantsToLetGo,
  *   taskForAll, namedTask, golemOrder, LETS_GO, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
@@ -45,7 +46,7 @@ import { realmOf } from '../world/frost-realm.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
-import { activePower, gainXp } from './abilities.js';
+import { activePower, gainXp, hasWorkingPower } from './abilities.js';
 import { hitFoe, noteUse } from './duel.js';
 import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
@@ -200,20 +201,34 @@ export function stepGloomroot(dt) {
   }
 }
 
+/**
+ * Can the local player break Gloomroot that isn't their own? Not while they are caught in a trap, because nobody gets
+ * out, and not in somebody else's domain, where powers don't work.
+ */
+export const mayBreakGloomroot = () => hasWorkingPower('gloomroot') && !P.moss;
+
+export function refuseGloomroot() {
+  if (!(P.fx.mossNote > 0)) {
+    P.fx.mossNote = 2;
+    say(
+      P.moss
+        ? 'You can\u2019t break Gloomroot while you are trapped.'
+        : 'Only a player with the Gloomroot power can break this.',
+    );
+  }
+}
+
 /** The player tries to break moss at `target`. Returns true when it came off (or was asked for). */
 export function breakOwnMoss(target) {
   const index = voxelIndex(target.x, target.y, target.z);
-  if (W.moss.get(index).o !== playerId()) {
-    if (!(P.fx.mossNote > 0)) {
-      P.fx.mossNote = 2;
-      say('Only the person who grew this moss can break it.');
-    }
+  if (W.moss.get(index).o !== playerId() && !mayBreakGloomroot()) {
+    refuseGloomroot();
     return false;
   }
   if (NET.client) {
     netSend({ k: 'unmoss', i: index });
   } else {
-    breakMoss(index, playerId());
+    breakMoss(index, playerId(), mayBreakGloomroot());
   }
   return true;
 }

@@ -203,8 +203,9 @@ const breakAs = (game, x, z) =>
     async ([bx, bz]) => (await import('/js/player/gloomroot.js')).breakOwnMoss({ x: bx, y: 60, z: bz }),
     [x, z],
   );
+await value(host, 'm.P.powers.length = 0');
 await breakAs(host, 200, 205);
-check('the host cannot break it', await value(host, `!!${mossAt(200, 205)}`));
+check('the host cannot break it without the power', await value(host, `!!${mossAt(200, 205)}`));
 await breakAs(friend, 200, 205);
 check(
   'the friend can',
@@ -215,12 +216,11 @@ await host.page.evaluate(async () => {
   growForPlayer(localWho(), { index: 208 + 208 * 384 + 60 * 384 * 384 }, 1.5);
 });
 await until(friend, `!!${mossAt(208, 208)}`);
-await value(friend, `m.queue({ k: 'unmoss', i: ${index(208, 60, 208)} })`);
 await value(friend, `m.queue({ k: 'set', e: [[${index(208, 60, 208)}, 14]] })`);
 await value(friend, `m.queue({ k: 'unmoss', all: 1 })`);
 await said(friend, '/Your moss is gone/');
 check(
-  "a friend cannot break the host's moss, even by sending the message directly",
+  "a friend's block change and 'clear my moss' leave the host's moss alone",
   await value(
     host,
     `!!${mossAt(208, 208)} && /Gloomroot/.test(window.__nlc.BLOCKS[m.vox()[${index(208, 60, 208)}]].n)`,

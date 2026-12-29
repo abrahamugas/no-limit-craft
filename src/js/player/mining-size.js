@@ -9,13 +9,14 @@
  *   On floors and ceilings "high" is how far it goes in front of you.
  *   Set in ui/mine-box.js (right click with the pickaxe) or in words: "mine 8 x 8".
  * Exports: MOST_WIDE, mineSize, sizeName, readSize, setMineSize, isMineCommand, runMineCommand, mineCells, drawMineFrame.
- * Careful: only plain blocks go along with the one you hit. Doors, chests, moss, Gloomroot, liquids and blocks that do something
- *   stay, and hitting one of those takes only that one.
+ * Careful: only plain blocks go along with the one you hit. Doors, chests, moss, liquids and blocks that do something
+ *   stay, and hitting one of those takes only that one. Gloomroot goes along only for players with its power.
  */
 import { G, P, W, saveSettings } from '../core/state.js';
 import { camera, scene } from '../core/renderer.js';
-import { BLOCKS, CHEST, GLOOMGLOW, GLOOMROOT } from '../data/blocks.js';
+import { BLOCKS, CHEST, isGloomroot } from '../data/blocks.js';
 import { inWorld, readCell, voxelIndex } from '../world/voxels.js';
+import { mayBreakGloomroot } from './gloomroot.js';
 
 export const MOST_WIDE = 10;
 
@@ -61,13 +62,17 @@ export function runMineCommand(text) {
     : `The pickaxe can mine from 1 x 1 up to ${MOST_WIDE} x ${MOST_WIDE}.`;
 }
 
-const STAYS = [CHEST, GLOOMROOT, GLOOMGLOW];
-
 function isPlain(index) {
   const block = readCell(index);
   const record = BLOCKS[block];
   return (
-    !!record && !record.liquid && !record.door && !record.act && !STAYS.includes(block) && !W.moss.has(index)
+    !!record &&
+    !record.liquid &&
+    !record.door &&
+    !record.act &&
+    block !== CHEST &&
+    !W.moss.has(index) &&
+    (!isGloomroot(block) || mayBreakGloomroot())
   );
 }
 

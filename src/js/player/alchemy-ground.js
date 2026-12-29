@@ -21,7 +21,6 @@ import {
   CANDY,
   CLOUD,
   CRYSTAL,
-  GLOOMROOT,
   GOLD,
   ICE,
   NIGHT,
@@ -61,7 +60,6 @@ const isNatural = (block) => {
     CLOUD,
     GOLD,
     CRYSTAL,
-    GLOOMROOT,
     lib('Raw granite'),
     lib('Raw duskstone'),
   ]);

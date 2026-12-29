@@ -15,7 +15,8 @@
  *   The Sparkstone pickaxe breaks as many blocks at once as you chose (mining-size.js), and use() opens the box for that.
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
- *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
+ *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker and for
+ *   players with the Gloomroot power, and other Gloomroot only for them.
  * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, showMineFrame, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
@@ -37,6 +38,7 @@ import {
   GOLD,
   CRYSTAL,
   NIGHT,
+  isGloomroot,
 } from '../data/blocks.js';
 import { WEAPONS, RAW_SPARKSTONE } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
@@ -44,7 +46,7 @@ import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
 import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, readCell } from '../world/voxels.js';
-import { setBlocks } from '../world/edits.js';
+import { putBack, setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
@@ -67,7 +69,7 @@ import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
-import { breakOwnMoss } from './gloomroot.js';
+import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
 import { aimItem } from '../entities/lying-items.js';
 import { askToPickUp } from '../net/mimic-messages.js';
@@ -294,7 +296,8 @@ function breakWithPick(target) {
     edits.push([index, 0]);
     loot.set(block, (loot.get(block) || 0) + 1);
   }
-  setBlocks(edits, false, true);
+  // mineCells() already left out the Gloomroot that this player may not break.
+  putBack(edits, false, true);
   if (G.mode === 'survival') {
     for (const [block, amount] of loot) {
       gainItem('b:' + block, amount);
@@ -311,6 +314,10 @@ export function breakBlockAt(target) {
   const block = readCell(index);
   const moss = W.moss.get(index);
   if (moss && !breakOwnMoss(target)) {
+    return;
+  }
+  if (!moss && isGloomroot(block) && !mayBreakGloomroot()) {
+    refuseGloomroot();
     return;
   }
   if (block === SPARKSTONE) {
@@ -330,7 +337,7 @@ export function breakBlockAt(target) {
     }
   }
   if (!moss) {
-    setBlocks(edits, false, true);
+    putBack(edits, false, true);
   }
   burst(
     new THREE.Vector3(target.x + 0.5, target.y + 0.3, target.z + 0.5),

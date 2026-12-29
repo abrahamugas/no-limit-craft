@@ -10,7 +10,7 @@
  *     box [x0,y0,z0,x1,y1,z1] for blocks that are not a full cube, door 1 closed / -1 open,
  *     hide not offered in the Items screen, trap listed under Traps, custom invented by a player,
  *     cat group in the Items screen, act what "use" opens.
- * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, isGoneBlock, COLOR_BLOCKS,
+ * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, isGoneBlock, isGloomroot, COLOR_BLOCKS,
  *   COLOR_HEX, POWER_WORDS, LOOK_WORDS, EFFECT_TEXT.
  * Careful: ids are stored in saved worlds and sent over the network. Never reorder, insert or remove
  *   a block here; only append, and only before FIRST_CUSTOM is taken. Ids above FIRST_CUSTOM belong
@@ -139,6 +139,8 @@ export const LANTERN = defineSpecial('Camp lantern', '#ffd890', {
 });
 export const GLOOMROOT = defineSpecial('Gloomroot', '#74803a', { pat: 'gloomroot' });
 export const GLOOMGLOW = defineSpecial('Glowing Gloomroot', '#7f8a3c', { pat: 'gloomroot', glow: 1 });
+/** Only players with the Gloomroot power can break these two, wherever they come from (mayBreakGloomroot). */
+export const isGloomroot = (id) => id === GLOOMROOT || id === GLOOMGLOW;
 export const PINKSTONE = defineSpecial('Castle pinkstone', '#dfa0b4', { pat: 'brick' });
 export const PINKTRIM = defineSpecial('Castle trim', '#f4d3dc', { pat: 'carved' });
 export const PINKROOF = defineSpecial('Castle roof tiles', '#c0567f', { pat: 'shingle' });

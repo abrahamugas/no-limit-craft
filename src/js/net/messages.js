@@ -76,7 +76,7 @@ import {
   curseIfDemon,
 } from '../entities/creatures.js';
 import { shoot, explode } from '../entities/projectiles.js';
-import { isTurned } from '../entities/servants.js';
+import { isTrapped, isTurned } from '../entities/servants.js';
 import { showBloom } from '../entities/bloom.js';
 import { setCount } from '../entities/rootburst.js';
 import { beStruck, beThorny, showRootbursts, strikeForPlayer } from '../player/golem-burst.js';
@@ -416,13 +416,14 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   }
 }
 
-/** Host: a client uses Gloomroot. Their moss is theirs for good; the rest needs the power. */
+/** Host: a client uses Gloomroot. Their moss is theirs for good; the rest, and breaking other moss, needs the power. */
 function handleGloomroot(from, message, role) {
   const sender = NET.others.get(from);
   if (!sender?.uid) {
     return;
   }
   const { uid } = sender;
+  const mayUse = (G.world.gloom || []).includes(uid) && !holderFor(uid, ['gloomroot']);
   if (message.k === 'unmoss') {
     if (message.all) {
       const count = clearMoss(uid);
@@ -431,11 +432,10 @@ function handleGloomroot(from, message, role) {
         : 'You have no moss here.';
       netSend({ k: 'tell', to: from, t: answer });
     } else {
-      breakMoss(message.i, uid);
+      breakMoss(message.i, uid, mayUse && !isTrapped(from) && !inOthersDomain(uid, sender.p));
     }
     return;
   }
-  const mayUse = (G.world.gloom || []).includes(uid) && !holderFor(uid, ['gloomroot']);
   if (!mayUse || sender.mode === 'spectator') {
     netSend({ k: 'tell', to: from, t: 'Ask a headmaster of this world for Gloomroot first.' });
     return;

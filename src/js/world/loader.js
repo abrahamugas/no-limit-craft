@@ -34,7 +34,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   const dimension = DIMENSIONS[options.dimension]?.terrain ? options.dimension : 'home';
   const isHome = dimension === 'home';
   const size = isHome ? options.size || SMALL_WORLD : DIMENSION_WORLD;
-  setWorldSize(size, isHome && options.grown);
+  setWorldSize(size, options.grown);
   const cells = size[0] * size[0] * size[1];
   if (W.vox.length !== cells) {
     W.vox = new Uint16Array(cells);

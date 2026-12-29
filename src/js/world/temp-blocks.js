@@ -34,7 +34,7 @@ import {
 } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
 import { inWorld, voxelIndex, writeBlock, cellOf, isCell, readCell } from './voxels.js';
-import { setBlocks } from './edits.js';
+import { putBack } from './edits.js';
 
 const IDS = {
   stone: STONE,
@@ -67,7 +67,7 @@ function change(edits) {
   if (NET.client) {
     edits.forEach(([index, block]) => writeBlock(index, block));
   } else {
-    setBlocks(edits);
+    putBack(edits);
   }
 }
 

@@ -39,7 +39,7 @@ import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { rot } from '../entities/servants.js';
 import { voxelIndex, inWorld, isSolid, cellOf, readCell } from './voxels.js';
-import { setBlocks } from './edits.js';
+import { putBack, setBlocks } from './edits.js';
 
 export const REALM_SECONDS = 600;
 /** Share of their normal speed that is left to those who are caught. */
@@ -302,7 +302,7 @@ export function endRealm(realm) {
       edits.push([index, was]);
     }
   }
-  setBlocks(edits, 1);
+  putBack(edits, 1);
   for (const [index, { was, edit }] of realm.before) {
     if (edit === undefined && readCell(index) === was) {
       W.edits.delete(index);

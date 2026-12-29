@@ -5,8 +5,8 @@
  * How: plain constants, except the world size, which setWorldSize() changes when a world loads. Importers
  *   always see the current value, because ES module imports are live.
  *   A world has a middle of WORLD_X by WORLD_Z columns, from 0, which is always in memory. Worlds that players
- *   make are GROWTH times as wide and deep: their land goes from LAND_FROM up to, but not including, LAND_TO in both
- *   directions. The menu's backdrop and the other dimensions are only a middle.
+ *   make are GROWTH times as wide and deep, at home and in every other dimension: their land goes from LAND_FROM up
+ *   to, but not including, LAND_TO in both directions. Only the menu's backdrop is just a middle.
  * Exports: SMALL_WORLD, BIG_WORLD, DIMENSION_WORLD, WORLD_X, WORLD_Y, WORLD_Z, LAND_FROM, LAND_TO,
  *   setWorldSize, CHUNK_SIZE,
  *   SEA_LEVEL, STORAGE_KEY, RANK, MODES.
