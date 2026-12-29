@@ -4,11 +4,13 @@
  * What: the pointers for what the energy eye is looking for and for danger it has noticed.
  * How: every frame a world position is projected onto the screen. When it is out of view the marker sticks
  *   to the edge nearest to it, with an arrow. The label carries the distance in blocks.
+ *   The first one goes away by itself when isFound() in player/eye.js says that the search is over.
  * Exports: updateMarkers, clearTarget.
  */
 import { $, clamp } from '../core/utils.js';
 import { P, S } from '../core/state.js';
 import { camera } from '../core/renderer.js';
+import { isFound } from '../player/eye.js';
 
 const EDGE = 60;
 const spot = new THREE.Vector3();
@@ -41,7 +43,7 @@ export function clearTarget() {
 
 export function updateMarkers() {
   const target = S.target;
-  if (target?.creature?.gone) {
+  if (target && isFound(target)) {
     clearTarget();
   }
   if (S.target) {
