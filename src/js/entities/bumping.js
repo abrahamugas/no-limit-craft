@@ -20,6 +20,7 @@ import { BLOCKS } from '../data/blocks.js';
 import { readForm } from '../data/forms.js';
 import { CREATURES } from '../data/creatures.js';
 import { otherPlayers } from '../net/link.js';
+import { lyingItems } from './lying-items.js';
 import { STILL_SECONDS } from '../player/body.js';
 
 /** Half width and height of each kind of creature model at size 1, without wing tips and tails. */
@@ -77,14 +78,18 @@ export function refreshShapes() {
   if (!G.on) {
     return;
   }
-  if (P.form && G.mode !== 'spectator') {
+  if (P.form && !P.wearer && G.mode !== 'spectator') {
     shapes.push({ ...formBox(P.form, P.p, P.still), mine: true });
   }
   for (const other of otherPlayers()) {
-    const form = other.look && other.mode !== 'spectator' && readForm(other.look);
+    const form = other.look && !other.on && other.mode !== 'spectator' && readForm(other.look);
     if (form) {
       shapes.push(formBox(form, other.p, other.still));
     }
+  }
+  // Copies are as solid as the player among them.
+  for (const item of lyingItems.values()) {
+    shapes.push(formBox({ kind: item.key[0] }, item.p, 0));
   }
 }
 

@@ -24,6 +24,7 @@ import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
+import { isBound, knockedOut, relay } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
@@ -96,6 +97,7 @@ function checkKnockOut(cause) {
   }
   if (P.hp <= 0) {
     say(`You were bonked by ${cause}. Back to the start!`);
+    knockedOut();
     P.hp = 20;
     clearSnowcrown();
     clearStorm();
@@ -107,7 +109,7 @@ function checkKnockOut(cause) {
 
 /** `cause` finishes the sentence "You were bonked by ...". */
 export function hurtPlayer(damage, cause) {
-  if (!playerIsTarget() || P.gold || P.fx.safe > 0) {
+  if (!playerIsTarget() || P.gold || P.wearer || P.fx.safe > 0) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
@@ -126,7 +128,7 @@ export function hurtPlayer(damage, cause) {
 
 /** Take away a little health every frame. */
 export function drainPlayer(amount, cause) {
-  if (!playerIsTarget() || P.gold) {
+  if (!playerIsTarget() || P.gold || P.wearer) {
     return;
   }
   const body = P.form || P;
@@ -135,7 +137,13 @@ export function drainPlayer(amount, cause) {
   checkKnockOut(cause);
 }
 
+/** Returns false when that is not possible now. */
 export function setMode(mode) {
+  if (mode === 'spectator' && isBound()) {
+    // Being a ghost would be a way out of a living suit.
+    say('Something has hold of you, so you can\u2019t be a spectator now.');
+    return false;
+  }
   G.mode = mode;
   P.fly = mode === 'spectator' || (mode === 'creative' && P.fly);
   P.canFly = false;
@@ -143,6 +151,7 @@ export function setMode(mode) {
     unstickPlayer();
   }
   drawHud();
+  return true;
 }
 
 /** Creative mode, a "let me fly" command, a flying suit or a flying power. No potion does it, and being a Demon doesn't. */
@@ -157,7 +166,7 @@ export const mayFly = () =>
     hasWorkingPower('fly'));
 
 export function toggleFly() {
-  if (G.mode === 'spectator') {
+  if (relay('fly') || G.mode === 'spectator') {
     return;
   }
   if (mayFly()) {

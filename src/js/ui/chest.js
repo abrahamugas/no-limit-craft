@@ -114,20 +114,21 @@ export function openChest(chest) {
       `${itemName(itemKey)}${amount > 1 ? ' x' + amount : ''}`,
     ),
   );
-  const putButton = heldKey
-    ? el('button', {
-        textContent: `Put ${itemName(heldKey)} in the chest`,
-        onclick() {
-          const amount = isInfinite() ? 1 : P.inv[heldKey] || 1;
-          spendItem(heldKey, amount);
-          if (!isInfinite() && (heldKey[0] === 'w' || heldKey[0] === 'a')) {
-            P.bar[P.sel] = null;
-          }
-          contents.push([heldKey, amount]);
-          openChest(chest);
-        },
-      })
-    : '';
+  const putButton =
+    heldKey && heldKey !== P.worn?.key
+      ? el('button', {
+          textContent: `Put ${itemName(heldKey)} in the chest`,
+          onclick() {
+            const amount = isInfinite() ? 1 : P.inv[heldKey] || 1;
+            spendItem(heldKey, amount);
+            if (!isInfinite() && (heldKey[0] === 'w' || heldKey[0] === 'a')) {
+              P.bar[P.sel] = null;
+            }
+            contents.push([heldKey, amount]);
+            openChest(chest);
+          },
+        })
+      : '';
   showModal(
     el('div', { className: 'row' }, el('h2', { textContent: 'Chest' }), backButton()),
     el(

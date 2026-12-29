@@ -35,6 +35,7 @@ import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
 import { goldenCircle, groundFist, mendingCircle } from './alchemy.js';
+import { isControlled } from './living-suit.js';
 import { isGolden } from './golden.js';
 import { shadowHands } from './shadow-hands.js';
 import { bloomburst, gloomDomain, raise } from './gloomroot.js';
@@ -113,6 +114,9 @@ function throwSpark(info, owned, slot) {
 }
 
 export function useMove(slot) {
+  if (isControlled()) {
+    return;
+  }
   const owned = activePower();
   if (!owned) {
     say('You have no powers yet. Choose one at the PowerSchool.');

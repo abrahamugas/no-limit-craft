@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   put down a waiting snow design, toggle a door, talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
+ *   put down a waiting snow design, toggle a door, pick up a copy or put on a living suit (living-suit.js), talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
@@ -71,6 +71,9 @@ import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
+import { aimItem } from '../entities/lying-items.js';
+import { askToPickUp } from '../net/mimic-messages.js';
+import { bash, relay, useFriend } from './living-suit.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
@@ -191,7 +194,7 @@ const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
-  if (P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
+  if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
     return;
   }
   if (P.cool > 0) {
@@ -242,6 +245,7 @@ export function hit() {
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
   if (friend) {
+    bash(friend.m);
     const splashed = splash(friend.m);
     if (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx) || splashed) {
       return;
@@ -422,9 +426,23 @@ function placeBlock(itemKey, x, y, z) {
   tone(220, 0.06, 'triangle', 260);
 }
 
+/** Mimic: pick up what lies there, put on a living suit, or get onto somebody as one. Returns true if that happened. */
+function usePlayerOrItem(target) {
+  const reach = Math.min(S.third ? 10 : 6, target ? target.t + 0.3 : Infinity);
+  const item = aimItem(reach);
+  const friend = aimPlayer(item?.t ?? reach);
+  if (friend) {
+    return useFriend(friend.m);
+  }
+  if (item) {
+    askToPickUp(item.m);
+  }
+  return !!item;
+}
+
 /** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
 export function use(held = false) {
-  if (P.turned || isGolden() || P.fx.dread > 0 || rideUse()) {
+  if (relay('use') || P.turned || isGolden() || P.fx.dread > 0 || rideUse()) {
     return;
   }
   S.swing = 1;
@@ -440,6 +458,11 @@ export function use(held = false) {
   }
   if (G.role === 'visitor') {
     say('Visitors can only open doors.');
+    return;
+  }
+  if (!held && usePlayerOrItem(target)) {
+    // Holding the button on would put on what was just picked up.
+    delete buttonsDown[2];
     return;
   }
   const teacher = aimTeacher(S.third ? 9 : 5.5);

@@ -7,7 +7,7 @@
  *   heal() mends both that and your own.
  * Exports: bodyHalf, bodyHeight, eyeHeight, wornSuitKey, wornSuit, heal, isCloaked, isHidden.
  * Careful: read sizes and suits through these functions, never P.armor, for anything the player can do.
- *   P.armor stays what is saved.
+ *   P.armor stays what is saved. A living suit (P.worn, player/living-suit.js) goes over it.
  */
 import { E, P } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
@@ -23,7 +23,7 @@ export const bodyHalf = () => P.form?.half ?? HALF_WIDTH;
 export const bodyHeight = () => P.form?.height ?? HEIGHT;
 export const eyeHeight = () => P.form?.eye ?? EYE_HEIGHT;
 
-export const wornSuitKey = () => (P.form ? P.form.suit || null : P.armor);
+export const wornSuitKey = () => (P.form ? P.form.suit || null : P.worn?.suit || P.armor);
 export const wornSuit = () => SUITS[wornSuitKey()];
 
 export function heal(amount) {
@@ -38,7 +38,7 @@ export function heal(amount) {
 
 /** Creatures can't see the player: a shadow cloak, or a block or item that keeps still, or the cloud of the storm power. */
 export const isCloaked = () =>
-  P.fx.cloak > 0 || P.storm?.kind === 2 || (!!P.form?.hides && P.still > STILL_SECONDS);
+  !!P.wearer || P.fx.cloak > 0 || P.storm?.kind === 2 || (!!P.form?.hides && P.still > STILL_SECONDS);
 
 /** The same, or by a potion or being a Demon. Teachers in a battle see through those, because they last so long. */
 export const isHidden = () => isCloaked() || hasEffect('hidden');

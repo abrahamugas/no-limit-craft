@@ -69,8 +69,7 @@ export function runPlayerCommand(raw, text) {
     return S.gfx ? 'Storybook graphics on.' : 'Pixel graphics on.';
   }
   if ((match = text.match(/\b(creative|survival|adventure|spectator)\b/)) && !/spawn|build/.test(text)) {
-    setMode(match[1]);
-    return `You are in ${match[1]} mode.`;
+    return setMode(match[1]) ? `You are in ${match[1]} mode.` : '';
   }
   if (INVENT_WEAPON.test(text)) {
     return inventWeapon(raw);

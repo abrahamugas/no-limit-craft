@@ -1,57 +1,62 @@
 # Controls
 
-| Key                                     | Does                                                              |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| W A S D or arrows                       | Move                                                              |
-| W twice, hold the second                | Sprint                                                            |
-| Space                                   | Jump, or up while flying                                          |
-| Space twice, or F                       | Start or stop flying                                              |
-| Shift                                   | Down while flying, sprint on the ground                           |
-| Left click or Q                         | Hit or break                                                      |
-| Right click or R                        | Place, open, wear or eat                                          |
-| Right click on one piece of wood        | Turn it into a crafting table. With Shift, build against it       |
-| Right click with the Sparkstone pickaxe | Choose how much it mines at once, up to 10 x 10                   |
-| T, or Control twice                     | Type a command                                                    |
-| Y                                       | Chat: write to everybody in this world                            |
-| U                                       | Mute yourself while [voice](voice.md) is on                       |
-| K or N                                  | Sign or refuse a teleport contract                                |
-| Tab                                     | Last command. Tab again goes further back, Shift+Tab goes forward |
-| E                                       | Your chest. Click it to see your things                           |
-| I                                       | Ask the energy eye, or open Items without the eye                 |
-| J, with the energy eye                  | Slow down time, until J again. In your own Frost Realm: Shift+J   |
-| Z X C, and B                            | Power moves, and next power                                       |
-| H                                       | Your power's huge move, from level 10                             |
-| C held, with Gloomroot                  | Grow moss on what you look at                                     |
-| Z, X, C, with Mimic                     | Copy what you look at, type what to be, change back               |
-| Right click, after Z with Snowcrown     | Build the waiting snow design                                     |
-| J, with Snowcrown                       | Tell the ice what to do, inside your own Frost Realm              |
-| P, with Gloomroot                       | Tell the moss what to do, inside your own Gloom Domain            |
-| Z, X, C, with Rocket Fists              | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists |
-| Hit your own guardian                   | Give it a task                                                    |
-| G                                       | Suit power                                                        |
-| V, M or Esc, 1 to 9                     | See yourself, menu, pick a slot                                   |
+| Key                                           | Does                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| W A S D or arrows                             | Move                                                                          |
+| W twice, hold the second                      | Sprint                                                                        |
+| Space                                         | Jump, or up while flying                                                      |
+| Space twice, or F                             | Start or stop flying                                                          |
+| Shift                                         | Down while flying, sprint on the ground                                       |
+| Left click or Q                               | Hit or break                                                                  |
+| Right click or R                              | Place, open, wear or eat                                                      |
+| Right click on one piece of wood              | Turn it into a crafting table. With Shift, build against it                   |
+| Right click with the Sparkstone pickaxe       | Choose how much it mines at once, up to 10 x 10                               |
+| T, or Control twice                           | Type a command                                                                |
+| Y                                             | Chat: write to everybody in this world                                        |
+| U                                             | Mute yourself while [voice](voice.md) is on                                   |
+| K or N                                        | Sign or refuse a teleport contract                                            |
+| Tab                                           | Last command. Tab again goes further back, Shift+Tab goes forward             |
+| E                                             | Your chest. Click it to see your things                                       |
+| I                                             | Ask the energy eye, or open Items without the eye                             |
+| J, with the energy eye                        | Slow down time, until J again. In your own Frost Realm: Shift+J               |
+| Z X C, and B                                  | Power moves, and next power                                                   |
+| H                                             | Your power's huge move, from level 10                                         |
+| C held, with Gloomroot                        | Grow moss on what you look at                                                 |
+| Z, X, C, with Mimic                           | Copy what you look at, type what to be, change back                           |
+| M, as a block, weapon or suit of Mimic        | Make more of yourself. Hold it while you walk                                 |
+| L                                             | Get rid of a living suit or weapon when you can, or let go of whoever has you |
+| O, while somebody has you as a suit or weapon | Give them an effect                                                           |
+| Right click, after Z with Snowcrown           | Build the waiting snow design                                                 |
+| J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm                          |
+| P, with Gloomroot                             | Tell the moss what to do, inside your own Gloom Domain                        |
+| Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists             |
+| Hit your own guardian                         | Give it a task                                                                |
+| G                                             | Suit power                                                                    |
+| V, M or Esc, 1 to 9                           | See yourself, menu, pick a slot                                               |
 
 ## On an iPad
 
 A device with a touch screen shows buttons by itself, at the same address. Nothing needs a keyboard.
 
-| Button                               | Does                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| Four arrows, bottom left             | Move. A thumb can slide between them, and a corner means both arrows next to it   |
-| Up arrow twice, hold the second      | Sprint. Holding Run does it too                                                   |
-| Run, Fly, View, above the arrows     | Run is Down while flying. View shows yourself                                     |
-| Drag anywhere                        | Look around. A finger on a button on the right can drag as well, to aim           |
-| Three power buttons, on the right    | The moves of Z, X and C, with their names and the seconds still to wait           |
-| The round button above them          | The ultimate, H, from level 10                                                    |
-| Use, Hit, Jump, below them           | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
-| Suit power, left of the ultimate     | G. Only there while you wear a suit that has one                                  |
-| The name of the power, top left      | Next power                                                                        |
-| Find, Tell the ice, Tell the moss    | I, J and P, below the name of the power, only while they do something             |
-| Chat, Command, Items, Menu           | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
-| Voice, next to the chat box          | Talk to the others. Mute and Stop voice are at the top right then                 |
-| Sign, Refuse, on a teleport contract | K and N                                                                           |
-| Last and Close, in the command bar   | Tab and Esc                                                                       |
-| Hold Run and tap Use on lone wood    | Build against it instead of making a crafting table                               |
+| Button                                        | Does                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| Four arrows, bottom left                      | Move. A thumb can slide between them, and a corner means both arrows next to it   |
+| Up arrow twice, hold the second               | Sprint. Holding Run does it too                                                   |
+| Run, Fly, View, above the arrows              | Run is Down while flying. View shows yourself                                     |
+| Drag anywhere                                 | Look around. A finger on a button on the right can drag as well, to aim           |
+| Three power buttons, on the right             | The moves of Z, X and C, with their names and the seconds still to wait           |
+| The round button above them                   | The ultimate, H, from level 10                                                    |
+| Use, Hit, Jump, below them                    | Hold Hit to keep hitting or mining, Use to keep placing. Jump is Up while flying  |
+| Suit power, left of the ultimate              | G. Only there while you wear a suit that has one                                  |
+| Copy, Let go, Take off, right of the ultimate | M and L of Mimic. Only there while it does something                              |
+| The name of the power, top left               | Next power                                                                        |
+| Give an effect, below the name of the power   | O of Mimic                                                                        |
+| Find, Tell the ice, Tell the moss             | I, J and P, below the name of the power, only while they do something             |
+| Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
+| Sign, Refuse, on a teleport contract          | K and N                                                                           |
+| Last and Close, in the command bar            | Tab and Esc                                                                       |
+| Hold Run and tap Use on lone wood             | Build against it instead of making a crafting table                               |
 
 Messages and the help say "tap Use" there instead of "right-click" (`ui/touch-words.js`). Phones get the same buttons, smaller. A mouse click on the world switches back to keyboard and mouse, a finger to touch.
 

@@ -20,6 +20,7 @@ import { shoot } from '../entities/projectiles.js';
 import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
+import { relay } from './living-suit.js';
 import { isGolden } from './golden.js';
 
 /** power name -> [damage, effect] for powers that hit everything near the player */
@@ -70,6 +71,9 @@ function blink(suit, direction) {
 }
 
 export function usePower() {
+  if (relay('power')) {
+    return;
+  }
   const suit = wornSuit();
   if (!suit?.pw) {
     say('Put on a power suit first. Look in Items, then Suits.');

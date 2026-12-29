@@ -7,6 +7,9 @@
 | Z   | Copy the creature, player or block you look at                                             |
 | X   | Open a box and type what to be, such as "dragon", "gold", "sword" or a friend's name       |
 | C   | Change back                                                                                |
+| M   | As a block, weapon or suit: make more of yourself. Hold it to leave them wherever you walk |
+| O   | Give an effect to whoever wears or carries you                                             |
+| L   | Let go of whoever has you, or get rid of a living item when you can                        |
 | H   | Bunny burst, the huge move at level 10: creatures around you turn into rabbits for a while |
 
 Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee", "change back". They need the power but no permission for commands.
@@ -22,6 +25,29 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 | Player   | Their name, suit and the powers no other friend has (B switches to them). Never their rank, and never Gloomroot or Mimic                                                                                      |
 
 **Hiding.** Creatures don't notice a block or weapon that stands still. A still block lines up with the blocks around it.
+
+**Making more of yourself.** Only as a block, weapon or suit. In every other shape, and without one, M opens the menu as always (Esc does too).
+
+- A block leaves real blocks, behind you if there is room. They stay, and "undo" takes back those of one press. Water, lava, doors and blocks that do something when used can't be copied. You need to be allowed to build.
+- A weapon or suit leaves one that looks just like you and is as solid. Right click picks it up, for anybody but visitors.
+- Right click on the one that is really you takes you along, see "Living items".
+- At most 60 weapons and suits lie in a world, then the oldest goes. They are not saved with the world, and are gone when everybody travels.
+
+**Living items.** As a suit or a weapon you can be worn or carried. You go along unseen and can't be hurt.
+
+| How it starts                         | What happens                                                                                                                                            | How it ends for them               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| As a suit you right click a friend    | They wear you over their own suit, get everything the suit does and G for its power. They stay in control                                               | L at any time                      |
+| Somebody right clicks you as a suit   | They wear you, and you control them: walking, looking, jumping, flying, hitting, using things and G                                                     | Being knocked out, or breaking you |
+| Somebody right clicks you as a weapon | You are in their things like any weapon. Nothing says that it is you until you give them an effect. You don't control them, and they can't put you away | Being knocked out, or breaking you |
+
+- **Effects:** O opens a box with every good and bad effect of a potion. They last a minute, like a potion's, and you can give one every second and a half.
+- **Durability:** you are the only item that has any, 200 hits. Only hits of other players on whoever has you count, not those of creatures and not their own. The number is in the corner of the screen.
+- **Broken:** they are free for 10 seconds and can press L to get rid of you. If they don't, you are whole again with 200 hits and hold them as before.
+- **No other way out:** they can't change shape with a Mimic of their own or become a spectator. Leaving the world does end it, and so does losing Mimic.
+- You let go with L or by changing back. For 10 seconds after that no suit can get onto them, but they can still put one on.
+- Nobody who has a shape, is a gold statue or is a spectator can wear or carry you, and nobody can have two of you.
+- A controlled player keeps chat, commands and the menu. Neither of you can use the moves of their powers or change the item in their hand with a key meanwhile.
 
 **Solid.** Nobody can go through you while you have a shape, and you can't go through them. Creatures you walk into are pushed along, so a crowd can't lock you in. Other players stop you. Creatures and players can stand on you. Without a shape, everybody walks through each other as before.
 
@@ -39,6 +65,8 @@ Commands do the same: "turn me into a dragon", "become a rabbit", "mimic a bee",
 - `player/form.js` has the keys, the words and the changing. `player/body.js` answers how big you are, which suit counts and whether you are hidden.
 - `entities/form-model.js` draws shapes, for you and for friends. `ui/shape-box.js` is the box.
 - `entities/bumping.js` makes shapes solid. Its boxes are as big as what is drawn. The smaller box for walls and doors stays in `player/body.js`. Each browser stops its own player and the host moves the creatures.
+- `player/copies.js` is M, `entities/lying-items.js` the weapons and suits that lie around and `net/mimic-messages.js` who gets them: the host decides.
+- `player/living-suit.js` is a living item and whoever has it, `ui/effect-box.js` the box on O. What a controlled wearer does happens in their own browser with their own rank, so a suit can't do through them what they may not do.
 - Friends see your shape through presence field `f`, and `w` lists the powers that somebody who copies you may use (`net/sync.js`, `net/peers.js`).
 - `RESERVED_POWERS` in `data/powers.js` lists the powers that are only for headmasters: Gloomroot and Mimic.
 

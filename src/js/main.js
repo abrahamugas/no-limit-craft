@@ -45,8 +45,11 @@ import { stepAbilities } from './player/abilities.js';
 import { isDemon, stepDemons } from './player/demon.js';
 import { stepKeepPowers } from './ui/keep-powers.js';
 import { stepCanceled } from './player/canceled.js';
+import { stepCopies } from './player/copies.js';
+import { stepLivingSuit } from './player/living-suit.js';
+import { drawItems } from './entities/lying-items.js';
 import { stepForm } from './player/form.js';
-import { bodyHeight, eyeHeight } from './player/body.js';
+import { bodyHeight, eyeHeight, wornSuit } from './player/body.js';
 import { showOwnForm, swingLimbs } from './entities/form-model.js';
 import { stepEffects } from './player/effects.js';
 import { drawEffects, drawMarks } from './entities/singularity-look.js';
@@ -224,7 +227,8 @@ function animateFriends(dt) {
 /** The player's own body, as long as they have not changed shape (entities/form-model.js draws shapes). */
 function drawOwnBody(dt) {
   if (!S.me) {
-    S.me = buildPersonModel(P.armor ? SUITS[P.armor].col : '#74b8c9', SUITS[P.armor]);
+    const suit = wornSuit();
+    S.me = buildPersonModel(suit ? suit.col : '#74b8c9', suit);
   }
   wearCrown(S.me, snowcrownLevel() > 0);
   wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
@@ -273,7 +277,7 @@ function placeGameCamera(dt) {
   if (S.me) {
     S.me.visible = showBody && !P.form;
   }
-  showOwnForm(showBody, dt, S.clock);
+  showOwnForm(showBody && !P.wearer, dt, S.clock);
   camera.position.copy(eye);
   animateHand(dt, S.clock);
   camera.updateMatrixWorld();
@@ -315,7 +319,9 @@ function step(dt) {
     stepCanceled();
     stepStorm(dt, own);
     stepGolden(dt);
+    stepLivingSuit(dt);
     stepPlayer(own);
+    stepCopies();
     stepEffects(own);
     stepDemons(dt);
     stepVial();
@@ -352,6 +358,7 @@ function step(dt) {
   clockAround += seen;
   drawCreatures(seen, clockAround);
   animateFriends(dt);
+  drawItems(seen, clockAround);
   stepTeachers(seen, clockAround);
   stepParticles(ownSeen);
   stepBlooms(ownSeen, seen);

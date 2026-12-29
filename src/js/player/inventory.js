@@ -6,7 +6,7 @@
  *     "b:12" block id 12,  "w:sword" weapon,  "a:max" suit,  "m:zombie" creature egg.
  *   P.inv maps item key to amount; P.bar is the nine-slot hotbar of item keys; P.sel is the slot in hand.
  *   In creative and spectator mode items are never used up and amounts are not shown.
- * Exports: itemName, isGoneItem, isInfinite, gainItem, spendItem, wearSuit.
+ * Exports: itemName, isGoneItem, isInfinite, gainItem, spendItem, wearSuit, refreshBody.
  * Careful: item keys are saved with the world (inv, bar, chests), so the format must not change.
  *   gainItem() also selects the slot the item landed in; callers that do not want that restore P.sel.
  */
@@ -76,6 +76,11 @@ export function spendItem(key, amount = 1) {
 /** Put on a suit by key, or take it off with null. The body model is rebuilt on next use. */
 export function wearSuit(suitKey) {
   P.armor = suitKey;
+  refreshBody();
+}
+
+/** What the player wears has changed. */
+export function refreshBody() {
   if (S.me) {
     removeModel(S.me);
   }

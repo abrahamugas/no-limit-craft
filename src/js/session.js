@@ -36,6 +36,7 @@ import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
+import { clearItems } from './entities/lying-items.js';
 import { isGoneItem, wearSuit } from './player/inventory.js';
 import { inventoryToSave } from './player/ice-steal.js';
 import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
@@ -107,6 +108,7 @@ function leavePlace() {
   forgetBroken();
   P.gold = null;
   forgetSnow();
+  clearItems();
   P.caught = 0;
   P.freed = 0;
   P.moss = null;
@@ -152,6 +154,8 @@ export function beginPlaying(world) {
     sel: 0,
     fx: {},
     form: null,
+    worn: null,
+    wearer: null,
     storm: null,
     turned: null,
     still: 0,
@@ -364,7 +368,9 @@ export function saveWorld() {
     custom: W.customs,
     weapons: Object.fromEntries(Object.entries(WEAPONS).filter(([, weapon]) => weapon.custom)),
     inv: inventoryToSave(),
-    bar: P.bar,
+    // A living weapon is no thing of theirs.
+    bar:
+      P.worn && !P.worn.suit && !P.worn.had ? P.bar.map((key) => (key === P.worn.key ? null : key)) : P.bar,
     armor: P.armor,
     powers: P.powers,
     active: P.active,
