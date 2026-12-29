@@ -18,6 +18,15 @@ const MIDDLE = {
   ember: [4163978851, [96, 48], 1],
   flat: [407339303, [96, 48], 1],
 };
+/** The same for the other dimensions, from before they grew on 2026-12-29. */
+const DIMENSIONS = {
+  emberdeep: 135795908,
+  frosthold: 1947368740,
+  skyreach: 4076693727,
+  tidehollow: 647234497,
+  stoneheart: 719015946,
+  umbra: 3055650245,
+};
 
 const results = [];
 function check(name, passed, detail = '') {
@@ -127,6 +136,24 @@ check(
     return !area(s.x - 20, s.z - 20, s.x, s.z).some((b) => b === id('Castle pinkstone')) && !sites.nearestSite('castle', 900, 900);`),
 );
 
+// ---- the other dimensions ----
+const place = (dimension) =>
+  `loadWorld(5, 'isles', null, null, { size: [384, 80], school: 3, grown: true, dimension: '${dimension}' });`;
+for (const [dimension, print] of Object.entries(DIMENSIONS)) {
+  const land = await inPage(`${place(dimension)}
+    const shrine = W.sites.find((site) => site.type === 'shrine');
+    const spot = [size.LAND_TO - 100, size.LAND_FROM + 40];
+    const first = area(spot[0], spot[1], spot[0] + 48, spot[1] + 48);
+    far.forgetFarLand();
+    for (let x = spot[0] + 60; x >= spot[0]; x -= 7) getB(x, 5, spot[1] + 40);
+    const again = area(spot[0], spot[1], spot[0] + 48, spot[1] + 48);
+    return { print: mix(W.vox), wide: size.LAND_TO - size.LAND_FROM, shrine: !!shrine && size.LAND_FROM < 0,
+      solid: first.filter(Boolean).length, same: mix(first) === mix(again) };`);
+  check(`${dimension}: the old land is exactly as it was`, land.print === print, land.print);
+  check(`${dimension}: it is ten times as wide`, land.wide === 1600 && land.shrine, land);
+  check(`${dimension}: there is land far out, the same every time`, land.solid > 5000 && land.same, land);
+}
+
 // ---- playing there ----
 await page.click('#quick');
 await page.click('#modal button:has-text("PowerSchool")');
@@ -184,6 +211,20 @@ check(
   old[0] === 960 && old[1] && old[2] === 40,
   old,
 );
+const trip = await inPage(`runCommand('travel to umbra'); tick(); runCommand('teleport to 700 60 -600'); tick(3);
+  const spot = [703, 60, -600]; setBlocks([[vox.voxelIndex(...spot), id('Gold')]]);
+  for (let i = 0; i < 80; i++) step(0.05);
+  const there = { x: P.p.x, z: P.p.z, y: P.p.y, ground: vox.groundY(P.p.x, P.p.z), drawn: [...chunkMeshes.keys()].filter((k) => k.startsWith('43,')).length };
+  runCommand('go home'); tick(); const home = [W.dimension, size.LAND_TO - size.LAND_FROM];
+  runCommand('travel to umbra'); tick();
+  return { there, home, where: W.dimension, kept: getB(...spot) === id('Gold') };`);
+check(
+  'you can go far out in another dimension',
+  trip.where === 'umbra' && trip.there.x === 700.5 && trip.there.y >= trip.there.ground - 0.1 && trip.there.drawn > 3,
+  trip,
+);
+check('home keeps its own size', trip.home[0] === 'home' && trip.home[1] === 960, trip);
+check('what you build far out in a dimension stays', trip.kept, trip);
 check('nothing went wrong in the page', !game.errors.length, game.errors);
 
 console.log(`\n${results.filter(Boolean).length} of ${results.length} checks passed`);

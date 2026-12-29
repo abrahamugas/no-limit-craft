@@ -5,7 +5,8 @@
 - The new land has about 100 pink castles, 100 giant camps and 150 islands, each with its chests and portals. "Find a castle" with the energy eye points at the nearest one.
 - Pink cats move into a far castle when somebody comes near.
 - The oldest, small worlds grew from 96 to 960 blocks wide, without castles, because their sky is too low.
-- The other dimensions and the picture behind the menu kept their size.
+- The six other [dimensions](dimensions.md) grew the same way on 2026-12-29: 1,600 by 1,600 blocks instead of 160 by 160. They have no castles, camps or islands far out. Their land goes from -720 to 879 in both directions.
+- The picture behind the menu kept its size.
 - "teleport to 1500 40 -900" gets you around. The land goes from -1728 to 2111 in both directions.
 
 **How it works.** The whole land at once would need over 2 gigabytes. So:
