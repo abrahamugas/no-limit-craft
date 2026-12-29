@@ -16,7 +16,7 @@
  *   Every move of every power has a waiting time of its own, so using one power never locks another:
  *   startWait() begins it and moveWait() says how many seconds are left. They are timers in P.fx, named like
  *   "move3:fire", which player/movement.js counts down also while another power is active.
- * Exports: findPower, hasPower, activePower, moveWait, startWait, cyclePower, grantPower,
+ * Exports: findPower, hasPower, hasWorkingPower, activePower, moveWait, startWait, cyclePower, grantPower,
  *   removePowers, setPowerLevel, gainXp, levelUp, isLasting, mainPowers, mayAddPower, hasTooMany,
  *   removeWhole, keepPowers, chooseSchoolPower, changePower, cleanPowers, hugeNews, mayHavePower, withEnergy,
  *   dropForbiddenPowers, returnPowers,
@@ -44,6 +44,7 @@ import {
   xpForNextLevel,
 } from '../data/powers.js';
 import { cleanMoves } from '../data/move-kinds.js';
+import { isCanceled, isEyeCanceled } from '../world/domain-rule.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { takenBy, takenMessage } from './claims.js';
@@ -55,6 +56,9 @@ const same = (a, b) => a.key === b.key && (a.key !== 'own' || a.n.toLowerCase() 
 
 export const findPower = (power) => P.powers.find((owned) => same(owned, power));
 export const hasPower = (key) => P.powers.some((owned) => owned.key === key);
+
+/** Has this power, and it does its work here: not in somebody else's domain. */
+export const hasWorkingPower = (key) => hasPower(key) && !(key === 'eye' ? isEyeCanceled() : isCanceled());
 
 /** The power that Z, X and C use, or null. */
 export function activePower() {

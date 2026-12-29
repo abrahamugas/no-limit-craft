@@ -8,8 +8,9 @@
  */
 import { el } from '../core/utils.js';
 import { P, S } from '../core/state.js';
-import { hasPower } from '../player/abilities.js';
+import { hasPower, hasWorkingPower } from '../player/abilities.js';
 import { findTarget } from '../player/eye.js';
+import { CANCELED } from '../world/domain-rule.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
 import { openInventory } from './inventory-screen.js';
@@ -41,6 +42,10 @@ function look(wish) {
 export function openFinder() {
   if (!hasPower('eye')) {
     openInventory();
+    return;
+  }
+  if (!hasWorkingPower('eye')) {
+    say(CANCELED);
     return;
   }
   const input = el('input', {

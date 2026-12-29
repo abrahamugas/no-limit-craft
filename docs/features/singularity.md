@@ -11,7 +11,7 @@
 
 The wait is longer at lower levels, 126 seconds for Future Sight at level 1.
 
-**Potions for others need a touch.** Somebody else has to be within 30 blocks when you brew it. Then the potion is in your hand for 30 seconds, and the power panel says for whom. Walk into them or punch them and it works, for a minute. After 30 seconds it goes flat. The host checks that you are next to them. Spots and Demons still work at any distance.
+**Potions for others need a touch.** Somebody else has to be within 30 blocks when you brew it. Then the potion is in your hand for 30 seconds, and the power panel says for whom. Walk into them or punch them and it works, for a minute. After 30 seconds it goes flat. The host checks that you are next to them. Spots and Demons still work at any distance, but no spot reaches into or out of a domain.
 
 **Nobody can refuse** a potion or a Demon, not even the headmaster or somebody with the energy eye. Only ghosts (spectators) are left alone. The bad effects can knock somebody out, except in creative mode.
 
@@ -45,6 +45,8 @@ It is saved in the browser and counts in every world. Visitors have it too.
 Guesses the owner has not confirmed: a contract is for one teleport, it starts at Ask me, and it runs out after 30 seconds.
 
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
+
+**Not in a domain.** Nobody can be teleported into, out of or inside a Frost Realm, Plant Domain or Gloom Domain, not even by its maker. That goes for spots, also when the contract was signed before the domain opened, for a potion of home, and for the jump of Future Sight, where hits only miss. In somebody else's domain nothing of Singularity works, like [every other ability](powers.md).
 
 **Future Sight.** The hit misses, you appear right behind the attacker and look at them, and they can't move for 3 seconds. Then you click to hit. Your normal hits hurt other players during those seconds, which they don't do otherwise. It works on creatures, whoever shot something, teachers in a battle and other players. An explosion just misses. With the [energy eye](energy-eye.md) both happen together: you jump, and the slow motion starts in the same moment. Not dodged: the moss trap of [Gloomroot](gloomroot.md), tornadoes, realms that close around you, potions, and poison that is in you already.
 

@@ -398,6 +398,54 @@ await until(host, 'G.world.demons.length === 1');
 await say(host, "end alex's demon");
 check('the headmaster can end somebody’s Demon', await until(alex, '!NET.demons.length'));
 
+// ---- in a domain ----
+await say(host, 'give me gloomroot powers level 10');
+await run(sam, `G.set.contracts = 'always';`);
+await run(alex, `G.set.contracts = 'always'; P.hp = 20;`);
+await stand(alex, 205.5, 205.5);
+await stand(sam, 200.5, 200.5);
+await fill(sam, 'KeyX', { 'mark-name': 'Den' }, 'Mark it');
+await stand(host, 230.5, 240.5);
+const hostUid = await uidOf(host);
+const toggle = () =>
+  host.page.evaluate(async (uid) => {
+    const { toggleRealm } = await import('/js/world/frost-realm.js');
+    toggleRealm({ uid, p: window.__nlc.P.p }, 'gloom');
+  }, hostUid);
+await toggle();
+await until(sam, 'P.caught > 0');
+await until(alex, 'P.caught > 0');
+await clean();
+await run(sam, `for (const name in P.fx) if (name.startsWith('move')) P.fx[name] = 0;`);
+await sam.page.keyboard.press('KeyX');
+check('in a domain a friend\u2019s moves do nothing', await said(sam, '/Only their abilities work/'));
+await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
+await send(sam, { k: 'demon', t: alexUid, v: 1 });
+await send(sam, { k: 'brew', t: samId, l: ['speed'], n: 'speed' });
+await send(sam, { k: 'send', t: alexId, p: [200.5, 61, 200.5], n: 'Den' });
+check('the host stops a teleport from a changed game', await said(sam, '/can.t teleport into, out of/'));
+await pause(800);
+check('nobody was moved', await value(alex, 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) > 3'));
+check(
+  'and it stops their other abilities',
+  (await value(host, '!G.world.demons.length')) && (await value(sam, '!P.effects.speed')),
+);
+await run(host, `P.marks = [{ n: 'Hall', p: [230.5, 61, 230.5], d: W.dimension }];`);
+await say(host, 'give me singularity');
+await clean();
+await run(host, `P.active = P.powers.findIndex((p) => p.key === 'singularity');`);
+await fill(host, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'hall' }, 'Send');
+check('its maker can\u2019t teleport anybody either', await said(host, '/can.t teleport into, out of/'));
+await toggle();
+await until(sam, 'P.caught === 0 && !W.realms.length');
+await until(alex, 'P.caught === 0 && !W.realms.length');
+await run(alex, 'P.hp = 20;');
+await clean();
+await fill(sam, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'den' }, 'Send');
+check('when it is closed everything works again', await until(alex, inDen));
+await say(host, 'take away my powers');
+await stand(alex, 205.5, 205.5);
+
 // ---- and the clock ends one ----
 await pause(400);
 await run(sam, 'P.fx["move3:singularity"] = 0');

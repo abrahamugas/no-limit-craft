@@ -46,6 +46,7 @@ import { burst } from '../entities/particles.js';
 import { findDesign, letterDesign } from '../commands/snow-designs.js';
 import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
+import { isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
@@ -187,6 +188,7 @@ const canPlace = (matter) =>
   activePower()?.key === MATTERS[matter].power &&
   G.mode !== 'spectator' &&
   G.role !== 'visitor' &&
+  !isCanceled() &&
   canBuild();
 
 /** Find a design for the typed words and hold it ready. Tells the player what happens. */

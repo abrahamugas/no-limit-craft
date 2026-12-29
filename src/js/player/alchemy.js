@@ -8,7 +8,8 @@
  *   another player goes through the host, who checks the power (net/alchemy-messages.js):
  *     poundForPlayer()   the fist came up under this player. Their own game takes the damage (bePounded).
  *     mendForPlayer()    a mending circle is there now. Each player's own game heals its player while they stand in it.
- *     gildForPlayer()    starts a wave. stepAlchemy() lets it grow, and whatever it reaches turns to gold.
+ *     gildForPlayer()    starts a wave. stepAlchemy() lets it grow, and whatever it reaches turns to gold. An energy
+ *                        eye's slow motion holds the wave back, and its owner hears of it just before it touches them.
  *   The blocks that C puts back come from world/broken.js and are placed like any other building.
  * Exports: alchemyLevel, drawCircle, makeItem, groundFist, mendingCircle, goldenCircle, poundForPlayer, bePounded, mendForPlayer, startMending,
  *   gildForPlayer, beGilded, stepAlchemy, clearAlchemy, MEND_REACH, GILD_REACH.
@@ -36,12 +37,14 @@ import { GOLD_COLORS, turnToGold } from '../entities/gold.js';
 import { clearFists, showFists } from '../entities/ground-fists.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
-import { activePower, gainXp } from './abilities.js';
+import { activePower, gainXp, hasPower } from './abilities.js';
 import { heal } from './body.js';
+import { ownsPower } from './claims.js';
 import { creatureAhead, creaturesNear, keepGoing, spotAhead } from './casting.js';
 import { hitFoe } from './duel.js';
 import { seeComing } from './eye.js';
 import { turnMeToGold } from './golden.js';
+import { sharedSpeedAt } from './slow-time.js';
 import { hurtPlayer } from './status.js';
 import { aimPlayer, raycastBlock } from './tools.js';
 
@@ -53,6 +56,8 @@ export const MEND_REACH = 8;
 const MEND_SECONDS = 5;
 export const GILD_REACH = 24;
 const GILD_SECONDS = 2;
+/** The energy eye sees the gold coming when it is this many blocks away, a quarter of a second. */
+const GILD_WARNING = 3;
 /** How far up and down the golden circle works. */
 const GILD_HIGH = 14;
 
@@ -326,8 +331,12 @@ export function goldenCircle({ owned }) {
 const inWave = (place, p, r) =>
   Math.hypot(place.x - p.x, place.z - p.z) < r && Math.abs(place.y - p.y) < GILD_HIGH;
 
+const hasEye = (player) =>
+  player.id === NET.me ? hasPower('eye') : ownsPower(NET.others.get(player.id), 'eye');
+
 function stepWave(wave, dt) {
-  wave.age += dt;
+  // Whoever is in the circle is near enough to its middle for their slow motion to reach it.
+  wave.age += dt * sharedSpeedAt(wave.p);
   const { who, p, seen } = wave;
   const r = GILD_REACH * Math.min(1, wave.age / GILD_SECONDS);
   for (const creature of E.mobs) {
@@ -336,7 +345,8 @@ function stepWave(wave, dt) {
     }
   }
   for (const player of everyone()) {
-    if (player.id === who.id || seen.has(player.id) || !inWave(player.p, p, r)) {
+    const near = hasEye(player) ? Math.min(GILD_REACH, r + GILD_WARNING) : r;
+    if (player.id === who.id || seen.has(player.id) || !inWave(player.p, p, near)) {
       continue;
     }
     seen.add(player.id);
@@ -348,7 +358,7 @@ function stepWave(wave, dt) {
   }
 }
 
-/** The golden circle reached the local player. The energy eye gives them time to get out of it. */
+/** The golden circle reached the local player, or is about to. The energy eye gives them time to get out of it. */
 export function beGilded(name, p) {
   if (P.gold || P.turned || G.mode === 'spectator') {
     return;

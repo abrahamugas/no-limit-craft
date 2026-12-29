@@ -47,7 +47,7 @@ import { countHit } from '../player/challenges.js';
 import { say } from '../ui/log.js';
 import { snowDamage } from '../player/snowcrown.js';
 import { hitFactor } from '../player/effects.js';
-import { curseCreature, isDemon } from '../player/demon.js';
+import { curseCreature, isActingDemon } from '../player/demon.js';
 import { BEATS_ALL } from '../data/weapons.js';
 import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
@@ -324,7 +324,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
 
 /** Host: whatever a Demon hits is cursed. uid is the player id of whoever hit it. */
 export function curseIfDemon(uid, creature) {
-  if (isDemon(uid)) {
+  if (isActingDemon(uid)) {
     curseCreature(creature);
   }
 }

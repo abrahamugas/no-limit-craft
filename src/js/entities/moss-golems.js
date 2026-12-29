@@ -15,6 +15,7 @@
  * Careful: host only. Looking for a patch goes through all moss when there is none, so it isn't done
  *   every frame. Moss around a trapped creature doesn't count.
  */
+import { inOthersDomain } from '../world/domain-rule.js';
 import { G, W } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { inWorld, isSolid, voxelIndex, cellOf } from '../world/voxels.js';
@@ -105,8 +106,8 @@ export function stepMossGolems(dt, players) {
     worldOfGrowth = G.world;
     growth = new Map();
   }
-  for (const { id, uid } of W.moss.size ? players : []) {
-    if (!uid || G.world.stillMoss?.includes(uid) || !hasGloomroot(uid)) {
+  for (const { id, uid, p } of W.moss.size ? players : []) {
+    if (!uid || G.world.stillMoss?.includes(uid) || !hasGloomroot(uid) || inOthersDomain(uid, p)) {
       growth.delete(uid);
       continue;
     }

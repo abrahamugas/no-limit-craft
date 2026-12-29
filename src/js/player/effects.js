@@ -24,8 +24,10 @@ import { BLOCKS } from '../data/blocks.js';
 import { BAD, EFFECTS } from '../data/effects.js';
 import { blockAt } from '../entities/physics.js';
 import { burst } from '../entities/particles.js';
+import { NO_TELEPORT, inDomain } from '../world/domain-rule.js';
+import { say } from '../ui/log.js';
 import { heal } from './body.js';
-import { isDemon } from './demon.js';
+import { isActingDemon } from './demon.js';
 import { drainPlayer, goToSpawn } from './status.js';
 import { endRide } from './storm.js';
 
@@ -42,7 +44,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Who did it: effect key -> the end of "You were bonked by ...". */
 let causes = {};
 
-export const hasEffect = (key) => P.effects[key] > 0 || (!!EFFECTS[key].good && isDemon(playerId()));
+export const hasEffect = (key) => P.effects[key] > 0 || (!!EFFECTS[key].good && isActingDemon(playerId()));
 
 export const speedFactor = () => (hasEffect('speed') ? 1.7 : 1) * (hasEffect('slow') ? 0.5 : 1);
 export const jumpFactor = () => (hasEffect('jump') ? 2.2 : 1);
@@ -65,6 +67,10 @@ const AT_ONCE = {
     P.v.y = 22;
   },
   home() {
+    if (inDomain(P.p)) {
+      say(NO_TELEPORT);
+      return;
+    }
     endRide();
     goToSpawn();
   },
@@ -136,4 +142,4 @@ const inWater = () => {
 
 /** What the screen lists, as keys. A Demon has all the good ones anyway. */
 export const shownEffects = () =>
-  Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isDemon(playerId())));
+  Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isActingDemon(playerId())));

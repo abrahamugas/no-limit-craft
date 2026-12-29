@@ -12,6 +12,7 @@
 import { $, el, makeCanvas } from '../core/utils.js';
 import { P, S } from '../core/state.js';
 import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js';
+import { isCanceled } from '../world/domain-rule.js';
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { isSlowByHand, slowText, toggleSlowTime } from '../player/eye.js';
@@ -211,6 +212,7 @@ export function updatePowerHud() {
   }
   const minutes = ({ left }) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const lines = [
+    isCanceled() ? 'Canceled: this is somebody else\u2019s domain.' : '',
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
@@ -230,4 +232,5 @@ export function updatePowerHud() {
     left.textContent = text;
   }
   panel.classList.toggle('danger', !!S.danger);
+  panel.classList.toggle('canceled', isCanceled());
 }
