@@ -20,13 +20,14 @@
  *   meanwhile are `marked` as well, so they had their slow motion when J ends it. Only one first seen in the last
  *   TOO_LATE seconds gets 10 seconds of its own after that.
  *   findTarget() reads what the player typed in the finder (ui/finder.js) and looks through places,
- *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws.
- * Exports: stepEye, isSlowByHand, toggleSlowTime, foresee, seeComing, sidestep, isComing, clearDanger, slowText, findTarget.
+ *   players, chests, creatures and blocks. The result is S.target, which ui/markers.js draws until isFound().
+ * Exports: stepEye, isSlowByHand, toggleSlowTime, foresee, seeComing, sidestep, isComing, clearDanger, slowText,
+ *   findTarget, isFound.
  * Careful: anything new that can hurt a player must go through foresee() or seeComing() in the game of the one who
  *   is hit, or the eye can't see it. Searching blocks looks at the whole loaded world, so do it once per
  *   question only.
  */
-import { cellOf } from '../world/voxels.js';
+import { cellOf, getBlock, isSolid } from '../world/voxels.js';
 import { eachFarPiece } from '../world/far-land.js';
 import { G, P, W, E, S, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -35,7 +36,7 @@ import { ROCKETS } from '../data/rockets.js';
 import { CREATURES } from '../data/creatures.js';
 import { otherPlayers } from '../net/link.js';
 import { nearest, isAngry } from '../entities/creatures.js';
-import { nearestSite } from '../world/sites.js';
+import { nearestSite, siteEdge } from '../world/sites.js';
 import { findBlock, findCreatureKey } from '../commands/parse.js';
 import { floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
@@ -65,6 +66,8 @@ const TOO_LATE = 3;
 /** An attack that would hit at once comes this long after slow motion, and misses if you are this far from where you stood. */
 const COMING_SECONDS = 0.3;
 const DODGE_DISTANCE = 2.5;
+/** What the player looked for is found this many blocks from their eyes, if nothing solid is in between. */
+const FOUND_DISTANCE = 3.5;
 
 let slowLeft = 0;
 let markerLeft = 0;
@@ -424,20 +427,23 @@ function nearestBlock(id) {
 
 const blockTarget = (id, name) => {
   const p = nearestBlock(id);
-  return p && { n: name, p };
+  return p && { n: name, p, block: id };
 };
 
-/** Returns { n name, p position, moving creature or player } or null when this world has none. */
+/**
+ * Returns { n name, p position, moving creature or player } or null when this world has none. With it comes what
+ * isFound() needs: `block` its number, `site` the place, `creature`, or `body` for a player.
+ */
 export function findTarget(wish) {
   const text = wish.toLowerCase();
   const player = otherPlayers().find((other) => text.includes(other.name.toLowerCase()));
   if (player) {
-    return { n: player.name, p: player.p };
+    return { n: player.name, p: player.p, body: true };
   }
   for (const [words, type] of PLACES) {
     const site = words.test(text) && nearestSite(type, P.p.x, P.p.z);
     if (site) {
-      return { n: site.n, p: new THREE.Vector3(site.x, site.y + 2, site.z) };
+      return { n: site.n, p: new THREE.Vector3(site.x, site.y + 2, site.z), site };
     }
   }
   if (/\b(chest|treasure|loot)\b/.test(text)) {
@@ -456,4 +462,37 @@ export function findTarget(wish) {
   }
   const block = findBlock(text);
   return block ? blockTarget(block, BLOCKS[block].n) : null;
+}
+
+/** No solid block between the player's eyes and a spot. The block that the spot itself is in doesn't count. */
+function isInSight(eyes, spot) {
+  const goal = spot.clone().floor();
+  const steps = Math.ceil(eyes.distanceTo(spot) * 8);
+  for (let i = 1; i < steps; i++) {
+    const cell = eyes
+      .clone()
+      .lerp(spot, i / steps)
+      .floor();
+    if (!cell.equals(goal) && isSolid(cell.x, cell.y, cell.z)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Is the search for this target over? It was mined or is gone, or the player has reached it. */
+export function isFound({ p, block, site, creature, body }) {
+  if (site) {
+    return siteEdge(site, P.p.x, P.p.z) <= 0;
+  }
+  if (creature?.gone || (block && getBlock(...p.clone().floor().toArray()) !== block)) {
+    return true;
+  }
+  const size = creature ? creature.t.s * creature.s : 1;
+  const spot = p.clone();
+  // Creatures and players stand on their position, a block is around it.
+  spot.y += creature || body ? 0.75 * size : 0;
+  const eyes = P.p.clone().setY(P.p.y + 1.6);
+  const reach = FOUND_DISTANCE + (creature ? size / 2 : 0);
+  return eyes.distanceTo(spot) < reach && isInSight(eyes, spot);
 }

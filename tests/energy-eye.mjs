@@ -448,6 +448,69 @@ if (part !== 'friends') {
     pops,
   );
 
+  const finding = await run(
+    solo,
+    `const { setBlocks } = await use('world/edits.js');
+   const { voxelIndex } = await use('world/voxels.js');
+   const { BLOCKS, STONE, GOLD, CHEST } = await use('data/blocks.js');
+   const put = (x, y, z, block) => setBlocks([[voxelIndex(x, y, z), block]]);
+   const look = (wish) => {
+     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyI' }));
+     document.querySelector('#find').value = wish;
+     document.querySelector('#find').form.requestSubmit();
+     tick();
+   };
+   const shows = () => !!S.target && !document.querySelector('#mark').hidden;
+   const stand = (x) => { P.p.set(x, 44, 192.5); P.v.set(0, 0, 0); tick(); return shows(); };
+   const result = {};
+   rest();
+   // Gold far away, mined from there, so that only mining can be the reason.
+   put(200, 45, 192, GOLD);
+   look('gold');
+   result.gold = [shows()];
+   put(200, 45, 192, 0); tick();
+   result.gold.push(shows());
+   // The same place with something else in it.
+   put(200, 45, 192, GOLD);
+   look('gold');
+   put(200, 45, 192, STONE); tick();
+   result.swapped = shows();
+   put(200, 45, 192, 0);
+   // A chest behind a wall is not found yet. Beside it, it is.
+   put(200, 45, 192, CHEST);
+   for (const y of [44, 45, 46]) for (const z of [191, 192, 193]) put(199, y, z, STONE);
+   look('chest');
+   result.chest = [shows(), stand(198.3)];
+   for (const y of [44, 45, 46]) for (const z of [191, 192, 193]) put(199, y, z, 0);
+   tick();
+   result.chest.push(shows());
+   put(200, 45, 192, 0);
+   // A place, from outside and inside.
+   arena();
+   look('pink castle');
+   const { x, z, r } = S.target.site || { x: 112, z: 196, r: 38 };
+   result.castle = [shows()];
+   P.p.set(x + r - 2, 60, z); tick();
+   result.castle.push(shows());
+   // A creature that walks up to the player.
+   arena();
+   const pig = spawn('dummy', P.p.x + 9, P.p.y, P.p.z);
+   look('dummy');
+   result.creature = [shows()];
+   pig.p.x = P.p.x + 2; pig.p.y = P.p.y; tick();
+   result.creature.push(shows());
+   S.target = null;
+   rest();
+   return result;`,
+  );
+  const cleared = (seen) => seen[0] && !seen.at(-1);
+  check('the marker of a block goes when it is mined', cleared(finding.gold), finding);
+  check('and when another block is in its place', !finding.swapped, finding);
+  check('that of a chest stays behind a wall', finding.chest[1], finding);
+  check('and goes once you are beside it and see it', cleared(finding.chest), finding);
+  check('that of a place goes when you arrive', cleared(finding.castle), finding);
+  check('that of a creature goes when you are beside it', cleared(finding.creature), finding);
+
   const realm = await run(
     solo,
     `const open = async (away) => {
