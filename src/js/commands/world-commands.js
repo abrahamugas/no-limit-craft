@@ -119,8 +119,8 @@ function transformBlocks(match, origin, isHeadmaster) {
       }
     }
   }
-  placeWithUndo(edits);
-  return `Changed ${edits.length} blocks to ${BLOCKS[toBlock].n}.`;
+  const count = placeWithUndo(edits);
+  return `Changed ${count} blocks to ${BLOCKS[toBlock].n}.`;
 }
 
 export function runWorldCommand(raw, text, speaker) {

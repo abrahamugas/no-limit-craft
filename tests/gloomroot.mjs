@@ -160,15 +160,18 @@ await tick(2);
 check('the maker can break the moss', facing && (await state('W.vox[at(200, 61, 203)]')) === 0, facing);
 await run('W.vox[at(200, 61, 203)] = 3;');
 await hold('KeyC', 4);
-await run('for (const cell of W.moss.values()) cell.o = 42; P.cool = 0;');
+await run(
+  'for (const cell of W.moss.values()) cell.o = 42; P.cool = 0; window.__powers = P.powers; P.powers = P.powers.map((owned) => ({ ...owned, key: "energy" }));',
+);
 const others = await state('mossCount()');
 await key('KeyQ');
 await tick(2);
 check(
-  'nobody else can',
+  'nobody else without the power can',
   (await state('mossy(at(200, 61, 203))')) && /only .* can break/i.test(await said()),
   await said(),
 );
+await run('P.powers = window.__powers;');
 await say('turn the ground into gold');
 await say('undo');
 check(

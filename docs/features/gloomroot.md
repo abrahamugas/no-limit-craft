@@ -9,7 +9,9 @@
 | Z      | Bloomburst: a fan of petals that hurts creatures, and players ten times as much, in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
 | H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again. P inside it tells the moss what to do                                                                                                   |
 
-**Moss.** Only the player who grew it can break it. No tool, bomb or command of anyone else can. Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
+**Who can break it.** Any player with the Gloomroot power can break all Gloomroot: moss that somebody grew, the Gloomroot and Gloomglow of the land, and blocks placed from the Items screen. Whoever grew moss with C can break their own even without the power. Nobody else can, also not the headmaster, and no tool, bomb, golem or command can. Two exceptions: a player caught in a trap can't break it, and in somebody else's domain powers don't work, so there you only break your own.
+
+**Moss.** Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
 **Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it, except the headmaster, for whom it is the way out.
 
@@ -100,7 +102,7 @@ Anything else is tried as a normal command, which needs permission for commands:
 **How it works.**
 
 - `player/gloomroot.js` reads the keys and does the work for any player.
-- `world/moss.js` keeps who grew each piece and what was there before. `world/edits.js` skips those cells, which is what makes them unbreakable.
+- `world/moss.js` keeps who grew each piece and what was there before. `world/edits.js` skips those cells and all other Gloomroot, which is what makes them unbreakable. `mayBreakGloomroot()` in `player/gloomroot.js` says whether the player here may; the host checks a friend's request in `net/messages.js`. `putBack()` in `world/edits.js` is the way around the rule, for undo, the end of a domain and a player who may.
 - `entities/moss-trap.js` builds a trap. `entities/creature-ai.js` holds a trapped creature in place.
 - `ui/ice-box.js`, `commands/ice-orders.js` and `player/ice-actions.js` carry out orders for both the ice and the moss, by the kind of realm. The host checks them in `net/snow-messages.js`.
 - `entities/servants.js` decides who turns and who goes free. `player/corruption.js` is what happens to a player in their own game, `net/moss-messages.js` the messages and `entities/servant-look.js` the moss on them.

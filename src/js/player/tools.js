@@ -14,7 +14,8 @@
  *   potion in your hand that is for them (singularity.js).
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
- *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker.
+ *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker and for
+ *   players with the Gloomroot power, and other Gloomroot only for them.
  * Exports: raycastBlock, aimCreature, aimPlayer, hit, breakBlockAt, use, stepMining, stepHeldButtons.
  * Careful: opening doors is the one thing visitors may do, so it is handled before the rank check and
  *   writes blocks directly with its own "door" network message. Doors are two blocks tall and come in
@@ -36,6 +37,7 @@ import {
   GOLD,
   CRYSTAL,
   NIGHT,
+  isGloomroot,
 } from '../data/blocks.js';
 import { WEAPONS, RAW_SPARKSTONE } from '../data/weapons.js';
 import { SUITS } from '../data/suits.js';
@@ -43,7 +45,7 @@ import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
 import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, readCell } from '../world/voxels.js';
-import { setBlocks } from '../world/edits.js';
+import { putBack, setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
@@ -64,7 +66,7 @@ import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
-import { breakOwnMoss } from './gloomroot.js';
+import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
@@ -271,6 +273,10 @@ export function breakBlockAt(target) {
   if (moss && !breakOwnMoss(target)) {
     return;
   }
+  if (!moss && isGloomroot(block) && !mayBreakGloomroot()) {
+    refuseGloomroot();
+    return;
+  }
   if (block === SPARKSTONE) {
     takeSparkstone(index);
     return;
@@ -288,7 +294,7 @@ export function breakBlockAt(target) {
     }
   }
   if (!moss) {
-    setBlocks(edits, false, true);
+    putBack(edits, false, true);
   }
   burst(
     new THREE.Vector3(target.x + 0.5, target.y + 0.3, target.z + 0.5),
