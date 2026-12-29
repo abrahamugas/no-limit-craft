@@ -3,6 +3,8 @@
  *
  * What: moss that somebody aims at you holds you, and after ROT_SECONDS in it, or in a Gloom Domain, you are their
  *   servant: you see through the eyes of a moss body and can't do anything until it is broken or they let you go.
+ *   Nothing helps against it: no energy eye, Future Sight, Demon, unseen or creative mode, and being knocked out
+ *   doesn't start the time again. Only the headmaster never turns, and ghosts (spectators) are never held.
  * How: this is the side of the player it happens to, and entities/servants.js is the host's side.
  *     P.moss    null, or { cell, trap, pin, name } of the cage that holds you
  *     P.rot     seconds the moss has been working on you
@@ -10,10 +12,11 @@
  *   While P.turned is set the player's position follows the body, playerIsTarget() is false, and friends see
  *   a spectator (net/sync.js), so nothing aims at you. player/input.js and commands/run.js stop your actions.
  * Exports: beSnared, beMossed, beTurned, beFree, stepCorruption, mossGrowth.
+ *   The seconds go by the clock, because a frame counts for at most 0.05 seconds: on a slow computer it took longer.
  * Careful: health and being caught are always worked out in the player's own game, so this is too. The host still
  *   checks that moss holds you before it makes a body.
  */
-import { E, G, P, W, NET, playerIsTarget } from '../core/state.js';
+import { E, G, P, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { netSend } from '../net/link.js';
 import { burst } from '../entities/particles.js';
@@ -22,7 +25,7 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { breakForm } from './form.js';
 import { releaseInput } from './input.js';
-import { seeComing } from './eye.js';
+import { beCursed, isDemonNamed } from './demon.js';
 import { caughtKind } from './snowcrown.js';
 import { goToSpawn, unstickPlayer } from './status.js';
 import { clearStorm } from './storm.js';
@@ -34,19 +37,19 @@ const CAGE_GRACE = 5;
 const BODY_GRACE = 8;
 const REST_SECONDS = 15;
 
-/** Moss is about to close around you. The energy eye gives you a moment to get away. */
+/** Moss touches you, and closes around you where you are now. This doesn't ask player/eye.js: nobody can dodge it. */
 export function beSnared(name) {
-  seeComing(name, () => {
-    // Also in creative mode: moss holds everybody but ghosts and statues.
-    if (G.mode === 'spectator' || P.gold || P.turned || P.moss) {
-      return;
-    }
-    if (NET.client) {
-      netSend({ k: 'snared' });
-    } else {
-      holdPlayer(NET.me, P.p);
-    }
-  });
+  if (G.mode === 'spectator' || P.turned || P.moss) {
+    return;
+  }
+  if (isDemonNamed(name)) {
+    beCursed(name);
+  }
+  if (NET.client) {
+    netSend({ k: 'snared' });
+  } else {
+    holdPlayer(NET.me, P.p);
+  }
 }
 
 /** The cage has grown. */
@@ -68,6 +71,7 @@ export function beTurned(id, name) {
   P.caught = 0;
   P.rot = 0;
   P.fx.core = 0;
+  P.gold = null;
   P.fly = false;
   clearStorm();
   if (P.form) {
@@ -132,8 +136,12 @@ function stepTurned(dt) {
 }
 
 let asked = 0;
+let lastStep = 0;
 
 export function stepCorruption(dt) {
+  const now = performance.now();
+  const passed = Math.max(dt, Math.min(2, (now - lastStep) / 1000));
+  lastStep = now;
   if (P.turned) {
     stepTurned(dt);
     return;
@@ -141,17 +149,16 @@ export function stepCorruption(dt) {
   if (P.moss) {
     stepHeld(dt);
   }
-  const domain = P.caught && caughtKind() === 'gloom' && !(P.fx.breath > 0);
-  const works = (P.moss || domain) && playerIsTarget() && !(P.gold > 0) && G.role !== 'headmaster';
-  if (!works) {
+  const isHeld = P.moss || (P.caught && caughtKind() === 'gloom');
+  if (!isHeld || G.mode === 'spectator' || G.role === 'headmaster') {
     P.rot = Math.max(0, (P.rot || 0) - dt * 2);
     return;
   }
   if (!P.rot) {
     say(`Moss creeps over you. In ${ROT_SECONDS} seconds you are a servant.`);
   }
-  P.rot = (P.rot || 0) + dt;
-  asked -= dt;
+  P.rot = (P.rot || 0) + passed;
+  asked -= passed;
   if (P.rot >= ROT_SECONDS && asked <= 0) {
     asked = 2;
     if (NET.client) {

@@ -58,6 +58,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye                |
 | `npm run test:singularity`   | Potions, marks, Future Sight, Demons and their class, alone and with friends       |
 | `npm run test:strong`        | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands       |
+| `npm run test:turns`         | Gloomroot turns everybody into a servant, whatever helps them otherwise            |
 | `npm run test:alchemy`       | Making things out of the ground, fists, mending and gold, alone and with friends   |
 | `npm run test:mimic`         | Every kind of shape, what it can do, changing back, who may have it                |
 | `npm run test:school`        | The big school, every class and teacher, battles, older worlds                     |

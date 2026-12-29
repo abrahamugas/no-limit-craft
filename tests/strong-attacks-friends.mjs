@@ -159,7 +159,10 @@ await there(host, "G.mode = 'creative'");
 await until(friend, "other.mode === 'creative'");
 check('and in creative mode', await trap(70, 15), await said(friend));
 await pause(11000);
-check('where they don\u2019t turn', await value(host, '!!P.moss && !P.turned'));
+check(
+  'where a headmaster doesn\u2019t turn',
+  await value(host, "!!P.moss && !P.turned && G.role === 'headmaster'"),
+);
 await tell(friend, 'clear my moss');
 await until(host, '!P.moss');
 await there(host, "G.mode = 'survival'");

@@ -205,8 +205,7 @@ function iceMe(name, action, spot, kind) {
     swallow: 'swallowed you and spat you out',
   };
   const { word, flakes } = matterOf(kind);
-  const helpless = action === 'corrupt' || action === 'drain';
-  if (helpless && !playerIsTarget()) {
+  if (action === 'drain' && !playerIsTarget()) {
     return;
   }
   if (action === 'grab') {
@@ -220,7 +219,6 @@ function iceMe(name, action, spot, kind) {
   } else if (action === 'corrupt') {
     // The rest is the same as after ten seconds in the moss, see player/corruption.js.
     P.rot = ROT_SECONDS;
-    P.fx.breath = 0;
   } else if (action === 'throw') {
     P.v.y = 17;
   } else if (action === 'push') {
