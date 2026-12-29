@@ -29,7 +29,7 @@ import { moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
 import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
-import { hasPower } from './abilities.js';
+import { hasWorkingPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
 import { hasEffect, jumpFactor, speedFactor } from './effects.js';
 import { isHeld } from './slow-time.js';
@@ -60,7 +60,7 @@ function takeBitesAndHeal(dt) {
     }
   }
   // Snowcrown has its own healing (player/snowcrown.js), and nobody heals while cold takes their health.
-  if ((P.hp < 20 || P.form) && !(P.fx.red > -4) && !(P.fx.drained > 0) && !hasPower('snowcrown')) {
+  if ((P.hp < 20 || P.form) && !(P.fx.red > -4) && !(P.fx.drained > 0) && !hasWorkingPower('snowcrown')) {
     heal(dt * 0.5);
   }
 }
@@ -107,7 +107,7 @@ export function stepPlayer(dt) {
     frostRush().speed *
     frostSlow() *
     speedFactor() *
-    (hasPower('speed') || timers.surge > 0 ? 1.9 : 1) *
+    (hasWorkingPower('speed') || timers.surge > 0 ? 1.9 : 1) *
     (suit.sp || 1) *
     (touched.has('speed') ? 2.3 : 1);
   if (touched.has('goo')) {
@@ -159,7 +159,7 @@ export function stepPlayer(dt) {
           P.jump *
             frostRush().jump *
             jumpFactor() *
-            (hasPower('jump') ? 2.2 : 1) *
+            (hasWorkingPower('jump') ? 2.2 : 1) *
             (suit.jump ? suit.jump * 1.4 : 1),
         );
     }

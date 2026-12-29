@@ -27,6 +27,7 @@ import { digCrater } from '../world/craters.js';
 import { drawHud } from '../ui/hud.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 import { say } from '../ui/log.js';
+import { inOthersDomain, isCanceled } from '../world/domain-rule.js';
 import { activePower, gainXp } from './abilities.js';
 import { eyeHeight } from './body.js';
 import { creaturesNear, makeCast } from './casting.js';
@@ -56,7 +57,8 @@ const ownFists = () => {
 export const rocketLevel = () => ownFists()?.level || 0;
 
 /** Which kind is loaded, 0 to 2, or -1 while the fists are down. */
-export const rocketSlot = () => (P.fists && P.fists.sel === P.sel && ownFists() ? P.fists.slot : -1);
+export const rocketSlot = () =>
+  P.fists && P.fists.sel === P.sel && !isCanceled() && ownFists() ? P.fists.slot : -1;
 
 /** Z, X and C. Returns an empty message, so that loading costs no time and earns nothing. */
 export function loadRocket({ move }) {
@@ -162,6 +164,9 @@ function hurtMe(shooter, power, rocket, p) {
 function mayShoot(friend, type) {
   const level = friend.rockets;
   if (!level || (type === 'giant' && level < MAX_LEVEL) || friend.mode === 'spectator') {
+    return false;
+  }
+  if (inOthersDomain(friend.uid, friend.p)) {
     return false;
   }
   // The headmaster can have a power that somebody else has too.

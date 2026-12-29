@@ -39,7 +39,8 @@ import { nearestSite } from '../world/sites.js';
 import { findBlock, findCreatureKey } from '../commands/parse.js';
 import { floatWord } from '../entities/particles.js';
 import { say } from '../ui/log.js';
-import { hasPower } from './abilities.js';
+import { CANCELED, isCanceled } from '../world/domain-rule.js';
+import { hasPower, hasWorkingPower } from './abilities.js';
 import { beCursed, isDemonNamed } from './demon.js';
 import { duelDanger } from './duel.js';
 import { dodgeHit } from './future-sight.js';
@@ -97,7 +98,7 @@ export function clearDanger() {
   setOwnSlow(false);
 }
 
-const canSee = () => hasPower('eye') && G.on && G.mode !== 'spectator';
+const canSee = () => hasWorkingPower('eye') && G.on && G.mode !== 'spectator';
 
 const isSlowNow = () => byHand || slowLeft > 0;
 
@@ -301,6 +302,10 @@ export function stepEye(dt) {
     setOwnSlow(false);
     return;
   }
+  if (byHand && isCanceled()) {
+    // Only the eye's own warning is left in somebody else's domain, so that they can still get out.
+    endSlowTime();
+  }
   clock += dt;
   if (slowLeft > 0) {
     slowLeft = Math.max(0, slowLeft - dt);
@@ -358,6 +363,10 @@ function endSlowTime() {
 
 /** J: slows down time at once, and ends that when pressed again. During the eye's own slow motion it makes that last. */
 export function toggleSlowTime() {
+  if (!byHand && isCanceled() && hasPower('eye')) {
+    say(CANCELED);
+    return;
+  }
   if (!canSee()) {
     return;
   }

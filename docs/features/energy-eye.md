@@ -8,7 +8,7 @@
   - **Rockets** of [Rocket Fists](rocket-fists.md), friends' **party rockets** and other **explosions** (bombs too): get out of their reach and they miss.
   - **Teachers in a battle,** when they mark a place, throw something or send a wave.
   - **Other players:** a hit, bursting golems, Snowcrown's freeze, poison ivy, the ice of a Frost Realm, the plants of a Plant Domain and Stormcaller's lightning only reach you after the slow motion. Get 2.5 blocks away in that time and they miss.
-  - **A Frost Realm or Plant Domain** warns before it catches you. They reach 156 blocks, so you only get out if you were near its edge or are fast.
+  - **A Frost Realm or Plant Domain** warns before it catches you. They reach 156 blocks, so you only get out if you were near its edge or are fast. Once it has caught you the eye is [canceled](powers.md) with your other abilities, and J does nothing in there from the start.
   - **Tornadoes** of [Stormcaller](storm.md): you see them early, and roots hold you to the ground until they have passed.
 - **With Future Sight** of [Singularity](singularity.md) you jump behind the attacker and time slows down in the same moment.
 - **Against [Alchemy](alchemy.md)** it warns of fists out of the ground. The golden circle slows down too, just before it touches you or when you press J, so you can walk out of it.

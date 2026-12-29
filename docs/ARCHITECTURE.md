@@ -49,6 +49,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:servants`      | Creatures and players that turn into servants, alone and with a friend             |
 | `npm run test:moss-orders`   | P in the Gloom Domain, alone and with a friend                                     |
 | `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains         |
+| `npm run test:domain-rule`   | In a domain only its maker's abilities work, and Singularity can't teleport        |
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                                |
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |
@@ -143,6 +144,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
 | `far-land.js`        | Makes and keeps the land around the middle of a world in pieces, when somebody comes near.                                                                        |
 | `frost-realm.js`     | Opens and closes Frost Realms, plant domains and Gloom Domains, grows what stands in their middle, and holds, slows and drains the creatures inside.              |
+| `domain-rule.js`     | The rule of every domain: only its maker's abilities work inside, and nobody is teleported by Singularity.                                                        |
 | `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |
 | `gloom-plan.js`      | What grows in the middle of a Gloom Domain: claw roots, standing stones and a glowing cairn.                                                                      |
 | `graphics.js`        | SetGraphics(0) is the blocky pixel look, setGraphics(1) the smoother "storybook realistic" look.                                                                  |
@@ -234,6 +236,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `body.js`             | The size, suit and healing of the body the player has right now, their own or a shape.                                                                                                                         |
 | `casting.js`          | Aiming, finding creatures and keeping a power move going.                                                                                                                                                      |
 | `challenge-places.js` | Where the dummies, rings and targets of a challenge go, around the school or in a classroom.                                                                                                                   |
+| `canceled.js`         | Ends running abilities when the player gets into somebody else's domain.                                                                                                                                       |
 | `challenges.js`       | Four timed tests at the school. Passing one raises your power by a level.                                                                                                                                      |
 | `claims.js`           | One player per power: who has which power in this world.                                                                                                                                                       |
 | `contracts.js`        | Teleport contracts: who has to sign before Singularity sends them somewhere, and the setting for it.                                                                                                           |

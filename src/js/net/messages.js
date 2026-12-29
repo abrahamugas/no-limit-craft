@@ -82,9 +82,11 @@ import { beStruck, beThorny, showRootbursts, strikeForPlayer } from '../player/g
 import { LOOK_TYPES, showLook } from '../entities/power-looks.js';
 import { raiseForFriend } from '../world/temp-blocks.js';
 import { applyMossRows, breakMoss, clearMoss, flushMoss, sendMossTo } from '../world/moss.js';
-import { sendRealms } from '../world/frost-realm.js';
+import { inOthersDomain } from '../world/domain-rule.js';
+import { realmOf, sendRealms } from '../world/frost-realm.js';
 import { gainItem } from '../player/inventory.js';
 import {
+  LETS_GO,
   TRAP_REACH,
   growForPlayer,
   raiseForPlayer,
@@ -468,8 +470,28 @@ const hardestHit = (from) => {
   return crown ? 70 : effects.includes('strength') || isDemon(uid) ? 45 : 25;
 };
 
+/** What only a power asks for. */
+const ABILITY_REQUESTS = [
+  ...['hits', 'rise', 'herbs', 'core', 'ice', 'steal', 'brew', 'foresaw', 'pound', 'mend', 'gild'],
+  ...['twist', 'zap', 'dread', 'smite', 'hands', 'handtask', 'grow', 'task'],
+];
+
+/** Host: an ability of somebody who is in another player's domain. Closing, ending and letting go always work. */
+function isCanceledRequest(from, { k, c, v }) {
+  const sender = NET.others.get(from);
+  const isAbility =
+    ABILITY_REQUESTS.includes(k) ||
+    (k === 'realm' && !realmOf(sender?.uid)) ||
+    (k === 'demon' && !!v) ||
+    (['raise', 'handorder'].includes(k) && !LETS_GO.includes(c));
+  return isAbility && !!sender && inOthersDomain(sender.uid, sender.p);
+}
+
 /** Host: requests from a client who is at least a member. */
 function handleClientRequest(from, message, role) {
+  if (isCanceledRequest(from, message)) {
+    return;
+  }
   if (message.k === 'hit') {
     const creature = E.mobs.find((candidate) => candidate.id === message.i);
     if (creature && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
