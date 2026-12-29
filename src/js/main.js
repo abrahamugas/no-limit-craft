@@ -357,7 +357,7 @@ function step(dt) {
   stepRootbursts(ownSeen);
   stepLooks(ownSeen, seen);
   stepSprouts(seen);
-  stepCircles(seen);
+  stepCircles(dt);
   stepFists(seen);
   drawRealms(dt);
   drawStorms(seen);
