@@ -1,8 +1,8 @@
 /*
  * Building in snow: the Z move of the Snowcrown power.
  *
- * What: Z opens a box to type anything, a see-through picture of it then follows the crosshair, and a right
- *   click starts it building itself out of snow, layer by layer. "melt my snow" takes your builds away.
+ * What: Z opens a box to type anything and choose its size, a see-through picture of it then follows the crosshair,
+ *   and a punch (or a right click) starts it building itself out of snow, layer by layer. "melt my snow" takes your builds away.
  * How: planSnow(text) finds a design: the game's own (commands/snow-designs.js) when it is exactly what the
  *   words ask for, otherwise one from Claude (commands/snow-ai.js), otherwise the nearest own design, and
  *   as a last resort the words in snow letters. stepSnow() moves the picture and, while something is being
@@ -14,19 +14,25 @@
  *   Alchemy makes things out of the ground (Z). payWith() in player/alchemy-ground.js finds the blocks for it around
  *   the place, and taking those away is part of the same build, so undoing it fills the hole again. The words for a
  *   real weapon or suit go to makeItem() in player/alchemy.js instead.
- *   buildHere() starts a build at once in front of the player, for orders in a Frost Realm or Gloom Domain.
- * Exports: planSnow, placeSnow, buildHere, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, meltSnow.
+ *   holdDesign() shows a design that is already there, for orders in a Frost Realm or Gloom Domain.
+ *   A size is a factor, see commands/build-size.js. fitted() makes a design as big as wanted, or as big as the sky
+ *   allows. Something bigger than normal always stands in front of the player, never around them.
+ * Exports: planSnow, fitted, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
  */
+import { WORLD_Y } from '../core/constants.js';
 import { G, P, S, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
+import { clamp } from '../core/utils.js';
 import {
   BLOCKS,
   CHEST,
   isGloomroot,
+  PACKEDSNOW,
+  SNOWBRICK,
   BERRYSNOW,
   SNOWGLASS,
   SNOWLAMP,
@@ -44,7 +50,8 @@ import { everyone } from '../net/link.js';
 import { putBack, setBlocks, rememberForUndo } from '../world/edits.js';
 import { cubeGeometry } from '../entities/models.js';
 import { burst } from '../entities/particles.js';
-import { findDesign, letterDesign } from '../commands/snow-designs.js';
+import { cellKey, largest, sizedName, sizeFrom, stripSize } from '../commands/build-size.js';
+import { findDesign, letterDesign, resizeDesign } from '../commands/snow-designs.js';
 import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { isCanceled } from '../world/domain-rule.js';
@@ -52,11 +59,15 @@ import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
 import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
-import { buttonsDown } from './input.js';
+import { buttonsDown, keysDown } from './input.js';
 import { raycastBlock } from './tools.js';
 
 const REACH = 70;
 const STEP_SECONDS = 0.1;
+/** Blocks placed in one step, so that friends' games and the drawing keep up with something colossal. */
+const MOST_PER_STEP = 500;
+/** Blocks between you and something bigger than normal: half its size, within these, so that you see all of it. */
+const CLEAR = [3, 30];
 /** A design for alchemy: the names don't speak of snow, and windows are holes, because the ground has no glass. */
 const outOfGround = (design) =>
   design && {
@@ -71,7 +82,7 @@ const MATTERS = {
     power: 'snowcrown',
     key: 'Z',
     flakes: ['#ffffff', '#eef0f2', '#e9c6cf'],
-    find: (words) => findDesign(words),
+    find: (words, scale) => findDesign(words, scale),
     letters: (words) => letterDesign(words),
     dreaming: 'in snow',
     busy: 'Your snow is still building',
@@ -83,7 +94,7 @@ const MATTERS = {
     power: 'plant',
     key: 'X',
     flakes: ['#4c7a34', '#7fae3c', '#cf6f93'],
-    find: (words) => findPlantDesign(words),
+    find: (words, scale) => findPlantDesign(words, scale),
     letters: (words) => plantLetters(words),
     dreaming: 'in plants',
     busy: 'Your plants are still growing',
@@ -91,7 +102,7 @@ const MATTERS = {
     gone: 'Your plants have gone back into the ground, and everything is as it was.',
     none: 'You have no plant builds here.',
   },
-  // Only by order in a Gloom Domain, see buildHere().
+  // Only by order in a Gloom Domain, see holdDesign().
   moss: {
     power: 'gloomroot',
     flakes: ['#7f8f35', '#a9b53c', '#ffb84a'],
@@ -105,7 +116,7 @@ const MATTERS = {
     key: 'Z',
     flakes: ['#e0a83a', '#fff0b8', '#8a6a4a'],
     ghost: '#e2b765',
-    find: (words) => outOfGround(findDesign(words)),
+    find: (words, scale) => outOfGround(findDesign(words, scale)),
     letters: (words) => outOfGround(letterDesign(words)),
     dreaming: 'out of the ground',
     busy: 'Your circle is still at work',
@@ -115,7 +126,7 @@ const MATTERS = {
   },
 };
 
-/** The design waiting for a place: { name, cells, mesh }. */
+/** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm its id, if it is for one }. */
 let plan = null;
 /** The build going on: { name, cells left [index, block], perStep, timer, record, owned }. */
 let job = null;
@@ -124,8 +135,12 @@ let builds = [];
 /** Goes up with every new wish and world, so that a late answer from Claude is ignored. */
 let wish = 0;
 
-const ghostMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false });
+/** Drawn after ghostDepth, so that only the nearest side of the picture shows and not everything behind it on top. */
+const ghostMaterial = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.72, depthWrite: false });
+const ghostDepth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false });
 const GHOST_COLORS = {
+  [PACKEDSNOW]: '#b9c6d6',
+  [SNOWBRICK]: '#dbe4ee',
   [BERRYSNOW]: '#c9607a',
   [SNOWGLASS]: '#a9d6cc',
   [SNOWLAMP]: '#ffcf80',
@@ -140,6 +155,7 @@ const GHOST_COLORS = {
 function dropPlan() {
   if (plan) {
     scene.remove(plan.mesh);
+    plan.mesh.children[0].dispose();
     plan.mesh.dispose();
     plan = null;
   }
@@ -147,7 +163,7 @@ function dropPlan() {
 
 /** The picture of a design: only blocks with a free side, because the others can't be seen. */
 function ghostOf(cells, plain = '#ffffff') {
-  const filled = new Set(cells.filter(([, , , block]) => block).map((cell) => cell.slice(0, 3).join()));
+  const filled = new Set(cells.filter(([, , , block]) => block).map(([x, y, z]) => cellKey(x, y, z)));
   const sides = [
     [1, 0, 0],
     [-1, 0, 0],
@@ -157,16 +173,25 @@ function ghostOf(cells, plain = '#ffffff') {
     [0, 0, -1],
   ];
   const shown = cells.filter(
-    ([x, y, z, block]) => block && sides.some(([dx, dy, dz]) => !filled.has([x + dx, y + dy, z + dz].join())),
+    ([x, y, z, block]) => block && sides.some(([dx, dy, dz]) => !filled.has(cellKey(x + dx, y + dy, z + dz))),
   );
   const mesh = new THREE.InstancedMesh(cubeGeometry, ghostMaterial, shown.length);
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   shown.forEach(([x, y, z, block], i) => {
-    mesh.setMatrixAt(i, matrix.makeScale(0.94, 0.94, 0.94).setPosition(x, y + 0.5, z));
+    mesh.setMatrixAt(i, matrix.makeScale(0.97, 0.97, 0.97).setPosition(x, y + 0.5, z));
     mesh.setColorAt(i, color.set(GHOST_COLORS[block] || plain));
   });
-  mesh.frustumCulled = false;
+  const depth = new THREE.InstancedMesh(cubeGeometry, ghostDepth, shown.length);
+  depth.instanceMatrix = mesh.instanceMatrix;
+  mesh.add(depth);
+  for (const [part, turn] of [
+    [depth, 1],
+    [mesh, 2],
+  ]) {
+    part.frustumCulled = false;
+    part.renderOrder = turn;
+  }
   mesh.visible = false;
   scene.add(mesh);
   return mesh;
@@ -185,6 +210,34 @@ function aimedCell() {
   return target && [target.x + target.n[0], target.y + target.n[1], target.z + target.n[2]];
 }
 
+/** The ground at a column near height y, unless that is much higher or lower. */
+function standOn(x, y, z) {
+  for (let step = 0; step < 6 && isSolid(x, y, z); step++, y++);
+  for (let step = 0; step < 6 && !isSolid(x, y - 1, z); step++, y--);
+  return [x, y, z];
+}
+
+/**
+ * Where the waiting design would stand, or null. Something big is moved away until you are in front of it. While you look
+ * up at the sky it stays where it was, so that you can see its top.
+ */
+function spotForPlan() {
+  const spot = aimedCell();
+  const [forwardX, forwardZ] = facing();
+  const way = `${forwardX} ${forwardZ}`;
+  if (!spot) {
+    return plan.last?.way === way ? plan.last.spot : null;
+  }
+  const ahead = (spot[0] + 0.5 - P.p.x) * forwardX + (spot[2] + 0.5 - P.p.z) * forwardZ;
+  const missing = plan.scale > 1 ? Math.ceil(plan.clear - plan.front - ahead) : 0;
+  const stands =
+    missing > 0 ? standOn(spot[0] + forwardX * missing, spot[1], spot[2] + forwardZ * missing) : spot;
+  plan.last = { spot: stands, way };
+  return stands;
+}
+
+const realmOfPlan = () => W.realms.find((realm) => realm.id === plan.realm);
+
 const canPlace = (matter) =>
   activePower()?.key === MATTERS[matter].power &&
   G.mode !== 'spectator' &&
@@ -192,37 +245,86 @@ const canPlace = (matter) =>
   !isCanceled() &&
   canBuild();
 
-/** Find a design for the typed words and hold it ready. Tells the player what happens. */
-export async function planSnow(text, matter = 'snow') {
-  const { find, letters, dreaming, key } = MATTERS[matter];
-  const words = text.replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (!words) {
+/** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
+export function fitted(make, wanted) {
+  const { made, scale } = largest(wanted, WORLD_Y - Math.floor(P.p.y + 0.1), make);
+  return { design: made?.cells ? made : null, scale };
+}
+
+/**
+ * Show a design where the player looks until they punch. `wanted` is the size they asked for and `scale` the one it
+ * has. `realm` keeps it inside a Frost Realm or Gloom Domain.
+ */
+export function holdDesign(design, { matter, words, wanted, scale, realm }) {
+  dropPlan();
+  if (!canPlace(matter)) {
+    say('You can\u2019t build here.');
     return;
   }
+  let [left, right, front, top] = [Infinity, -Infinity, Infinity, 0];
+  for (const [x, y, z, block] of design.cells) {
+    if (block) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      front = Math.min(front, z);
+      top = Math.max(top, y + 1);
+    }
+  }
+  const name = sizedName(design.name, scale);
+  const clear = clamp(Math.max(right - left, top) / 2, ...CLEAR);
+  const mesh = ghostOf(design.cells, MATTERS[matter].ghost);
+  plan = { name, cells: design.cells, matter, mesh, front, clear, words, scale: wanted, realm: realm?.id };
+  const limit = scale < wanted ? ' That is as big as it can get here.' : '';
+  const change = realm ? 'To change it, just ask again.' : `Press ${MATTERS[matter].key} to change it.`;
+  say(
+    `${name} is ready, ${right - left + 1} blocks wide and ${top} high.${limit} Look where you want it, then punch to build it. ${change}`,
+  );
+}
+
+/** What waits for a punch: { words, scale } of that matter, or null. */
+export const waitingDesign = (matter) => (plan?.matter === matter && plan.words ? plan : null);
+
+/** The player doesn't like it. */
+export function dropDesign() {
+  dropPlan();
+  say('It is gone. Nothing was built.');
+}
+
+/** Find a design for the typed words and hold it ready. Tells the player what happens. `size` counts unless the words name one. */
+export async function planSnow(text, matter = 'snow', size = 1) {
+  const { find, letters, dreaming } = MATTERS[matter];
+  const typed = text.replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!typed) {
+    return;
+  }
+  const wanted = sizeFrom(typed) || size;
+  // Only "giant" and nothing else is written in letters.
+  const words = stripSize(typed) || typed;
   const mine = ++wish;
   dropPlan();
-  const item = matter === 'alchemy' && realItem(words);
+  const item = matter === 'alchemy' && wanted === 1 && realItem(words);
   if (item) {
     say(makeItem(item));
     return;
   }
-  const own = find(words);
-  let design = own?.exact && own.cells ? own : null;
-  if (!design && canAskForSnow()) {
+  const own = find(typed, 1);
+  let make = own?.exact && own.cells ? (scale) => find(typed, scale) : null;
+  if (!make && canAskForSnow()) {
     say(`Dreaming up \u201c${words}\u201d ${dreaming}\u2026`);
-    design = await askForSnow(words, matter);
-    design = matter === 'alchemy' ? outOfGround(design) : design;
+    let dreamed = await askForSnow(words, matter);
+    dreamed = matter === 'alchemy' ? outOfGround(dreamed) : dreamed;
     if (mine !== wish || !canPlace(matter)) {
       return;
     }
+    make = dreamed && ((scale) => resizeDesign(dreamed, scale));
   }
-  design = design || (own?.cells ? own : null) || letters(words);
+  make ||= own?.cells ? (scale) => find(typed, scale) : (scale) => resizeDesign(letters(words), scale);
+  const { design, scale } = fitted(make, wanted);
   if (!design) {
     say('Type something with letters in it, like: castle');
     return;
   }
-  plan = { ...design, matter, mesh: ghostOf(design.cells, MATTERS[matter].ghost) };
-  say(`${design.name} is ready. Right-click where you want it. Press ${key} to type something else.`);
+  holdDesign(design, { matter, words, wanted, scale });
 }
 
 /** Blocks that a build leaves alone. */
@@ -232,7 +334,7 @@ function isProtected(index) {
   return W.moss.has(index) || isGloomroot(id) || id === CHEST || !!block?.door || !!block?.act;
 }
 
-/** Right click. Returns true when a design was waiting, so that nothing else is placed. */
+/** A punch or a right click. Returns true when a design was waiting, so that nothing else is placed. */
 export function placeSnow() {
   if (!plan) {
     return false;
@@ -241,18 +343,21 @@ export function placeSnow() {
     dropPlan();
     return false;
   }
-  // Holding the button must not go on to place the block in your hand.
+  const realm = plan.realm === undefined ? null : realmOfPlan();
+  // Holding the button must not go on to break something or to place the block in your hand.
+  delete buttonsDown[0];
   delete buttonsDown[2];
+  delete keysDown.KeyQ;
   if (job) {
     say(`${MATTERS[job.matter].busy}. Wait until it is finished.`);
     return true;
   }
-  const spot = aimedCell();
+  const spot = spotForPlan();
   if (!spot) {
-    say('Look at the ground or a wall, then right-click.');
+    say('Look at the ground or a wall, then punch.');
     return true;
   }
-  const problem = startBuild(plan, spot, () => true);
+  const problem = startBuild(plan, spot, realm ? insideOf(realm) : () => true);
   if (problem) {
     say(problem);
     return true;
@@ -292,7 +397,7 @@ function startBuild(design, spot, mayFill) {
     name: design.name,
     matter: record.matter,
     cells,
-    perStep: Math.max(6, Math.ceil(cells.length / (100 - owned.level * 6))),
+    perStep: Math.min(MOST_PER_STEP, Math.max(6, Math.ceil(cells.length / (100 - owned.level * 6)))),
     timer: 0,
     owned,
   };
@@ -330,33 +435,11 @@ function payFor(cells, spot) {
   return mixed;
 }
 
-/** Build in front of the player, only in free cells inside `realm`. Returns the message to show. */
-export function buildHere(design, realm) {
-  const matter = design.matter || 'snow';
-  if (!canPlace(matter)) {
-    return 'You can\u2019t build here.';
-  }
-  if (job) {
-    return `${job.matter === 'snow' ? 'The ice is still building' : MATTERS[job.matter].busy}. Wait until it is finished.`;
-  }
-  const [forwardX, forwardZ] = facing();
-  const nearest = Math.min(...design.cells.map(([, , z]) => z));
-  const ahead = 4 - nearest;
-  const x = Math.floor(P.p.x) + forwardX * ahead;
-  const z = Math.floor(P.p.z) + forwardZ * ahead;
-  // Stand it on the ground there, unless that is much higher or lower than the player.
-  let y = Math.floor(P.p.y + 0.1);
-  for (let step = 0; step < 6 && isSolid(x, y, z); step++, y++);
-  for (let step = 0; step < 6 && !isSolid(x, y - 1, z); step++, y--);
-  const inside = (cell, index) =>
-    realm.p.distanceTo(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) < realm.r - 0.5 &&
-    !isSolid(...cell) &&
-    !W.moss.has(index);
-  if (startBuild(design, [x, y, z], inside)) {
-    return 'There is no room for it there. Turn around and try again.';
-  }
-  return `${design.name}, coming up.`;
-}
+/** Only free cells inside the realm, so that its castle stays. */
+const insideOf = (realm) => (cell, index) =>
+  realm.p.distanceTo(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) < realm.r - 0.5 &&
+  !isSolid(...cell) &&
+  !W.moss.has(index);
 
 function stepJob(dt) {
   // "undo" took the build back while it was still growing.
@@ -390,10 +473,10 @@ function stepJob(dt) {
 /** Every frame: move the picture to where you look, and go on building. */
 export function stepSnow(dt) {
   if (plan) {
-    if (!canPlace(plan.matter)) {
+    if (!canPlace(plan.matter) || (plan.realm !== undefined && !realmOfPlan())) {
       dropPlan();
     } else {
-      const spot = aimedCell();
+      const spot = spotForPlan();
       const [forwardX, forwardZ] = facing();
       plan.mesh.visible = !!spot;
       if (spot) {
@@ -439,6 +522,9 @@ export const isClearAlchemy = (text) =>
 export function meltSnow(matter = 'snow') {
   if (job?.matter === matter) {
     job = null;
+  }
+  if (plan?.matter === matter) {
+    dropPlan();
   }
   let count = 0;
   // Newest first, so that overlapping builds end with what was there before the first one.

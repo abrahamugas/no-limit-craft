@@ -21,17 +21,25 @@ import { voxelIndex, inWorld, isSolid } from '../world/voxels.js';
 import { placeWithUndo } from '../world/edits.js';
 import { applyEffect, removeCreatures as removeAll } from '../entities/creatures.js';
 import { queueSpawn, stopSpawning } from '../entities/spawn-queue.js';
+import { sizeFrom, stripSize } from './build-size.js';
 import { findCreatureKey, findCount, describeCount } from './parse.js';
+
+/** Creatures can't get bigger than this many times their size. */
+const MOST_GROWN = 4;
 
 const SPAWN_VERBS = /\b(spawn|summon|add|create|make|bring in|give me|i want|more)\b/;
 const ACTION_WORDS =
-  /\b(dance|move|come|go|follow|jump|fight|stay|stop|bigger|smaller|giant|tiny|big|small|fly|laugh|spin|freeze|faster|slower|attack|run)\b.*$/;
+  /\b(dance|move|come|go|follow|jump|fight|stay|stop|bigger|smaller|giant|huge|colossal|gigantic|enormous|massive|tiny|big|small|fly|laugh|spin|freeze|faster|slower|attack|run)\b.*$/;
 
 /**
  * True when a sentence that names a creature asks for new ones rather than ordering existing ones.
  * "make the zombies dance" is an order; anything with the words spawn or summon is always a spawn.
  */
 export function wantsSpawn(text) {
+  // "make a giant zombie" is a new one, "make the zombie giant" isn't.
+  if (/\b(make|create|add|give me|i want)( me)? an? /.test(text)) {
+    text = stripSize(text);
+  }
   const withoutExplicitSpawn = text.replace(/^.*?\b(spawn|summon)\b.*/, '');
   return SPAWN_VERBS.test(text) && !ACTION_WORDS.test(withoutExplicitSpawn);
 }
@@ -44,7 +52,9 @@ export function spawnCreatures(text, kind, speaker) {
   const forwardX = Math.sin(speaker.yaw);
   const forwardZ = Math.cos(speaker.yaw);
   const wanted = Math.max(1, findCount(text));
-  const size = /giant|huge|big/.test(text) ? 2.2 : /tiny|baby|small|mini/.test(text) ? 0.45 : 1;
+  const said = sizeFrom(text);
+  const size =
+    said > 1 ? Math.min(MOST_GROWN, Math.max(2.2, said * 1.1)) : /tiny|baby|small|mini/.test(text) ? 0.45 : 1;
   // A guardian makes them appear around itself, a player a little further away.
   const ahead = speaker.onTheSpot ? 0 : 5 + Math.sqrt(wanted / 3);
   queueSpawn(kind, wanted, origin.x + forwardX * ahead, origin.y, origin.z + forwardZ * ahead, size);
@@ -166,9 +176,10 @@ export function commandCreatures(text, creatures, speaker) {
       creature.v.y = 9;
     });
   }
-  if (/\b(big|bigger|giant|grow|huge)\b/.test(text)) {
+  const size = sizeFrom(text);
+  if (size > 1 || /\bgrow\b/.test(text)) {
     return change('growing.', (creature) => {
-      creature.s = /giant|huge/.test(text) ? 2.8 : Math.min(4, creature.s * 1.5);
+      creature.s = size >= 2 ? Math.min(MOST_GROWN, size + 0.8) : Math.min(MOST_GROWN, creature.s * 1.5);
     });
   }
   if (/\b(small|smaller|tiny|shrink|little)\b/.test(text)) {

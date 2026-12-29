@@ -26,6 +26,7 @@ import { chatWords, sendChat } from '../net/chat.js';
 import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
+import { stripSize } from './build-size.js';
 import { normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
@@ -54,8 +55,7 @@ const RANK_NAMES = '(visitor|member|operator|headmaster)';
 const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
 const OWN_RANK_SHORT = new RegExp('^' + RANK_NAMES + '$');
 const OTHER_RANK = new RegExp('^(?:make|set|turn) (.+?) (?:to |into |an? |the )*' + RANK_NAMES + '$');
-const FILLER_WORDS =
-  /\b(i|imagine|dream|make|build|create|a|an|the|want|of|some|please|give|me|giant|huge|big)\b/g;
+const FILLER_WORDS = /\b(i|imagine|dream|make|build|create|a|an|the|want|of|some|please|give|me)\b/g;
 
 /** "make sam operator", "let sam use commands", "stop sam using commands". Returns a message or null. */
 function runRankCommand(text) {
@@ -82,7 +82,7 @@ function notUnderstood(text) {
   if (W.terrain !== 'dream') {
     return 'I didn\u2019t understand that. Type help for ideas.';
   }
-  const word = text.replace(FILLER_WORDS, '').trim() || text;
+  const word = stripSize(text).replace(FILLER_WORDS, '').trim() || text;
   writeWordInSky(word, actor());
   return `I don\u2019t know how to build \u201c${word}\u201d, so I wrote it in the sky.`;
 }

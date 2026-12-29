@@ -4,7 +4,7 @@
  * What: turns "build a big castle", "make a rainbow" or "put a gold pyramid here" into blocks.
  * How: build() prepares a drawing context and runs the first blueprint whose words match the text.
  *   The context gives a blueprint:
- *     scale    1, or 2 for giant/huge, 1.4 for big/large/tall, 0.6 for small/tiny,
+ *     scale    the size from commands/build-size.js: 1, 1.4 for big, 2 for giant, up to 4, 0.6 for small,
  *     block    the block named in the sentence, or 0 (each blueprint has its own default),
  *     axis     [x, z] unit step in the direction the speaker faces (one of the four compass ways),
  *     anchor   the block position that blueprint coordinates are measured from,
@@ -17,16 +17,20 @@
  *   Next to the PowerSchool a build goes to a side where the school is not in the way (openSide in world/indoors.js).
  *   Nothing is written until the blueprint finishes; then the whole list goes through placeWithUndo()
  *   so "undo" removes the build in one go.
+ *   Most blueprints are drawn at normal size and then enlarged for giant and up (growthOf), so that walls and
+ *   doorways grow too. A build that would not fit under the sky gets as big as it can.
  *   planBuild() runs a blueprint without placing it, for the Snowcrown power (commands/snow-designs.js).
- * Exports: build, planBuild, scaleFrom.
+ * Exports: build, planBuild.
  * Careful: BLUEPRINTS is ordered and the first match wins, so "trap house" builds a house and
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
  */
+import { WORLD_Y } from '../core/constants.js';
 import { voxelIndex, inWorld, groundY, onLand } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
+import { cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
 import { findBlock } from './parse.js';
 import { BUILDINGS } from './blueprints-buildings.js';
 import { SHAPES } from './blueprints-shapes.js';
@@ -56,52 +60,50 @@ const BLUEPRINTS = [
   SHAPES.cube,
 ];
 
-export function scaleFrom(text) {
-  if (/\b(giant|huge|massive|enormous|mega)\b/.test(text)) {
-    return 2;
-  }
-  if (/\b(big|large|tall)\b/.test(text)) {
-    return 1.4;
-  }
-  if (/\b(small|tiny|little|mini)\b/.test(text)) {
-    return 0.6;
-  }
-  return 1;
-}
+/** Smooth shapes, which draw themselves at any size. */
+const SMOOTH = [SHAPES.pyramid, SHAPES.volcano, SHAPES.mountain, SHAPES.sphere];
+/** These know only one size. */
+const FIXED = [BUILDINGS.house, BUILDINGS.dungeon, BUILDINGS.ship, BUILDINGS.statue];
 
-function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
-  const edits = [];
+/** How much to enlarge a finished blueprint. Otherwise it draws itself at that size. */
+const growthOf = (blueprint, scale) =>
+  FIXED.includes(blueprint) ? Math.max(1, scale) : scale >= 2 && !SMOOTH.includes(blueprint) ? scale : 1;
+
+function makeContext(text, origin, forwardX, forwardZ, onTheSpot, scale = 1, grow = 1) {
+  const cells = new Map();
   const axis =
     Math.abs(forwardX) > Math.abs(forwardZ) ? [Math.sign(forwardX), 0] : [0, Math.sign(forwardZ) || 1];
   const context = {
     text,
     origin,
     axis,
-    edits,
-    scale: scaleFrom(text),
+    cells,
+    scale: grow > 1 ? 1 : scale,
     block: findBlock(text),
     anchor: { x: undefined, y: undefined, z: undefined },
+    /** Where the anchor stood on the ground, before a blueprint moved it. */
+    base: { x: 0, y: 0, z: 0 },
     has: (pattern) => pattern.test(text),
     anchorAhead(distance) {
       if (onTheSpot) {
         distance = 0;
       }
-      const x = onLand(Math.floor(origin.x + axis[0] * distance), 6);
-      const z = onLand(Math.floor(origin.z + axis[1] * distance), 6);
+      const x = onLand(Math.floor(origin.x + axis[0] * distance * grow), 6);
+      const z = onLand(Math.floor(origin.z + axis[1] * distance * grow), 6);
       let y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : groundY(x, z);
       if (y < 1) {
         y = Math.floor(origin.y);
       }
       context.anchor = { x, y: Math.max(1, y), z };
+      context.base = { ...context.anchor };
     },
     anchorAtFeet() {
       context.anchor = { x: Math.floor(origin.x), y: Math.floor(origin.y), z: Math.floor(origin.z) };
+      context.base = { ...context.anchor };
     },
     /** Record a block at absolute world coordinates. */
     put(x, y, z, block) {
-      if (inWorld(x, y, z) && y > 0) {
-        edits.push([voxelIndex(x, y, z), block]);
-      }
+      cells.set(cellKey(x, y, z), [x, y, z, block]);
     },
     set(x, y, z, block) {
       context.put(
@@ -133,6 +135,19 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot) {
   return context;
 }
 
+/** Run a blueprint and return { name, cells } measured from its place on the ground, enlarged when it has to be. */
+function draw(blueprint, context, grow) {
+  const name = blueprint[1](context);
+  const { base } = context;
+  const cells = [...context.cells.values()].map(([x, y, z, block]) => [
+    x - base.x,
+    y - base.y,
+    z - base.z,
+    block,
+  ]);
+  return { name, cells: resizeCells(cells, grow) };
+}
+
 /** onTheSpot: at the origin, not ahead of it. Returns the message to show, or null when the text does not name anything buildable. */
 export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
   const first = makeContext(text, origin, forwardX, forwardZ, onTheSpot);
@@ -140,30 +155,45 @@ export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
   if (!blueprint) {
     return null;
   }
+  const wanted = sizeFrom(text) || 1;
   const plan = (x, z) => {
-    const context = makeContext(text, origin, x, z, onTheSpot);
-    return { context, edits: context.edits, name: blueprint[1](context) };
+    let context;
+    const { made, scale } = largest(wanted, WORLD_Y - Math.floor(origin.y), (size) => {
+      const grow = growthOf(blueprint, size);
+      context = makeContext(text, origin, x, z, onTheSpot, size, grow);
+      return draw(blueprint, context, grow);
+    });
+    const { base } = context;
+    const edits = [];
+    for (const [cx, cy, cz, block] of made.cells) {
+      const cell = [base.x + cx, base.y + cy, base.z + cz];
+      if (inWorld(...cell) && cell[1] > 0) {
+        edits.push([voxelIndex(...cell), block]);
+      }
+    }
+    return { context, edits, name: made.name, scale };
   };
-  const { context, name } = onTheSpot ? plan(forwardX, forwardZ) : openSide(origin, forwardX, forwardZ, plan);
-  placeWithUndo(context.edits);
+  const { context, edits, name, scale } = onTheSpot
+    ? plan(forwardX, forwardZ)
+    : openSide(origin, forwardX, forwardZ, plan);
+  placeWithUndo(edits);
   burst(new THREE.Vector3(context.anchor.x, context.anchor.y + 2, context.anchor.z), CONFETTI, 30, 8);
-  return name + ' appeared. Type undo to take it back.';
+  return `${scale >= 2 ? sizedName(name, scale) : name} appeared. Type undo to take it back.`;
 }
 
 /**
  * Run the matching blueprint around an imaginary spot, as seen by somebody looking towards +z.
  * Returns { name, cells: [[x, y, z, block]] } measured from that spot, or null.
  */
-export function planBuild(text) {
-  const context = makeContext(text, { x: 0, y: 0, z: 0 }, 0, 1);
-  const blueprint = BLUEPRINTS.find(([matches]) => matches(text, context));
+export function planBuild(text, scale = 1) {
+  const origin = { x: 0, y: 0, z: 0 };
+  const blueprint = BLUEPRINTS.find(([matches]) => matches(text, makeContext(text, origin, 0, 1)));
   if (!blueprint) {
     return null;
   }
-  const cells = new Map();
+  const grow = growthOf(blueprint, scale);
+  const context = makeContext(text, origin, 0, 1, false, scale, grow);
   context.anchorAhead = () => Object.assign(context.anchor, { x: 0, y: 0, z: 0 });
   context.anchorAtFeet = context.anchorAhead;
-  context.put = (x, y, z, block) => cells.set([x, y, z].join(), [x, y, z, block]);
-  const name = blueprint[1](context);
-  return { name, cells: [...cells.values()] };
+  return draw(blueprint, context, grow);
 }

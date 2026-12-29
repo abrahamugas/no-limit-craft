@@ -2,7 +2,7 @@
  * The boxes for telling the ice what to do (Snowcrown, J, inside your own Frost Realm) and the moss (Gloomroot, P,
  * inside your own Gloom Domain).
  *
- * What: type an order, or tap one of the ideas.
+ * What: type an order, or tap one of the ideas. For an order to make something you can choose how big.
  * How: a plain dialog. runIceOrder() in commands/ice-orders.js does the rest.
  * Exports: openIceBox, openMossBox.
  */
@@ -11,6 +11,7 @@ import { ICE_IDEAS, MOSS_IDEAS, runIceOrder } from '../commands/ice-orders.js';
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { hasPower } from '../player/abilities.js';
 import { say } from './log.js';
+import { sizePicker } from './size-picker.js';
 import { showModal, closeModal, backButton } from './modal.js';
 
 /** Does nothing for players without Snowcrown, so that J stays quiet for them. */
@@ -54,10 +55,11 @@ function openBox(word, ideas, hint) {
     autocomplete: 'off',
     style: 'flex:1 1 260px',
   });
+  const size = sizePicker(input, 'If it makes something, how big?');
   const give = (text) => {
     if (text.trim()) {
       closeModal();
-      runIceOrder(text);
+      runIceOrder(text, size.scale());
     }
   };
   showModal(
@@ -78,6 +80,7 @@ function openBox(word, ideas, hint) {
       input,
       el('button', { className: 'go', textContent: 'Do it' }),
     ),
+    size.row,
     el(
       'div',
       { className: 'row small' },

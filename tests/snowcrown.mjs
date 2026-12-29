@@ -44,11 +44,11 @@ check('she heals 1 health every 2 seconds', Math.abs((await state('P.hp')) - 12)
 const flat = await state('hash()');
 await build('igloo');
 check(
-  'a typed design waits for a right click',
-  (await state('hash()')) === flat && /Right-click/.test(await said()),
+  'a typed design waits for a punch',
+  (await state('hash()')) === flat && /punch to build/.test(await said()),
   await said(),
 );
-await key('KeyR');
+await key('KeyQ');
 await tick(20);
 const partly = await state('hash()');
 await tick(200, 0.1);

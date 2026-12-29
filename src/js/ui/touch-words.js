@@ -57,6 +57,8 @@ const WORDS = [
   [/right[- ]click(?= sends| tornado)/gi, 'Use'],
   [/right[- ]click(?= (?:it|the|a|an|one)\b)/gi, 'tap Use on'],
   [/right[- ]click/gi, 'tap Use'],
+  [/\bpunch to build it/gi, 'tap Hit to build it'],
+  [/, then punch\./gi, ', then tap Hit.'],
   [/hold the mouse on/gi, 'hold Hit on'],
   [/ \((K|N)\)$/g, ''],
   [/click the chest/gi, 'tap the chest'],

@@ -61,6 +61,8 @@ const pig = async () => {
   await tick(1);
 };
 await order('make a wall');
+check('"make a wall" shows it first', /wall is ready.*punch/i.test(await said()), await said());
+await key('KeyQ');
 await tick(120);
 check('"make a wall" builds in ice', /finished|Wall|wall/.test(await said(3)), await said(3));
 await order('melt my snow');

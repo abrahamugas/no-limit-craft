@@ -9,7 +9,7 @@
  *     own designs   functions in DESIGNS that call set(x, y, z, block) or box(...)
  *     blueprints    planBuild() from builder.js, with every block swapped for a kind of snow
  *     statues       the creature's own box model, sampled on a grid
- * Exports: makePen, findDesign, letterDesign, finishDesign, MAX_CELLS.
+ * Exports: makePen, findDesign, letterDesign, finishDesign, resizeDesign, MAX_CELLS.
  * Careful: designs are original to this game. Don't add places or characters from films, shows or other
  *   games.
  */
@@ -30,11 +30,12 @@ import {
 import { CREATURES } from '../data/creatures.js';
 import { buildCreatureModel } from '../entities/creature-models.js';
 import { removeModel } from '../entities/models.js';
-import { planBuild, scaleFrom } from './builder.js';
+import { cellKey, resizeCells, stripSize } from './build-size.js';
+import { planBuild } from './builder.js';
 import { letterPixels } from './sky-writing.js';
 import { findCreatureKey } from './parse.js';
 
-/** The most blocks one design may have. */
+/** The most blocks one design of normal size may have. */
 export const MAX_CELLS = 9000;
 const STATUE_HEIGHT = 13;
 
@@ -299,12 +300,12 @@ export function snowFor(id) {
 }
 
 /** Sample the creature's box model on a grid and turn it around, because models face +z. */
-function statue(key) {
+function statue(key, scale) {
   const model = buildCreatureModel(key);
   const pen = makePen();
   model.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(model);
-  const cell = Math.max(0.05, (bounds.max.y - bounds.min.y) / STATUE_HEIGHT);
+  const cell = Math.max(0.05 / scale, (bounds.max.y - bounds.min.y) / (STATUE_HEIGHT * scale));
   const point = new THREE.Vector3();
   const inverse = new THREE.Matrix4();
   const size = new THREE.Vector3();
@@ -343,32 +344,48 @@ function statue(key) {
   return { name: `A snow ${n.replace(/^The /, '')}`, cells: [...pen.cells.values()] };
 }
 
-/** Twice as big in every direction, for "giant". */
-function doubled(cells) {
-  const result = [];
-  for (const [x, y, z, block] of cells) {
-    for (let i = 0; i < 8; i++) {
-      result.push([x * 2 + (i & 1), y * 2 + ((i >> 1) & 1), z * 2 + (i >> 2), block]);
-    }
-  }
-  return result;
+/** Only the blocks with a free side. Nobody sees the others, and there are very many of them in something big. */
+function hollow(cells) {
+  const solid = new Set(cells.filter(([, , , block]) => block).map(([x, y, z]) => cellKey(x, y, z)));
+  return cells.filter(
+    ([x, y, z, block]) =>
+      !block ||
+      !(
+        solid.has(cellKey(x + 1, y, z)) &&
+        solid.has(cellKey(x - 1, y, z)) &&
+        solid.has(cellKey(x, y + 1, z)) &&
+        solid.has(cellKey(x, y - 1, z)) &&
+        solid.has(cellKey(x, y, z + 1)) &&
+        solid.has(cellKey(x, y, z - 1))
+      ),
+  );
 }
 
-/** Lowest cells first, and nothing above the limit. Returns null when nothing is left to see. */
-export function finishDesign({ name, cells }) {
+/** Lowest cells first. Something normal has at most MAX_CELLS, something bigger is hollow. Returns null when nothing is left to see. */
+export function finishDesign({ name, cells }, scale = 1) {
   const sorted = [...cells].sort((a, b) => a[1] - b[1]);
-  return sorted.some(([, , , block]) => block) ? { name, cells: sorted.slice(0, MAX_CELLS) } : null;
+  if (!sorted.some(([, , , block]) => block)) {
+    return null;
+  }
+  return { name, cells: scale > 1 ? hollow(sorted) : sorted.slice(0, MAX_CELLS) };
 }
+
+/** A finished design in another size. */
+export const resizeDesign = (design, scale) =>
+  design?.cells && scale !== 1
+    ? { ...design, ...finishDesign({ name: design.name, cells: resizeCells(design.cells, scale) }, scale) }
+    : design;
 
 const FILLERS =
-  /\b(a|an|the|my|me|some|please|make|build|create|want|i|of|out|in|from|made|with|and|big|large|tall|small|tiny|little|mini|giant|huge|massive|enormous|mega|snow|snowy|ice|icy|statue|princess)\b/g;
+  /\b(a|an|the|my|me|some|please|make|build|create|want|i|of|out|in|from|made|with|and|snow|snowy|ice|icy|statue|princess)\b/g;
 
 /**
- * The best design for the words, or null. `exact` says that the words ask for nothing more than this
+ * The best design for the words, or null, `scale` times as big as normal. Words for a size are skipped: see
+ * commands/build-size.js. `exact` says that the words ask for nothing more than this
  * design, so that "castle" is built at once while "castle riding a whale" is worth a question to Claude.
  */
-export function findDesign(text) {
-  const words = text.toLowerCase();
+export function findDesign(text, scale = 1) {
+  const words = stripSize(text.toLowerCase());
   const left = words
     .replace(FILLERS, ' ')
     .replace(/[^a-z0-9' ]/g, ' ')
@@ -378,22 +395,19 @@ export function findDesign(text) {
   if (own) {
     const pen = makePen();
     own[2](pen);
-    let cells = [...pen.cells.values()];
-    if (scaleFrom(words) === 2 && cells.length * 8 <= MAX_CELLS) {
-      cells = doubled(cells);
-    }
-    return { ...finishDesign({ name: own[0], cells }), exact: oneThing };
+    const design = finishDesign({ name: own[0], cells: pen.cells.values() });
+    return { ...resizeDesign(design, scale), exact: oneThing };
   }
-  const plan = planBuild(words);
+  const plan = planBuild(text.toLowerCase(), scale);
   if (plan) {
     const cells = plan.cells.map(([x, y, z, block]) => [x, y, z, snowFor(block)]);
     const name = plan.name.replace(/^(An?|The) /, '');
-    return { ...finishDesign({ name: `A snow ${name}`, cells }), exact: oneThing };
+    return { ...finishDesign({ name: `A snow ${name}`, cells }, scale), exact: oneThing };
   }
   const key = findCreatureKey(words);
   if (key) {
     const named = words.match(CREATURES[key].re)[1];
-    return { ...finishDesign(statue(key)), exact: oneThing || left === named };
+    return { ...finishDesign(statue(key, scale), scale), exact: oneThing || left === named };
   }
   return null;
 }

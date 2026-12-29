@@ -27,7 +27,7 @@
 | M, as a block, weapon or suit of Mimic        | Make more of yourself. Hold it while you walk                                 |
 | L                                             | Get rid of a living suit or weapon when you can, or let go of whoever has you |
 | O, while somebody has you as a suit or weapon | Give them an effect                                                           |
-| Right click, after Z with Snowcrown           | Build the waiting snow design                                                 |
+| Hit, while a design is waiting                | Build it. Right click works too                                               |
 | J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm                          |
 | P, with Gloomroot                             | Tell the moss what to do, inside your own Gloom Domain                        |
 | Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists             |

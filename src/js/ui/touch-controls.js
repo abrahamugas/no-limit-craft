@@ -43,8 +43,9 @@ const DOUBLE_TAP_MS = 320;
 const ACTIONS = {
   hit: [
     () => {
-      hit();
+      // Before hit(), because building a waiting design ends the press.
       buttonsDown[0] = 1;
+      hit();
     },
     () => delete buttonsDown[0],
   ],
