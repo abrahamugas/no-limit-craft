@@ -308,11 +308,22 @@ await stand(host, 200.5, 196.5);
 await press(host, 'KeyR');
 await until(sam, 'P.wearer?.control');
 await run(host, `G.mode = 'survival'; P.hp = 1; P.fx.safe = 0;`);
-await pause(1000);
-await press(sam, 'KeyO');
-await sam.page.click('#modal button:text-is("Harm")');
+const hurt = (from) =>
+  host.page.evaluate(async (kind) => {
+    const { hurtPlayer } = await import('/js/player/status.js');
+    window.__nlc.P.fx.safe = 0;
+    hurtPlayer(5, 'a test', kind);
+  }, from);
+await hurt('hit');
+check('the suit takes the hits of creatures', await value(host, 'P.hp >= 1 && P.worn.hits === 200'));
+await hurt('player');
+check('and those of players, which wear it down', await value(host, 'P.hp >= 1 && P.worn.hits === 199'));
+await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
+await hurt('player');
+check('up to the last one', await value(host, 'P.hp >= 1 && P.worn.free > 0'));
+await hurt('player');
 check(
-  'being knocked out frees the wearer',
+  'then a hit can knock them out, which frees them',
   (await until(host, '!P.worn')) && (await until(sam, '!P.wearer')),
   await last(host),
 );

@@ -24,7 +24,7 @@ import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
-import { isBound, knockedOut, relay } from './living-suit.js';
+import { isBound, knockedOut, relay, suitTakes } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
@@ -107,9 +107,12 @@ function checkKnockOut(cause) {
   }
 }
 
-/** `cause` finishes the sentence "You were bonked by ...". */
-export function hurtPlayer(damage, cause) {
-  if (!playerIsTarget() || P.gold || P.wearer || P.fx.safe > 0) {
+/**
+ * `cause` finishes the sentence "You were bonked by ...". `from`: 'hit' by a creature or thing, 'player' for what another
+ * player does, 'touch' for hot and prickly blocks. A living suit takes the first two (player/living-suit.js).
+ */
+export function hurtPlayer(damage, cause, from = 'hit') {
+  if (!playerIsTarget() || P.gold || P.wearer || suitTakes(from) || P.fx.safe > 0) {
     return;
   }
   const blocked = wornSuit()?.def || 0;

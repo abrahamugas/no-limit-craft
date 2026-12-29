@@ -233,7 +233,7 @@ export function bePounded(name, damage) {
     if (!P.fly) {
       P.v.y = Math.max(P.v.y, 13);
     }
-    hurtPlayer(damage, `${name}\u2019s fists of earth`);
+    hurtPlayer(damage, `${name}\u2019s fists of earth`, 'player');
   });
 }
 

@@ -10,7 +10,8 @@
  *     somebody picks the weapon up (right click on it)    it is in their things and stays there, like any other
  *   The last two hold for ever ("bound"). They end when the wearer is knocked out, or when the item breaks: it is the
  *   only thing in the game with durability, DURABILITY hits. Only hits of other players on the wearer count,
- *   not those of creatures or of the wearer. Once broken, the wearer
+ *   not those of creatures or of the wearer. Until a suit breaks it takes every hit, so its wearer can't be hurt by
+ *   one. Lava, fire, poison, cold and falling out of the world still do what they always do. Once broken, the wearer
  *   is free for FREE_SECONDS and can press L. If they don't, it is whole again and holds them as before.
  *   The living item lets go with L or by changing back.
  * How: P.worn = { id, n, key form key, suit, control, hits left, free seconds, known } belongs to the wearer, P.wearer =
@@ -24,7 +25,7 @@
  *   relay(action) stands at the start of hit(), use(), usePower() and toggleFly(): the suit's own go to the wearer,
  *   and those of a controlled wearer do nothing.
  * Exports: relay, isControlled, steering, isBound, wearPresence, useFriend, leaveSuit, handleWear, handleSteer,
- *   stepLivingSuit, asSuit, bash, knockedOut, sendEffect, livingText.
+ *   stepLivingSuit, asSuit, bash, suitTakes, knockedOut, sendEffect, livingText.
  * Careful: everything the wearer does happens in their own browser with their own rank and permissions, so a suit
  *   can't do anything through them that they may not do. Commands, moves of powers and the hotbar stay theirs.
  *   Either side also ends it by itself when the other is gone or no longer says so in their presence.
@@ -206,7 +207,7 @@ function putOn(friend, bound) {
   const power = SUITS[suit].pw && !control ? ' Press G to use the power.' : '';
   say(
     control
-      ? `This suit is alive! ${friend.name} is in it and controls you. Other players can break it with ${DURABILITY} hits.`
+      ? `This suit is alive! ${friend.name} is in it and controls you. It takes every hit for you until other players have hit it ${DURABILITY} times.`
       : `${friend.name} is your ${SUITS[suit].n} now and gives you what it can do.${power} Press L to take it off.`,
   );
 }
@@ -285,6 +286,15 @@ function wearDown() {
   tone(900, 0.4, 'square', 120);
   netSend({ k: 'wear', to: worn.id, a: 'broke' });
   say(`${itemName(worn.key)} broke! Press L in the next ${FREE_SECONDS} seconds to get rid of ${worn.n}.`);
+}
+
+/** Something is about to hurt me. True when the living suit takes it instead. Another player's hit wears it down. */
+export function suitTakes(from) {
+  const blocks = isBound() && !!P.worn.suit && from !== 'touch';
+  if (from === 'player') {
+    wearDown();
+  }
+  return blocks;
 }
 
 /** I hit a friend: that wears down what holds them. */

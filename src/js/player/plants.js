@@ -125,7 +125,7 @@ function biteMe(name) {
   P.fx.freeze = Math.max(P.fx.freeze || 0, HOLD_SECONDS);
   P.v.set(0, 0, 0);
   burst(P.p, ['#47762c', '#7fae3c', '#d985a8'], 16, 3);
-  hurtPlayer(BITE, `${name}\u2019s giant plants`);
+  hurtPlayer(BITE, `${name}\u2019s giant plants`, 'player');
 }
 
 export function stepPlants(dt) {

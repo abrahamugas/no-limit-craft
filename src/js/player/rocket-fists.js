@@ -155,7 +155,7 @@ function hurtMe(shooter, power, rocket, p) {
     const away = middle().sub(p).setY(0).normalize();
     P.v.addScaledVector(away, 5 + reach * 0.6);
     P.v.y = Math.max(P.v.y, 5 + reach * 0.4);
-    hurtPlayer(hurt * power, `${shooter}\u2019s rocket`);
+    hurtPlayer(hurt * power, `${shooter}\u2019s rocket`, 'player');
   };
   seeComing(shooter, land, { p, isHit, key: rocket });
 }

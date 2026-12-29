@@ -134,7 +134,7 @@ export function strike(peerId, damage, cause) {
 export function beStruck(damage, cause) {
   seeComing(cause, () => {
     burst(P.p, THORN_COLORS, 14, 4);
-    hurtPlayer(damage, cause);
+    hurtPlayer(damage, cause, 'player');
   });
 }
 

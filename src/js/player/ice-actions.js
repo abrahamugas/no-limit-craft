@@ -212,10 +212,10 @@ function iceMe(name, action, spot, kind) {
     P.fx.freeze = HOLD_SECONDS / 2;
   } else if (action === 'crush') {
     if (playerIsTarget()) {
-      hurtPlayer(kind === 'gloom' ? MOSS_CRUSH : CRUSH_PLAYER, `${name}\u2019s ${word}`);
+      hurtPlayer(kind === 'gloom' ? MOSS_CRUSH : CRUSH_PLAYER, `${name}\u2019s ${word}`, 'player');
     }
   } else if (action === 'drain') {
-    hurtPlayer(DRAIN_PLAYER, `${name}\u2019s ${word}`);
+    hurtPlayer(DRAIN_PLAYER, `${name}\u2019s ${word}`, 'player');
   } else if (action === 'corrupt') {
     // The rest is the same as after ten seconds in the moss, see player/corruption.js.
     P.rot = ROT_SECONDS;
