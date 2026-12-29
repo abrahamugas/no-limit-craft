@@ -18,6 +18,7 @@
     "test:crafting": "node tests/crafting.mjs",
     "test:eye": "node tests/energy-eye.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs",
+    "test:break-gloom": "node tests/gloomroot-blocks.mjs && node tests/gloomroot-friends.mjs",
     "test:domain": "node tests/gloom-domain.mjs",
     "test:domain-rule": "node tests/domain-rule.mjs",
     "test:servants": "node tests/servants.mjs && node tests/servants-friends.mjs",

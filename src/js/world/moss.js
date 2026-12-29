@@ -1,7 +1,8 @@
 /*
  * Living moss, grown by the Gloomroot power.
  *
- * What: remembers which blocks are somebody's moss, what was there before, and lets only the maker undo it.
+ * What: remembers which blocks are somebody's moss, what was there before, and lets only the maker and
+ *   players with the power undo it.
  * How: W.moss maps a voxel index to { o owner (core/identity.js), b block that was there, t trap number }.
  *   The visible block is Gloomroot or Glowing Gloomroot. Pieces with the same t form one trap around a
  *   creature (entities/moss-trap.js): breaking one piece takes the whole trap away and frees the creature.
@@ -10,11 +11,12 @@
  * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, openTrap, trapOwner, newTrap, flushMoss, stepMoss,
  *   sendMossTo, applyMossRows, packMoss, unpackMoss.
  * Careful: setBlocks() and received edits skip moss (world/edits.js, net/messages.js), which is what makes
- *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss and breaks as usual.
+ *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss, and only players with
+ *   the power can break it (player/tools.js). It stays when the moss over it is broken.
  *   Send pending moss before other block changes, or friends would refuse those.
  */
 import { W, E, NET } from '../core/state.js';
-import { BLOCKS, CHEST, GLOOMROOT, GLOOMGLOW } from '../data/blocks.js';
+import { BLOCKS, CHEST, GLOOMROOT, GLOOMGLOW, isGloomroot } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, cellOf, isCell, readCell } from './voxels.js';
 
@@ -131,18 +133,18 @@ export function openTrap(trap) {
   }
 }
 
-/** Break one piece. Returns false when it is not moss or belongs to somebody else. */
-export function breakMoss(index, owner) {
+/** Break one piece. Returns false when it is not moss, or somebody else's and not `anybodys` (who has the power). */
+export function breakMoss(index, owner, anybodys = false) {
   const piece = W.moss.get(index);
-  if (!piece || piece.o !== owner) {
+  if (!piece || (piece.o !== owner && !anybodys)) {
     return false;
   }
   if (piece.t) {
     openTrap(piece.t);
   } else {
-    // Things that do something (chests, doors, portals, the register) come back; the rest is gone.
+    // Things that do something (chests, doors, portals, the register) and Gloomroot come back; the rest is gone.
     const { act, door } = BLOCKS[piece.b] || {};
-    restore(index, act || door || piece.b === CHEST ? piece.b : 0);
+    restore(index, act || door || piece.b === CHEST || isGloomroot(piece.b) ? piece.b : 0);
   }
   return true;
 }
@@ -227,7 +229,7 @@ export function unpackMoss(saved) {
   pending = [];
   const owners = Array.isArray(saved?.o) ? saved.o : [];
   for (const [index, before, position, trap] of Array.isArray(saved?.c) ? saved.c : []) {
-    const isMossBlock = readCell(index) === GLOOMROOT || readCell(index) === GLOOMGLOW;
+    const isMossBlock = isGloomroot(readCell(index));
     if (isMossBlock && owners[position]) {
       W.moss.set(index, { o: owners[position], b: BLOCKS[before] ? before : 0, t: trap || 0 });
       W.lastTrap = Math.max(W.lastTrap, trap || 0);

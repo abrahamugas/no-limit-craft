@@ -46,6 +46,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds                     |
 | `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles                   |
 | `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it                 |
+| `npm run test:break-gloom`   | Who can break Gloomroot, alone and with a friend                                   |
 | `npm run test:servants`      | Creatures and players that turn into servants, alone and with a friend             |
 | `npm run test:moss-orders`   | P in the Gloom Domain, alone and with a friend                                     |
 | `npm run test:domain`        | The Gloom Domain: its size, no way out, golems that hunt, moss that drains         |

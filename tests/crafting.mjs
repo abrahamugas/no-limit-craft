@@ -407,6 +407,19 @@ check(
   await inPage(`const { GLOOMROOT, GLOOMGLOW } = await import('/js/data/blocks.js');
     return at(202, 63, 203) === GLOOMROOT && at(202, 64, 203) === GLOOMGLOW && !P.inv['b:' + GLOOMROOT] && !P.inv['b:' + GLOOMGLOW];`),
 );
+await sayIt('give me gloomroot powers level 1');
+await wall();
+await inPage(`const gloom = await import('/js/data/blocks.js');
+  setBlocks([[voxelIndex(202, 63, 203), gloom.GLOOMROOT], [voxelIndex(202, 64, 203), gloom.GLOOMGLOW]]);`);
+await mineOnce();
+check(
+  'with the Gloomroot power they go along',
+  await inPage(`const { GLOOMROOT, GLOOMGLOW } = await import('/js/data/blocks.js');
+    return !at(202, 63, 203) && !at(202, 64, 203) && P.inv['b:' + GLOOMROOT] === 1 && P.inv['b:' + GLOOMGLOW] === 1;`),
+  await inPage('return [at(202, 63, 203), at(202, 64, 203), P.powers.map((p) => p.key), G.log?.slice(-3)];'),
+);
+await inPage(`P.powers = P.powers.filter((p) => p.key !== 'gloomroot');
+  (await import('/js/ui/power-hud.js')).drawPowerHud();`);
 await sayIt('mine 4 x 4');
 await wall();
 await inPage('P.pitch = -1.4; window.__nlc.step(0.01);');

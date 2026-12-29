@@ -4,6 +4,7 @@
  * What: takes a ball of blocks out of the world for good, for everybody.
  * How: craterCells() lists what goes, with a slightly ragged edge, and digCrater() removes it through
  *   setBlocks(), which tells friends and leaves everybody's Gloomroot moss alone.
+ *   Gloomroot stays, whoever put it there.
  *   Things that people can't put back stay too: chests with what is in them, and blocks that do something, such as
  *   portals, shrines, bells and the register. So do water, lava and the lowest layer of the world.
  *   The rooms, walls and floors of the big PowerSchool stay as well, because lessons and battles happen in there.
@@ -12,13 +13,14 @@
  *   bring the blocks back, because a few shots would push real builds out of its short list.
  */
 import { W } from '../core/state.js';
-import { BLOCKS, CHEST } from '../data/blocks.js';
+import { BLOCKS, CHEST, isGloomroot } from '../data/blocks.js';
 import { hash2 } from './noise.js';
 import { burst } from '../entities/particles.js';
 import { getBlock, inWorld, voxelIndex } from './voxels.js';
 import { setBlocks } from './edits.js';
 
-const stays = (block) => !block || block === CHEST || !!BLOCKS[block]?.act || !!BLOCKS[block]?.liquid;
+const stays = (block) =>
+  !block || block === CHEST || isGloomroot(block) || !!BLOCKS[block]?.act || !!BLOCKS[block]?.liquid;
 
 /** In a room of the PowerSchool, or in a wall, floor or ceiling around one. */
 const isSchool = (x, y, z) =>

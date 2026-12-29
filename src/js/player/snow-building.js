@@ -26,6 +26,7 @@ import { scene } from '../core/renderer.js';
 import {
   BLOCKS,
   CHEST,
+  isGloomroot,
   BERRYSNOW,
   SNOWGLASS,
   SNOWLAMP,
@@ -40,7 +41,7 @@ import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, isSolid, cellOf, middleOf, readCell } from '../world/voxels.js';
 import { holdsSomebody } from '../world/frost-realm.js';
 import { everyone } from '../net/link.js';
-import { setBlocks, rememberForUndo } from '../world/edits.js';
+import { putBack, setBlocks, rememberForUndo } from '../world/edits.js';
 import { cubeGeometry } from '../entities/models.js';
 import { burst } from '../entities/particles.js';
 import { findDesign, letterDesign } from '../commands/snow-designs.js';
@@ -228,7 +229,7 @@ export async function planSnow(text, matter = 'snow') {
 function isProtected(index) {
   const id = readCell(index);
   const block = BLOCKS[id];
-  return W.moss.has(index) || id === CHEST || !!block?.door || !!block?.act;
+  return W.moss.has(index) || isGloomroot(id) || id === CHEST || !!block?.door || !!block?.act;
 }
 
 /** Right click. Returns true when a design was waiting, so that nothing else is placed. */
@@ -446,7 +447,7 @@ export function meltSnow(matter = 'snow') {
       .filter(([index, before, after]) => readCell(index) === after && before !== after)
       .map(([index, before]) => [index, before]);
     count += edits.length;
-    setBlocks(edits, 1);
+    putBack(edits, 1);
   }
   builds = builds.filter((build) => build.matter !== matter);
   return count ? MATTERS[matter].gone : MATTERS[matter].none;
