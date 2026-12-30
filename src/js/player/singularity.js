@@ -32,7 +32,7 @@ import { MAX_LEVEL } from '../data/powers.js';
 import { everyone, netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { tellPlayer } from '../entities/guardians.js';
-import { CANCELED, NO_TELEPORT, inDomain, isCanceled } from '../world/domain-rule.js';
+import { NO_TELEPORT, inDomain } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { findPower, gainXp, startWait } from './abilities.js';
 import { hasStandingContract, offerContract } from './contracts.js';
@@ -142,10 +142,6 @@ export const tooFar = ({ id }) => id !== NET.me && !(NET.others.get(id)?.p.dista
 
 /** Z: potion { n, effects } for a player of playersHere(). For somebody else it waits in your hand. */
 export function brew(potion, player) {
-  if (isCanceled()) {
-    say(CANCELED);
-    return;
-  }
   if (player.id === NET.me) {
     give(potion, player.id);
   } else {
@@ -163,7 +159,7 @@ function emptyHand() {
 
 /** You punched this friend. True when that gave them the potion. */
 export function splash(friend) {
-  if (!(P.fx.vial > 0) || isCanceled() || P.vial?.id !== friend.id) {
+  if (!(P.fx.vial > 0) || P.vial?.id !== friend.id) {
     return false;
   }
   const { potion } = P.vial;
@@ -219,10 +215,6 @@ export function sendTo(mark, player) {
 
 /** H: make a player a Demon. player/demon.js ends it. */
 export function makeDemon(player) {
-  if (isCanceled()) {
-    say(CANCELED);
-    return;
-  }
   if (singularityLevel() < MAX_LEVEL) {
     return;
   }

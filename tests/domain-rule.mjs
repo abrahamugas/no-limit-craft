@@ -1,5 +1,5 @@
 /*
- * The rule of every domain: inside it only its maker's abilities work, and Singularity can't teleport.
+ * The rule of every domain: everybody's abilities work inside it, except that Singularity can't teleport.
  *
  * What: checks moves, running and passive powers in somebody else's domain, in your own, and afterwards.
  * How: see tests/snow-arena.mjs. A made-up friend owns the domains. Between real players:
@@ -8,7 +8,6 @@
  */
 import { arena, check, finish, key, page, run, said, say, state, tick } from './snow-arena.mjs';
 
-const RULE = /only their abilities work/i;
 const open = (kind, uid = 4242, x = 200.5) =>
   run(
     `window.__nlc.NET.client = true; W.realms = [{ id: ++window.__id, kind: '${kind}', uid: ${uid}, p: new THREE.Vector3(${x}, 61, 200.5), r: 100, left: 500, before: new Map(), queue: [], heart: -1 }];`,
@@ -45,13 +44,13 @@ for (const kind of ['frost', 'garden', 'gloom']) {
   await use('fire');
   for (const [slot, code] of ['KeyZ', 'KeyX', 'KeyC', 'KeyH'].entries()) {
     await ready();
-    await run('window.__said.length = 0;');
     await key(code);
     check(
-      `${code} is canceled in somebody's ${kind} domain`,
-      RULE.test(await said(3)) && (await state(`!(P.fx['move${slot}:fire'] > 0)`)),
+      `${code} works in somebody's ${kind} domain`,
+      await state(`P.fx['move${slot}:fire'] > 0`),
       await said(3),
     );
+    await tick(2);
   }
   await close();
 }
@@ -68,16 +67,28 @@ check('you are a fox before', await state('!!P.form'), await said());
 await open('garden');
 await tick(3);
 check(
-  'running abilities end',
-  await state('!(P.fx.foresight > 0) && !(P.fx.soar > 0) && !P.rush.length && !P.form && !P.fists'),
-  await state('[P.fx.foresight, P.fx.soar, P.rush, P.form, P.fists]'),
+  'running abilities go on',
+  await state('P.fx.foresight > 0 && P.fx.soar > 0 && P.rush.length > 0 && !!P.form'),
+  await state('[P.fx.foresight, P.fx.soar, P.rush, P.form]'),
 );
-check('flying with a power ends', await state('!P.fly'));
-check('the power panel says why', /Canceled/.test(await page.textContent('#pow')));
+check('so does flying with a power', await state('P.fly'));
+check('the power panel says nothing of it', !/Canceled/.test(await page.textContent('#pow')));
+await say('turn back');
+await run('P.fx.tired = 0;');
 await say('turn me into a fox');
-check('no new shape either', await state('!P.form'), await said());
-await say('golems come back');
-check('nor orders for golems', RULE.test(await said()), await said());
+check('you can change shape in there', await state('!!P.form'), await said());
+await say('turn back');
+await tick(2);
+await use('fly');
+await run('P.fly = true; P.p.set(200.5, 61, 299);');
+await tick(1);
+await run('P.p.z = 310;');
+await tick(260);
+check(
+  'flying doesn\u2019t get you out once it has caught you',
+  await state('P.caught > 0 && P.p.distanceTo(W.realms[0].p) <= 100'),
+  await state('[P.caught, P.p.toArray()]'),
+);
 await close();
 
 // ---- a Demon ----
@@ -88,9 +99,8 @@ await run(`G.world.demons = [[${uid}, 'Me', 600]]; window.__nlc.NET.demons = G.w
 check('a Demon is strong', await strong());
 await open('frost');
 await tick(3);
-check('but not in somebody\u2019s domain', !(await strong()));
+check('also in somebody\u2019s domain', await strong());
 await close();
-check('and is again outside', await strong());
 await run('G.world.demons = []; window.__nlc.NET.demons = [];');
 
 // ---- the energy eye ----
@@ -99,28 +109,32 @@ await arena();
 await open('frost');
 await tick(3);
 check('the energy eye still warns before a domain catches you', await state('P.caught === 0 && !!S.danger'));
-await key('KeyJ');
-check('but it can\u2019t slow time at will in there', RULE.test(await said()), await said());
-await ready();
-await use('fire');
-await key('KeyZ');
-check('and other powers are off at once', RULE.test(await said()));
 await tick(240);
 check('then it catches you', await state('P.caught > 0'));
+await key('KeyJ');
+await tick(2);
+check('J slows down time in there', /Time is slow/.test(await page.textContent('#pow')), await said());
+await key('KeyJ');
 await run('P.hp = 20; P.fx.safe = 0;');
 await page.evaluate(async () => {
   const { seeComing } = await import('/js/player/eye.js');
   seeComing('Sam', () => (window.__landed = 1));
 });
-check('and the eye is canceled too', await state('window.__landed === 1'));
+check('and the eye still catches attacks', await state('!window.__landed'));
 await close();
+
+// ---- one inside another ----
 await arena();
-await key('KeyJ');
 await open('frost');
-await tick(3);
+await tick(2);
+await page.evaluate(async () => {
+  const { toggleRealm } = await import('/js/world/frost-realm.js');
+  window.__second = toggleRealm({ uid: 99, p: window.__nlc.P.p }, 'garden');
+});
 check(
-  'time that you slowed down with J runs normally again in there',
-  !/Time is slow/.test(await page.textContent('#pow')),
+  'nobody can open a domain inside another one',
+  await state('W.realms.length === 1 && /too close/.test(window.__second)'),
+  await state('window.__second'),
 );
 await close();
 

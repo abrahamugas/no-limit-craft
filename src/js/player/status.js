@@ -19,7 +19,7 @@ import { WATER, LAVA, ICE } from '../data/blocks.js';
 import { getBlock, topY, groundY, onLand } from '../world/voxels.js';
 import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
 import { collides } from '../entities/physics.js';
-import { hasWorkingPower } from './abilities.js';
+import { hasPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
 import { chillBack, domainGuard } from './domain-powers.js';
 import { endOwnDemon } from './demon.js';
@@ -123,12 +123,7 @@ export function hurtPlayer(damage, cause, from = 'hit', creature = null) {
   }
   const blocked = wornSuit()?.def || 0;
   const taken =
-    damage *
-    (1 - blocked) *
-    (hasWorkingPower('tough') ? 0.5 : 1) *
-    woundFactor() *
-    domainGuard() *
-    heldGuard();
+    damage * (1 - blocked) * (hasPower('tough') ? 0.5 : 1) * woundFactor() * domainGuard() * heldGuard();
   if (P.form) {
     P.form.hp -= taken;
   } else {
@@ -180,7 +175,7 @@ export const mayFly = () =>
     P.form?.fly ||
     P.fx.soar > 0 ||
     !!P.storm ||
-    hasWorkingPower('fly'));
+    hasPower('fly'));
 
 export function toggleFly() {
   if (relay('fly') || G.mode === 'spectator') {

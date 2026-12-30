@@ -12,7 +12,7 @@
  *   net/messages.js: who is { id peer, uid, p, yaw, role, mayCommand }.
  * Exports: stepGloomroot, burstText, bloomburst, gloomDomain, raise, breakOwnMoss, mayBreakGloomroot, refuseGloomroot,
  *   clearOwnMoss, sendTask, isClearMoss, wantsToLetGo,
- *   taskForAll, namedTask, golemOrder, LETS_GO, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
+ *   taskForAll, namedTask, golemOrder, giveGolemOrder, growForPlayer, raiseForPlayer, orderForPlayer, taskForPlayer, localWho.
  * Careful: only a headmaster can have this power or give it (player/abilities.js). The host checks a
  *   friend's right to it in net/messages.js. Adventure mode allows no building, so no moss either.
  */
@@ -45,9 +45,8 @@ import { burst } from '../entities/particles.js';
 import { realmOf } from '../world/frost-realm.js';
 import { orderPlaceOf } from '../world/order-place.js';
 import { assignTask } from '../commands/guardian-tasks.js';
-import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
-import { activePower, gainXp, hasWorkingPower } from './abilities.js';
+import { activePower, gainXp, hasPower } from './abilities.js';
 import { hitFoe, noteUse } from './duel.js';
 import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
@@ -187,7 +186,6 @@ function stepBurstKey(dt, owned) {
     !isTyping() &&
     G.mode !== 'spectator' &&
     G.role !== 'visitor' &&
-    !isCanceled() &&
     !(P.fx.freeze > 0);
   if (!mayHold) {
     held = keysDown.KeyX ? Infinity : 0;
@@ -213,13 +211,6 @@ export function stepGloomroot(dt) {
   if (G.mode === 'spectator' || G.role === 'visitor' || P.fx.freeze > 0) {
     return;
   }
-  if (isCanceled()) {
-    if (!(P.fx.mossNote > 0)) {
-      P.fx.mossNote = 3;
-      say(CANCELED);
-    }
-    return;
-  }
   if (!canBuild()) {
     if (!(P.fx.mossNote > 0)) {
       P.fx.mossNote = 3;
@@ -242,9 +233,9 @@ export function stepGloomroot(dt) {
 
 /**
  * Can the local player break Gloomroot that isn't their own? Not while they are caught in a trap, because nobody gets
- * out, and not in somebody else's domain, where powers don't work.
+ * out.
  */
-export const mayBreakGloomroot = () => hasWorkingPower('gloomroot') && !P.moss;
+export const mayBreakGloomroot = () => hasPower('gloomroot') && !P.moss;
 
 export function refuseGloomroot() {
   if (!(P.fx.mossNote > 0)) {
@@ -394,14 +385,7 @@ export function orderForPlayer(who, order, words = '') {
   }
 }
 
-/** Orders that only let go of something work in every domain. */
-export const LETS_GO = ['free', 'leave'];
-
 export function giveGolemOrder(order, words = '') {
-  if (isCanceled() && !LETS_GO.includes(order)) {
-    say(CANCELED);
-    return;
-  }
   if (NET.client) {
     netSend({ k: 'raise', c: order, t: words });
   } else {
@@ -428,10 +412,6 @@ export function taskForPlayer(who, creatureId, text, both) {
 
 /** What the task box sends. */
 export function sendTask(creatureId, text, both) {
-  if (isCanceled()) {
-    say(CANCELED);
-    return;
-  }
   if (NET.client) {
     netSend({ k: 'task', i: creatureId, t: text.slice(0, 200), b: both ? 1 : 0 });
   } else {

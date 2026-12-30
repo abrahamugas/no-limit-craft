@@ -12,8 +12,7 @@
  *     let go        when either of them leaves, changes to a mode without health, or is suddenly somewhere else
  * Exports: KINDS, isGearMove, startGearMove, gripForPlayer, judgeForPlayer, receiveGrip, endGrip, answerJudge, isGripped,
  *   stepGearMoves, clearGearMoves.
- * Careful: messages are in net/gear-messages.js. Whoever is in somebody else's domain can't do this (domain-rule.js), and
- *   nobody is reached in somebody else's private space.
+ * Careful: messages are in net/gear-messages.js. Nobody is reached in somebody else's private space.
  */
 import { E, G, NET, P } from '../core/state.js';
 import { playerId } from '../core/identity.js';

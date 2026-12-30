@@ -38,8 +38,7 @@ import { targets } from '../entities/creatures.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { showBolt } from '../entities/storm-look.js';
 import { say } from '../ui/log.js';
-import { inOthersDomain } from '../world/domain-rule.js';
-import { activePower, gainXp, hasPower, hasWorkingPower, startWait } from './abilities.js';
+import { activePower, gainXp, hasPower, startWait } from './abilities.js';
 import { creaturesNear, spotAhead } from './casting.js';
 import { DREAD_SECONDS, shake } from './dread.js';
 import { seeComing } from './eye.js';
@@ -95,13 +94,9 @@ export function stormState() {
   return P.fx.rooted > 0 ? STORM_STATES.rooted : 0;
 }
 
-const isCanceledFriend = ({ id, uid }) => NET.others.has(id) && inOthersDomain(uid, NET.others.get(id).p);
-
-/** Host: does this player have a power that works now? Friends by the list of who owns what (player/claims.js). */
+/** Host: does this player have this power? Friends by the list of who owns what (player/claims.js). */
 const owns = (player, key) =>
-  player.id === NET.me
-    ? hasWorkingPower(key)
-    : !!player.uid && G.world.claims?.[key]?.u === player.uid && !isCanceledFriend(player);
+  player.id === NET.me ? hasPower(key) : !!player.uid && G.world.claims?.[key]?.u === player.uid;
 
 const isSolidBlock = (formKey) => {
   const form = readForm(formKey);
@@ -557,7 +552,7 @@ function stepWind(dt) {
   const others = W.tornadoes.filter((tornado) => tornado.uid !== playerId());
   let inside = false;
   if (others.length && G.mode !== 'spectator' && !P.storm) {
-    if (hasWorkingPower('eye')) {
+    if (hasPower('eye')) {
       const coming = others
         // One that hangs still in slow motion can wait: the eye's owner must be free to move.
         .filter((tornado) => reachesOut(tornado, P.p, EYE_MARGIN) && !isHeld(tornado.p))
