@@ -37,6 +37,7 @@ import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
 import { goldenCircle, groundFist, mendingCircle } from './alchemy.js';
 import { isControlled } from './living-suit.js';
+import { isDiving } from './domain-powers.js';
 import { isGolden } from './golden.js';
 import { shadowHands } from './shadow-hands.js';
 import { bloomburst, gloomDomain, raise } from './gloomroot.js';
@@ -137,6 +138,7 @@ export function useMove(slot) {
     G.mode === 'spectator' ||
     G.role === 'visitor' ||
     isGolden() ||
+    isDiving() ||
     P.fx.freeze > 0 ||
     P.fx.dread > 0
   ) {

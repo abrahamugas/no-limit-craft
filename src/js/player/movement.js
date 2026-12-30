@@ -17,6 +17,7 @@
  *     8. bites and healing (survival and adventure), mining, held buttons.
  * Exports: stepPlayer.
  *   Potions and curses change speed, jump and which way the keys go (player/effects.js).
+ *   Being made of your domain changes speed and grip, and what stops you (player/domain-powers.js).
  *   A shape from Mimic (P.form) changes speed, jump, size, flying and climbing.
  * Careful: P.ground used in steps 3 to 5 is the value from the previous frame's collision step.
  *   Slow healing only starts once the red damage flash timer has run well below zero (about four
@@ -33,6 +34,7 @@ import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasWorkingPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
+import { SLIDE_GRIP, slideSpeed } from './domain-powers.js';
 import { hasEffect, jumpFactor, speedFactor } from './effects.js';
 import { asSuit, steering } from './living-suit.js';
 import { isHeld } from './slow-time.js';
@@ -96,7 +98,7 @@ function takeBitesAndHeal(dt) {
     }
     // Every bite is one the energy eye sees coming.
     if (foresee(creature, { p: creature.p, n: creature.t.n, stays: () => !creature.gone && isClose() })) {
-      hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n);
+      hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n, 'hit', creature);
     }
   }
   // Snowcrown has its own healing (player/snowcrown.js), and nobody heals while cold takes their health.
@@ -125,6 +127,10 @@ export function stepPlayer(dt) {
   }
   if (timers.soar > 0 || P.storm) {
     P.fly = true;
+  }
+  if (P.sunk) {
+    // player/domain-powers.js moves whoever is in the ground.
+    return;
   }
   if (P.wearer) {
     // A living suit goes where its wearer goes (player/living-suit.js).
@@ -155,6 +161,7 @@ export function stepPlayer(dt) {
     P.fast *
     (P.form?.speed || 1) *
     frostRush().speed *
+    slideSpeed() *
     frostSlow() *
     speedFactor() *
     (hasWorkingPower('speed') || timers.surge > 0 ? 1.9 : 1) *
@@ -178,7 +185,8 @@ export function stepPlayer(dt) {
 
   // Ice gives very little grip, except in the Frost suit.
   const slipping = touched.has('slip') && wornSuitKey() !== 'frost';
-  const grip = Math.min(1, dt * (slipping ? 1.2 : P.ground || flying ? 12 : 3.5));
+  const firm = slideSpeed() > 1 ? SLIDE_GRIP : 12;
+  const grip = Math.min(1, dt * (slipping && firm === 12 ? 1.2 : P.ground || flying ? firm : 3.5));
   P.v.x += (wantedX - P.v.x) * grip;
   P.v.z += (wantedZ - P.v.z) * grip;
 

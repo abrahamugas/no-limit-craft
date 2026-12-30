@@ -78,6 +78,7 @@ import { rideHit, rideUse } from './storm.js';
 import { aimItem } from '../entities/lying-items.js';
 import { askToPickUp } from '../net/mimic-messages.js';
 import { bash, relay, useFriend } from './living-suit.js';
+import { isDiving, punchIce } from './domain-powers.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
@@ -118,7 +119,7 @@ export function raycastBlock(maxDistance, hitLiquids) {
   let normal = [0, 0, 0];
   let distance = 0;
   const seesLiquids = hitLiquids && !BLOCKS[getBlock(...cell)]?.liquid;
-  let insideWall = G.mode === 'spectator' && isSolid(...cell);
+  let insideWall = (G.mode === 'spectator' || !!P.passes) && isSolid(...cell);
   while (distance < maxDistance) {
     const block = getBlock(cell[0], cell[1], cell[2]);
     insideWall = insideWall && isSolid(...cell);
@@ -199,7 +200,7 @@ const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
-  if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
+  if (relay('hit') || P.turned || isGolden() || isDiving() || P.fx.dread > 0 || rideHit()) {
     return;
   }
   if (pickBlock() || placeSnow()) {
@@ -255,6 +256,7 @@ export function hit() {
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
   if (friend) {
+    punchIce(friend.m);
     bash(friend.m);
     const splashed = splash(friend.m);
     if (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx) || splashed) {
@@ -470,7 +472,7 @@ function usePlayerOrItem(target) {
 
 /** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
 export function use(held = false) {
-  if (relay('use') || P.turned || isGolden() || P.fx.dread > 0 || rideUse()) {
+  if (relay('use') || P.turned || isGolden() || isDiving() || P.fx.dread > 0 || rideUse()) {
     return;
   }
   S.swing = 1;
@@ -568,6 +570,7 @@ export function stepMining(dt, typing) {
   if (
     typing ||
     isGolden() ||
+    isDiving() ||
     rocketSlot() >= 0 ||
     !canBuild() ||
     G.mode !== 'survival' ||

@@ -9,7 +9,9 @@
  *     ice { a action, l creature ids, p peer ids }   the ice of my realm, or the moss of my Gloom Domain, does this (player/ice-actions.js)
  *     space { a action, ... }             my private space in my own domain (player/private-space.js)
  *     steal { p peer id, t what }         the ice steals from this player (net/steal-messages.js)
+ *     chill { i creature id } or { p peer id }   this one hit me while I am made of ice (player/domain-powers.js)
  *   from the host:
+ *     chilled { to, n name }              the player you hit is made of ice, so you freeze for a second
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p, m 1 for moss }   the ice or moss of somebody's realm did something to you
  *     realms { r rows, b spaces, c, s doors }   the open realms, the private spaces, living cairns and portals in them, see world/frost-realm.js
@@ -27,16 +29,26 @@ import { showCrownfall } from '../entities/crownfall.js';
 import { CORE_SECONDS } from '../entities/core-frost.js';
 import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
 import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '../player/snowcrown.js';
+import { beChilled, chillForPlayer, isIceOf } from '../player/domain-powers.js';
 import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
 import { SPACE_ACTIONS, spaceForPlayer } from '../player/private-space.js';
 import { holderFor, powerNames } from '../player/claims.js';
 import { netSend } from './link.js';
 import { startSteal } from './steal-messages.js';
 
-export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal', 'space'];
+export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal', 'space', 'chill'];
 const FAR = 75;
 /** Shortest time between two requests of one friend, in milliseconds. */
-const PAUSE = { core: 1000, many: 20000, realm: 1500, gloom: 100, ice: 700, steal: 700, space: 100 };
+const PAUSE = {
+  core: 1000,
+  many: 20000,
+  realm: 1500,
+  gloom: 100,
+  ice: 700,
+  steal: 700,
+  space: 100,
+  chill: 300,
+};
 
 const isNumberList = (value) => Array.isArray(value) && value.every(Number.isFinite);
 
@@ -89,6 +101,14 @@ export function handleSnowRequest(from, message) {
     const realm = realmAt(sender.p);
     if (realm) {
       endRealmByHeart(sender.p);
+    }
+    return;
+  }
+  if (message.k === 'chill') {
+    if (isIceOf(sender) && sender.mode !== 'spectator' && !tooSoon(sender, 'chill')) {
+      const near = ({ p }) => p.distanceTo(sender.p) < FAR;
+      const [creature] = creaturesOf([message.i]).filter(near);
+      chillForPlayer({ id: from, uid: sender.uid }, sender.name, creature, message.p);
     }
     return;
   }
@@ -159,6 +179,9 @@ export function handleSnowAnswer(message) {
   const name = String(message.n || 'Somebody').slice(0, 16);
   if (message.k === 'cored' && Number.isFinite(message.s)) {
     beFrozen(name, clamp(message.s, 1, CORE_SECONDS), !!message.v);
+  }
+  if (message.k === 'chilled') {
+    beChilled(name);
   }
   if (message.k === 'iced' && ICE_ACTIONS.includes(message.a)) {
     const spot = isNumberList(message.p) && message.p.length === 3 ? new THREE.Vector3(...message.p) : null;

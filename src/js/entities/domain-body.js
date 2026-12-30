@@ -7,7 +7,7 @@
  *   body (bands around it in realistic graphics) and stripes that wind around arms and legs. The pictures are made of the two blocks in LOOKS and painted once
  *   for each kind and graphics mode. What glows as a block is given an emissive picture, so that it glows here too.
  *   whirlAround() turns the pieces every frame.
- * Exports: buildDomainBody, whirlAround, limbMaterial.
+ * Exports: buildDomainBody, whirlAround, limbMaterial, pieceMaterial.
  * Careful: the materials are shared and stay, so never dispose of them with a model. player/domain-body.js decides who
  *   looks like this; friends learn it from presence field c.
  */
@@ -97,6 +97,9 @@ function material(kind, pattern) {
 
 /** For the arm that you see yourself (player/hand.js). */
 export const limbMaterial = (kind) => material(kind, 'stripes');
+
+/** What glows or shines in this kind of domain, for entities/root-trail.js. */
+export const pieceMaterial = (kind) => material(kind, 'second');
 
 export function buildDomainBody(kind) {
   const look = LOOKS[kind];

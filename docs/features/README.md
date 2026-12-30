@@ -6,7 +6,7 @@
 | [Mimic](mimic.md)                                     | Turning into creatures, blocks, items and players    |
 | [Snowcrown](snowcrown.md)                             | Building in snow, freezing, the Frost Realm          |
 | [Thornbloom](thornbloom.md)                           | Poison ivy, growing things, healing, a domain        |
-| [Turning into your domain](domain-body.md)            | Q in your own domain, what it looks like             |
+| [Turning into your domain](domain-body.md)            | Q in your own domain, what it looks like and can do  |
 | [Private space](private-space.md)                     | A part of your domain that only you can go into      |
 | [Your own dimension](private-dimension.md)            | A portal in every domain to a place that you control |
 | [Rocket Fists](rocket-fists.md)                       | Three rockets, holes, the giant rocket               |

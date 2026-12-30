@@ -20,7 +20,7 @@ import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js'
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
-import { domainBodyWord, toggleDomainBody } from '../player/domain-body.js';
+import { domainBodyWord, myPlace, toggleDomainBody } from '../player/domain-body.js';
 import { myDomain, spaceText } from '../player/private-space.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox, openMossBox } from './ice-box.js';
@@ -242,8 +242,9 @@ export function updatePowerHud() {
   if (space) {
     const domain = myDomain();
     space.hidden = !domain;
-    turn.hidden = !domain;
-    const word = domain ? domainBodyWord(domain) : '';
+    const place = myPlace();
+    turn.hidden = !place;
+    const word = place ? domainBodyWord(place) : '';
     if (turn.lastChild.textContent !== word) {
       turn.lastChild.textContent = word;
     }

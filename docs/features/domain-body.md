@@ -9,11 +9,26 @@ Press Q inside your own open domain and you turn into what it is made of. Q agai
 | Gloom Domain | Dark Gloomroot, and Gloomroot that glows, in a swirl        |
 
 - Small pieces of both whirl around you. Friends see it too.
-- It is only a look: you walk, fight and use your powers as always. You see yourself from behind; V changes that.
+- You fight and use your powers as always, and get the powers below. You see yourself from behind; V changes that.
 - It ends when you leave the domain, when the domain closes, or when something else changes your shape. In a shape of Mimic, change back first.
 - Everywhere else Q still hits. In your own domain only left click does.
-- Nobody can do it in somebody else's domain.
+- Nobody can do it in somebody else's domain. It also works in your own private dimension.
 
-**How it works.** `player/domain-body.js` has the rules and keeps the kind of domain in `P.domainBody`. `entities/domain-body.js` paints the look from the two blocks in `LOOKS`; a new kind of domain needs a line there and `made` in `REALM_KINDS` (`world/frost-realm.js`). Friends learn it from presence field `c`.
+## What you can do in it
 
-**Tested** with `npm run test:domain-body`.
+| Made of   | Walk through       | Also                                                                                                                            |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Gloomroot | Gloomroot          | Half damage while you touch Gloomroot. Hold Shift to sink into the ground, press Shift again to come out                        |
+| Ice       | Ice and snow       | You slide more than twice as fast as you run. Whoever hits you is frozen for a second, creatures and players                    |
+| Plants    | Leaves and flowers | Grass and leaves heal 1 health every two seconds. Hold Shift next to a flower, look at another one and let go to come out there |
+
+- **In the ground** you move around with the walking keys and see everything above. A trail of glowing Gloomroot shows where you are, and only you see it. You go below walls and up and down hills. Nobody sees or hurts you, and you can't hit. There is no time limit. You can't leave your domain that way.
+- **Stand still for 2 seconds** and you look like a block: Gloomroot, ice or a bush. Your name is gone and creatures don't notice you. Hitting doesn't end it, only moving does.
+- What you walk through still carries you, so a floor of it is safe. Turning back inside a wall lifts you on top.
+- On an iPad the Run button says Sink, and then Come out.
+
+Guesses, easy to change: the numbers, being safe in the ground, no time limit there, and 6 seconds at most inside a flower. They are at the top of `player/domain-powers.js`.
+
+**How it works.** `player/domain-body.js` has the rules and keeps the kind of domain in `P.domainBody`. `entities/domain-body.js` paints the look from the two blocks in `LOOKS`; a new kind of domain needs a line there and `made` in `REALM_KINDS` (`world/frost-realm.js`). Friends learn it from presence field `c`. The powers are in `player/domain-powers.js`, and the trail is `entities/root-trail.js`. To friends, a disguise is a shape like those of Mimic (field `f`), and somebody in the ground is a spectator.
+
+**Tested** with `npm run test:domain-body` and `npm run test:domain-powers`.
