@@ -17,12 +17,13 @@
  *   darkening next to walls), so a block change must mark neighbouring chunks dirty too; markDirty() in
  *   voxels.js does that. There is one material set per graphics mode; graphics.js swaps them.
  */
-import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM } from '../core/constants.js';
+import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM, POCKET_X } from '../core/constants.js';
 import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
 import { getBlock, dirtyChunks, dirtySections, inWorld, inMiddle } from './voxels.js';
-import { sectionsAt } from './tall-land.js';
+import { sectionsAt as keptSections } from './tall-land.js';
+import { pocketSections } from './pocket-land.js';
 import { groupOf, roomsNear, shownGroups } from './indoors.js';
 import { atlasTextures, tilesFor, TILES_PER_ROW } from './textures.js';
 
@@ -122,6 +123,10 @@ const SIDE_NEIGHBOURS = [
   [0, -1],
 ];
 
+/** The sections of a column with something to draw: those somebody changed, and the caves of a private dimension. */
+const sectionsAt = (x, z) =>
+  x < POCKET_X ? keptSections(x, z) : [...new Set([...keptSections(x, z), ...pocketSections(x, z)])];
+
 function isOpaque(block) {
   const record = block && BLOCKS[block];
   return record && !record.alpha && !record.box && !record.cut;
@@ -129,8 +134,8 @@ function isOpaque(block) {
 
 const emptyBucket = () => ({ positions: [], normals: [], uvs: [], colors: [], indices: [] });
 
-/** `rooms` and `group`: only the faces that you can see from inside that group, or from outdoors for -1. */
-function addBlockFaces(buckets, x, y, z, id, rooms, group) {
+/** `getBlock` reads a cell. `rooms` and `group`: only the faces that you can see from inside that group, or from outdoors for -1. */
+function addBlockFaces(buckets, x, y, z, id, rooms, group, getBlock) {
   const block = BLOCKS[id];
   const bucket = buckets[block.cut ? 'c' : block.alpha ? 'a' : block.glow ? 'g' : 'o'];
   const box = block.box;
@@ -221,14 +226,14 @@ export function clearChunks() {
 }
 
 /** Turn every block of a chunk between two heights into meshes, for one group or for outdoors (-1). */
-function meshBlocks(chunkX, chunkZ, y0, y1, rooms, group) {
+function meshBlocks(chunkX, chunkZ, y0, y1, rooms, group, read = getBlock) {
   const buckets = { o: emptyBucket(), a: emptyBucket(), g: emptyBucket(), c: emptyBucket() };
   for (let y = y0; y <= y1; y++) {
     for (let z = chunkZ * CHUNK_SIZE; z < chunkZ * CHUNK_SIZE + CHUNK_SIZE; z++) {
       for (let x = chunkX * CHUNK_SIZE; x < chunkX * CHUNK_SIZE + CHUNK_SIZE; x++) {
-        const id = getBlock(x, y, z);
+        const id = read(x, y, z);
         if (id && BLOCKS[id]) {
-          addBlockFaces(buckets, x, y, z, id, rooms, group);
+          addBlockFaces(buckets, x, y, z, id, rooms, group, read);
         }
       }
     }
@@ -305,6 +310,22 @@ function buildChunk(chunkX, chunkZ) {
   }
 }
 
+const AROUND = CHUNK_SIZE + 2;
+const cube = new Uint16Array(AROUND ** 3);
+
+/** Reads the blocks of a section and one more on all sides once, because the rock in the deep is worked out each time. */
+function readerOf(x0, y0, z0) {
+  const placeOf = (x, y, z) => x - x0 + 1 + (z - z0 + 1) * AROUND + (y - y0 + 1) * AROUND * AROUND;
+  for (let y = y0 - 1; y <= y0 + CHUNK_SIZE; y++) {
+    for (let z = z0 - 1; z <= z0 + CHUNK_SIZE; z++) {
+      for (let x = x0 - 1; x <= x0 + CHUNK_SIZE; x++) {
+        cube[placeOf(x, y, z)] = getBlock(x, y, z);
+      }
+    }
+  }
+  return (x, y, z) => cube[placeOf(x, y, z)];
+}
+
 /** Mesh one kept section of the sky or the deep again. Its chunk has to be there already. */
 function buildSection(key, number) {
   const meshes = chunkMeshes.get(key);
@@ -320,7 +341,15 @@ function buildSection(key, number) {
     return;
   }
   const y = number * CHUNK_SIZE;
-  const made = meshBlocks(chunkX, chunkZ, Math.max(WORLD_BOTTOM, y), y + CHUNK_SIZE - 1, [], -1);
+  const made = meshBlocks(
+    chunkX,
+    chunkZ,
+    Math.max(WORLD_BOTTOM, y),
+    y + CHUNK_SIZE - 1,
+    [],
+    -1,
+    readerOf(chunkX * CHUNK_SIZE, y, chunkZ * CHUNK_SIZE),
+  );
   made.forEach((mesh) => (mesh.userData.section = number));
   addMeshes(key, made);
 }
@@ -444,7 +473,7 @@ export function rebuildDirtyChunks(limit, x, z, y = 0) {
   }
   findFarChunks(x, z);
   rebuildChunks(limit, distanceOf);
-  rebuildSections(limit, distanceOf, y);
+  rebuildSections(limit, distanceOf, y, x >= POCKET_X);
 }
 
 function rebuildChunks(limit, distanceOf) {
@@ -472,7 +501,10 @@ function rebuildChunks(limit, distanceOf) {
   }
 }
 
-function rebuildSections(limit, distanceOf, y) {
+/** How far away caves are drawn, in chunks. The fog hides the rest. */
+const CAVE_CHUNKS = 6.5;
+
+function rebuildSections(limit, distanceOf, y, isCaves) {
   if (!dirtySections.size) {
     return;
   }
@@ -481,7 +513,11 @@ function rebuildSections(limit, distanceOf, y) {
     const comma = name.lastIndexOf(',');
     const [key, number] = [name.slice(0, comma), +name.slice(comma + 1)];
     if (chunkMeshes.has(key)) {
-      waiting.push([Math.hypot(distanceOf(key), number + 0.5 - y / CHUNK_SIZE), key, number]);
+      const distance = Math.hypot(distanceOf(key), number + 0.5 - y / CHUNK_SIZE);
+      // In a private dimension there are caves below everything. They wait until somebody is close.
+      if (!isCaves || distance < CAVE_CHUNKS) {
+        waiting.push([distance, key, number]);
+      }
     } else {
       // Building the chunk brings it back.
       dirtySections.delete(name);

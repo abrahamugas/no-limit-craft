@@ -18,7 +18,7 @@
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
  */
-import { FIRST_POCKET_CELL } from '../core/constants.js';
+import { FIRST_POCKET_CELL } from '../core/pocket-map.js';
 import { G, W, NET, pocketAt } from '../core/state.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';

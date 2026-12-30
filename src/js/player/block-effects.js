@@ -92,8 +92,7 @@ export function applyBlockEffects(touched, suit, dt) {
   }
   if (touched.has('tele') && !(timers.tp > 0)) {
     timers.tp = 2;
-    const x = Math.floor(onLand(P.p.x + rnd(-43, 43), 4));
-    const z = Math.floor(onLand(P.p.z + rnd(-43, 43), 4));
+    const [x, z] = onLand(P.p.x + rnd(-43, 43), P.p.z + rnd(-43, 43), 4).map(Math.floor);
     P.p.set(x + 0.5, Math.max(8, groundY(x, z) + 0.1), z + 0.5);
     say('Whoosh!');
   }

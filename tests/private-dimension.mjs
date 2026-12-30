@@ -38,9 +38,7 @@ const walkIn = async () => {
 };
 const walkOut = async () => {
   await run('P.fx.portal = 0;');
-  await run(
-    `P.p.set(Math.floor((P.p.x - ${POCKET_X}) / 384) * 384 + ${POCKET_X + 128.5}, 19.05, 252.5); P.yaw = Math.PI;`,
-  );
+  await run(`P.p.set(4224.5, 19.05, 252.5); P.yaw = Math.PI;`);
   await page.keyboard.down('KeyW');
   await tick(20);
   await page.keyboard.up('KeyW');
@@ -128,9 +126,12 @@ check(
   (await inside()) && (await state('W.pockets.filter(Boolean).length')) === 1,
 );
 check('and keeps what you made', /gold/i.test(await block(4226, 18, 258)));
-await run('P.p.y = -14;');
+await run('P.p.y = -205;');
 await tick(2);
-check('falling off brings you back to its middle', (await inside()) && (await state('P.p.y')) > 15);
+check(
+  'falling out of the bottom brings you back to its middle',
+  (await inside()) && (await state('P.p.y')) > 15,
+);
 await key('KeyC');
 await tick(3);
 check('the domain can be closed from there', (await state('W.realms.length')) === 0, await said());
@@ -163,7 +164,7 @@ for (const [power, kind, ground, slot] of [
     await said(),
   );
   await walkIn();
-  const name = await block(POCKET_X + slot * 384 + 128, 18, 256);
+  const name = await block(4224 + slot * 4096, 18, 256);
   check(
     `and its own dimension, made of its own things`,
     (await inside()) && (await state(`W.pockets[${slot}]?.kind`)) === kind && ground.test(name),
@@ -278,7 +279,7 @@ check(
   merged.owners === '1,22 0,11' &&
     merged.edits === '1,4 0,3' &&
     merged.chests === '1 0' &&
-    merged.cow === 4585 &&
+    merged.cow === 1e6 + 4201 + 4096 &&
     merged.same,
   merged,
 );

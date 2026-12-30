@@ -56,7 +56,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend |
 | `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend         |
 | `npm run test:private-space`     | The private space in a domain, alone and with a friend                             |
-| `npm run test:private-dimension` | The portal in a domain, your own dimension, saving, and letting a friend in        |
+| `npm run test:private-dimension` | The portal in a domain, your own dimension, its land and caves, saving, a friend   |
 | `npm run test:snowcrown`         | Snow building, freezing, boosts, healing, Crownfall                                |
 | `npm run test:size`              | Words for sizes, the size buttons, previews and punching to build                  |
 | `npm run test:select`            | "select", two corners, and builds that fill the space                              |
@@ -117,6 +117,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `claude.js`      | Asks Claude for a JSON answer, on the game page only.                                                         |
 | `constants.js`   | World size, chunk size, sea level, the save key and the rank ladder.                                          |
 | `identity.js`    | A lasting number for this browser's player, so that moss and guardians still know their owner after a reload. |
+| `pocket-map.js`  | Where the private dimensions lie, and the numbers of their cells.                                             |
 | `renderer.js`    | The one scene everything is added to, the first-person camera, the WebGL renderer and its scale.              |
 | `service.js`     | Finds the services the page has: Claude's, or our own server's.                                               |
 | `state.js`       | The mutable objects that more than one module reads or changes.                                               |
@@ -159,7 +160,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `domain-rule.js`     | The rule of every domain: only its maker's abilities work inside, and nobody is teleported by Singularity.                                                        |
 | `private-space.js`   | The rules of the private space in a domain: who may go in, and what stops at its edge.                                                                            |
 | `pockets.js`         | The private dimensions: which there are, who may be in them, and keeping them apart from the land in a saved world.                                               |
-| `pocket-land.js`     | The islands of the private dimensions.                                                                                                                            |
+| `pocket-caves.js`    | The caves of the private dimensions: tunnels, halls and the lair at the bottom.                                                                                   |
+| `pocket-land.js`     | The land of the private dimensions.                                                                                                                               |
 | `portal-ring.js`     | The portals to and from them: the ring of blocks and the opening.                                                                                                 |
 | `columns.js`         | A number for each column of land, for looking up its piece.                                                                                                       |
 | `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |

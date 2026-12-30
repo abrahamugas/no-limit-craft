@@ -38,8 +38,7 @@ const kindOf = (tornado) => (tornado.big ? BIG : SMALL);
 
 /** The ground under a tornado. It passes under and through trees, and climbs steps of up to four blocks. */
 function footing(x, y, z) {
-  const cellX = onLand(Math.floor(x));
-  const cellZ = onLand(Math.floor(z));
+  const [cellX, cellZ] = onLand(Math.floor(x), Math.floor(z));
   for (let cell = Math.floor(y) + 4; cell >= WORLD_BOTTOM; cell--) {
     if (isSolid(cellX, cell, cellZ) && ![LEAF, LOG].includes(getBlock(cellX, cell, cellZ))) {
       return cell + 1;

@@ -192,14 +192,14 @@ await before(friend, 2.5);
 await friend.page.keyboard.down('KeyW');
 check(
   'and goes to their own dimension',
-  await until(friend, 'isIn && P.p.x >= 4096 + 384', 6000),
+  await until(friend, 'isIn && P.p.x >= 8192', 6000),
   await said(friend),
 );
 await friend.page.keyboard.up('KeyW');
 check(
   'made of snow',
-  /snow|ice/i.test(await there(friend, 'return BLOCKS[getB(4608, 18, 256)]?.n')),
-  await there(friend, 'return BLOCKS[getB(4608, 18, 256)]?.n'),
+  /snow|ice/i.test(await there(friend, 'return BLOCKS[getB(8320, 18, 256)]?.n')),
+  await there(friend, 'return BLOCKS[getB(8320, 18, 256)]?.n'),
 );
 await until(host, 'other.p.x > 4096');
 await tell(friend, 'make it night');
@@ -224,7 +224,7 @@ check(
 await there(host, 'P.hp = 20;');
 await before(host, 2.5);
 await host.page.keyboard.down('KeyW');
-check('the headmaster can go into it', await until(host, 'P.p.x >= 4096 + 384', 6000), await said(host));
+check('the headmaster can go into it', await until(host, 'P.p.x >= 8192', 6000), await said(host));
 await host.page.keyboard.up('KeyW');
 await wait(300);
 check(

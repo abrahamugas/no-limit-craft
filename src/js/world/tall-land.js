@@ -12,7 +12,8 @@
  * Careful: use getBlock() and writeBlock() from world/voxels.js, which know where a cell is kept. Positions here must
  *   be inside the world and outside the land. WORLD_Y is always a multiple of 16, so no section is half land.
  */
-import { CHUNK_SIZE, LAND_FROM, LAND_TO, WORLD_BOTTOM } from '../core/constants.js';
+import { CHUNK_SIZE, LAND_FROM, LAND_TO, POCKET_X, WORLD_BOTTOM } from '../core/constants.js';
+import { pocketAt } from '../core/state.js';
 import { columnNumber, columnStart } from './columns.js';
 
 const CELLS = CHUNK_SIZE ** 3;
@@ -20,7 +21,10 @@ const CELLS = CHUNK_SIZE ** 3;
 /** Number of a 16 x 16 column -> Map of section number -> Uint16Array. */
 let columns = new Map();
 /** (x, y, z) -> block of the untouched deep, or null when there is only air down there. */
-let deepBlock = null;
+let landDeep = null;
+/** The same for the private dimensions, which always have rock. */
+let pocketDeep = null;
+const deepAt = (x) => (x >= POCKET_X ? pocketDeep : landDeep);
 let lastNumber = -1;
 let last;
 
@@ -36,9 +40,10 @@ function columnAt(x, z) {
 }
 
 /** Begin with nothing changed. */
-export function startTallLand(makeDeep) {
+export function startTallLand(makeDeep, makePocketDeep) {
   columns = new Map();
-  deepBlock = makeDeep;
+  landDeep = makeDeep;
+  pocketDeep = makePocketDeep;
   lastNumber = -1;
   last = undefined;
 }
@@ -48,7 +53,7 @@ export function tallBlock(x, y, z) {
   if (data) {
     return data[placeOf(x, y, z)];
   }
-  return y < 0 && deepBlock ? deepBlock(x, y, z) : 0;
+  return y < 0 ? (deepAt(x)?.(x, y, z) ?? 0) : 0;
 }
 
 /** The section with this cell, made when it isn't there yet. */
@@ -62,7 +67,8 @@ function sectionWith(x, y, z) {
   let data = column.get(y >> 4);
   if (!data) {
     data = new Uint16Array(CELLS);
-    if (y < 0 && deepBlock) {
+    const deepBlock = y < 0 && deepAt(x);
+    if (deepBlock) {
       const [x0, y0, z0] = [x - (x & 15), y - (y & 15), z - (z & 15)];
       for (let place = 0; place < CELLS; place++) {
         const cellY = y0 + (place >> 8);
@@ -79,8 +85,10 @@ function sectionWith(x, y, z) {
 /** A side of this cell of the deep can be seen now, so its section has to be drawn. */
 export function openDeep(x, y, z) {
   const isInside =
-    y < 0 && y >= WORLD_BOTTOM && x >= LAND_FROM && x < LAND_TO && z >= LAND_FROM && z < LAND_TO;
-  if (deepBlock && isInside) {
+    y < 0 &&
+    y >= WORLD_BOTTOM &&
+    ((x >= LAND_FROM && x < LAND_TO && z >= LAND_FROM && z < LAND_TO) || pocketAt({ x, z }));
+  if (isInside && deepAt(x)) {
     sectionWith(x, y, z);
   }
 }
