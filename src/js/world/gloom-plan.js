@@ -3,8 +3,9 @@
  *
  * What: seven roots as thick as trees claw out of the ground and close above a ring of standing stones, with a
  *   cairn of glowing rock between them.
- * How: gloomCells() gives [x, y, z, block] around the middle, drawn once. world/frost-realm.js grows it and takes it
- *   away again, the same way as the ice castle. `cairn` is where the cairn stands on the z axis.
+ * How: gloomCells() gives [x, y, z, block, 1 if it belongs to the cairn] around the middle, drawn once. world/frost-realm.js grows it and takes it
+ *   away again, the same way as the ice castle. `cairn` is where the cairn stands on the z axis. It heals the
+ *   maker of the domain until others have broken it (stepCairn there); the glow that winds up its sides shows that it lives.
  * Exports: gloomCells.
  * Careful: stay within CASTLE_REACH of world/frost-realm.js. This is plain Gloomroot, not moss that belongs to
  *   somebody (world/moss.js), so golems don't climb out of it by themselves.
@@ -25,8 +26,9 @@ export function gloomCells(cairn) {
   }
   const rock = lib('Raw duskstone');
   const cells = new Map();
+  let part = 0;
   const set = (x, y, z, block) => {
-    const cell = [Math.round(x), Math.round(y), Math.round(z), block];
+    const cell = [Math.round(x), Math.round(y), Math.round(z), block, part];
     cells.set(cell.slice(0, 3).join(), cell);
   };
   /** A lump of blocks. Its skin is `outside`. */
@@ -87,6 +89,7 @@ export function gloomCells(cairn) {
     set(x, tall + 1, z, i % 3 ? GLOOMROOT : GLOOMGLOW);
   }
   // The cairn: three stones on top of each other, with light in the gaps.
+  part = 1;
   for (const [y, radius] of [
     [1.5, 3.2],
     [5.5, 2.4],
@@ -97,6 +100,14 @@ export function gloomCells(cairn) {
       for (let dz = -1; dz <= 1; dz++) {
         set(dx, Math.floor(y + radius), cairn + dz, GLOOMGLOW);
       }
+    }
+  }
+  // Glowing Gloomroot winds up its sides.
+  for (const cell of cells.values()) {
+    const [x, y, z, block, isCairn] = cell;
+    const turn = Math.atan2(x, z - cairn) / TURN + y * 0.11 + 1;
+    if (isCairn && block === rock && (turn * 2) % 1 < 0.24) {
+      cell[3] = GLOOMGLOW;
     }
   }
   plan = [...cells.values()];

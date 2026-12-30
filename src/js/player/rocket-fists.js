@@ -28,6 +28,7 @@ import { drawHud } from '../ui/hud.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 import { say } from '../ui/log.js';
 import { inOthersDomain, isCanceled } from '../world/domain-rule.js';
+import { myDomain } from './private-space.js';
 import { activePower, gainXp } from './abilities.js';
 import { eyeHeight } from './body.js';
 import { creaturesNear, makeCast } from './casting.js';
@@ -70,7 +71,8 @@ export function loadRocket({ move }) {
     return 'Fists down.';
   }
   P.fists = { slot: move.load, sel: P.sel };
-  return `${move.n} loaded. Left click or Q shoots it.`;
+  // In your own domain Q does something else (player/domain-body.js).
+  return `${move.n} loaded. Left click${myDomain() ? '' : ' or Q'} shoots it.`;
 }
 
 /** Where rockets leave the fists: just in front of the player, left and right in turn. */

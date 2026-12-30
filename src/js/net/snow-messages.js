@@ -151,7 +151,7 @@ export function handleSnowRequest(from, message) {
 
 export function handleSnowAnswer(message) {
   if (message.k === 'realms') {
-    applyRealmRows(message.r, message.b);
+    applyRealmRows(message.r, message.b, message.c);
   }
   if (message.to !== NET.me) {
     return;

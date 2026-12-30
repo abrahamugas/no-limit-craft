@@ -87,7 +87,7 @@ const countMoss = "(names()['Gloomroot'] || 0)";
 const beforeWall = await state(countMoss);
 await order('make a wall');
 check('a wall waits for a punch', (await state(countMoss)) === beforeWall, await said());
-await key('KeyQ');
+await page.evaluate(async () => (await import('/js/player/tools.js')).hit());
 await tick(60);
 check('it builds out of moss', (await state(countMoss)) > beforeWall + 10, await said());
 await say('clear my moss', 10);

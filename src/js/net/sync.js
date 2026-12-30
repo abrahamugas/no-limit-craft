@@ -61,6 +61,7 @@ function publishPresence() {
         h: isHidden() ? 1 : 0,
         u: playerId(),
         f: P.form?.key || '',
+        c: P.domainBody,
         w: lendablePowers(),
         s: snowcrownLevel(),
         q: [stormLevel(), stormState()],

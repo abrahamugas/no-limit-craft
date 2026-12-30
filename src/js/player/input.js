@@ -37,6 +37,7 @@ import { useMove } from './moves.js';
 import { canCopySelf, copySelf } from './copies.js';
 import { isControlled, leaveSuit } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
+import { toggleDomainBody } from './domain-body.js';
 import { toggleSlowTime } from './eye.js';
 import { ownRealm } from './snowcrown.js';
 import { toggleFly } from './status.js';
@@ -319,7 +320,12 @@ function onKeyDown(event) {
   if (code === 'KeyQ') {
     // Punching a guardian opens a text box, which should not start with this letter.
     event.preventDefault();
-    hit();
+    if (toggleDomainBody()) {
+      // Holding it must not mine as well.
+      delete keysDown.KeyQ;
+    } else {
+      hit();
+    }
   }
   if (code === 'KeyR') {
     use();

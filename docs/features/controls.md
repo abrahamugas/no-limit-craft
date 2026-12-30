@@ -9,6 +9,7 @@
 | Space twice, or F                             | Start or stop flying                                                                      |
 | Shift                                         | Down while flying, sprint on the ground                                                   |
 | Left click or Q                               | Hit or break                                                                              |
+| Q, inside your own domain                     | [Turn into your domain](domain-body.md), and back. Left click still hits                  |
 | Right click or R                              | Place, open, wear or eat                                                                  |
 | Right click on one piece of wood              | Turn it into a crafting table. With Shift, build against it                               |
 | Right click with the Sparkstone pickaxe       | Choose how much it mines at once, up to 10 x 10                                           |
@@ -57,6 +58,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Find, Tell the ice, Tell the moss             | I, J and P, below the name of the power, only while they do something             |
 | Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
 | Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
+| Turn into ..., below the name of the power    | Q. Only there inside your own domain                                              |
 | Private space, below the name of the power    | O. Only there inside your own domain                                              |
 | Sign, Refuse, on a teleport contract          | K and N                                                                           |
 | Last and Close, in the command bar            | Tab and Esc                                                                       |

@@ -70,6 +70,7 @@ const EXAMPLES = [
 
 const KEYS =
   'WASD or arrow keys: move    Double-tap W and hold: sprint    Mouse: look    Space: jump\n' +
+  'Q inside your own domain: turn into what it is made of, and back\n' +
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'Y or the Chat button, or T and then "send hello": write to everybody in this world\n' +
@@ -93,7 +94,7 @@ const TOUCH =
 
 const POWERS =
   'Shadow: Z calls dark hands out of the ground that go after players first. Punch one or say "hands, dance" to tell them what to do\n' +
-  'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant, and nobody but the headmaster can resist: say "let sam go" to free them\n' +
+  'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do, and the cairn heals you until others break ten of its stones. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant, and nobody but the headmaster can resist: say "let sam go" to free them\n' +
   'Private space: inside your own domain (Frost Realm, plant domain or Gloom Domain) O at one corner and O again at the opposite one makes a private space that nothing gets into except you, until you let them\n' +
   'Mimic: Z copies what you look at, X lets you type what to be, C changes you back. As a block, weapon or suit press M to make more of yourself, or hold it while you walk. As a suit right-click a friend to get onto them. Whoever right-clicks you puts you on, and you control them until they are knocked out or other players have hit you 200 times. Then they have 10 seconds to press L. As a weapon you go into their things. Press O to give them effects, L to let go\n' +
   'Snowcrown: Z lets you type what to build and choose how big. You see it first, then punch to build it. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
