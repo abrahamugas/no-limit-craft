@@ -57,7 +57,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:private-space` | The private space in a domain, alone and with a friend                             |
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                                |
 | `npm run test:size`          | Words for sizes, the size buttons, previews and punching to build                  |
-| `npm run test:select`        | "select", two blocks, and builds that fill the space                               |
+| `npm run test:select`        | "select", two corners, and builds that fill the space                              |
 | `npm run test:describe`      | Describing builds, floors and rooms that can be reached, chests that start empty   |
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |

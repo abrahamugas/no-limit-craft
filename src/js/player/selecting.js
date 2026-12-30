@@ -4,18 +4,22 @@
  * What: say "select" and punch two blocks. They are opposite corners of a box, and the next thing you build is as big as
  *   that. "unselect" forgets it.
  * How: startSelecting(onDone) begins. hit() and use() in player/tools.js give every punch and right click to
- *   pickBlock() first, which takes the block in the crosshair, up to REACH away. After the second one onDone gets
+ *   pickBlock() first, which takes the block in the crosshair, up to REACH away. With no block there, such as in the
+ *   sky, the corner is where you are: the cell right under your feet. After the second one onDone gets
  *   { from: [x, y, z], to: [x, y, z] }, the lowest and the highest corner, both picked blocks included. Without onDone
  *   the box is kept for the next build, which player/snow-building.js fits into it.
  *   drawBox(name, box, color) shows an outline until drawBox(name, null). Every name is an outline of its own.
  * Exports: startSelecting, cancelSelecting, isSelecting, pickBlock, selection, keepSelection, forgetSelection, drawBox,
  *   stepSelecting, isSelectCommand, runSelectCommand.
- * Careful: this is only in the game of whoever selects, nothing is sent to friends. It must not import
+ * Careful: a build stands on top of the lowest corner, like on a block of the ground, so the cell under your feet makes
+ *   it start at your feet. This is only in the game of whoever selects, nothing is sent to friends. It must not import
  *   player/snow-building.js, which uses this.
  */
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { P } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
+import { clamp } from '../core/utils.js';
 import { say } from '../ui/log.js';
 import { buttonsDown, keysDown } from './input.js';
 import { raycastBlock } from './tools.js';
@@ -34,10 +38,22 @@ const boxOf = (a, b) => ({
   to: a.map((n, i) => Math.max(n, b[i])),
 });
 
+/** The corner you would pick now: the block you look at, or else where you are. */
+function aimedCorner() {
+  const target = raycastBlock(REACH);
+  if (target) {
+    return { cell: [target.x, target.y, target.z], isHere: false };
+  }
+  const under = clamp(Math.floor(P.p.y + 0.1) - 1, WORLD_BOTTOM, WORLD_TOP - 1);
+  return { cell: [Math.floor(P.p.x), under, Math.floor(P.p.z)], isHere: true };
+}
+
 export function startSelecting(onDone = null) {
   forgetSelection();
   picking = { first: null, onDone };
-  say('Punch the first block, then the one in the opposite corner. To stop, say \u201cunselect\u201d.');
+  say(
+    'Punch the first block, then the one in the opposite corner. With no block in view, the corner is where you are. To stop, say \u201cunselect\u201d.',
+  );
 }
 
 export function cancelSelecting() {
@@ -70,21 +86,24 @@ export function pickBlock() {
   delete buttonsDown[0];
   delete buttonsDown[2];
   delete keysDown.KeyQ;
-  const target = raycastBlock(REACH);
-  if (!target) {
-    say('There is no block there. Look at one and punch.');
-    return true;
-  }
-  const cell = [target.x, target.y, target.z];
+  const { cell, isHere } = aimedCorner();
   const { first, onDone } = picking;
   if (!first) {
     picking.first = cell;
     tone(520, 0.1, 'sine', 700);
-    say('Now punch the block in the opposite corner.');
+    say(
+      isHere
+        ? 'No block in view, so this corner is where you are. Now go to the opposite corner, or look at a block there, and punch.'
+        : 'Now punch the block in the opposite corner.',
+    );
     return true;
   }
   if (first.join() === cell.join()) {
-    say('That is the same block. Punch another one.');
+    say(
+      isHere
+        ? 'That is the same corner. Go somewhere else, or look at another block, and punch.'
+        : 'That is the same block. Punch another one.',
+    );
     return true;
   }
   const box = boxOf(first, cell);
@@ -99,7 +118,7 @@ export function pickBlock() {
   return true;
 }
 
-/** Every frame: outline the block you look at, or the box up to it. */
+/** Every frame: outline the corner you would pick now, or the box up to it. */
 export function stepSelecting() {
   if (!picking) {
     return;
@@ -108,9 +127,8 @@ export function stepSelecting() {
     cancelSelecting();
     return;
   }
-  const target = raycastBlock(REACH);
-  const aimed = target ? [target.x, target.y, target.z] : picking.first;
-  drawBox('picking', aimed && boxOf(picking.first || aimed, aimed), PICK_COLOR);
+  const { cell } = aimedCorner();
+  drawBox('picking', boxOf(picking.first || cell, cell), PICK_COLOR);
 }
 
 const SELECT = /^select(?: (?:an? |the |my |2 |two )?(?:space|area|place|spot|size|blocks?|corners?))?$/;
