@@ -17,6 +17,7 @@ More of these words, or "super" and "really" before one, go a step further. "3 t
 **Selecting a space.** Say "select" and punch two blocks (or right-click them). They are opposite corners, and a frame shows the space. The next thing you ask for fills it: "build a castle", "castle", a design of your power, or an order in your own realm. You see it first, and after a punch you can describe it.
 
 - Two blocks on the ground give the width and depth, and the height follows. If the second block is at least 3 higher, it gives the height too.
+- With no block in view, such as when you fly and look at the sky, the corner is where you are. A build starts at your feet then. The frame shows where the corner would go.
 - Things are stretched to fit, so a long, narrow space gives a long, narrow castle. Castles and other things with rooms are drawn for the space. Two blocks in one row only say how long it is.
 - The boxes of the building powers have a button "Select a space" too. A selected space goes before words like "giant".
 - After one build the space is forgotten. "unselect" forgets it earlier. Blocks up to 90 away can be picked, and picking needs no permission.

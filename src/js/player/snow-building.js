@@ -321,7 +321,7 @@ function fitSelection(make) {
     return null;
   }
   const factors = wanted.map((n, i) => n / bounds.size[i]).filter((n, i) => wanted[i] > 1);
-  const usual = factors.reduce((all, n) => all * n, 1) ** (1 / factors.length);
+  const usual = factors.reduce((all, n) => all * n, 1) ** (1 / (factors.length || 1));
   const room = WORLD_TOP - from[1] - 1;
   const sunk = drawn ? -bounds.from[1] : 0;
   let size = wanted.map((n, i) =>
