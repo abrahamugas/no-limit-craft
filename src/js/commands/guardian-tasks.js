@@ -17,13 +17,13 @@
  *   use commands until somebody allows it. Building and digging also need a mode that allows building.
  *   Cairnroots never attack players when told to. Shadow hands do, and always go for them first.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS, LOG } from '../data/blocks.js';
 import { SPARKSTONE, isGloomroot } from '../data/blocks.js';
 import { everyone, otherPlayers } from '../net/link.js';
-import { voxelIndex, inWorld, getBlock, onLand } from '../world/voxels.js';
+import { voxelIndex, inWorld, getBlock, heightsNear, onLand } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
 import { tellPlayer, hasEnemy, nameFor } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
@@ -51,9 +51,10 @@ function findCells(block, position, count) {
   const found = [];
   const x0 = Math.floor(position.x);
   const z0 = Math.floor(position.z);
+  const [low, high] = heightsNear(position.y, SEARCH);
   for (let x = onLand(x0 - SEARCH); x <= onLand(x0 + SEARCH); x++) {
     for (let z = onLand(z0 - SEARCH); z <= onLand(z0 + SEARCH); z++) {
-      for (let y = 1; y < WORLD_Y; y++) {
+      for (let y = low; y <= high; y++) {
         if (getBlock(x, y, z) !== block) {
           continue;
         }
@@ -83,7 +84,7 @@ export function digCells(text, guardian) {
         const x = Math.floor(guardian.p.x) + (alongX ? ahead * forward : across);
         const z = Math.floor(guardian.p.z) + (alongX ? across : ahead * forward);
         const y = Math.floor(guardian.p.y + 0.1) + dy;
-        if (y > 0 && inWorld(x, y, z) && getBlock(x, y, z)) {
+        if (y > WORLD_BOTTOM && inWorld(x, y, z) && getBlock(x, y, z)) {
           cells.push(voxelIndex(x, y, z));
         }
       }

@@ -12,7 +12,7 @@
  * Careful: a gold statue (player/golden.js) can't be hurt and can't fly. Damage only applies in survival and adventure (playerIsTarget). Switching mode keeps the
  *   player flying only when going to spectator, or staying in creative while already flying.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { G, P, W, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { WATER, LAVA, ICE } from '../data/blocks.js';
@@ -33,7 +33,7 @@ import { drawHud } from '../ui/hud.js';
 /** Lift the player straight up until they are no longer inside solid blocks. */
 export function unstickPlayer() {
   let tries = 0;
-  while (collides(P.p, bodyHalf(), bodyHeight()) && tries++ < WORLD_Y) {
+  while (collides(P.p, bodyHalf(), bodyHeight()) && tries++ < WORLD_TOP - WORLD_BOTTOM) {
     P.p.y += 1;
   }
 }

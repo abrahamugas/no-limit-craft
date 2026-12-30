@@ -14,7 +14,7 @@
  */
 import { clamp } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
-import { RANK, WORLD_Y } from '../core/constants.js';
+import { RANK, WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { ownsMoves } from '../player/claims.js';
 import { handOrderForPlayer, handTaskForPlayer, raiseHandsForPlayer } from '../player/shadow-hands.js';
 import { smiteForPlayer, strongKey } from '../player/smite.js';
@@ -53,7 +53,7 @@ export function handleShadowRequest(from, message, role, hardest) {
       return;
     }
     const spot = new THREE.Vector3(...message.p);
-    spot.y = clamp(spot.y, 0, WORLD_Y);
+    spot.y = clamp(spot.y, WORLD_BOTTOM, WORLD_TOP);
     if (spot.distanceTo(who.p) < HANDS_REACH) {
       sender.handsAt = now;
       raiseHandsForPlayer(who, spot);

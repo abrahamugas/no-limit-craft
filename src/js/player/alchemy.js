@@ -16,6 +16,7 @@
  * Careful: the fists are pictures (entities/ground-fists.js), so they work in adventure mode and never leave a hole.
  *   Fists and gold go through seeComing() in the game of the one who is hit, so the energy eye notices them.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { E, G, NET, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -138,7 +139,7 @@ export function drawCircle(circle) {
 /** The first solid block under a point: { y its top, block }, or null when there is none near. */
 function groundUnder({ x, y, z }, down) {
   const [cx, cz] = [Math.floor(x), Math.floor(z)];
-  for (let cy = Math.floor(y + 0.1); cy >= Math.max(0, y - down); cy--) {
+  for (let cy = Math.floor(y + 0.1); cy >= Math.max(WORLD_BOTTOM, y - down); cy--) {
     if (isSolid(cx, cy, cz)) {
       return { y: cy + 1, block: getBlock(cx, cy, cz) };
     }

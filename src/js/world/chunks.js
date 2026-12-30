@@ -10,16 +10,19 @@
  *   around the middle turn dirty when somebody comes near (findFarChunks), as there are far too many to list.
  *   Inside the PowerSchool each storey is a mesh of its own (world/indoors.js). updateRooms() builds the ones
  *   near you, hides the others, and shows dark panes ("shade", bucket s) in the windows of hidden ones.
+ *   What changed in the sky above the land and in the deep below it (world/tall-land.js) is meshed in cubes of 16,
+ *   so that one block on a high tower does not mean building all of the tower again.
  * Exports: VIEW_CHUNKS, blockMaterials, chunkMeshes, rebuildDirtyChunks, updateRooms, clearChunks.
  * Careful: brightness is baked into vertex colours (a fixed shade per face direction plus a little
  *   darkening next to walls), so a block change must mark neighbouring chunks dirty too; markDirty() in
  *   voxels.js does that. There is one material set per graphics mode; graphics.js swaps them.
  */
-import { WORLD_Y, CHUNK_SIZE, LAND_FROM, LAND_TO } from '../core/constants.js';
+import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM, LAND_TO } from '../core/constants.js';
 import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
-import { getBlock, dirtyChunks, inWorld, inMiddle } from './voxels.js';
+import { getBlock, dirtyChunks, dirtySections, inWorld, inMiddle } from './voxels.js';
+import { sectionsAt } from './tall-land.js';
 import { groupOf, roomsNear, shownGroups } from './indoors.js';
 import { atlasTextures, tilesFor, TILES_PER_ROW } from './textures.js';
 
@@ -136,7 +139,7 @@ function addBlockFaces(buckets, x, y, z, id, rooms, group) {
     if (!box && (isOpaque(neighbour) || (neighbour === id && block.alpha))) {
       continue;
     }
-    if (y === 0 && normal[1] < 0) {
+    if (y === WORLD_BOTTOM && normal[1] < 0) {
       continue;
     }
     if (rooms.length) {
@@ -297,6 +300,29 @@ function buildChunk(chunkX, chunkZ) {
     buildRooms(key, shown);
     showOrHide(key);
   }
+  for (const number of sectionsAt(x, z)) {
+    dirtySections.add(key + ',' + number);
+  }
+}
+
+/** Mesh one kept section of the sky or the deep again. Its chunk has to be there already. */
+function buildSection(key, number) {
+  const meshes = chunkMeshes.get(key);
+  for (let i = meshes.length - 1; i >= 0; i--) {
+    if (meshes[i].userData.section === number) {
+      scene.remove(meshes[i]);
+      meshes[i].geometry.dispose();
+      meshes.splice(i, 1);
+    }
+  }
+  const [chunkX, chunkZ] = key.split(',').map(Number);
+  if (!sectionsAt(chunkX * CHUNK_SIZE, chunkZ * CHUNK_SIZE).includes(number)) {
+    return;
+  }
+  const y = number * CHUNK_SIZE;
+  const made = meshBlocks(chunkX, chunkZ, Math.max(WORLD_BOTTOM, y), y + CHUNK_SIZE - 1, [], -1);
+  made.forEach((mesh) => (mesh.userData.section = number));
+  addMeshes(key, made);
 }
 
 /** The groups that are shown now. */
@@ -400,10 +426,10 @@ function findFarChunks(x, z) {
 }
 
 /**
- * Mesh up to `limit` dirty chunks near (x, z), nearest first, and forget chunks that are far away.
+ * Mesh up to `limit` dirty chunks near (x, z), and as many sections, nearest first, and forget chunks that are far away.
  * Stops early when it has used its share of the frame, but always builds at least one.
  */
-export function rebuildDirtyChunks(limit, x, z) {
+export function rebuildDirtyChunks(limit, x, z, y = 0) {
   const centreX = x / CHUNK_SIZE - 0.5;
   const centreZ = z / CHUNK_SIZE - 0.5;
   const distanceOf = (key) => {
@@ -417,6 +443,11 @@ export function rebuildDirtyChunks(limit, x, z) {
     }
   }
   findFarChunks(x, z);
+  rebuildChunks(limit, distanceOf);
+  rebuildSections(limit, distanceOf, y);
+}
+
+function rebuildChunks(limit, distanceOf) {
   if (!dirtyChunks.size) {
     return;
   }
@@ -435,6 +466,32 @@ export function rebuildDirtyChunks(limit, x, z) {
     if (chunkX * CHUNK_SIZE < LAND_TO && chunkZ * CHUNK_SIZE < LAND_TO) {
       buildChunk(chunkX, chunkZ);
     }
+    if (performance.now() - started > FRAME_BUDGET_MS && limit < 30) {
+      break;
+    }
+  }
+}
+
+function rebuildSections(limit, distanceOf, y) {
+  if (!dirtySections.size) {
+    return;
+  }
+  const waiting = [];
+  for (const name of dirtySections) {
+    const comma = name.lastIndexOf(',');
+    const [key, number] = [name.slice(0, comma), +name.slice(comma + 1)];
+    if (chunkMeshes.has(key)) {
+      waiting.push([Math.hypot(distanceOf(key), number + 0.5 - y / CHUNK_SIZE), key, number]);
+    } else {
+      // Building the chunk brings it back.
+      dirtySections.delete(name);
+    }
+  }
+  waiting.sort((a, b) => a[0] - b[0]);
+  const started = performance.now();
+  for (const [, key, number] of waiting.slice(0, limit)) {
+    dirtySections.delete(key + ',' + number);
+    buildSection(key, number);
     if (performance.now() - started > FRAME_BUDGET_MS && limit < 30) {
       break;
     }

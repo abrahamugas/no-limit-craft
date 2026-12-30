@@ -22,7 +22,7 @@
  *   Slow healing only starts once the red damage flash timer has run well below zero (about four
  *   seconds after the last hit).
  */
-import { WORLD_Y, LAND_FROM, LAND_TO } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP, LAND_FROM, LAND_TO } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
@@ -234,10 +234,10 @@ export function stepPlayer(dt) {
   }
   P.p.x = clamp(P.p.x, LAND_FROM + 0.4, LAND_TO - 0.4);
   P.p.z = clamp(P.p.z, LAND_FROM + 0.4, LAND_TO - 0.4);
-  P.p.y = Math.min(P.p.y, WORLD_Y + 25);
-  if (P.p.y < -8) {
+  P.p.y = Math.min(P.p.y, WORLD_TOP + 25);
+  if (P.p.y < WORLD_BOTTOM - 8) {
     if (spectating) {
-      P.p.y = -8;
+      P.p.y = WORLD_BOTTOM - 8;
     } else {
       goToSpawn();
       say('You fell off the world, so here you are again.');

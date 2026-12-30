@@ -13,7 +13,7 @@
  *   20000 blocks (MOST_BLOCKS for something giant) and 4 commands are used, and building still needs canBuild(). The player's wish is
  *   passed as quoted data, not as instructions. Only one request runs at a time.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_TOP } from '../core/constants.js';
 import { askForJson } from '../core/claude.js';
 import { canAskClaude } from '../core/service.js';
 import { clamp } from '../core/utils.js';
@@ -21,14 +21,14 @@ import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { actor } from '../net/link.js';
 import { canBuild } from '../ranks.js';
-import { voxelIndex, inWorld, groundY } from '../world/voxels.js';
+import { voxelIndex, inWorld } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { holdPlain } from '../player/snow-building.js';
 import { selection } from '../player/selecting.js';
-import { cellKey, MOST_BLOCKS, sizeFrom } from './build-size.js';
+import { buildingLevel, cellKey, MOST_BLOCKS, sizeFrom } from './build-size.js';
 import { runCommand } from './run.js';
 
 let busy = false;
@@ -112,13 +112,13 @@ export async function askAI(text, spot = null, run = (command) => runCommand(com
     const isHeld = didSomething;
     // "giant" and up: the whole design two to four times as big, as far as the sky allows.
     const top = Math.max(1, ...boxes.map((box) => Math.min(58, (+box?.y || 0) + (+box?.h || 1))));
-    const room = Math.floor((WORLD_Y - (spot || speaker.p).y) / top);
+    const room = Math.floor((WORLD_TOP - (spot || speaker.p).y) / top);
     const times = Math.max(1, Math.min(Math.floor(sizeFrom(text)), room));
     const plan = (forwardX, forwardZ) => {
       const originX = spot ? Math.floor(spot.x) : Math.round(speaker.p.x + forwardX * 18 * times);
       const originZ = spot ? Math.floor(spot.z) : Math.round(speaker.p.z + forwardZ * 18 * times);
-      let originY = spot ? Math.floor(spot.y + 0.1) : groundY(originX, originZ);
-      if (originY < 1 || (!spot && isIndoors(speaker.p))) {
+      let originY = spot ? Math.floor(spot.y + 0.1) : buildingLevel(originX, originZ, speaker.p);
+      if (!spot && isIndoors(speaker.p)) {
         originY = Math.floor(speaker.p.y);
       }
       return { originX, originY, originZ, edits: boxesToEdits(boxes, originX, originY, originZ, times) };

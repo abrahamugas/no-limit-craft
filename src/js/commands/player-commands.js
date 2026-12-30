@@ -12,7 +12,7 @@
  *   order of the rules resolves overlaps ("give me a sword that shoots" must invent, not give).
  */
 import { onLand } from '../world/voxels.js';
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, P, S, E, W, NET } from '../core/state.js';
 import { SUITS } from '../data/suits.js';
@@ -147,7 +147,11 @@ export function runPlayerCommand(raw, text) {
     return goToClass(classByWords(text));
   }
   if ((match = text.match(TELEPORT_TO_COORDINATES))) {
-    P.p.set(onLand(+match[1], 1) + 0.5, clamp(+match[2], 1, WORLD_Y - 2), onLand(+match[3], 1) + 0.5);
+    P.p.set(
+      onLand(+match[1], 1) + 0.5,
+      clamp(+match[2], WORLD_BOTTOM + 1, WORLD_TOP - 2),
+      onLand(+match[3], 1) + 0.5,
+    );
     unstickPlayer();
     return 'Whoosh.';
   }

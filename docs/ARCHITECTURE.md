@@ -28,6 +28,7 @@ Every source file starts with a comment that says what it does, how it works, wh
 ## Blocks and worlds
 
 - A world is a grid of block numbers. The middle of a new world is 384 x 80 x 384 and always in memory. The land goes on around it to 3840 x 3840, 100 times the ground, and is made in pieces of 16 x 16 when somebody comes near (`world/far-land.js`). See [the big world](features/big-world.md). The oldest worlds have a middle of 96 x 48 x 96 without school, castles or camps, and land around it to 960 x 960.
+- Above the land there are 500 blocks of sky to build in, and below it 200 blocks of rock (`world/tall-land.js`). See [the tall world](features/tall-world.md).
 - Only the seed and the player's changes are saved. The land is generated again on loading, so **changing terrain or landmark code changes the land in worlds that already exist**.
 - Block numbers: 1 to about 60 original blocks, then player-invented blocks up to 255, special blocks from 256, the block library from 400. Never renumber.
 - Everything is saved in the browser under the key `wobblewild`. Never rename it, or players lose their worlds. A world saves home in its own fields and other dimensions in `dims`.
@@ -43,6 +44,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run dev`                | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)               |
 | `npm test`                   | Starting, commands, ranks, modes, screens, saving, old worlds                      |
 | `npm run test:big-world`     | The land around the middle, old land unchanged, saves, landmarks far out           |
+| `npm run test:tall`          | Building 500 blocks higher, digging 200 deeper, saves, memory and speed            |
 | `npm run test:features`      | New controls, powers, PowerSchool, dimensions, castles, crowds                     |
 | `npm run test:eye`           | Slow motion alone and with two friends, dodging, teacher battles                   |
 | `npm run test:gloomroot`     | Moss, traps, guardians and their tasks, the blast, who may have it                 |
@@ -168,6 +170,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `broken.js`          | What was broken lately, for the mending circle of Alchemy.                                                                                                        |
 | `temp-blocks.js`     | Blocks that power moves raise and that go away again.                                                                                                             |
 | `tornadoes.js`       | Moves the tornadoes of the storm power and what they carry. They never change a block.                                                                            |
+| `tall-land.js`       | Keeps what changed in the sky above the land and in the rock below it, in cubes of 16.                                                                            |
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
 | `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
 | `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |

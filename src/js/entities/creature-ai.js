@@ -21,7 +21,7 @@
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
  *   and stops. The order of the stages and of the random calls is what keeps behaviour stable.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_Y } from '../core/constants.js';
 import { clamp, rnd, pick } from '../core/utils.js';
 import { G, P, E, gravityScale } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
@@ -212,7 +212,7 @@ function stepStatue(creature, dt) {
   creature.v.y -= 24 * gravityScale() * dt;
   const size = creature.t.s * creature.s;
   moveAndSlide(creature, dt, Math.min(0.45, 0.32 * size), Math.min(2.6, 1.2 * size), [], null);
-  if (creature.p.y < -6) {
+  if (creature.p.y < WORLD_BOTTOM - 6) {
     creature.p.y = WORLD_Y - 2;
   }
   creature.flags = GOLD_FLAG | 4;
@@ -373,7 +373,7 @@ export function stepCreature(creature, dt, players) {
   if (creature.wall && creature.ground && (moveX || moveZ)) {
     creature.v.y = 8.4 * Math.sqrt(gravityScale());
   }
-  if (creature.p.y < -6) {
+  if (creature.p.y < WORLD_BOTTOM - 6) {
     creature.p.set(creature.p.x, WORLD_Y - 2, creature.p.z);
   }
   creature.walk += Math.hypot(creature.v.x, creature.v.z) * dt * 5;

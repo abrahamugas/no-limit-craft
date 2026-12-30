@@ -16,6 +16,7 @@
  * Careful: a friend's copy can land a little differently, because creatures are not at exactly the same place in
  *   both games.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { rnd, pick } from '../core/utils.js';
 import { E, NET, P, S, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
@@ -203,7 +204,7 @@ const touches = (p, feet) =>
 
 /** Something is in the way. Nobody's own guardians and no spectators. */
 function hitsSomething({ p, by }) {
-  if (p.y < 0 || isSolid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
+  if (p.y < WORLD_BOTTOM || isSolid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
     return true;
   }
   const mine = by === NET.me;

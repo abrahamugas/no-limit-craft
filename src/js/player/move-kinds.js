@@ -11,6 +11,7 @@
  *   goes through raiseBlocks() (world/temp-blocks.js) and disappears again. Adventure mode allows no
  *   building, so there a cage only holds and walls, bridges and towers say why they can't.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { P } from '../core/state.js';
 import { camera } from '../core/renderer.js';
 import { canBuild } from '../ranks.js';
@@ -34,7 +35,7 @@ const keepSafe = (time) => {
   P.fx.safe = Math.max(P.fx.safe || 0, time);
 };
 
-const fitsAt = (point) => point.y >= 1 && !collides(point, bodyHalf(), bodyHeight());
+const fitsAt = (point) => point.y > WORLD_BOTTOM && !collides(point, bodyHalf(), bodyHeight());
 
 /** A stack of cells for raiseBlocks(). */
 export const columnCells = (x, y, z, height) => Array.from({ length: height }, (_, i) => [x, y + i, z]);

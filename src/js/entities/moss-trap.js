@@ -13,7 +13,7 @@
  * Exports: trapCreature, growCage.
  * Careful: host only. Cells with a player in them stay open. A guardian cannot be trapped by its owner.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_TOP } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { voxelIndex, isSolid } from '../world/voxels.js';
@@ -31,7 +31,7 @@ function cageCells(creature, players) {
   const height = Math.min(9, Math.max(1, Math.ceil((upright ? 1.9 : 1.4) * size)));
   const cx = Math.floor(creature.p.x);
   const feet = Math.floor(creature.p.y + 0.1);
-  const cy = Math.min(feet, WORLD_Y - 1 - height);
+  const cy = Math.min(feet, WORLD_TOP - 1 - height);
   const cz = Math.floor(creature.p.z);
   const cells = [];
   for (let dx = -ring; dx <= ring; dx++) {

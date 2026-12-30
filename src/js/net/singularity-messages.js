@@ -20,7 +20,7 @@
  *   them. It is checked against the host's own list (ownsPower), which only a headmaster's command can fill for this power. messages.js
  *   has already checked that the sender is at least a member, and that answers come from the host.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, NET } from '../core/state.js';
 import { limitPotion } from '../data/effects.js';
@@ -41,7 +41,7 @@ const text = (value, length) => String(value ?? '').slice(0, length);
 const FURTHEST = 1e6;
 const inside = ([x, y, z]) => [
   clamp(x, -FURTHEST, FURTHEST),
-  clamp(y, 0.1, WORLD_Y + 20),
+  clamp(y, WORLD_BOTTOM + 0.1, WORLD_TOP + 20),
   clamp(z, -FURTHEST, FURTHEST),
 ];
 

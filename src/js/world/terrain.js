@@ -8,7 +8,8 @@
  *   and dimensions (world/sites.js says where, world/landmarks/ says what).
  *   generatePiece() does the same for 16 x 16 columns of the land around the middle, when somebody comes near.
  *   It draws trees from just outside the piece too, so that crowns are whole, and landmarks from a "stamp".
- * Exports: generate, generatePiece.
+ *   deepBlock() gives any cell below the land by itself (world/tall-land.js).
+ * Exports: generate, generatePiece, deepBlock.
  * Careful: generation must give the same result for the same seed and terrain every time, because a
  *   saved world stores only its edits on top of it. Do not use Math.random here; use world/noise.js.
  */
@@ -38,7 +39,7 @@ import {
   LEAF,
   LOG,
 } from '../data/blocks.js';
-import { voxelIndex, inMiddle, getBlock, topY } from './voxels.js';
+import { voxelIndex, inMiddle, getBlock } from './voxels.js';
 import { hash2, fractalNoise } from './noise.js';
 import { buildHut, buildTree } from './structures.js';
 import { farSiteNear, schoolSite, shapeGround, siteEdge } from './sites.js';
@@ -78,6 +79,19 @@ const HUT = [
   [54, 50],
   [207, 184],
 ];
+
+/** Like topY() in voxels.js, but only in the land, which is all there is while a world is made. */
+function topY(x, z) {
+  x = clamp(Math.floor(x), LAND_FROM, LAND_TO - 1);
+  z = clamp(Math.floor(z), LAND_FROM, LAND_TO - 1);
+  for (let y = WORLD_Y - 1; y >= 0; y--) {
+    const block = getBlock(x, y, z);
+    if (block && block !== LEAF && block !== LOG) {
+      return y;
+    }
+  }
+  return -1;
+}
 
 /*
  * The steps below work on a `land`: { put(x, y, z, block), get(x, y, z), topOf(x, z), sites(x, z) }.
@@ -159,6 +173,17 @@ function columnHeight(x, z, terrain) {
   return clamp(height, 2, WORLD_Y - 12);
 }
 
+/** Rock with specks of gold and crystal. */
+function rockAt(x, y, z) {
+  if (hash2(x + y * 131, z, 5) < 0.02) {
+    return GOLD;
+  }
+  return hash2(x, z + y * 97, 6) < 0.02 ? CRYSTAL : STONE;
+}
+
+/** What is below the land, from -1 down, in every world that isn't made of floating islands. */
+export const deepBlock = rockAt;
+
 function generateSolidColumn(x, z, { put, sites }) {
   const terrain = W.terrain;
   const surface = SURFACE[terrain];
@@ -173,12 +198,8 @@ function generateSolidColumn(x, z, { put, sites }) {
       block = isBeach ? SAND : surface[0];
     } else if (y > height - 3) {
       block = surface[1];
-    } else if (hash2(x + y * 131, z, 5) < 0.02) {
-      block = GOLD;
-    } else if (hash2(x, z + y * 97, 6) < 0.02) {
-      block = CRYSTAL;
     } else {
-      block = STONE;
+      block = rockAt(x, y, z);
     }
     put(x, y, z, block);
   }

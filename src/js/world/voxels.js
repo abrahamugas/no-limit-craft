@@ -6,26 +6,44 @@
  *   (world/far-land.js). Every cell has a number, its index:
  *     in the middle  x + z * WORLD_X + y * WORLD_X * WORLD_Z, which is also its place in W.vox
  *     around it      the same kind of number for the whole land, counted on from the end of the middle
+ *     below and above it   (world/tall-land.js) again for the whole width, counted on from there: first the deep
+ *                    from WORLD_BOTTOM up, then the sky from WORLD_Y up
  *   So everything saved before the world grew still means the same cell. writeBlock() is the only place that
  *   changes a cell after generation: it also records the edit for saving, marks chunk meshes dirty and tracks
  *   timer blocks.
- * Exports: voxelIndex, cellOf, middleOf, isCell, inWorld, inMiddle, onLand, getBlock, readCell, isSolid, topY,
- *   groundY, isTimerBlock, writeBlock, dirtyChunks, markDirty, markAllDirty.
+ * Exports: voxelIndex, cellOf, middleOf, isCell, inWorld, inMiddle, onLand, heightsNear, getBlock, readCell, isSolid, topY,
+ *   groundY, isTimerBlock, writeBlock, dirtyChunks, dirtySections, markDirty, markAllDirty.
  * Careful: the index is part of the save format and the network protocol. Get positions back with cellOf(), never
  *   by hand, and read with getBlock() or readCell(), never from W.vox. isSolid() treats
  *   everything beyond the sides of the world as solid (an invisible wall) but above and below as empty.
  *   writeBlock() does not tell friends about the change; use setBlocks() in world/edits.js for that.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, LAND_FROM, LAND_TO, CHUNK_SIZE } from '../core/constants.js';
+import {
+  WORLD_X,
+  WORLD_Y,
+  WORLD_Z,
+  WORLD_BOTTOM,
+  WORLD_TOP,
+  LAND_FROM,
+  LAND_TO,
+  CHUNK_SIZE,
+} from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { W } from '../core/state.js';
 import { BLOCKS, LEAF, LOG } from '../data/blocks.js';
 import { farBlock, setFarBlock } from './far-land.js';
+import { openDeep, sectionsAt, setTallBlock, tallBlock } from './tall-land.js';
 
 export const inMiddle = (x, z) => x >= 0 && z >= 0 && x < WORLD_X && z < WORLD_Z;
 
 export const inWorld = (x, y, z) =>
-  x >= LAND_FROM && y >= 0 && z >= LAND_FROM && x < LAND_TO && y < WORLD_Y && z < LAND_TO;
+  x >= LAND_FROM && y >= WORLD_BOTTOM && z >= LAND_FROM && x < LAND_TO && y < WORLD_TOP && z < LAND_TO;
+
+/** Is this height in the land, not in the deep below or the sky above it? */
+const inLand = (y) => y >= 0 && y < WORLD_Y;
+
+/** How many numbers the land uses. Those of the deep and the sky begin here. */
+const landCells = () => (WORLD_X * WORLD_Z + (LAND_TO - LAND_FROM) ** 2) * WORLD_Y;
 
 /** The number of a cell, or -1 when it is outside the world. */
 export function voxelIndex(x, y, z) {
@@ -33,10 +51,14 @@ export function voxelIndex(x, y, z) {
     return -1;
   }
   const layer = WORLD_X * WORLD_Z;
+  const side = LAND_TO - LAND_FROM;
+  if (!inLand(y)) {
+    const level = y < 0 ? y - WORLD_BOTTOM : y - WORLD_Y - WORLD_BOTTOM;
+    return landCells() + (x - LAND_FROM) + (z - LAND_FROM) * side + level * side * side;
+  }
   if (inMiddle(x, z)) {
     return x + z * WORLD_X + y * layer;
   }
-  const side = LAND_TO - LAND_FROM;
   return layer * WORLD_Y + (x - LAND_FROM) + (z - LAND_FROM) * side + y * side * side;
 }
 
@@ -47,6 +69,15 @@ export function cellOf(index) {
     return [index % WORLD_X, Math.floor(index / (WORLD_X * WORLD_Z)), Math.floor(index / WORLD_X) % WORLD_Z];
   }
   const side = LAND_TO - LAND_FROM;
+  const beyond = index - landCells();
+  if (beyond >= 0) {
+    const level = Math.floor(beyond / (side * side)) + WORLD_BOTTOM;
+    return [
+      (beyond % side) + LAND_FROM,
+      level < 0 ? level : level + WORLD_Y,
+      (Math.floor(beyond / side) % side) + LAND_FROM,
+    ];
+  }
   return [
     (inside % side) + LAND_FROM,
     Math.floor(inside / (side * side)),
@@ -69,15 +100,21 @@ export function isCell(index) {
     return true;
   }
   const [x, y, z] = cellOf(index);
-  return inWorld(x, y, z) && !inMiddle(x, z);
+  return inWorld(x, y, z) && !(inLand(y) && inMiddle(x, z));
 }
 
 /** Move a coordinate, x or z, onto the land, at least `margin` columns from its edge. */
 export const onLand = (value, margin = 0) => clamp(value, LAND_FROM + margin, LAND_TO - 1 - margin);
 
+/** [lowest, highest] height to search when somebody looks around at height y: all of the land, or `reach` up and down. */
+export const heightsNear = (y, reach) =>
+  inLand(y)
+    ? [0, WORLD_Y - 1]
+    : [Math.max(WORLD_BOTTOM, Math.floor(y - reach)), Math.min(WORLD_TOP - 1, Math.floor(y + reach))];
+
 export function getBlock(x, y, z) {
-  if (y < 0 || y >= WORLD_Y) {
-    return 0;
+  if (!inLand(y)) {
+    return inWorld(x, y, z) ? tallBlock(x, y, z) : 0;
   }
   if (x >= 0 && z >= 0 && x < WORLD_X && z < WORLD_Z) {
     return W.vox[x + z * WORLD_X + y * WORLD_X * WORLD_Z];
@@ -90,7 +127,7 @@ export function readCell(index) {
   if (index < W.vox.length) {
     return W.vox[index] || 0;
   }
-  return isCell(index) ? farBlock(...cellOf(index)) : 0;
+  return isCell(index) ? getBlock(...cellOf(index)) : 0;
 }
 
 export function isSolid(x, y, z) {
@@ -101,29 +138,35 @@ export function isSolid(x, y, z) {
   return block > 0 && !!BLOCKS[block] && !BLOCKS[block].soft;
 }
 
-/** Height of the highest block in a column that is not part of a tree, or -1. */
-export function topY(x, z) {
-  x = onLand(Math.floor(x));
-  z = onLand(Math.floor(z));
-  for (let y = WORLD_Y - 1; y >= 0; y--) {
-    const block = getBlock(x, y, z);
-    if (block && block !== LEAF && block !== LOG) {
+/** The highest y in a column where counts(block) is true, or -1. Skips what is empty in the sky and the deep. */
+function highest(x, z, counts) {
+  const sections = sectionsAt(x, z);
+  const from = Math.min(WORLD_TOP, (Math.max(-1, ...sections) + 1) * CHUNK_SIZE);
+  for (let y = Math.max(WORLD_Y, from) - 1; y >= 0; y--) {
+    if (counts(getBlock(x, y, z))) {
+      return y;
+    }
+  }
+  // Under a floating island there is nothing, unless somebody built there.
+  const isEmpty = !getBlock(x, WORLD_BOTTOM, z) && !sections.some((section) => section < 0);
+  for (let y = -1; y >= WORLD_BOTTOM && !isEmpty; y--) {
+    if (counts(getBlock(x, y, z))) {
       return y;
     }
   }
   return -1;
 }
 
+/** Height of the highest block in a column that is not part of a tree, or -1. */
+export const topY = (x, z) =>
+  highest(onLand(Math.floor(x)), onLand(Math.floor(z)), (block) => block && block !== LEAF && block !== LOG);
+
 /** Height of the first empty cell above everything in a column, or -1 when the column is empty. */
 export function groundY(x, z) {
   x = onLand(Math.floor(x));
   z = onLand(Math.floor(z));
-  for (let y = WORLD_Y - 1; y >= 0; y--) {
-    if (getBlock(x, y, z)) {
-      return y + 1;
-    }
-  }
-  return -1;
+  const y = highest(x, z, Boolean);
+  return y === -1 && !getBlock(x, y, z) ? -1 : y + 1;
 }
 
 /** Blocks that do something on a timer rather than on touch. Today that is only pie cannons. */
@@ -131,9 +174,12 @@ export const isTimerBlock = (block) => BLOCKS[block] && BLOCKS[block].fx.include
 
 /** Chunk keys "cx,cz" whose meshes are out of date. world/chunks.js empties this a few per frame. */
 export const dirtyChunks = new Set();
+/** The same for sections of the sky and the deep: "cx,cz,number". */
+export const dirtySections = new Set();
 
-/** Mark the chunk holding column (x, z) dirty, and its neighbours when the column is on an edge. */
-export function markDirty(x, z) {
+/** Mark the chunk or section holding a cell dirty, and its neighbours when the cell is on an edge. */
+export function markDirty(x, y, z) {
+  const levels = new Set([y - 1, y, y + 1].map((level) => (inLand(level) ? 'land' : level >> 4)));
   const chunkX = Math.floor(x / CHUNK_SIZE);
   const chunkZ = Math.floor(z / CHUNK_SIZE);
   const candidates = [
@@ -146,7 +192,13 @@ export function markDirty(x, z) {
   for (const [cx, cz] of candidates) {
     const [from, to] = [LAND_FROM / CHUNK_SIZE, LAND_TO / CHUNK_SIZE];
     if (cx >= from && cz >= from && cx < to && cz < to) {
-      dirtyChunks.add(cx + ',' + cz);
+      for (const level of levels) {
+        if (level === 'land') {
+          dirtyChunks.add(cx + ',' + cz);
+        } else {
+          dirtySections.add(cx + ',' + cz + ',' + level);
+        }
+      }
     }
   }
 }
@@ -169,11 +221,16 @@ export function writeBlock(index, block) {
   const [x, y, z] = cellOf(index);
   if (index < W.vox.length) {
     W.vox[index] = block;
-  } else {
+  } else if (inLand(y)) {
     setFarBlock(x, y, z, block);
+  } else {
+    setTallBlock(x, y, z, block);
+  }
+  if (y === 0) {
+    openDeep(x, -1, z);
   }
   W.edits.set(index, block);
-  markDirty(x, z);
+  markDirty(x, y, z);
   if (isTimerBlock(block)) {
     W.special.add(index);
   } else if (isTimerBlock(previous)) {

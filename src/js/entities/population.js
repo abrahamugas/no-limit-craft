@@ -40,6 +40,8 @@ export function spawnWildCreature(hostile, anywhere) {
   if (
     (school && siteEdge(school, x, z) < 1) ||
     y < 1 ||
+    // Somebody deep down or high up would never meet it.
+    Math.abs(y - P.p.y) > NEARBY ||
     BLOCKS[getBlock(Math.floor(x), y - 1, Math.floor(z))]?.liquid
   ) {
     return;
@@ -92,7 +94,7 @@ function settleFarCastles(players) {
     if (site.type !== 'castle') {
       continue;
     }
-    const away = Math.min(...players.map(({ p }) => Math.hypot(p.x - site.x, p.z - site.z)));
+    const away = Math.min(...players.map(({ p }) => Math.hypot(p.x - site.x, p.y - site.y, p.z - site.z)));
     if (away > FORGOTTEN + site.r) {
       site.lived = false;
     } else if (away < CASTLE_NEAR && !site.lived) {
