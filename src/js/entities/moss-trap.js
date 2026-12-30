@@ -10,20 +10,21 @@
  *   growCage() does the same around a player. Whoever is held long enough turns (entities/servants.js).
  *   Nothing has to stand on the ground. Moss only exists below the top of the world, so whoever flies higher than
  *   that is pulled down to where the cage fits.
+ *   Where nothing is empty around a player, as in a glass box of their size, the blocks around them turn into moss.
  * Exports: trapCreature, growCage.
  * Careful: host only. Cells with a player in them stay open. A guardian cannot be trapped by its owner.
  */
 import { WORLD_TOP } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { tone } from '../core/audio.js';
-import { voxelIndex, isSolid } from '../world/voxels.js';
+import { voxelIndex, inWorld, isSolid } from '../world/voxels.js';
 import { mayGrowInto, placeMoss, newTrap } from '../world/moss.js';
 import { burst } from './particles.js';
 
 const MOSS_COLORS = ['#7f8f35', '#5a3524', '#ffb84a'];
 
 /** The cells around a creature that a trap fills. */
-function cageCells(creature, players) {
+function cageCells(creature, players, mayFill = mayGrowInto) {
   const size = creature.t.s * creature.s;
   const upright = ['biped', 'tickler', 'cairn', 'hand'].includes(creature.t.look);
   // The ring stands this many cells from the middle; small creatures fit in a single cell.
@@ -40,7 +41,7 @@ function cageCells(creature, players) {
       const pillar = onRing && (dx + ring) % 2 === 0 && (dz + ring) % 2 === 0;
       for (let dy = -1; dy <= height; dy++) {
         const wanted = dy === -1 || dy === height || (dy === 0 && onRing) || pillar;
-        if (wanted && mayGrowInto(cx + dx, cy + dy, cz + dz, players)) {
+        if (wanted && mayFill(cx + dx, cy + dy, cz + dz, players)) {
           cells.push(voxelIndex(cx + dx, cy + dy, cz + dz));
         }
       }
@@ -78,10 +79,15 @@ export function trapCreature(creature, owner, players) {
 /** A cage around a player who stands here: { trap, cell one of its pieces, pin where they are held }, or null. */
 export function growCage(position, owner, players) {
   const body = { t: { s: 1, look: 'biped' }, s: 1, p: position };
-  const { cells, x, y, z } = cageCells(body, players);
+  const fitted = cageCells(body, players);
+  const { x, y, z } = fitted;
+  let { cells } = fitted;
   const trap = newTrap();
   if (!placeMoss(owner, cells, trap)) {
-    return null;
+    cells = cageCells(body, players, (...cell) => inWorld(...cell) && isSolid(...cell)).cells;
+    if (!placeMoss(owner, cells, trap)) {
+      return null;
+    }
   }
   const free = !isSolid(Math.floor(x), Math.floor(y + 0.1), Math.floor(z));
   const pin = free ? new THREE.Vector3(x, y, z) : position.clone();
