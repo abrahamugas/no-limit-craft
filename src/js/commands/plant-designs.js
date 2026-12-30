@@ -5,7 +5,7 @@
  *   builder knows, grown out of plants instead.
  * How: findPlantDesign() and plantLetters() give the same kind of design as commands/snow-designs.js.
  *   Everything that comes from there is made of six kinds of snow, and PLANT_FOR says which plant stands for each.
- * Exports: findPlantDesign, plantLetters, PLANT_MATERIALS.
+ * Exports: inPlants, findPlantDesign, plantLetters, PLANT_MATERIALS.
  * Careful: designs are original to this game, see commands/snow-designs.js.
  */
 import {
@@ -181,7 +181,7 @@ const GREEN_WORDS =
   /\b(plants?|leaf|leaves|leafy|vines?|green|living|growing|made|out|of|from|with|a|an|the|me|my|make|build|grow|create|please)\b/g;
 
 /** The same design, grown instead of frozen. */
-function inPlants(design) {
+export function inPlants(design) {
   if (!design?.cells) {
     return null;
   }

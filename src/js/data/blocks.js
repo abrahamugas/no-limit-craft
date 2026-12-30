@@ -10,7 +10,7 @@
  *     box [x0,y0,z0,x1,y1,z1] for blocks that are not a full cube, door 1 closed / -1 open,
  *     hide not offered in the Items screen, trap listed under Traps, custom invented by a player,
  *     cat group in the Items screen, act what "use" opens.
- * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, isGoneBlock, isGloomroot, COLOR_BLOCKS,
+ * Exports: BLOCKS, defineBlock, one id constant per block, FIRST_TRAP, FIRST_CUSTOM, LAST_CUSTOM, isGoneBlock, isGloomroot, isChest, COLOR_BLOCKS,
  *   COLOR_HEX, POWER_WORDS, LOOK_WORDS, EFFECT_TEXT.
  * Careful: ids are stored in saved worlds and sent over the network. Never reorder, insert or remove
  *   a block here; only append, and only before FIRST_CUSTOM is taken. Ids above FIRST_CUSTOM belong
@@ -205,6 +205,13 @@ export const CRAFTTABLE = defineSpecial('Crafting table', '#8a6238', {
 });
 /** Comes out of Sparkstone, see world/sparkstone.js. What the spark tools are made of. */
 export const SPARKORE = defineSpecial('Spark ore', '#5b5f68', { pat: 'sparkore', hide: 1 });
+/** The chest that builds are made with. It looks like the other one, but nobody has put treasure in it. */
+export const STORAGE = defineSpecial('Storage chest', '#e2a03f', {
+  pat: 'chest',
+  box: [0.06, 0, 0.06, 0.94, 0.85, 0.94],
+  hide: 1,
+});
+export const isChest = (id) => id === CHEST || id === STORAGE;
 
 buildLibrary((id, record) => {
   BLOCKS[id] = record;

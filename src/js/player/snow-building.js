@@ -20,6 +20,8 @@
  *   After "select" (player/selecting.js) the design fills the selected space instead: fitSelection() stretches it. It
  *   stays there wherever you look, and once it is built the space is forgotten. "build a ..." and Claude's designs wait
  *   for a punch then as well: planTyped() and holdPlain(), made of ordinary blocks (the matter "plain").
+ *   A punch first opens the box for describing it (ui/describe-box.js), except in a realm. buildDescribed() then draws it
+ *   again the way it was described (commands/describe.js), with its front where the picture had it.
  * Exports: planSnow, planTyped, holdPlain, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, isClearBuild, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
@@ -32,7 +34,7 @@ import { scene } from '../core/renderer.js';
 import { clamp } from '../core/utils.js';
 import {
   BLOCKS,
-  CHEST,
+  isChest,
   isGloomroot,
   PACKEDSNOW,
   SNOWBRICK,
@@ -63,13 +65,16 @@ import {
   sizeFrom,
   stripSize,
 } from '../commands/build-size.js';
+import { describedMaker, aboutPlan, notesFor } from '../commands/describe.js';
+import { whereRooms } from '../commands/castle-plan.js';
 import { canPlan, planBuild } from '../commands/builder.js';
 import { findCreatureKey } from '../commands/parse.js';
 import { findDesign, finishDesign, letterDesign, resizeDesign } from '../commands/snow-designs.js';
-import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
+import { findPlantDesign, inPlants, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
+import { openDescribeBox } from '../ui/describe-box.js';
 import { activePower, gainXp } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
 import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
@@ -152,7 +157,7 @@ const MATTERS = {
 };
 
 /** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm its id, if it is for one,
- * fixed: { spot, way } when it fills a selected space }. */
+ * fixed: { spot, way } when it fills a selected space, describe(words) -> make to change it after the punch }. */
 let plan = null;
 /** The build going on: { name, cells left [index, block], perStep, timer, record, owned }. */
 let job = null;
@@ -255,10 +260,17 @@ function spotForPlan() {
   const [forwardX, forwardZ] = facing();
   const way = `${forwardX} ${forwardZ}`;
   if (!spot) {
-    return plan.last?.way === way ? plan.last.spot : null;
+    if (plan.last?.way === way) {
+      return plan.last.spot;
+    }
+    // "build a house" high up in the sky: level with your feet.
+    const away = Math.ceil(plan.clear - plan.front);
+    return plan.matter === 'plain'
+      ? [Math.floor(P.p.x) + forwardX * away, Math.floor(P.p.y + 0.1), Math.floor(P.p.z) + forwardZ * away]
+      : null;
   }
   const ahead = (spot[0] + 0.5 - P.p.x) * forwardX + (spot[2] + 0.5 - P.p.z) * forwardZ;
-  const missing = plan.scale > 1 ? Math.ceil(plan.clear - plan.front - ahead) : 0;
+  const missing = plan.scale > 1 || plan.isRoomy ? Math.ceil(plan.clear - plan.front - ahead) : 0;
   const stands =
     missing > 0 ? standOn(spot[0] + forwardX * missing, spot[1], spot[2] + forwardZ * missing) : spot;
   plan.last = { spot: stands, way };
@@ -276,7 +288,11 @@ const canPlace = (matter) =>
 
 /** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
 function fitted(make, wanted) {
-  const { made, scale } = largest(wanted, WORLD_TOP - Math.floor(P.p.y + 0.1), make);
+  const { made, scale } = largest(
+    Math.min(wanted, make.most || wanted),
+    WORLD_TOP - Math.floor(P.p.y + 0.1),
+    make,
+  );
   return { design: made?.cells ? made : null, scale };
 }
 
@@ -293,7 +309,10 @@ function fitSelection(make) {
   const picked = from.map((n, i) => to[i] - n + 1);
   const rise = to[1] - from[1];
   const wanted = [picked[across], rise >= LEAST_HEIGHT ? rise : 1, picked[along]];
-  const normal = make(1);
+  // Something with rooms is drawn for the space, because stretched stairs can't be climbed.
+  const drawn = make.fits?.([wanted[0], rise >= LEAST_HEIGHT ? rise : 0, wanted[2]]);
+  const normal = drawn || make(1);
+  const isTight = !!make.fits && !drawn;
   const bounds = normal?.cells && boundsOf(normal.cells);
   if (!bounds) {
     return null;
@@ -301,10 +320,16 @@ function fitSelection(make) {
   const factors = wanted.map((n, i) => n / bounds.size[i]).filter((n, i) => wanted[i] > 1);
   const usual = factors.reduce((all, n) => all * n, 1) ** (1 / factors.length);
   const room = WORLD_TOP - from[1] - 1;
-  let size = wanted.map((n, i) => (n > 1 ? n : Math.max(1, Math.round(bounds.size[i] * usual))));
+  const sunk = drawn ? -bounds.from[1] : 0;
+  let size = wanted.map((n, i) =>
+    n > 1 ? n : Math.max(1, Math.round(bounds.size[i] * (drawn ? 1 : usual))),
+  );
+  if (drawn && rise >= LEAST_HEIGHT) {
+    size[1] += sunk;
+  }
   size[1] = Math.max(1, Math.min(size[1], room));
   // Something that can draw itself bigger looks better than stretched blocks.
-  const near = usual > 1 ? largest(Math.min(4, usual), Infinity, make).made : normal;
+  const near = drawn ? drawn : usual > 1 ? largest(Math.min(4, usual), Infinity, make).made : normal;
   let cells = fillBox(near.cells, size);
   let isLess = false;
   for (let count; (count = cells.filter(([, , , block]) => block).length) > MOST_BLOCKS;) {
@@ -318,17 +343,24 @@ function fitSelection(make) {
     const start = from[axis] + Math.floor((picked[axis] - length) / 2);
     return direction > 0 ? start : start + length - 1;
   };
-  const spot = [0, from[1] + 1, 0];
+  const spot = [0, from[1] + 1 - sunk, 0];
   spot[across] = corner(across, size[0], forwardZ || -forwardX);
   spot[along] = corner(along, size[2], forwardX || forwardZ);
-  return { ...finishDesign({ name: near.name, cells }, 2), size, isLess, fixed: { spot, way } };
+  return {
+    ...finishDesign({ name: near.name, cells }, 2),
+    placed: near.placed,
+    size,
+    isLess,
+    isTight,
+    fixed: { spot, way },
+  };
 }
 
 /**
  * make(scale) gives a design. Show it until the player punches, `wanted` times as big as normal, or as big as the
  * selected space. `realm` keeps it inside a Frost Realm or Gloom Domain. Returns false when there is nothing to show.
  */
-export function holdDesign(make, { matter, words, wanted = 1, realm }) {
+export function holdDesign(make, { matter, words, wanted = 1, realm, describe }) {
   dropPlan();
   if (!canPlace(matter)) {
     say('You can\u2019t build here.');
@@ -342,7 +374,8 @@ export function holdDesign(make, { matter, words, wanted = 1, realm }) {
   }
   const [wide, , deep] = bounds.size;
   const top = bounds.from[1] + bounds.size[1];
-  const name = sizedName(design.name, scale);
+  // The biggest castle is less than twice the usual one, but nobody would call it anything but giant.
+  const name = sizedName(design.name, make.rooms && wanted >= 2 && scale > 1.6 ? 2 : scale);
   plan = {
     name,
     cells: design.cells,
@@ -352,6 +385,10 @@ export function holdDesign(make, { matter, words, wanted = 1, realm }) {
     clear: clamp(Math.max(wide - 1, top) / 2, ...CLEAR),
     words,
     scale: wanted,
+    describe: realm ? null : describe,
+    isRoomy: !!make.rooms,
+    isTight: filled?.isTight,
+    placed: design.placed,
     realm: realm?.id,
     fixed: filled?.fixed,
   };
@@ -374,17 +411,39 @@ export function holdDesign(make, { matter, words, wanted = 1, realm }) {
 /** Words that ask for a build, or just name one: "castle", "a gold pyramid". */
 const ASKS = /\b(build|make|create|put|place|add|imagine|give me|i want|dream)\b|^(an? )|^[a-z]+$/;
 
-/** A typed command after "select". Returns true when it was something to build there. */
+/** Without a selected space only a real order counts, and only for something to build. */
+const BUILDS = /\b(build|make|create|put|place|add|imagine|give me|i want|dream)\b/;
+const NO_BUILD =
+  /\b(called|named|weapon|suit|armou?r|powers?|night|dark|day|gravity|invisible)\b|\b(ground|floor|grass|everything) (into|to|with)\b|\bmake (me|the|it|them|all)\b(?! an? )/;
+
+/** The only one of the snow designs that needs no power. */
+const IGLOO = /\bigloo\b/;
+
+/** Something typed to build. Returns true when it is held ready. */
 export function planTyped(text) {
-  if (!selection() || !ASKS.test(text) || findCreatureKey(text) || !canPlan(text)) {
+  const asks = selection() ? ASKS : BUILDS;
+  if (
+    !asks.test(text) ||
+    NO_BUILD.test(text) ||
+    findCreatureKey(text) ||
+    !(canPlan(text) || IGLOO.test(text))
+  ) {
     return false;
   }
-  return holdDesign((scale) => planBuild(text, scale), { matter: 'plain' });
+  return holdDescribed(text, 'plain', (scale) => planBuild(text, scale) || findDesign(text, scale));
+}
+
+/** Hold a design that can be described after the punch. `usual(scale)` is what it is without any description. */
+function holdDescribed(text, matter, usual, { words, wanted } = {}) {
+  const turnInto = matter === 'plants' ? inPlants : matter === 'alchemy' ? outOfGround : undefined;
+  const describe = (more) => describedMaker(text, more, matter, usual, turnInto);
+  const make = describe('');
+  return holdDesign(make, { matter, words, wanted: wanted ?? (make.scale || 1), describe });
 }
 
 /** Cells of ordinary blocks that Claude designed, for the selected space. */
 export const holdPlain = (name, cells) =>
-  holdDesign((scale) => resizeDesign({ name, cells }, scale), { matter: 'plain' });
+  holdDescribed('', 'plain', (scale) => resizeDesign({ name, cells }, scale));
 
 /** What waits for a punch: { words, scale } of that matter, or null. */
 export const waitingDesign = (matter) => (plan?.matter === matter && plan.words ? plan : null);
@@ -424,7 +483,7 @@ export async function planSnow(text, matter = 'snow', size = 1) {
     make = dreamed && ((scale) => resizeDesign(dreamed, scale));
   }
   make ||= own?.cells ? (scale) => find(typed, scale) : (scale) => resizeDesign(letters(words), scale);
-  if (!holdDesign(make, { matter, words, wanted })) {
+  if (!holdDescribed(words, matter, make, { words, wanted })) {
     say('Type something with letters in it, like: castle');
   }
 }
@@ -433,7 +492,7 @@ export async function planSnow(text, matter = 'snow', size = 1) {
 function isProtected(index) {
   const id = readCell(index);
   const block = BLOCKS[id];
-  return W.moss.has(index) || isGloomroot(id) || id === CHEST || !!block?.door || !!block?.act;
+  return W.moss.has(index) || isGloomroot(id) || isChest(id) || !!block?.door || !!block?.act;
 }
 
 /** A punch or a right click. Returns true when a design was waiting, so that nothing else is placed. */
@@ -459,6 +518,10 @@ export function placeSnow() {
     say('Look at the ground or a wall, then punch.');
     return true;
   }
+  if (plan.describe) {
+    describePlaced(spot);
+    return true;
+  }
   const problem = startBuild(plan, spot, realm ? insideOf(realm) : () => true);
   if (problem) {
     say(problem);
@@ -469,6 +532,84 @@ export function placeSnow() {
   }
   dropPlan();
   return true;
+}
+
+/** The place is chosen. Ask how it should be, and build that. */
+function describePlaced(spot) {
+  const held = plan;
+  const way = held.fixed?.way || facing();
+  const isPlain = held.matter === 'plain';
+  const sizeOf = (make) => make.wish.scale || held.scale;
+  openDescribeBox({
+    name: held.name,
+    words: held.described,
+    hasRooms: held.isRoomy || !!held.describe('2 floors').rooms,
+    understand(words) {
+      const make = held.describe(words);
+      const notes = notesFor(make, sizeOf(make));
+      return { about: aboutPlan(make, sizeOf(make)), notes };
+    },
+    onBuild(words) {
+      if (plan === held) {
+        held.described = words;
+        buildDescribed(held, words, spot, way);
+      }
+    },
+    onDrop() {
+      if (plan === held) {
+        if (isPlain && held.fixed) {
+          forgetSelection();
+        }
+        dropDesign();
+      }
+    },
+  });
+}
+
+function buildDescribed(held, words, spot, way) {
+  if (!canPlace(held.matter)) {
+    dropPlan();
+    say('You can\u2019t build here.');
+    return;
+  }
+  if (job) {
+    say(`${MATTERS[job.matter].busy}. Wait until it is finished, then punch again.`);
+    return;
+  }
+  const make = held.describe(words);
+  const scale = make.wish.scale || held.scale;
+  const filled = held.fixed && selection() && fitSelection(make);
+  const design = filled || fitted(make, scale).design;
+  if (!design) {
+    say('There is nothing to build.');
+    return;
+  }
+  // Its front stays where the picture had it, so that something bigger doesn't come closer.
+  const shift = filled ? 0 : held.front - boundsOf(design.cells).from[2];
+  const at = filled ? filled.fixed.spot : [spot[0] + way[0] * shift, spot[1], spot[2] + way[1] * shift];
+  const problem = startBuild(
+    {
+      name: design.name,
+      cells: design.cells,
+      matter: held.matter,
+      fixed: { way: filled ? filled.fixed.way : way },
+    },
+    at,
+    () => true,
+  );
+  if (problem) {
+    say(problem);
+    return;
+  }
+  if (filled) {
+    forgetSelection();
+  }
+  dropPlan();
+  const tight = filled?.isTight ? 'This space is too small for rooms that you can walk through.' : '';
+  const where = design.placed && !tight ? whereRooms(make.wish, design.placed) : '';
+  for (const line of [tight, ...notesFor(make, scale), where].filter(Boolean)) {
+    say(line);
+  }
 }
 
 /** Turn the design the way the player faces and begin. `mayFill(cell, index)` can leave cells out.

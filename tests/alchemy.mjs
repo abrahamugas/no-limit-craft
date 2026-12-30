@@ -25,6 +25,11 @@ const place = async () => {
   for (let i = 0; i < 4 && /is ready/.test(await said()); i++) {
     await page.mouse.click(240, 150, { button: 'right' });
     await page.waitForTimeout(60);
+    await tick(1);
+    if (await page.isVisible('#build-it')) {
+      await page.click('#build-it');
+      break;
+    }
   }
 };
 /** Ground of stone and soil from y 50 to 60 that nobody has changed. */

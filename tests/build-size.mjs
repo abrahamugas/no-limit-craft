@@ -9,6 +9,7 @@
 import {
   arena,
   build,
+  buildIt,
   check,
   choose,
   finish,
@@ -98,7 +99,9 @@ const built = {};
 for (const what of ['house', 'castle', 'pyramid', 'wall']) {
   for (const size of ['', 'giant ', 'colossal ']) {
     await low();
-    await say(`build a ${size}${what}`);
+    // The way a helper or a chain of commands builds: at once.
+    await page.evaluate((text) => window.__nlc.runCommand(text, true), `build a ${size}${what}`);
+    await tick(4);
     built[size + what] = await extent();
   }
   const [normal, giant, colossal] = ['', 'giant ', 'colossal '].map((size) => built[size + what]);
@@ -106,8 +109,9 @@ for (const what of ['house', 'castle', 'pyramid', 'wall']) {
     `a giant ${what} is about twice as big, a colossal one even bigger`,
     giant.wide > normal.wide * 1.7 &&
       giant.top > normal.top * 1.6 &&
-      colossal.wide > giant.wide * 1.3 &&
-      colossal.top > giant.top * 1.3,
+      // A giant castle with all its rooms already has nearly as many blocks as a build may have.
+      colossal.wide > giant.wide * (what === 'castle' ? 1 : 1.3) &&
+      colossal.top > giant.top * (what === 'castle' ? 1 : 1.3),
     [normal, giant, colossal],
   );
 }
@@ -177,7 +181,11 @@ for (const size of ['', 'giant ', 'biggest ']) {
     await page.mouse.click(240, 150);
     await page.waitForTimeout(60);
     await tick(2);
+    if (await page.isVisible('#build-it')) {
+      break;
+    }
   }
+  await buildIt();
   await tick(260, 0.1);
   heights[size] = await extent();
   check(`punching builds the ${size}castle`, /finished/.test(await said()), await said(2));
@@ -185,8 +193,8 @@ for (const size of ['', 'giant ', 'biggest ']) {
 check(
   'giant is bigger than normal and biggest is bigger than giant',
   heights['giant '].top > heights[''].top * 1.7 &&
-    heights['biggest '].top > heights['giant '].top * 1.1 &&
-    heights['biggest '].wide > heights['giant '].wide * 1.1,
+    heights['biggest '].top > heights['giant '].top &&
+    heights['biggest '].wide > heights['giant '].wide,
   heights,
 );
 check('it stands in front of you, not around you', heights['biggest '].z0 >= 202, heights);

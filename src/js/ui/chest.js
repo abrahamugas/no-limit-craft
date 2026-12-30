@@ -7,6 +7,7 @@
  *   random treasures, chosen from seeded noise for how many and what kind, and from Math.random for
  *   exactly which weapon, suit or block. Chests at camps, castles, the school and islands get things that
  *   fit the place (PLACE_LOOT).
+ *   A STORAGE chest, the kind that builds are made with, starts empty.
  * Exports: openChest.
  * Careful: G.chests is saved with the world, so the [itemKey, amount] shape must stay. Breaking a chest
  *   block deletes its contents (player/tools.js). Chest contents are not shared with friends: each
@@ -25,6 +26,7 @@ import {
   CAMPFIRE,
   CANVAS_TAN,
   PINKGLASS,
+  STORAGE,
 } from '../data/blocks.js';
 import { siteAt } from '../world/sites.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
@@ -93,7 +95,8 @@ function rollTreasure(chest) {
 export function openChest(chest) {
   const index = voxelIndex(chest.x, chest.y, chest.z);
   if (!G.chests[index]) {
-    G.chests[index] = rollTreasure(chest);
+    // What somebody built holds only what is put into it.
+    G.chests[index] = chest.b === STORAGE ? [] : rollTreasure(chest);
   }
   G.chests[index] = G.chests[index].filter(([key]) => !isGoneItem(key));
   const contents = G.chests[index];

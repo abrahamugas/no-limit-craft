@@ -9,6 +9,7 @@
 import {
   arena,
   build,
+  buildIt,
   check,
   choose,
   finish,
@@ -68,6 +69,7 @@ for (const [text, name] of [
 ]) {
   await build(text, 1);
   await key('KeyR');
+  await buildIt();
   await tick(210, 0.1);
   check(
     `X grows "${text}" out of plants`,

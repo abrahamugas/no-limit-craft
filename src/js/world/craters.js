@@ -14,14 +14,14 @@
  */
 import { WORLD_BOTTOM } from '../core/constants.js';
 import { W } from '../core/state.js';
-import { BLOCKS, CHEST, isGloomroot } from '../data/blocks.js';
+import { BLOCKS, isChest, isGloomroot } from '../data/blocks.js';
 import { hash2 } from './noise.js';
 import { burst } from '../entities/particles.js';
 import { getBlock, inWorld, voxelIndex } from './voxels.js';
 import { setBlocks } from './edits.js';
 
 const stays = (block) =>
-  !block || block === CHEST || isGloomroot(block) || !!BLOCKS[block]?.act || !!BLOCKS[block]?.liquid;
+  !block || isChest(block) || isGloomroot(block) || !!BLOCKS[block]?.act || !!BLOCKS[block]?.liquid;
 
 /** In a room of the PowerSchool, or in a wall, floor or ceiling around one. */
 const isSchool = (x, y, z) =>

@@ -10,7 +10,7 @@
  *   of the alchemy power itself are not in it. Chests are left out, because what was in them is gone, and so are
  *   Sparkstone and blocks that do something.
  */
-import { BLOCKS, CHEST, SPARKORE } from '../data/blocks.js';
+import { BLOCKS, isChest, SPARKORE } from '../data/blocks.js';
 import { middleOf, readCell } from './voxels.js';
 
 const REMEMBER_MS = 10 * 60 * 1000;
@@ -21,7 +21,7 @@ let broken = new Map();
 
 export function noteBroken(index, block) {
   const record = BLOCKS[block];
-  if (!record || [CHEST, SPARKORE].includes(block) || record.act || record.liquid) {
+  if (!record || isChest(block) || block === SPARKORE || record.act || record.liquid) {
     return;
   }
   broken.delete(index);

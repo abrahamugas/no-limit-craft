@@ -24,7 +24,7 @@ import { writeBlock, isCell, middleOf, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
 import { mayReach } from './private-space.js';
 import { playerId } from '../core/identity.js';
-import { isGloomroot } from '../data/blocks.js';
+import { isGloomroot, STORAGE } from '../data/blocks.js';
 import { noteBroken } from './broken.js';
 
 const BATCH = 250;
@@ -66,6 +66,10 @@ function write(edits, liftPlayer, broken) {
     }
     if (broken && !block) {
       noteBroken(index, readCell(index));
+    }
+    if (block === STORAGE) {
+      // A chest that stood here before must not leave its things in the new one.
+      delete G.chests[index];
     }
     writeBlock(index, block);
     applied.push([index, block]);

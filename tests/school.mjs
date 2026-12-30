@@ -196,7 +196,8 @@ const parts = {
         }
         return { total, school };
       };
-      await runCommand('build a castle');
+      // Built at once, the way a helper does it.
+      await runCommand('build a castle', true);
       const castle = changes();
       await runCommand('undo');
       const undone = changes();

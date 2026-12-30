@@ -4,7 +4,20 @@
  * How: see tests/snow-arena.mjs. Run with `node tests/selecting.mjs`. Exits with code 1 if a check failed.
  * Careful: checks build on each other.
  */
-import { arena, check, choose, finish, key, page, run, said, say, state, tick } from './snow-arena.mjs';
+import {
+  arena,
+  buildIt,
+  check,
+  choose,
+  finish,
+  key,
+  page,
+  run,
+  said,
+  say,
+  state,
+  tick,
+} from './snow-arena.mjs';
 
 /** Turn to look at a point. */
 const aim = async (x, y, z) => {
@@ -67,6 +80,7 @@ const isAcross = ({ from, to }, [x0, z0], [x1, z1]) =>
   from[0] === x0 && from[2] === z0 && to[0] === x1 && to[2] === z1 && from[1] === 61;
 const punch = async (ticks = 230) => {
   await key('KeyQ');
+  await buildIt();
   await tick(ticks, 0.1);
 };
 
@@ -158,6 +172,6 @@ await punch();
 check('and is built there', isAcross(await built(), [186, 206], [215, 219]), await built());
 await say('melt my snow');
 await say('build a castle');
-check('without a selection "build a castle" is as before', /appeared/.test(await said()), await said());
+check('without a selection you look where you want it', /is ready/.test(await said()), await said());
 
 await finish();

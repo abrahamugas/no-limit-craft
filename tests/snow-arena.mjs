@@ -4,7 +4,7 @@
  * What: one browser page with a player who has Snowcrown, on a flat stone floor high above the land.
  * How: keys are pressed for real; time is moved with __nlc.step(dt) through tick(). state() reads and run()
  *   changes the game inside the page, where the names in HELPERS can be used.
- * Exports: game, page, check, tick, state, run, say, said, key, arena, spawn, order, build, choose, finish.
+ * Exports: game, page, check, tick, state, run, say, said, key, arena, spawn, order, build, buildIt, choose, finish.
  * Careful: arena() lays a fresh floor and removes creatures and timers.
  */
 import { openGame } from './harness.mjs';
@@ -63,6 +63,15 @@ export const build = async (text, move = 0) => {
   await page.fill('#snow', text);
   await page.click('#modal button:has-text("Make it")');
   await tick(2);
+};
+
+/** After a punch: build it the way it is, unless something else was in the way of the box. */
+export const buildIt = async () => {
+  await tick(2);
+  if (await page.isVisible('#build-it')) {
+    await page.click('#build-it');
+    await tick(1);
+  }
 };
 
 /** Choose a power at the PowerSchool, in survival mode, and stand on the floor. */

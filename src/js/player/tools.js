@@ -27,7 +27,7 @@ import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
 import {
   BLOCKS,
-  CHEST,
+  isChest,
   SPARKSTONE,
   DOOR,
   DOOR_O,
@@ -496,7 +496,7 @@ export function use(held = false) {
     openTeacher(teacher.m);
     return;
   }
-  if (target && target.b === CHEST) {
+  if (target && isChest(target.b)) {
     openChest(target);
     return;
   }

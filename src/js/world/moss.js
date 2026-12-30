@@ -16,7 +16,7 @@
  *   Send pending moss before other block changes, or friends would refuse those.
  */
 import { W, E, NET } from '../core/state.js';
-import { BLOCKS, CHEST, GLOOMROOT, GLOOMGLOW, isGloomroot } from '../data/blocks.js';
+import { BLOCKS, isChest, GLOOMROOT, GLOOMGLOW, isGloomroot } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
 import { isIn, isSheltered } from './private-space.js';
 import {
@@ -159,7 +159,7 @@ export function breakMoss(index, owner, anybodys = false) {
   } else {
     // Things that do something (chests, doors, portals, the register) and Gloomroot come back; the rest is gone.
     const { act, door } = BLOCKS[piece.b] || {};
-    restore(index, act || door || piece.b === CHEST || isGloomroot(piece.b) ? piece.b : 0);
+    restore(index, act || door || isChest(piece.b) || isGloomroot(piece.b) ? piece.b : 0);
   }
   return true;
 }

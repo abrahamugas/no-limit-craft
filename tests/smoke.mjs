@@ -86,8 +86,11 @@ const zombiesBefore = await count('zombie');
 await say('spawn 5 zombies');
 check('"spawn 5 zombies" adds five', (await count('zombie')) === zombiesBefore + 5, await lastSaid());
 
+/** Nobody punches here, so it is ordered the way helpers do it, which builds at once. */
+const buildAtOnce = (text) => page.evaluate((command) => window.__nlc.runCommand(command, true), text);
+
 const cellsBeforeCastle = await filledCells();
-await say('build a castle');
+await buildAtOnce('build a castle');
 check(
   '"build a castle" changes blocks',
   (await filledCells()) !== cellsBeforeCastle && /castle appeared/.test(await lastSaid()),
@@ -318,7 +321,7 @@ await say('pixel graphics');
 check('a command switches back to pixel graphics', (await state('S.gfx')) === 0);
 
 // ---- save and reload ----
-await say('build a tower');
+await buildAtOnce('build a tower');
 const beforeReload = await state(
   '({ cells: W.vox.reduce((t, b) => t + (b ? 1 : 0), 0), edits: W.edits.size, inv: P.inv["a:nova"], blocks: BLOCKS.filter((block) => block && block.custom).length, pos: P.p.toArray().map(Math.round) })',
 );

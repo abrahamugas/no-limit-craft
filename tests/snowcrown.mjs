@@ -9,6 +9,7 @@
 import {
   arena,
   build,
+  buildIt,
   check,
   choose,
   finish,
@@ -49,6 +50,7 @@ check(
   await said(),
 );
 await key('KeyQ');
+await buildIt();
 await tick(20);
 const partly = await state('hash()');
 await tick(200, 0.1);
@@ -71,6 +73,7 @@ for (const [text, name] of [
 ]) {
   await build(text);
   await key('KeyR');
+  await buildIt();
   await tick(210, 0.1);
   check(
     `a ${name} works too`,
