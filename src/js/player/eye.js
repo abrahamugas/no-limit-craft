@@ -29,6 +29,7 @@
  */
 import { cellOf, getBlock, isSolid } from '../world/voxels.js';
 import { eachFarPiece } from '../world/far-land.js';
+import { eachSection } from '../world/tall-land.js';
 import { G, P, W, E, S, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS, CHEST, PORTAL, SHRINE } from '../data/blocks.js';
@@ -403,6 +404,9 @@ const PLACES = [
   [/\b(spawn|home|start)\b/, 'spawn'],
 ];
 
+/** How far around you the energy eye looks through rock below the land. */
+const DEEP_LOOK = 12;
+
 /** The nearest one in the middle of the world, or in the land around the players. */
 function nearestBlock(id) {
   let best = null;
@@ -422,6 +426,24 @@ function nearestBlock(id) {
       consider(x + (place & 15), place >> 8, z + ((place >> 4) & 15));
     }
   });
+  eachSection((data, x, y, z) => {
+    for (let place = data.indexOf(id); place >= 0; place = data.indexOf(id, place + 1)) {
+      consider(x + (place & 15), y + (place >> 8), z + ((place >> 4) & 15));
+    }
+  });
+  // Rock in the deep that nobody opened is not in memory, so look around the player.
+  if (P.p.y < DEEP_LOOK) {
+    const [px, py, pz] = P.p.toArray().map(Math.floor);
+    for (let x = px - DEEP_LOOK; x <= px + DEEP_LOOK; x++) {
+      for (let z = pz - DEEP_LOOK; z <= pz + DEEP_LOOK; z++) {
+        for (let y = py - DEEP_LOOK; y <= Math.min(-1, py + DEEP_LOOK); y++) {
+          if (getBlock(x, y, z) === id) {
+            consider(x, y, z);
+          }
+        }
+      }
+    }
+  }
   return best && new THREE.Vector3(...best.map((value) => value + 0.5));
 }
 

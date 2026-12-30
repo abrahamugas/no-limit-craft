@@ -25,6 +25,7 @@
     "test:servants": "node tests/servants.mjs && node tests/servants-friends.mjs",
     "test:moss-orders": "node tests/moss-orders.mjs && node tests/moss-orders-friends.mjs",
     "test:big-world": "node tests/big-world.mjs",
+    "test:tall": "node tests/tall-world.mjs",
     "test:mimic": "node tests/mimic.mjs && node tests/mimic-friends.mjs",
     "test:size": "node tests/build-size.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",

@@ -25,12 +25,12 @@
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
  */
-import { WORLD_Y } from '../core/constants.js';
-import { voxelIndex, inWorld, groundY, onLand } from '../world/voxels.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
+import { voxelIndex, inWorld, onLand } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
-import { cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
+import { buildingLevel, cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
 import { findBlock } from './parse.js';
 import { BUILDINGS } from './blueprints-buildings.js';
 import { SHAPES } from './blueprints-shapes.js';
@@ -90,11 +90,8 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot, scale = 1, gro
       }
       const x = onLand(Math.floor(origin.x + axis[0] * distance * grow), 6);
       const z = onLand(Math.floor(origin.z + axis[1] * distance * grow), 6);
-      let y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : groundY(x, z);
-      if (y < 1) {
-        y = Math.floor(origin.y);
-      }
-      context.anchor = { x, y: Math.max(1, y), z };
+      const y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : buildingLevel(x, z, origin);
+      context.anchor = { x, y: Math.max(WORLD_BOTTOM + 1, y), z };
       context.base = { ...context.anchor };
     },
     anchorAtFeet() {
@@ -158,7 +155,7 @@ export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
   const wanted = sizeFrom(text) || 1;
   const plan = (x, z) => {
     let context;
-    const { made, scale } = largest(wanted, WORLD_Y - Math.floor(origin.y), (size) => {
+    const { made, scale } = largest(wanted, WORLD_TOP - Math.floor(origin.y), (size) => {
       const grow = growthOf(blueprint, size);
       context = makeContext(text, origin, x, z, onTheSpot, size, grow);
       return draw(blueprint, context, grow);
@@ -167,7 +164,7 @@ export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
     const edits = [];
     for (const [cx, cy, cz, block] of made.cells) {
       const cell = [base.x + cx, base.y + cy, base.z + cz];
-      if (inWorld(...cell) && cell[1] > 0) {
+      if (inWorld(...cell) && cell[1] > WORLD_BOTTOM) {
         edits.push([voxelIndex(...cell), block]);
       }
     }

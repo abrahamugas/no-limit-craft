@@ -12,6 +12,7 @@
  * Careful: call it only in the game of whoever caused the explosion, and only if they may build. "undo" does not
  *   bring the blocks back, because a few shots would push real builds out of its short list.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { BLOCKS, CHEST, isGloomroot } from '../data/blocks.js';
 import { hash2 } from './noise.js';
@@ -36,7 +37,7 @@ function craterCells(centre, radius) {
   const add = (x, y, z) => {
     const index = voxelIndex(x, y, z);
     const kept = stays(getBlock(x, y, z)) || W.moss.has(index) || isSchool(x, y, z);
-    if (y > 0 && inWorld(x, y, z) && !kept) {
+    if (y > WORLD_BOTTOM && inWorld(x, y, z) && !kept) {
       cells.set(index, getBlock(x, y, z));
     }
   };

@@ -17,6 +17,7 @@
 | [Energy eye](energy-eye.md)                           | Slow-motion danger and finding things                |
 | [Places](places.md)                                   | Pink castles, camps, islands, where you start        |
 | [The big world](big-world.md)                         | 100 times the ground, and how land is made in pieces |
+| [The tall world](tall-world.md)                       | 500 more blocks up, 200 more down                    |
 | [Dimensions](dimensions.md)                           | The six other places and their shrines               |
 | [Blocks, weapons and graphics](blocks-and-weapons.md) | The block library, looks, the held weapon            |
 | [Crafting](crafting.md)                               | The crafting table, shapes, spark tools              |

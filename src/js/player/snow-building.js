@@ -22,7 +22,7 @@
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { G, P, S, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
@@ -247,7 +247,7 @@ const canPlace = (matter) =>
 
 /** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
 export function fitted(make, wanted) {
-  const { made, scale } = largest(wanted, WORLD_Y - Math.floor(P.p.y + 0.1), make);
+  const { made, scale } = largest(wanted, WORLD_TOP - Math.floor(P.p.y + 0.1), make);
   return { design: made?.cells ? made : null, scale };
 }
 
@@ -376,7 +376,10 @@ function startBuild(design, spot, mayFill) {
     const cell = [spot[0] + x * forwardZ + z * forwardX, spot[1] + y, spot[2] - x * forwardX + z * forwardZ];
     const index = voxelIndex(...cell);
     const free =
-      inWorld(...cell) && cell[1] > 0 && (isAlchemy || readCell(index) !== block) && !isProtected(index);
+      inWorld(...cell) &&
+      cell[1] > WORLD_BOTTOM &&
+      (isAlchemy || readCell(index) !== block) &&
+      !isProtected(index);
     if (free && mayFill(cell, index)) {
       cells.push([index, block]);
     }

@@ -17,6 +17,7 @@
  * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -253,7 +254,7 @@ function openRealm(who, kind) {
   const bodies = [...everyone(), ...E.mobs.filter((creature) => creature.p.distanceTo(p) < CASTLE_REACH)];
   const wanted = new Map();
   const add = (x, y, z, block) => {
-    if (inWorld(x, y, z) && y > 0 && !isSolid(x, y, z) && !holdsSomebody(x, y, z, bodies)) {
+    if (inWorld(x, y, z) && y > WORLD_BOTTOM && !isSolid(x, y, z) && !holdsSomebody(x, y, z, bodies)) {
       wanted.set(voxelIndex(x, y, z), block);
       return true;
     }

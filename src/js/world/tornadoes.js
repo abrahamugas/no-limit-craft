@@ -12,7 +12,7 @@
  * Exports: TWIST_SECONDS, startTornado, stepTornadoes, windAt, reachesOut, insideOf, applyTwistRows, clearTornadoes.
  * Careful: guardians are too heavy and moss holds what it holds. entities/storm-look.js draws them.
  */
-import { LAND_FROM, LAND_TO } from '../core/constants.js';
+import { LAND_FROM, LAND_TO, WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { LEAF, LOG } from '../data/blocks.js';
@@ -40,12 +40,12 @@ const kindOf = (tornado) => (tornado.big ? BIG : SMALL);
 function footing(x, y, z) {
   const cellX = onLand(Math.floor(x));
   const cellZ = onLand(Math.floor(z));
-  for (let cell = Math.floor(y) + 4; cell >= 0; cell--) {
+  for (let cell = Math.floor(y) + 4; cell >= WORLD_BOTTOM; cell--) {
     if (isSolid(cellX, cell, cellZ) && ![LEAF, LOG].includes(getBlock(cellX, cell, cellZ))) {
       return cell + 1;
     }
   }
-  return 0;
+  return Math.min(0, y);
 }
 
 const rowOf = (tornado) => [

@@ -14,12 +14,12 @@
  *   skipped silently. Unknown terrain names fall back to "isles". This does not touch creatures or the
  *   player; session.js does that.
  */
-import { SMALL_WORLD, DIMENSION_WORLD, setWorldSize } from '../core/constants.js';
+import { SMALL_WORLD, DIMENSION_WORLD, WORLD_Y, setWorldSize } from '../core/constants.js';
 import { W } from '../core/state.js';
 import { BLOCKS, isGoneBlock } from '../data/blocks.js';
 import { TERRAINS } from '../data/terrains.js';
 import { DIMENSIONS } from '../data/dimensions.js';
-import { cellOf, dirtyChunks, isCell, isTimerBlock, markAllDirty } from './voxels.js';
+import { cellOf, dirtyChunks, dirtySections, isCell, isTimerBlock, markAllDirty } from './voxels.js';
 import { clearChunks } from './chunks.js';
 import { resetTiles } from './textures.js';
 import { addCustomBlock, clearCustomBlocks } from './custom-blocks.js';
@@ -27,7 +27,8 @@ import { farSitesFor, schoolSite, sitesFor } from './sites.js';
 import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
 import { addFarEdit, startFarLand } from './far-land.js';
-import { generate, generatePiece } from './terrain.js';
+import { openDeep, setTallBlock, startTallLand } from './tall-land.js';
+import { deepBlock, generate, generatePiece } from './terrain.js';
 
 export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options = {}) {
   const customs = [...(savedCustomBlocks || [])];
@@ -51,6 +52,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   customs.forEach(addCustomBlock);
   W.farSites = farSitesFor();
   startFarLand(generatePiece);
+  startTallLand(W.terrain === 'dream' ? null : deepBlock);
   generate();
   clearTempBlocks();
   W.edits = new Map();
@@ -62,10 +64,16 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
     // Where somebody put a block that the game no longer has, there is air.
     const block = isGoneBlock(saved) ? 0 : saved;
     if (isCell(index) && (block === 0 || BLOCKS[block])) {
+      const [x, y, z] = cellOf(index);
       if (index < W.vox.length) {
         W.vox[index] = block;
+      } else if (y >= 0 && y < WORLD_Y) {
+        addFarEdit(x, y, z, block);
       } else {
-        addFarEdit(...cellOf(index), block);
+        setTallBlock(x, y, z, block);
+      }
+      if (y === 0) {
+        openDeep(x, -1, z);
       }
       W.edits.set(index, block);
       if (isTimerBlock(block)) {
@@ -75,5 +83,6 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   }
   clearChunks();
   dirtyChunks.clear();
+  dirtySections.clear();
   markAllDirty();
 }
