@@ -19,7 +19,7 @@
  *   stepPockets.
  * Careful: the host decides who goes in. Everybody's own game also throws them out of a dimension that they may not be in.
  */
-import { MOST_POCKETS, RANK } from '../core/constants.js';
+import { MOST_POCKETS, RANK, WORLD_BOTTOM } from '../core/constants.js';
 import { G, NET, P, W, pocketAt } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
@@ -49,8 +49,8 @@ const KNOCK_SECONDS = 90;
 const KNOCK_SHELTER = 25;
 /** Somebody who was let in and never arrives loses the pass. */
 const ARRIVE_SECONDS = 15;
-/** Whoever falls off the island is back in its middle. */
-const FALLEN = -12;
+/** Whoever digs through the lowest rock is back in the middle. */
+const FALLEN = WORLD_BOTTOM - 4;
 const ASK_PAUSE = 1.5;
 const COLORS = {
   frost: ['#ffffff', '#cfe6e0', '#9fd8e8'],
@@ -430,7 +430,7 @@ export function stepPockets() {
     return;
   } else if (P.p.y < FALLEN) {
     standInMiddle(pocket);
-    say('You fell off the edge, so here you are again.');
+    say('You fell out of the bottom, so here you are again.');
   }
   if (G.mode !== 'spectator' && (pocket || W.realms.length) && !isTied()) {
     stepDoors(pocket);

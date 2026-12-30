@@ -23,8 +23,7 @@ let smoothedFrame = 0.016;
 function spawnOne(request) {
   const angle = Math.random() * Math.PI * 2;
   const reach = Math.sqrt(Math.random()) * request.spread;
-  const x = onLand(request.x + Math.cos(angle) * reach, 2);
-  const z = onLand(request.z + Math.sin(angle) * reach, 2);
+  const [x, z] = onLand(request.x + Math.cos(angle) * reach, request.z + Math.sin(angle) * reach, 2);
   let y = Math.floor(request.y);
   while (y < WORLD_TOP && isSolid(Math.floor(x), y, Math.floor(z))) {
     y++;

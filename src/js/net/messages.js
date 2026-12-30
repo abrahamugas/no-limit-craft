@@ -62,7 +62,8 @@
  *   only send door changes, and a door change may only swap one door block for another. Keep these
  *   checks in step with ranks.js.
  */
-import { RANK, SMALL_WORLD, BIG_WORLD, FIRST_POCKET_CELL } from '../core/constants.js';
+import { RANK, SMALL_WORLD, BIG_WORLD } from '../core/constants.js';
+import { FIRST_POCKET_CELL } from '../core/pocket-map.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET, pocketAt } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
