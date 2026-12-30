@@ -6,12 +6,12 @@
  * How: the host keeps the list in G.world.demons as [[player id, name, seconds left], ...], so it is saved with the
  *   world and a Demon who leaves is still one when they come back in time. stepDemons() counts the seconds down while
  *   the world is played, in every game for the screen, and the host ends it. Friends get it in a "demons" message and keep it in NET.demons.
- *   isDemon() says who is one, isActingDemon() whether it does anything where they are. player/effects.js gives a Demon the good effects.
+ *   isDemon() says who is one. player/effects.js gives a Demon the good effects.
  *     isDemonNamed()   the attacker of a hit, for player/eye.js: whoever a Demon hits is cursed there, in their own game
  *     curseCreature()  the same for creatures, on the host
  *     endOwnDemon()    after being knocked out, or by "stop being a demon"
  *   runDemonCommand() understands "stop being a demon", "end sam's demon" and "end all demons".
- * Exports: isDemon, isActingDemon, isDemonNamed, demonList, setDemon, sendDemons, readDemons, beDemon, endOwnDemon, beCursed,
+ * Exports: isDemon, isDemonNamed, demonList, setDemon, sendDemons, readDemons, beDemon, endOwnDemon, beCursed,
  *   curseCreature, isDemonCommand, runDemonCommand, endDemon,
  *   stepDemons, demonTime.
  * Careful: only the host changes the list, and only the headmaster, whoever has Singularity, or the Demon itself may
@@ -25,7 +25,6 @@ import { BAD, DEMON_SECONDS } from '../data/effects.js';
 import { netSend, nickname, otherPlayers } from '../net/link.js';
 import { burst, floatWord } from '../entities/particles.js';
 import { freezeCore } from '../entities/core-frost.js';
-import { inOthersDomain } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
 import { findPower } from './abilities.js';
@@ -40,17 +39,7 @@ export const demonList = () => (NET.client ? NET.demons : G.world?.demons) || []
 export const isDemon = (uid) => !!uid && demonList().some(([id]) => id === uid);
 /** Is this friend in the world, by name, a Demon? */
 export const isDemonNamed = (name) =>
-  otherPlayers().some((friend) => friend.name === name && isActingDemon(friend.uid));
-
-/** A Demon who isn't in somebody else's domain. In there it has no effects and curses nobody, but the time goes on. */
-export function isActingDemon(uid) {
-  if (!isDemon(uid)) {
-    return false;
-  }
-  // Not everyone() of net/link.js: that asks for effects, which ask this.
-  const place = uid === playerId() ? P.p : otherPlayers().find((friend) => friend.uid === uid)?.p;
-  return !!place && !inOthersDomain(uid, place);
-}
+  otherPlayers().some((friend) => friend.name === name && isDemon(friend.uid));
 
 // ---- the list ----
 

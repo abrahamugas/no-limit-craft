@@ -18,10 +18,8 @@ import { netSend } from '../net/link.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { callHands, dismissHands, handsOf, isHand, raiseHands } from '../entities/shadow-hands.js';
-import { CANCELED, isCanceled } from '../world/domain-rule.js';
-import { say } from '../ui/log.js';
 import { creaturesNear, spotAhead } from './casting.js';
-import { LETS_GO, golemOrder, localWho, namedTask } from './gloomroot.js';
+import { golemOrder, localWho, namedTask } from './gloomroot.js';
 
 const REACH = 40;
 const GRAB = 4.5;
@@ -63,10 +61,6 @@ export function handOrderForPlayer(who, order) {
 }
 
 export function giveHandOrder(order) {
-  if (isCanceled() && !LETS_GO.includes(order)) {
-    say(CANCELED);
-    return;
-  }
   if (NET.client) {
     netSend({ k: 'handorder', c: order });
   } else {
@@ -87,10 +81,6 @@ export function handTaskForPlayer(who, creatureId, text, both) {
 
 /** What the task box and "hands, ..." send. */
 export function sendHandTask(creatureId, text, both) {
-  if (isCanceled()) {
-    say(CANCELED);
-    return;
-  }
   if (NET.client) {
     netSend({ k: 'handtask', i: creatureId, t: text.slice(0, 200), b: both ? 1 : 0 });
   } else {

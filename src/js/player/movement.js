@@ -33,7 +33,7 @@ import { keepInside } from '../world/voxels.js';
 import { cutsOff } from '../world/private-space.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
-import { hasWorkingPower } from './abilities.js';
+import { hasPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
 import { SLIDE_GRIP, TUNNEL_FALL, slideSpeed } from './domain-powers.js';
 import { hasEffect, jumpFactor, speedFactor } from './effects.js';
@@ -52,7 +52,7 @@ const RUN_SPEED = 7.5;
 const GRAVITY = 26;
 /** What makes you faster or slower wherever you are: commands, potions and curses, powers and the suit. */
 const ownBoost = () =>
-  P.fast * speedFactor() * (hasWorkingPower('speed') || P.fx.surge > 0 ? 1.9 : 1) * (wornSuit()?.sp || 1);
+  P.fast * speedFactor() * (hasPower('speed') || P.fx.surge > 0 ? 1.9 : 1) * (wornSuit()?.sp || 1);
 
 /** Blocks a second when you run on plain ground. */
 export const runSpeed = () => RUN_SPEED * ownBoost();
@@ -110,7 +110,7 @@ function takeBitesAndHeal(dt) {
     }
   }
   // Snowcrown has its own healing (player/snowcrown.js), and nobody heals while cold takes their health.
-  if ((P.hp < 20 || P.form) && !(P.fx.red > -4) && !(P.fx.drained > 0) && !hasWorkingPower('snowcrown')) {
+  if ((P.hp < 20 || P.form) && !(P.fx.red > -4) && !(P.fx.drained > 0) && !hasPower('snowcrown')) {
     heal(dt * 0.5);
   }
 }
@@ -229,7 +229,7 @@ export function stepPlayer(dt) {
           P.jump *
             frostRush().jump *
             jumpFactor() *
-            (hasWorkingPower('jump') ? 2.2 : 1) *
+            (hasPower('jump') ? 2.2 : 1) *
             (suit.jump ? suit.jump * 1.4 : 1),
         );
     }
