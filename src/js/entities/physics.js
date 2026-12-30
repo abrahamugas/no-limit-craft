@@ -12,7 +12,7 @@
  *   `obstacles` are bodies that can't be walked through (entities/bumping.js), and `box` { half, height } is
  *   how big this body is to them. They stop a body like a wall but never set body.wall, so nobody tries to
  *   climb or jump over them. body.passes(block), if there, says which blocks
- *   it goes through sideways and upwards; it still stands on them (player/domain-powers.js). Whoever is inside one already can always leave, and is lifted onto it when
+ *   it goes through sideways and upwards; it still stands on them (player/domain-powers.js). body.falls lets it down through them as well. Whoever is inside one already can always leave, and is lifted onto it when
  *   they stand high enough.
  * Exports: collides, moveAndSlide, blockAt, touchedEffects.
  * Careful: sub-steps are capped at 0.4 blocks so fast bodies cannot tunnel through a wall. The body is
@@ -112,7 +112,7 @@ export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = 
       if (!delta) {
         continue;
       }
-      const floor = axis === 'y' && delta < 0 ? Math.floor(position.y) : undefined;
+      const floor = axis === 'y' && delta < 0 && !body.falls ? Math.floor(position.y) : undefined;
       position[axis] += delta;
       if (hits(floor) && !stepUp(axis)) {
         position[axis] -= delta;

@@ -18,7 +18,8 @@
  *   of the import graph. Short field names (p, v, hp, ...) are shared with creatures and other players
  *   so that physics and "nearest" helpers work on all of them.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, POCKET_X, POCKET_Z, POCKET_SIDE, POCKET_STEP } from './constants.js';
+import { WORLD_X, WORLD_Y, WORLD_Z, POCKET_X } from './constants.js';
+import { pocketNumberAt } from './pocket-map.js';
 import { store, persist } from './storage.js';
 
 export const DEFAULT_SETTINGS = {
@@ -77,6 +78,7 @@ export const P = {
   form: null, // the shape taken with Mimic, see player/form.js
   domainBody: '', // the kind of your domain while you look like it, see player/domain-body.js
   passes: null, // which blocks don't stop you then, see player/domain-powers.js
+  falls: false, // while you tunnel down through them, see the same file
   blend: '', // the block you look like while you keep still, see the same file
   sunk: null, // while you are in the ground, see the same file
   still: 0, // seconds without moving, counted while in another shape
@@ -175,14 +177,7 @@ export function saveSettings() {
 export const isNight = () => G.time > 0.6 && G.time < 0.97;
 
 /** The private dimension around a place { x, z }, or null. */
-export function pocketAt({ x, z }) {
-  if (x < POCKET_X || z < POCKET_Z || z >= POCKET_Z + POCKET_SIDE) {
-    return null;
-  }
-  const along = x - POCKET_X;
-  const number = Math.floor(along / POCKET_STEP);
-  return along - number * POCKET_STEP < POCKET_SIDE ? W.pockets[number] || null : null;
-}
+export const pocketAt = ({ x, z }) => (x < POCKET_X ? null : W.pockets[pocketNumberAt(x, z)] || null);
 
 /** Gravity multiplier at a place: the command setting, lowered in the dream world. Private dimensions have their own. */
 export function gravityScale(position = P.p) {

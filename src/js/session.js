@@ -47,7 +47,7 @@ import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
 import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
 import { SCHOOL_VERSION } from './world/sites.js';
-import { isPocketCell, packPockets, splitPockets, withPockets } from './world/pockets.js';
+import { isPocketCell, packPockets, pocketCreatures, splitPockets, withPockets } from './world/pockets.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { packLocks, unpackLocks } from './world/chests.js';
 import { splitChests } from './core/world-parts.js';
@@ -176,6 +176,7 @@ export function beginPlaying(world) {
     form: null,
     domainBody: '',
     passes: null,
+    falls: false,
     blend: '',
     sunk: null,
     worn: null,
@@ -242,7 +243,7 @@ function loadPlace(world, dimension) {
 
 function populate(place) {
   const pockets = G.world.dims?.[PRIVATE];
-  for (const row of withPockets(place, pockets).mobs || pockets?.mobs || []) {
+  for (const row of withPockets(place, pockets).mobs || pocketCreatures(pockets)) {
     const [key, x, y, z, size, wild, trap, owner, born, gold] = row;
     const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
     spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born, gold });

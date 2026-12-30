@@ -9,10 +9,11 @@
  *   to, but not including, LAND_TO in both directions. Only the menu's backdrop is just a middle.
  *   The land is made between heights 0 and WORLD_Y. Players can build above it, up to but not including WORLD_TOP,
  *   and dig below it, down to WORLD_BOTTOM (world/tall-land.js).
- *   Private dimensions (world/pockets.js) lie far beside the land, at the same place in every world and dimension.
+ *   Private dimensions (world/pockets.js) lie beside the land, at the same place in every world and dimension
+ *   (core/pocket-map.js).
  * Exports: SMALL_WORLD, BIG_WORLD, DIMENSION_WORLD, WORLD_X, WORLD_Y, WORLD_Z, WORLD_BOTTOM, WORLD_TOP,
  *   LAND_FROM, LAND_TO, setWorldSize, CHUNK_SIZE, POCKET_X, POCKET_Z, POCKET_SIDE, POCKET_STEP, POCKET_TOP, MOST_POCKETS,
- *   FIRST_POCKET_CELL, PRIVATE,
+ *   PRIVATE,
  *   SEA_LEVEL, STORAGE_KEY, RANK, MODES.
  * Careful: the world size fixes the voxel index formula (world/voxels.js) that saved edits and network
  *   messages rely on, so a world must always be loaded with the size it was created with. Worlds saved
@@ -54,17 +55,16 @@ export function setWorldSize([side, height], grown) {
 export const CHUNK_SIZE = 16;
 
 /*
- * Every private dimension is a square of POCKET_SIDE columns, one each POCKET_STEP along x from POCKET_X. The gap between
- * them is wider than anybody can see. Never change these: saved cells rely on them.
+ * Private dimensions are as big as the land of a normal world: squares of POCKET_SIDE columns, POCKET_STEP apart. The gap between
+ * them, and to the land, is wider than anybody can see. core/pocket-map.js says where each one is. The first one's middle
+ * is at 4224, 256.
  */
-export const POCKET_X = 4096;
-export const POCKET_Z = 128;
-export const POCKET_SIDE = 256;
-export const POCKET_STEP = 384;
-export const POCKET_TOP = 512;
+export const POCKET_X = 2304;
+export const POCKET_Z = -1664;
+export const POCKET_SIDE = 3840;
+export const POCKET_STEP = 4096;
+export const POCKET_TOP = 580;
 export const MOST_POCKETS = 24;
-/** Their cells are counted from here, far above every number of a cell of the land. */
-export const FIRST_POCKET_CELL = 2 ** 40;
 /** The key in the `dims` of a world record under which they are saved. It is no dimension. */
 export const PRIVATE = 'private';
 

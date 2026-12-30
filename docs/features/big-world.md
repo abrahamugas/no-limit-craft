@@ -17,7 +17,7 @@
 - Every cell has a number. Cells of the middle have the same number as before, and those around it count on from there. So **saves did not change**, and a save from before loads as it is. The changes far out are in the same list as all others.
 - A host tells friends with `g: 1` in the `init` message that the land is big.
 
-**For whoever writes code.** Read blocks with `getBlock(x, y, z)` or `readCell(index)`, never from `W.vox`. Turn a number into a position with `cellOf(index)` or `middleOf(index)`. Keep things inside the world with `onLand(x, margin)`. Check numbers from saves and friends with `isCell(index)`. Don't loop over the whole world.
+**For whoever writes code.** Read blocks with `getBlock(x, y, z)` or `readCell(index)`, never from `W.vox`. Turn a number into a position with `cellOf(index)` or `middleOf(index)`. Keep things inside the world with `onLand(x, z, margin)`, which gives `[x, z]`. Check numbers from saves and friends with `isCell(index)`. Don't loop over the whole world.
 
 **Careful.** `tests/big-world.mjs` has fingerprints of the old land. If one changes, players' buildings stand in different land: find out why, and don't update the fingerprint.
 

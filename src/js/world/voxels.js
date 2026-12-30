@@ -8,7 +8,7 @@
  *     around it      the same kind of number for the whole land, counted on from the end of the middle
  *     below and above it   (world/tall-land.js) again for the whole width, counted on from there: first the deep
  *                    from WORLD_BOTTOM up, then the sky from WORLD_Y up
- *     private dimensions   from FIRST_POCKET_CELL up, the same in every dimension (world/pockets.js)
+ *     private dimensions   from FIRST_POCKET_CELL up, the same in every dimension (core/pocket-map.js)
  *   So everything saved before the world grew still means the same cell. writeBlock() is the only place that
  *   changes a cell after generation: it also records the edit for saving, marks chunk meshes dirty and tracks
  *   timer blocks.
@@ -29,13 +29,10 @@ import {
   LAND_TO,
   CHUNK_SIZE,
   POCKET_X,
-  POCKET_Z,
   POCKET_SIDE,
-  POCKET_STEP,
   POCKET_TOP,
-  MOST_POCKETS,
-  FIRST_POCKET_CELL,
 } from '../core/constants.js';
+import { FIRST_POCKET_CELL, pocketCell, pocketCellPlace, pocketCorner } from '../core/pocket-map.js';
 import { clamp } from '../core/utils.js';
 import { W, pocketAt } from '../core/state.js';
 import { BLOCKS, LEAF, LOG } from '../data/blocks.js';
@@ -44,8 +41,8 @@ import { openDeep, sectionsAt, setTallBlock, tallBlock } from './tall-land.js';
 
 export const inMiddle = (x, z) => x >= 0 && z >= 0 && x < WORLD_X && z < WORLD_Z;
 
-/** Is this a cell of a private dimension that somebody has opened? There is nothing below 0 in one. */
-const inPocket = (x, y, z) => x >= POCKET_X && y >= 0 && y < POCKET_TOP && !!pocketAt({ x, z });
+/** Is this a cell of a private dimension that somebody has opened? */
+const inPocket = (x, y, z) => x >= POCKET_X && y >= WORLD_BOTTOM && y < POCKET_TOP && !!pocketAt({ x, z });
 
 export const inWorld = (x, y, z) =>
   (x >= LAND_FROM && y >= WORLD_BOTTOM && z >= LAND_FROM && x < LAND_TO && y < WORLD_TOP && z < LAND_TO) ||
@@ -63,9 +60,7 @@ export function voxelIndex(x, y, z) {
     return -1;
   }
   if (x >= POCKET_X) {
-    const number = Math.floor((x - POCKET_X) / POCKET_STEP);
-    const across = x - POCKET_X - number * POCKET_STEP + (z - POCKET_Z) * POCKET_SIDE;
-    return FIRST_POCKET_CELL + across + (y + number * POCKET_TOP) * POCKET_SIDE ** 2;
+    return pocketCell(x, y, z);
   }
   const layer = WORLD_X * WORLD_Z;
   const side = LAND_TO - LAND_FROM;
@@ -82,13 +77,7 @@ export function voxelIndex(x, y, z) {
 /** [x, y, z] of a cell's number. */
 export function cellOf(index) {
   if (index >= FIRST_POCKET_CELL) {
-    const place = index - FIRST_POCKET_CELL;
-    const level = Math.floor(place / POCKET_SIDE ** 2);
-    return [
-      POCKET_X + Math.floor(level / POCKET_TOP) * POCKET_STEP + (place % POCKET_SIDE),
-      level % POCKET_TOP,
-      POCKET_Z + (Math.floor(place / POCKET_SIDE) % POCKET_SIDE),
-    ];
+    return pocketCellPlace(index);
   }
   const inside = index - WORLD_X * WORLD_Z * WORLD_Y;
   if (inside < 0) {
@@ -130,28 +119,32 @@ export function isCell(index) {
   return inWorld(x, y, z) && x >= POCKET_X === index >= FIRST_POCKET_CELL && !(inLand(y) && inMiddle(x, z));
 }
 
-/** Where the private dimension begins that this x is in, or just outside of. */
-const pocketStart = (x) =>
-  POCKET_X +
-  clamp(Math.floor((x - POCKET_X + (POCKET_STEP - POCKET_SIDE) / 2) / POCKET_STEP), 0, MOST_POCKETS - 1) *
-    POCKET_STEP;
-const isBeside = (x) => x > (LAND_TO + POCKET_X) / 2;
+/** The first [x, z] and the side of what a place is in, or closest to: the land, or an opened private dimension. */
+function groundAround(x, z) {
+  let best = [LAND_FROM, LAND_FROM, LAND_TO - LAND_FROM];
+  let bestAway = Infinity;
+  for (const pocket of x > (LAND_TO + POCKET_X) / 2 ? W.pockets : []) {
+    if (pocket) {
+      const [x0, z0] = pocketCorner(pocket.number);
+      const away = Math.hypot(x - x0 - POCKET_SIDE / 2, z - z0 - POCKET_SIDE / 2);
+      if (away < bestAway) {
+        best = [x0, z0, POCKET_SIDE];
+        bestAway = away;
+      }
+    }
+  }
+  return best;
+}
 
-/**
- * Move a coordinate, x or z, onto the land, at least `margin` columns from its edge. An x in a private dimension stays in
- * it. Their z are all on the land too.
- */
-export function onLand(value, margin = 0) {
-  const from = isBeside(value) ? pocketStart(value) : LAND_FROM;
-  const to = isBeside(value) ? from + POCKET_SIDE : LAND_TO;
-  return clamp(value, from + margin, to - 1 - margin);
+/** [x, z] moved onto the land, or into the private dimension that it is in, at least `margin` columns from its edge. */
+export function onLand(x, z, margin = 0) {
+  const [x0, z0, side] = groundAround(x, z);
+  return [clamp(x, x0 + margin, x0 + side - 1 - margin), clamp(z, z0 + margin, z0 + side - 1 - margin)];
 }
 
 /** Keep a position between the sides of the land, or of the private dimension that it is in. */
 export function keepInside(position, margin) {
-  const beside = isBeside(position.x);
-  const x0 = beside ? pocketStart(position.x) : LAND_FROM;
-  const [z0, side] = beside ? [POCKET_Z, POCKET_SIDE] : [LAND_FROM, LAND_TO - LAND_FROM];
+  const [x0, z0, side] = groundAround(position.x, position.z);
   position.x = clamp(position.x, x0 + margin, x0 + side - margin);
   position.z = clamp(position.z, z0 + margin, z0 + side - margin);
 }
@@ -210,12 +203,11 @@ function highest(x, z, counts) {
 
 /** Height of the highest block in a column that is not part of a tree, or -1. */
 export const topY = (x, z) =>
-  highest(onLand(Math.floor(x)), onLand(Math.floor(z)), (block) => block && block !== LEAF && block !== LOG);
+  highest(...onLand(Math.floor(x), Math.floor(z)), (block) => block && block !== LEAF && block !== LOG);
 
 /** Height of the first empty cell above everything in a column, or -1 when the column is empty. */
 export function groundY(x, z) {
-  x = onLand(Math.floor(x));
-  z = onLand(Math.floor(z));
+  [x, z] = onLand(Math.floor(x), Math.floor(z));
   const y = highest(x, z, Boolean);
   return y === -1 && !getBlock(x, y, z) ? -1 : y + 1;
 }

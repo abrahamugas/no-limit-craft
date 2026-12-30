@@ -4,7 +4,7 @@
  * What: inside your own open Frost Realm, plant domain or Gloom Domain, and in your own private dimension of one of
  *   these kinds, the ice, the garden or the moss does what you type (commands/ice-orders.js).
  * How: orderPlaceOf() gives the same kind of record for both:
- *     { id, uid, kind a key of REALM_KINDS, p middle, r reach, isPocket, has(position) }
+ *     { id, uid, kind a key of REALM_KINDS, p middle (in a private dimension where its owner is), r reach, isPocket, has(position) }
  *   ownPlace() is the one of the local player, for one kind or for any.
  * Exports: orderPlaceOf, ownPlace, isStillThere.
  * Careful: a private dimension only obeys the one it belongs to, not a guest and not the headmaster. Whether somebody
@@ -13,18 +13,16 @@
 import { P, W, pocketAt } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { realmOf } from './frost-realm.js';
-import { pocketMiddle } from './pocket-land.js';
 
-/** Somebody who is spat out in a private dimension stays this close to its middle, on the island. */
-const POCKET_REACH = 95;
+/** Private dimensions are as big as a world, so whoever is spat out in one comes up this close to its owner. */
+const POCKET_REACH = 160;
 
-function pocketPlace(pocket) {
-  const [x, y, z] = pocketMiddle(pocket);
+function pocketPlace(pocket, position) {
   return {
     id: `pocket ${pocket.number}`,
     uid: pocket.uid,
     kind: pocket.kind,
-    p: new THREE.Vector3(x + 0.5, y, z + 0.5),
+    p: position.clone(),
     r: POCKET_REACH,
     isPocket: true,
     has: (position) => pocketAt(position)?.number === pocket.number,
@@ -35,7 +33,7 @@ function pocketPlace(pocket) {
 export function orderPlaceOf(uid, position) {
   const pocket = pocketAt(position);
   if (pocket) {
-    return pocket.uid === uid ? pocketPlace(pocket) : null;
+    return pocket.uid === uid ? pocketPlace(pocket, position) : null;
   }
   const realm = realmOf(uid);
   if (!realm || realm.p.distanceTo(position) >= realm.r) {

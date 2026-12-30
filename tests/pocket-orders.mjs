@@ -95,6 +95,13 @@ check(
   await state("E.mobs.some((m) => m.k === 'cairnroot' && m.s > 2)"),
   await said(),
 );
+await run('E.mobs = [];');
+await beside('cow');
+const was = await state(`${mob('cow')}.p.toArray()`);
+await order('KeyP', '#moss', 'swallow the cow', 1);
+const now = await state(`${mob('cow')}.p.toArray()`);
+const far = Math.hypot(now[0] - was[0], now[2] - was[2]);
+check('gloom: the swallowed come out elsewhere, not too far away', far > 25 && far < 200, [was, now]);
 await enter('garden');
 await order('KeyP', '#plants', 'grow a plant fighter');
 check('garden: a fighter grows', await state("E.mobs.some((m) => m.k === 'snapling')"), await said());

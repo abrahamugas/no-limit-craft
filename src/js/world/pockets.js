@@ -1,32 +1,34 @@
 /*
- * Private dimensions: a small land of your own behind the portal in your domain.
+ * Private dimensions: a land of your own behind the portal in your domain.
  *
  * What: which ones there are, who may be in them, and how they are saved. Every player has one for each kind of domain.
  *   What happens at the portals is in player/pockets.js, and the land in world/pocket-land.js.
  * How: travelling to a dimension takes everybody along (travelTo in session.js), and here only one player goes. So
- *   private dimensions are part of the same map: islands so far beside the land that nobody can see or reach them
- *   (POCKET_X in core/constants.js). Building, creatures, chat and everything else simply work there, for everybody
+ *   private dimensions are part of the same map: lands of their own, so far beside the land that nobody can see or reach
+ *   them (core/pocket-map.js). Building, creatures, chat and everything else simply work there, for everybody
  *   at the same time.
  *     W.pockets[number]   { number, uid whose it is, kind a key of REALM_KINDS, n their name, seed, time, rain, g gravity,
  *                         guests lasting ids of friends let in this once, not saved }, or nothing
  *   The host makes them and sends the list to everybody ("pockets"). Friends draw the same land from it.
  *   They belong to the world, not to the dimension it is in. A record keeps them in dims[PRIVATE], a place like that of a
  *   dimension, with the list in `pockets`. Their cells, chests, locks and moss have numbers from FIRST_POCKET_CELL up,
- *   and their creatures an x from POCKET_X up: takePockets() and addPockets() tell them apart by that.
+ *   and their creatures an x from POCKET_X up: splitPockets() and withPockets() tell them apart by that.
  * Exports: POCKET_KINDS, POCKET_NAMES, cleanPockets, pocketOf, openPocket, mayBeIn, mayRule, isPocketCell,
  *   packPockets, sendPockets, applyPocketRows, withPockets, splitPockets,
- *   movePocket.
+ *   pocketCreatures, movePocket.
  * Careful: never give a number to somebody else, because what is built there stays. dims[PRIVATE] is no dimension, so it is
  *   not in DIMENSIONS, and versions from before leave it alone.
  */
+import { MOST_POCKETS } from '../core/constants.js';
 import {
   FIRST_POCKET_CELL,
-  MOST_POCKETS,
-  POCKET_SIDE,
-  POCKET_STEP,
-  POCKET_TOP,
-  POCKET_X,
-} from '../core/constants.js';
+  isSavedCreature,
+  liveCreature,
+  movePocketCell,
+  pocketCorner,
+  pocketNumberAt,
+  savedCreature,
+} from '../core/pocket-map.js';
 import { clamp } from '../core/utils.js';
 import { W } from '../core/state.js';
 import { netSend } from '../net/link.js';
@@ -128,7 +130,6 @@ export function applyPocketRows(rows, guestRows) {
 
 export const isPocketCell = (index) => +index >= FIRST_POCKET_CELL;
 
-const isPocketCreature = (row) => row[1] >= POCKET_X;
 const keysWhere = (object, test) =>
   Object.fromEntries(Object.entries(object || {}).filter(([index]) => test(index)));
 const isLandCell = (index) => !isPocketCell(index);
@@ -149,10 +150,15 @@ function partOf(place, test, isCreature) {
   };
 }
 
+const toSave = (part) => (part.mobs ? { ...part, mobs: part.mobs.map(savedCreature) } : part);
+
+/** The creatures of the saved private dimensions, where they are now. */
+export const pocketCreatures = (pockets) => rowsOf(pockets?.mobs).map(liveCreature);
+
 /** One place with everything that is loaded, as { land, pockets }. */
 export const splitPockets = (place) => ({
-  land: partOf(place, isLandCell, (row) => !isPocketCreature(row)),
-  pockets: partOf(place, isPocketCell, isPocketCreature),
+  land: partOf(place, isLandCell, (row) => !isSavedCreature(row)),
+  pockets: toSave(partOf(place, isPocketCell, isSavedCreature)),
 });
 
 function joinMoss(a, b) {
@@ -169,7 +175,7 @@ function joinMoss(a, b) {
 
 /** The other way around: a place of the record, together with the private dimensions, to load. */
 export function withPockets(place, pockets) {
-  const land = partOf(place, isLandCell, (row) => !isPocketCreature(row));
+  const land = partOf(place, isLandCell, (row) => !isSavedCreature(row));
   if (!pockets) {
     return land;
   }
@@ -180,7 +186,7 @@ export function withPockets(place, pockets) {
     locks: { ...land.locks, ...pockets.locks },
     moss: joinMoss(land.moss, pockets.moss),
     // Without a list the wild creatures of a new place are still to come.
-    mobs: place.mobs && [...land.mobs, ...(pockets.mobs || [])],
+    mobs: place.mobs && [...land.mobs, ...pocketCreatures(pockets)],
   };
 }
 
@@ -188,12 +194,14 @@ const rowsOf = (list) => (Array.isArray(list) ? list.filter(Array.isArray) : [])
 
 /** The saved private dimensions with number `from` moved to the free number `to`. They may come from another browser. */
 export function movePocket(place, from, to) {
-  const size = POCKET_SIDE ** 2 * POCKET_TOP;
-  const numberOf = (index) => Math.floor((index - FIRST_POCKET_CELL) / size);
-  const moved = (index) => (numberOf(+index) === from ? +index + (to - from) * size : +index);
+  const moved = (index) => movePocketCell(+index, from, to);
   const movedKeys = (object) =>
     Object.fromEntries(Object.entries(object || {}).map(([index, value]) => [moved(index), value]));
-  const isThere = (x) => Math.floor((x - POCKET_X) / POCKET_STEP) === from;
+  const [[fromX, fromZ], [toX, toZ]] = [pocketCorner(from), pocketCorner(to)];
+  const movedCreature = ([key, x, y, z, ...rest]) =>
+    pocketNumberAt(x, z) === from
+      ? [key, x + toX - fromX, y, z + toZ - fromZ, ...rest]
+      : [key, x, y, z, ...rest];
   return {
     ...place,
     pockets: rowsOf(place.pockets).map((row) => (row[0] === from ? [to, ...row.slice(1)] : row)),
@@ -205,10 +213,6 @@ export function movePocket(place, from, to) {
       o: place.moss?.o || [],
       c: rowsOf(place.moss?.c).map(([index, ...rest]) => [moved(index), ...rest]),
     },
-    mobs: rowsOf(place.mobs).map(([key, x, ...rest]) => [
-      key,
-      isThere(x) ? x + (to - from) * POCKET_STEP : x,
-      ...rest,
-    ]),
+    mobs: pocketCreatures(place).map(movedCreature).map(savedCreature),
   };
 }

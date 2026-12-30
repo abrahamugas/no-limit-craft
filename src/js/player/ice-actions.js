@@ -59,8 +59,7 @@ function elsewhere(realm, from) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const angle = Math.random() * Math.PI * 2;
     const away = SPIT_NEAR + Math.random() * (Math.min(SPIT_FAR, realm.r - 10) - SPIT_NEAR);
-    const x = onLand(realm.p.x + Math.sin(angle) * away, 3);
-    const z = onLand(realm.p.z + Math.cos(angle) * away, 3);
+    const [x, z] = onLand(realm.p.x + Math.sin(angle) * away, realm.p.z + Math.cos(angle) * away, 3);
     const y = topY(x, z);
     if (y > 0) {
       const found = new THREE.Vector3(x, y + 1.05, z);

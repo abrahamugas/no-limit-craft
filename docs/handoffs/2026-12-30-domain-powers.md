@@ -16,3 +16,9 @@ The owner chose moving in the ground until Shift is pressed again, the trail tha
 ## Good to know
 
 A test that clears the ground in a Frost Realm or Plant Domain has to leave the heart (`W.realms[0].heart`), or the domain ends.
+
+## Later that day
+
+- **Tunnels:** the owner found that infected blocks still stopped them. C only turned the visible layer into moss. From inside of it C now goes on, see `docs/features/domain-body.md`.
+- **Three times as fast as running** in the ground, with every speed boost you have.
+- `runSpeed()` in `player/movement.js` is new, and `body.falls` in `entities/physics.js`.

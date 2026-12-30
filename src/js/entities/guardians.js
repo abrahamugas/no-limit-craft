@@ -80,8 +80,7 @@ export function tellPlayer(peerId, text) {
 
 /** Somewhere to stand in this column, close to height y, or null. */
 export function standingSpot(x, y, z) {
-  x = onLand(x, 2);
-  z = onLand(z, 2);
+  [x, z] = onLand(x, z, 2);
   const free = (cy) => !isSolid(Math.floor(x), cy, Math.floor(z));
   for (let cy = Math.min(WORLD_TOP, Math.floor(y) + 3); cy > WORLD_BOTTOM; cy--) {
     if (!free(cy - 1) && free(cy) && free(cy + 1)) {
@@ -102,11 +101,8 @@ function spotAround(centre, place, inner = FIRST_RING) {
     room = Math.floor((2 * Math.PI * radius) / 3);
   }
   const angle = (left / room) * Math.PI * 2 + radius;
-  return new THREE.Vector3(
-    onLand(centre.x + Math.cos(angle) * radius, 3),
-    centre.y,
-    onLand(centre.z + Math.sin(angle) * radius, 3),
-  );
+  const [x, z] = onLand(centre.x + Math.cos(angle) * radius, centre.z + Math.sin(angle) * radius, 3);
+  return new THREE.Vector3(x, centre.y, z);
 }
 
 /** A sound, but never a hundred at the same time. */
@@ -674,11 +670,8 @@ const JOBS = {
       }
       const angle = rnd(0, Math.PI * 2);
       const away = rnd(8, 20);
-      job.spot = new THREE.Vector3(
-        onLand(owner.p.x + Math.cos(angle) * away, 3),
-        owner.p.y,
-        onLand(owner.p.z + Math.sin(angle) * away, 3),
-      );
+      const [x, z] = onLand(owner.p.x + Math.cos(angle) * away, owner.p.z + Math.sin(angle) * away, 3);
+      job.spot = new THREE.Vector3(x, owner.p.y, z);
       job.left = undefined;
     }
     if (!walkTo(context, job.spot, 2)) {
