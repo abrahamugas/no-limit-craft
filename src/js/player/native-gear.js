@@ -8,7 +8,7 @@
  *                 wraps them in vines
  *   The pickaxes break the blocks of their own kind at once (`melts` in data/weapons.js), and G is player/gear-moves.js.
  * How: what a weapon does to a creature is its `fx`, like that of any weapon. This file does the rest:
- *     receiveTreasure()  one piece goes into the bag, first one that this player doesn't have yet
+ *     receiveTreasure()  one piece goes into the bag, first one that this player doesn't have yet, and the boss's own prize
  *     biteBack()         a creature hurt you, so your suit or sword does something to it
  *     pokeFriend()       you hit a friend. The host passes "poke" on to them, and their suit bites you in your own game
  * Exports: POKES, receiveTreasure, biteBack, pokeFriend, pokeForPlayer, bePoked, sipLife, boundBy, stepNativeGear.
@@ -21,7 +21,7 @@ import { G, P, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { CREATURES } from '../data/creatures.js';
-import { NATIVES } from '../data/natives.js';
+import { NATIVES, PRIZES } from '../data/natives.js';
 import { SUITS } from '../data/suits.js';
 import { WEAPONS } from '../data/weapons.js';
 import { everyone, netSend, nickname } from '../net/link.js';
@@ -30,6 +30,7 @@ import { hitCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { heal, wornSuit } from './body.js';
+import { prizeNote } from './boss-prizes.js';
 import { stowItem } from './inventory.js';
 import { drainPlayer, hurtPlayer } from './status.js';
 
@@ -57,8 +58,14 @@ const nameOf = (key) => (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n;
 
 /** A creature of this kind dropped something for the local player. */
 export function receiveTreasure(creatureKey) {
-  const { native, n } = CREATURES[creatureKey];
+  const { native, n, part } = CREATURES[creatureKey];
   const { gear } = NATIVES[native];
+  const prize = PRIZES[creatureKey];
+  // Once, as long as you have it.
+  if (part === 'boss' && !P.inv[prize]) {
+    stowItem(prize);
+    say(`Only the ${n} has this: the ${nameOf(prize)}! ${prizeNote(prize)} It is in your bag.`);
+  }
   const missing = gear.filter((key) => !P.inv[key]);
   const key = pick(missing.length ? missing : gear);
   stowItem(key);

@@ -5,6 +5,7 @@
  * How: position and facing come from the record; the `flags` bits add the status animations (spinning,
  *   dancing sway, tickle wobble, squashed by a pie, frozen stiff). Blobs pulse, floaters bob, wings
  *   flap, a shadow hand sways and grabs, a Cairnroot's stones turn and its loose stones circle and strike, Tickler arms wave and legs swing with the distance walked.
+ *   The bodies of the private dimensions have limbs that wave, wind or are raised before a strike: entities/native-models.js.
  * Exports: drawCreature.
  * Careful: this runs for clients too, driven only by what the host sends (position, yaw, size, flags),
  *   so it must not read status timers or anything else that only the host has.
@@ -15,6 +16,7 @@ import { ROT_SECONDS, isServant } from './servants.js';
 import { drawMoss, nameServant } from './servant-look.js';
 import { P } from '../core/state.js';
 import { GOLD_FLAG, drawGold } from './gold.js';
+import { shareLeft } from './natives.js';
 
 export function drawCreature(creature, dt, clock) {
   const group = creature.g;
@@ -47,6 +49,9 @@ export function drawCreature(creature, dt, clock) {
     group.position.y -= data.rise * 1.7 * size;
     // It walks with a heavy rocking of the whole pile. A hand or a plant glides.
     group.rotation.z += look !== 'cairn' ? 0 : Math.sin(creature.walk * 0.5) * 0.05;
+  }
+  if (look === 'cairn' || look === 'hand' || look === 'sprig' || creature.t.native) {
+    const data = group.userData;
     data.strike = (data.strike || 0) + ((flags & 64 ? 1 : 0) - (data.strike || 0)) * Math.min(1, dt * 14);
   }
   if (look === 'float' && !(flags & GOLD_FLAG)) {
@@ -119,7 +124,29 @@ export function drawCreature(creature, dt, clock) {
     } else if (limb.userData.jaw) {
       const strike = group.userData.strike || 0;
       const open = 0.42 + (frozen ? 0 : Math.sin(clock * (dancing ? 9 : 2.6) + creature.id) * 0.12);
-      limb.rotation.x = -limb.userData.jaw * open * (1 - strike);
+      limb.rotation.x = -limb.userData.jaw * open * (limb.userData.gape ? 1 + strike : 1 - strike);
+    } else if (limb.userData.sway !== undefined) {
+      const wave = frozen ? 0 : Math.sin(clock * (dancing ? 7 : 2) + creature.id + limb.userData.sway * 0.9);
+      const strong = limb.userData.whip ? 0.3 + (group.userData.strike || 0) * 0.5 : 0.14;
+      limb.rotation.z = wave * strong;
+      limb.rotation.x = Math.cos(clock * 1.6 + limb.userData.sway) * strong * (frozen ? 0 : 0.6);
+    } else if (limb.userData.slither !== undefined) {
+      const wave = creature.walk * 0.7 + clock * (frozen ? 0 : 1.2) - limb.userData.slither * 0.9;
+      limb.position.x = Math.sin(wave) * 0.1;
+      limb.rotation.y = Math.cos(wave) * 0.3;
+    } else if (limb.userData.raise) {
+      const strike = group.userData.strike || 0;
+      const swing = Math.sin(creature.walk + (i % 2 ? Math.PI : 0)) * Math.min(0.6, groundSpeed * 0.3);
+      limb.rotation.x = (frozen ? 0 : swing) * (1 - strike) - strike * 2.7;
+    } else if (limb.userData.guard) {
+      // Up in front of the body, down after a strike (flag 128), and broken when it is half beaten.
+      const isDown = !!(flags & (128 | 64)) || frozen;
+      const data = group.userData;
+      data.down = (data.down || 0) + ((isDown ? 1 : 0) - (data.down || 0)) * Math.min(1, dt * 8);
+      limb.rotation.set(-0.15 + data.down * 0.5, (1 - data.down) * 0.55 - data.down * 0.8, 0);
+      limb.children.forEach((child) => {
+        child.visible = !child.userData.breaks || shareLeft(creature) > 0.5;
+      });
     } else if (limb.userData.w) {
       limb.rotation.z = Math.sin(clock * (creature.k === 'bee' ? 40 : 11)) * 0.6 * limb.userData.w;
     } else if (limb.userData.arm) {

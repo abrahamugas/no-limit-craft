@@ -9,6 +9,7 @@
  *     treasure { m creature key }                   you beat it and it dropped something
  *     poked { f freeze or infect, n name }            somebody hit you with ice or Gloomroot
  *     spit { i creature id, v [[x, y, z], ...] }    it shot in these directions
+ *     bossmove { i creature id, m move, p [x, y, z], v [x, y, z], l [[x, y, z], ...] }   a boss struck (boss-moves.js)
  *     bossbar { i creature id, h 0 to 1 }           how much health a boss has left
  * Exports: NATIVE_REQUESTS, handleNativeRequest, handleNativeAnswer.
  * Careful: messages.js has already checked that the sender is at least a member, and that an answer is from the host.
@@ -18,6 +19,7 @@ import { clamp } from '../core/utils.js';
 import { E, G, NET } from '../core/state.js';
 import { RANK } from '../core/constants.js';
 import { CREATURES } from '../data/creatures.js';
+import { playBossMove } from '../entities/boss-moves.js';
 import { spitAt, tellHelpers } from '../entities/natives.js';
 import { tellPlayer } from '../entities/guardians.js';
 import { POKES, bePoked, pokeForPlayer, receiveTreasure } from '../player/native-gear.js';
@@ -55,7 +57,7 @@ export function handleNativeAnswer(message) {
   if (message.k === 'poked' && isForMe && POKES.includes(message.f)) {
     bePoked(message.f, String(message.n ?? '').slice(0, 16));
   }
-  if (message.k !== 'spit' && message.k !== 'bossbar') {
+  if (!['spit', 'bossbar', 'bossmove'].includes(message.k)) {
     return;
   }
   const creature = E.mobs.find(({ id }) => id === message.i);
@@ -67,6 +69,16 @@ export function handleNativeAnswer(message) {
     spitAt(
       creature,
       directions.map((direction) => new THREE.Vector3(...direction).normalize()),
+    );
+  }
+  if (message.k === 'bossmove' && isDirection(message.p) && isDirection(message.v)) {
+    const spots = Array.isArray(message.l) ? message.l.slice(0, 8).filter(isDirection) : [];
+    playBossMove(
+      creature,
+      message.m,
+      new THREE.Vector3(...message.p),
+      new THREE.Vector3(...message.v).normalize(),
+      spots.map((spot) => new THREE.Vector3(...spot)),
     );
   }
   if (message.k === 'bossbar' && Number.isFinite(message.h)) {

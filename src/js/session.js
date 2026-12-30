@@ -80,6 +80,7 @@ import { drawPowerHud } from './ui/power-hud.js';
 import { offerStart } from './ui/start-picker.js';
 import { closeModal } from './ui/modal.js';
 import { showTab, MENU_SEED } from './ui/menu.js';
+import { clearBossMoves } from './entities/boss-moves.js';
 
 const AUTOSAVE_MS = 15000;
 const STARTING_WILD_CREATURES = 14;
@@ -118,6 +119,7 @@ function leavePlace() {
   stopDuel();
   stopCasting();
   clearLooks();
+  clearBossMoves();
   clearCrownfalls();
   clearStorm();
   clearTornadoes();

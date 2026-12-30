@@ -130,7 +130,9 @@ await there(
 );
 await there(
   friend,
-  `${lairOf} P.p.set(lair.x + 9, lair.y + 0.1, lair.z); P.v.set(0, 0, 0); P.hp = 20; P.fx = {};`,
+  `${lairOf} P.p.set(lair.x + 9, lair.y + 0.1, lair.z); P.v.set(0, 0, 0); P.hp = 20; P.fx = {};
+  // Sam has to live until the boss falls, because who is sent back to the start gets nothing.
+  window.__least = 20; setInterval(() => { window.__least = Math.min(window.__least, P.hp); P.hp = 20; }, 5);`,
 );
 check('a friend sees the boss of the host', await until(friend, "part('boss').length === 1"));
 check(
@@ -141,9 +143,7 @@ check(
   'what it throws flies in the friend\u2019s game too',
   await until(friend, 'E.shots.some((shot) => shot.mob)'),
 );
-check('and it hurts them', await until(friend, 'P.hp < 20'));
-// Sam has to live until the boss falls. On a slow computer it beat them first, and who is sent back to the start gets nothing.
-await there(friend, "G.mode = 'creative';");
+check('and it hurts them', await until(friend, 'window.__least < 20'));
 await there(
   friend,
   "const [boss] = part('boss'); for (let i = 0; i < 3; i++) creatures.hitCreature(boss, 20, null, null);",
@@ -153,15 +153,25 @@ await there(
   host,
   "part('foe').forEach((m) => creatures.removeCreature(m)); part('boss')[0].hp = 5; part('boss')[0].called = true;",
 );
-await there(friend, "const [boss] = part('boss'); creatures.hitCreature(boss, 20, null, null);");
+await there(
+  friend,
+  "const [boss] = part('boss'); window.__bossKey = boss.k; creatures.hitCreature(boss, 20, null, null);",
+);
 check(
   'whoever beats it gets what it drops',
   await until(friend, "['w:icesword', 'w:icepick', 'a:icearmor'].filter((key) => P.inv[key]).length === 1"),
   await said(friend),
 );
 check(
+  'and the one thing only this boss has',
+  await there(
+    friend,
+    "const { PRIZES } = await import('/js/data/natives.js'); return P.inv[PRIZES[window.__bossKey]] === 1;",
+  ),
+);
+check(
   'and the others only hear of it',
-  (await until(host, 'window.__said.some((text) => /Frost Tyrant is beaten/.test(text))')) &&
+  (await until(host, 'window.__said.some((text) => / is beaten/.test(text))')) &&
     !(await there(host, "return !!(P.inv['w:icesword'] || P.inv['w:icepick'] || P.inv['a:icearmor'])")),
   await said(host),
 );

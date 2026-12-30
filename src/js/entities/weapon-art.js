@@ -394,6 +394,267 @@ const DRAW = {
     pen.ball('#e56f9c', 50, 20, 8);
     pen.ball('#ffe28a', 50, 20, 4);
   },
+  /** A fist of ice on a bone, bound with fur. */
+  apemaul(pen, c) {
+    pen.rod('#d9cfb4', 50, 40, 97, 9);
+    pen.ball('#d9cfb4', 50, 95, 7);
+    pen.context.fillStyle = '#56697a';
+    pen.context.fillRect(40, 44, 20, 12);
+    pen.metal(c, [
+      [18, 18],
+      [32, 8],
+      [68, 8],
+      [82, 18],
+      [84, 36],
+      [70, 48],
+      [30, 48],
+      [16, 36],
+    ]);
+    for (const x of [26, 42, 58, 74]) {
+      pen.ball(mix(c, '#ffffff', 0.35), x, 20, 9);
+    }
+    for (const [x, y] of [
+      [14, 6],
+      [50, 0],
+      [86, 6],
+    ]) {
+      pen.metal('#e9fbff', [
+        [x, y],
+        [x + 6, y + 18],
+        [x - 6, y + 18],
+      ]);
+    }
+  },
+  shield(pen, c) {
+    const outline = (inset) => [
+      [16 + inset, 8 + inset],
+      [50, 2 + inset],
+      [84 - inset, 8 + inset],
+      [84 - inset, 56],
+      [50, 98 - inset * 1.4],
+      [16 + inset, 56],
+    ];
+    pen.metal('#8f979f', outline(0));
+    pen.metal(c, outline(7));
+    pen.rod('#8a9a35', 50, 10, 84, 7);
+    pen.context.fillStyle = '#8a9a35';
+    pen.context.fillRect(23, 34, 54, 7);
+    pen.ball('#ffb84a', 50, 38, 11);
+    for (const [x, y] of [
+      [24, 16],
+      [76, 16],
+      [24, 54],
+      [76, 54],
+    ]) {
+      pen.ball('#8f979f', x, y, 4);
+    }
+  },
+  /** Two jaws on a stem with leaves. */
+  snapjaw(pen, c) {
+    pen.curve('#3f6826', 8, (p) => {
+      p.moveTo(50, 97);
+      p.bezierCurveTo(40, 80, 60, 66, 50, 46);
+    });
+    for (const side of [-1, 1]) {
+      pen.metal('#5f9a3a', [
+        [50, 80],
+        [50 + side * 14, 64],
+        [50 + side * 32, 66],
+        [50 + side * 18, 78],
+      ]);
+      pen.metal(c, [
+        [50, 54],
+        [50 + side * 26, 44],
+        [50 + side * 38, 22],
+        [50 + side * 30, 3],
+        [50 + side * 16, 24],
+        [50, 42],
+      ]);
+      pen.metal('#d63a68', [
+        [50, 50],
+        [50 + side * 20, 36],
+        [50 + side * 28, 10],
+        [50 + side * 13, 28],
+        [50, 41],
+      ]);
+      for (const [x, y] of [
+        [25, 12],
+        [18, 24],
+        [10, 34],
+      ]) {
+        pen.metal('#efe9d2', [
+          [50 + side * (x + 3), y - 4],
+          [50 + side * (x - 9), y + 1],
+          [50 + side * (x + 1), y + 6],
+        ]);
+      }
+    }
+  },
+  /** An axe blade and a point of ice on a long pole. */
+  halberdice(pen, c) {
+    pen.rod('#5b7486', 46, 14, 98, 7);
+    pen.metal('#e9fbff', [
+      [46, 0],
+      [53, 24],
+      [39, 24],
+    ]);
+    pen.metal(c, [
+      [46, 24],
+      [66, 14],
+      [86, 8],
+      [92, 32],
+      [84, 56],
+      [66, 46],
+      [46, 42],
+    ]);
+    pen.metal('#e9fbff', [
+      [80, 10],
+      [96, 6],
+      [98, 32],
+      [88, 60],
+      [86, 32],
+    ]);
+    pen.metal(c, [
+      [46, 26],
+      [18, 32],
+      [46, 40],
+    ]);
+  },
+  /** A flower of ice with a light in it. */
+  breathbloom(pen, c) {
+    pen.curve('#3f6f96', 8, (p) => {
+      p.moveTo(50, 97);
+      p.quadraticCurveTo(42, 74, 50, 44);
+    });
+    for (const [x, y, wide] of [
+      [8, 26, 12],
+      [92, 26, 12],
+      [26, 4, 12],
+      [74, 4, 12],
+      [50, -2, 13],
+    ]) {
+      pen.metal(x === 50 ? '#e9fbff' : c, [
+        [50 - wide, 48],
+        [x, y],
+        [50 + wide, 48],
+        [50, 60],
+      ]);
+    }
+    pen.ball('#7df3ff', 50, 44, 11);
+    pen.metal('#8fd0ee', [
+      [48, 82],
+      [22, 66],
+      [30, 82],
+    ]);
+  },
+  /** A fist of rotten wood with a mushroom on it. */
+  rotfist(pen, c) {
+    pen.rod('#3b2f28', 50, 50, 97, 13);
+    pen.metal(c, [
+      [22, 24],
+      [34, 14],
+      [70, 14],
+      [80, 26],
+      [80, 50],
+      [68, 62],
+      [32, 62],
+      [20, 48],
+    ]);
+    for (const x of [28, 42, 57, 71]) {
+      pen.ball('#7a5a40', x, 24, 9);
+    }
+    pen.rod('#efe9d2', 34, 6, 18, 6);
+    pen.metal('#c9622e', [
+      [18, 10],
+      [26, 0],
+      [42, 0],
+      [50, 10],
+    ]);
+    pen.ball('#ffb84a', 60, 44, 6);
+    pen.context.fillStyle = '#8a9a35';
+    pen.context.fillRect(20, 54, 60, 7);
+    pen.context.fillRect(26, 58, 7, 14);
+    pen.context.fillRect(62, 58, 7, 20);
+  },
+  /** A bulb with a row of teeth, and roots under it. */
+  mawbulb(pen, c) {
+    for (const x of [28, 42, 58, 72]) {
+      pen.curve('#4a3021', 5, (p) => {
+        p.moveTo(50, 66);
+        p.quadraticCurveTo(x, 78, x - 3, 97);
+      });
+    }
+    pen.ball(c, 50, 44, 32);
+    pen.metal('#8a9a35', [
+      [40, 18],
+      [28, 0],
+      [50, 10],
+      [70, 0],
+      [60, 18],
+    ]);
+    pen.context.fillStyle = '#2a120c';
+    pen.context.fillRect(24, 42, 52, 14);
+    for (let i = 0; i < 5; i++) {
+      const x = 29 + i * 10.5;
+      for (const [y, tip] of [
+        [41, 50],
+        [57, 49],
+      ]) {
+        pen.metal('#efe9d2', [
+          [x - 5, y],
+          [x + 5, y],
+          [x, tip],
+        ]);
+      }
+    }
+    pen.ball('#ffb84a', 38, 30, 5);
+    pen.ball('#ffb84a', 62, 30, 5);
+  },
+  /** Two gloves of vines with thorns. */
+  bramblefists(pen, c) {
+    for (const [x, y] of [
+      [32, 58],
+      [68, 40],
+    ]) {
+      pen.rod('#5a4030', x, y, y + 38, 18);
+      for (const side of [-1, 0, 1]) {
+        pen.metal('#d63a68', [
+          [x + side * 12 - 5, y - 14],
+          [x + side * 14, y - 38],
+          [x + side * 12 + 5, y - 14],
+        ]);
+      }
+      pen.ball(c, x, y, 20);
+      pen.context.fillStyle = '#6cb95c';
+      pen.context.fillRect(x - 17, y + 2, 34, 6);
+      pen.context.fillRect(x - 11, y + 20, 22, 6);
+    }
+  },
+  /** A lance out of a rose, with a vine around it. */
+  roselance(pen, c) {
+    pen.rod('#4d8230', 50, 70, 98, 8);
+    pen.metal(c, [
+      [50, 0],
+      [60, 68],
+      [40, 68],
+    ]);
+    pen.curve('#4d8230', 4, (p) => {
+      p.moveTo(42, 64);
+      p.quadraticCurveTo(66, 56, 46, 44);
+      p.quadraticCurveTo(38, 36, 54, 28);
+    });
+    for (const [x, y] of [
+      [30, 66],
+      [70, 66],
+      [36, 78],
+      [64, 78],
+      [50, 62],
+    ]) {
+      pen.ball('#d63a68', x, y, 11);
+    }
+    pen.ball('#f7b3cd', 50, 71, 10);
+    pen.ball('#ffd75e', 50, 71, 5);
+  },
   axe(pen, c) {
     pen.rod(WOOD, 46, 8, 96, 8);
     pen.metal(c, [
@@ -718,6 +979,15 @@ const PLAIN = [
   'rootpick',
   'thornsword',
   'thornpick',
+  'apemaul',
+  'shield',
+  'snapjaw',
+  'halberdice',
+  'breathbloom',
+  'rotfist',
+  'mawbulb',
+  'bramblefists',
+  'roselance',
   'tool',
   'paddle',
   'fish',
