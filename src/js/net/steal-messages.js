@@ -1,7 +1,7 @@
 /*
  * The ice of a Frost Realm steals from another player: the rules, and how a thing changes hands safely.
  *
- * What: "steal sam's sword", typed by the owner of a realm. Never from the headmaster, only from somebody who
+ * What: "steal sam's sword", typed by the owner of a realm. Never from a headmaster in creative mode, only from somebody who
  *   is inside that realm, one thing per order, with WAIT seconds in between.
  * How: the host decides and keeps a list of deals. Every player's things are in their own browser, so:
  *     thief to host    steal  { p victim, t what }
@@ -32,6 +32,7 @@ import {
   unstowLoot,
 } from '../player/ice-steal.js';
 import { matterOf } from '../player/ice-actions.js';
+import { isSafeHeadmaster } from '../ranks.js';
 import { saveWorld } from '../session.js';
 import { say } from '../ui/log.js';
 import { netSend, nickname } from './link.js';
@@ -96,8 +97,8 @@ export function startSteal(who, name, victimId, words) {
   if (!victim || victimId === who.id || victim.mode === 'spectator' || !inside(victim.p)) {
     return 'They are not in your realm.';
   }
-  if ((local ? G.role : G.roles[victimId]) === 'headmaster') {
-    return `The ${word} never steals from the headmaster.`;
+  if (isSafeHeadmaster(victimId)) {
+    return `The ${word} never steals from the headmaster in creative mode.`;
   }
   const left = Math.ceil(((waits.get(who.uid) || 0) - now()) / 1000);
   if (left > 0) {
@@ -231,7 +232,7 @@ function beRobbed({ i, n, t, w }) {
   }
   answered.add(i);
   const thief = String(n || 'Somebody').slice(0, 16);
-  const key = G.role === 'headmaster' ? null : findLoot(String(t ?? '').slice(0, 60));
+  const key = isSafeHeadmaster(NET.me) ? null : findLoot(String(t ?? '').slice(0, 60));
   const loot = key ? takeLoot(i, key) : null;
   toHost({ k: 'robbed', i, l: loot });
   if (loot) {

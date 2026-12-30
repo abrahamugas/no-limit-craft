@@ -26,7 +26,7 @@
 
 **Tell the plants: P.** Inside your own open plant domain, or in your own [Plant Dimension](private-dimension.md), P opens a box to type an order. On a touch screen there is a button, Tell the plants.
 
-- **Hold and let go:** "grab the zombie", "wrap sam in vines", "let them go". It never holds the headmaster.
+- **Hold and let go:** "grab the zombie", "wrap sam in vines", "let them go". It holds the headmaster too, except in creative mode.
 - **Build:** "make a wall", "make a giant flower". You see it first, and a punch grows it. "clear my plants" takes it away.
 - **Plant fighters:** "grow a plant fighter", "grow 3 plant monsters". A Snapling is a walking snapping plant with 40 health that stays near you, goes after monsters within 40 blocks by itself and bites for 10. It leaves players and peaceful creatures alone. You can have 5, each for 10 minutes. Others can beat them. They are not saved and don't travel to another dimension.
 - **Heal:** "heal me" gives 10 health, every 12 seconds.

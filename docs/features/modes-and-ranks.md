@@ -16,6 +16,8 @@
 
 **Headmaster.** Only the person who made the world can be headmaster, and they start as one. They can play with a lower rank ("make me member") and come back at any time ("make me headmaster"). Nobody else can become headmaster: not by typing it, not by being given it and not by copying a player with Mimic.
 
+**Abilities work on the headmaster** like on anybody else, except in creative mode: then no order of a domain touches them and moss never turns them (`isSafeHeadmaster()` in `ranks.js`). Every new ability should follow this.
+
 **Operators.** Only the headmaster can make somebody an operator ("make sam operator") or take that back.
 
 **Older worlds.** The creator used to start as operator. The first time such a world is opened, that becomes headmaster. A creator who had chosen member or visitor keeps that. Friends' ranks were never saved, so everybody else joins as a member.

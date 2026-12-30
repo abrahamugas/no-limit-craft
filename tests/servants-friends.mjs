@@ -2,7 +2,7 @@
  * Servants between two players.
  *
  * What: a friend is trapped with C, turns, watches from their moss body and comes back when they are let go or
- *   the body is broken; a friend with Gloomroot can hold the headmaster but never turn them.
+ *   the body is broken; a friend with Gloomroot turns the headmaster in survival, who can still run the world.
  * How: a host and a friend in real time through tests/fake-room.mjs, like tests/rocket-friends.mjs. Run with
  *   `node tests/servants-friends.mjs`. Prints one line per check and exits with code 1 if any failed.
  * Careful: checks build on each other.
@@ -139,8 +139,39 @@ check(
   await holdC(friend, () => until(host, '!!P.moss', 15000)),
   await said(friend),
 );
-await host.page.waitForTimeout(13000);
-check('who never turns', await there(host, "return !P.turned && G.role === 'headmaster'"));
+check('who turns in survival', await until(host, '!!P.turned', 40000), await said(host));
+await tell(host, 'make it night');
+check(
+  'they can still use their commands',
+  await until(host, 'G.time > 0.7 || G.time < 0.2', 5000),
+  await said(host),
+);
+await tell(host, 'make sam operator');
+check('and choose ranks', await there(host, "return G.roles[other.id] === 'operator'"), await said(host));
+await host.page.keyboard.press('KeyM');
+check('and open the menu', await host.page.locator('#modal').isVisible());
+await host.page.keyboard.press('Escape');
+await tell(host, 'give me mimic powers');
+await tell(host, 'turn me into a fox');
+check(
+  'but not slip out as something else',
+  await there(host, 'return !P.form && !!P.turned'),
+  await said(host),
+);
+await until(friend, `${body}?.owner && G.role === 'operator'`, 15000);
+await tell(friend, `let ${await there(friend, 'return other.name')} go`);
+check(
+  'until their master lets them go',
+  await until(host, '!P.turned && P.hp === 20', 15000),
+  await said(friend),
+);
+await tell(host, 'creative mode');
+await until(friend, "other.mode === 'creative'");
+await tell(friend, 'remove my moss');
+await together();
+check('in creative mode a trap still holds them', await holdC(friend, () => until(host, '!!P.moss', 15000)));
+await host.page.waitForTimeout(12000);
+check('but they never turn', await there(host, 'return !P.turned'), await said(host));
 await there(host, `NET.queue.length = 0;`);
 await friend.page.close();
 check('no errors in the page', !host.errors.length && !friend.errors.length, [host.errors, friend.errors]);

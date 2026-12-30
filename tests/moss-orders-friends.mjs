@@ -1,7 +1,7 @@
 /*
  * Moss orders between two players.
  *
- * What: what the moss does to a friend who is in somebody's Gloom Domain, that it never touches the headmaster,
+ * What: what the moss does to a friend who is in somebody's Gloom Domain, that it leaves a headmaster in creative mode alone,
  *   and that a friend can't give orders without a domain.
  * How: a host and a friend in real time through tests/fake-room.mjs, like tests/servants-friends.mjs. Run with
  *   `node tests/moss-orders-friends.mjs`. Prints one line per check and exits with code 1 if any failed.
@@ -123,8 +123,17 @@ await friend.page.waitForTimeout(800);
 check('without a domain the moss does nothing', !/threw you/.test(await said(host)), await said(host));
 await friend.page.keyboard.press('KeyH');
 check('the headmaster is held like anybody', await until(host, 'P.caught > 0', 20000), await said(host));
-await there(host, 'P.hp = 20; P.fx = {};');
+// In creative mode the headmaster is safe.
+const boss = (await there(friend, 'return other.name')).toLowerCase();
+await there(host, "G.mode = 'creative'; P.hp = 20; P.fx = {};");
+await until(friend, "other.mode === 'creative'");
 await order(friend, 'throw everyone');
+await order(friend, `throw ${boss}`);
+check(
+  'the moss says that a headmaster in creative mode is safe',
+  /never touches the headmaster in creative mode/.test(await said(friend)),
+  await said(friend),
+);
 await there(
   friend,
   `for (const a of ['swallow', 'drain', 'corrupt', 'crush', 'grab']) NET.queue.push({ k: 'ice', a, l: [], p: ['host-1'] });
@@ -133,11 +142,33 @@ await there(
 await friend.page.waitForTimeout(3500);
 const heard = await host.page.evaluate(() => window.__said.slice(-12).join(' | '));
 check(
-  'but no order touches the headmaster',
+  'no order touches a headmaster in creative mode',
   !/moss (threw|drained|swallowed|hit|grabbed|is taking|stole)/.test(heard) &&
     (await there(host, 'return !P.turned && P.p.y < 64')),
   heard,
 );
+// In survival they are a player like any other.
+const again = () =>
+  there(host, 'P.hp = 500; P.rot = 0; P.fx = {}; P.v.set(0, 0, 0); window.__said.length = 0;');
+await tell(host, 'survival mode');
+await until(friend, "other.mode === 'survival'");
+for (const [words, heard] of [
+  [`throw ${boss}`, /moss threw you/],
+  [`drain ${boss}`, /moss drained you/],
+  [`swallow ${boss}`, /moss swallowed you/],
+]) {
+  await again();
+  await order(friend, words);
+  check(`in survival it works on them: ${words}`, heard.test(await said(host)), [
+    await said(host),
+    await said(friend),
+  ]);
+}
+await again();
+await order(friend, `corrupt ${boss}`);
+check('and it corrupts them', await until(host, '!!P.turned', 6000), await said(host));
+await order(friend, `let ${boss} go`);
+check('until they are let go', await until(host, '!P.turned', 10000), await said(friend));
 await tell(host, 'spawn a cow');
 await until(friend, "E.mobs.some((m) => m.k === 'cow')", 10000);
 await order(friend, 'corrupt the cow');

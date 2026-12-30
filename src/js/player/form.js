@@ -52,7 +52,7 @@ const NEEDS_MIMIC = 'You need the Mimic power for that. A headmaster can say: gi
 const mimicPower = () => findPower({ key: 'mimic' });
 
 export const canMimic = () =>
-  !!mimicPower() && !isCanceled() && G.mode !== 'spectator' && G.role !== 'visitor';
+  !!mimicPower() && !P.turned && !isCanceled() && G.mode !== 'spectator' && G.role !== 'visitor';
 
 /** The powers of mine that somebody who copies me may use, as sent in presence. */
 export const lendablePowers = () =>

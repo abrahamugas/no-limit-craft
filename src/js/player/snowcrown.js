@@ -381,10 +381,6 @@ export function stepSnowcrown(dt) {
  */
 export function clearSnowcrown() {
   P.fx.core = 0;
-  if (G.role === 'headmaster') {
-    // They never turn, so for them it is the way out of a trap. The moss stays behind, empty.
-    P.moss = null;
-  }
   if (P.caught && REALM_KINDS[caughtKind()].sealed) {
     // There is no way out of that one, but it leaves you alone for a moment.
     P.fx.breath = BREATH_SECONDS;

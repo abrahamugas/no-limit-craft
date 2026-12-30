@@ -10,7 +10,8 @@
  *     visitor     can only open doors.
  *   The world's creator starts as headmaster and can set their own rank to anything at any time.
  *   The host keeps the truth in G.roles and G.allow and broadcasts it; a client asks the host.
- * Exports: canUseCommands, canBuild, setOwnRole, setRank, rankRefusal, readRank,
+ *   Abilities work on a headmaster like on anybody else, except in creative mode (isSafeHeadmaster).
+ * Exports: canUseCommands, canBuild, isSafeHeadmaster, setOwnRole, setRank, rankRefusal, readRank,
  *   setCommandsAllowed, broadcastRoles.
  * Careful: these checks protect the local player's own actions. Requests from other players are
  *   checked again by the host in net/messages.js, with the same rankRefusal(). The world's creator
@@ -33,6 +34,14 @@ export function canUseCommands() {
 
 /** Building also needs a game mode that allows it. Spectators may, so that they can haunt people. */
 export const canBuild = () => G.role !== 'visitor' && G.mode !== 'adventure';
+
+/** A headmaster in creative mode: orders of a domain never touch them, and moss never turns them. */
+export function isSafeHeadmaster(peerId) {
+  const isMe = peerId === NET.me;
+  const role = isMe ? G.role : G.roles[peerId];
+  const mode = isMe ? G.mode : NET.others.get(peerId)?.mode;
+  return role === 'headmaster' && mode === 'creative';
+}
 
 /** The host tells everyone the current ranks and command permissions. */
 export function broadcastRoles() {

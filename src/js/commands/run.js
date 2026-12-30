@@ -131,7 +131,8 @@ export async function runCommand(raw, noAI) {
     say(runContractCommand(whole));
     return;
   }
-  if (P.turned) {
+  // The headmaster still runs the world, so nobody can lock them out of it.
+  if (P.turned && G.role !== 'headmaster') {
     say(
       `You are ${P.turned.name}\u2019s servant. You can only watch until you are free. To leave the world, press M.`,
     );

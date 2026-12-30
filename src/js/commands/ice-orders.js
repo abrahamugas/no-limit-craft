@@ -12,7 +12,7 @@
  *        realm reaches (holdDesign() in player/snow-building.js),
  *     4. something to do to those inside: the first verb of ACTIONS that fits, on the creatures and friends
  *        that the words name (or else the one you look at, or the nearest).
- *   The moss can do more: corrupt, drain, swallow and giant golems. It never touches the headmaster, and holds
+ *   The moss can do more: corrupt, drain, swallow and giant golems. It never touches a headmaster in creative mode, and holds
  *   whoever should be frozen. Orders for golems, and whatever else fits nothing here, run as an ordinary command.
  *   The garden does less to others: it holds and lets go (GARDEN_ACTIONS). It builds, heals, and grows Snaplings, which
  *   fight for you (entities/snaplings.js). Everything else runs as an ordinary command.
@@ -43,7 +43,7 @@ import { showLook } from '../entities/power-looks.js';
 import { heal } from '../player/body.js';
 import { activePower } from '../player/abilities.js';
 import { creatureAhead } from '../player/casting.js';
-import { GARDEN_ACTIONS, askIce, isHeadmaster, matterOf } from '../player/ice-actions.js';
+import { GARDEN_ACTIONS, askIce, matterOf } from '../player/ice-actions.js';
 import { askSnaplings } from '../player/plants.js';
 import { realmOf } from '../world/frost-realm.js';
 import { ownPlace } from '../world/order-place.js';
@@ -53,6 +53,7 @@ import { runCommand } from './run.js';
 import { holdDesign, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { runSpaceOrder } from './space-orders.js';
 import { freezeMany, freezePlayer, frostRealm } from '../player/snowcrown.js';
+import { isSafeHeadmaster } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { askForSnow } from './snow-ai.js';
 import { sizeFrom, stripSize } from './build-size.js';
@@ -182,7 +183,7 @@ const friendsInside = (realm) =>
     (friend) =>
       realm.has(friend.p) &&
       friend.mode !== 'spectator' &&
-      !(realm.kind !== 'frost' && isHeadmaster(friend.id)),
+      !(realm.kind !== 'frost' && isSafeHeadmaster(friend.id)),
   );
 
 const isNamed = (text, { name }) => {
@@ -287,17 +288,15 @@ function stealFor(text, realm) {
     return null;
   }
   const { word } = matterOf(realm.kind);
-  if (named && isHeadmaster(named.id)) {
-    return `The ${word} never steals from the headmaster.`;
+  if (named && isSafeHeadmaster(named.id)) {
+    return `The ${word} never steals from the headmaster in creative mode.`;
   }
   const nearby = friendsInside(realm).sort((a, b) => a.p.distanceTo(P.p) - b.p.distanceTo(P.p));
   const victim = named
     ? nearby.find((friend) => friend === named)
-    : nearby.find((one) => !isHeadmaster(one.id));
+    : nearby.find((one) => !isSafeHeadmaster(one.id));
   if (!victim) {
-    return named
-      ? `${named.name} is not in your realm.`
-      : `There is no player in your realm to steal from. The ${word} never steals from the headmaster.`;
+    return named ? `${named.name} is not in your realm.` : 'There is no player in your realm to steal from.';
   }
   const words = rest.replace(STEAL_WORDS, ' ').trim();
   if (NET.client) {
@@ -345,9 +344,9 @@ function actOn(text, realm) {
   }
   const isHold = isMoss && found[0] === 'freeze';
   const [action, , doing] = isHold ? ['grab', null, 'holds'] : found;
-  const isBoss = (friend) => isHeadmaster(friend.id) && isNamed(text, friend);
+  const isBoss = (friend) => isSafeHeadmaster(friend.id) && isNamed(text, friend);
   if (realm.kind !== 'frost' && [...NET.others.values()].some(isBoss)) {
-    return `The ${word} never touches the headmaster.`;
+    return `The ${word} never touches the headmaster in creative mode.`;
   }
   const { creatures, friends } = targetsOf(text, realm);
   if (!creatures.length && !friends.length) {
