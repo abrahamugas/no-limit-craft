@@ -16,6 +16,7 @@
     "test:paints": "node tests/paints.mjs",
     "test:features": "node tests/features.mjs",
     "test:crafting": "node tests/crafting.mjs",
+    "test:chests": "node tests/chests.mjs && node tests/chests-friends.mjs",
     "test:eye": "node tests/energy-eye.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs",
     "test:break-gloom": "node tests/gloomroot-blocks.mjs && node tests/gloomroot-friends.mjs",

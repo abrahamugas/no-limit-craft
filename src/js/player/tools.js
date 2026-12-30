@@ -70,6 +70,7 @@ import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
 import { mayReach } from '../world/private-space.js';
+import { mayBreakChest } from '../world/chests.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
@@ -96,6 +97,7 @@ const BLOCK_ACTIONS = {
   sparkstone: ({ x, y, z }) => canBuild() && takeSparkstone(voxelIndex(x, y, z)),
   classes: openClassBoard,
   craft: openCraftingTable,
+  chest: openChest,
 };
 
 /**
@@ -344,6 +346,11 @@ export function breakBlockAt(target) {
     refuseGloomroot();
     return;
   }
+  if (!mayBreakChest(index, playerId())) {
+    const { n } = W.locks.get(index);
+    say(`This is ${n}\u2019s private chest. Only ${n} can break it.`);
+    return;
+  }
   if (block === SPARKSTONE) {
     takeSparkstone(index);
     return;
@@ -376,9 +383,6 @@ export function breakBlockAt(target) {
     gainItem('b:' + (BLOCKS[block].door ? DOOR : block), 1);
     P.sel = heldSlot;
     drawHud();
-  }
-  if (!moss) {
-    delete G.chests[index];
   }
 }
 

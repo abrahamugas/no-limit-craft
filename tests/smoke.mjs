@@ -434,7 +434,10 @@ check(
     'P.inv["b:50"] === 16 && P.bar[0] === "w:xold" && P.armor === "comet" && Math.round(P.p.x) === 51 && E.mobs.length === 2 && E.mobs[1].s === 2.2',
   ),
 );
-check('old save: chest contents', await state('Object.values(G.chests)[0].length === 2'));
+check(
+  'old save: chest contents stay the owner\u2019s',
+  await state('Object.values(G.kept)[0][0].length === 2'),
+);
 
 check('no page errors during the whole run', game.errors.length === 0, game.errors.join('; '));
 await game.close();

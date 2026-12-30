@@ -211,7 +211,13 @@ export const STORAGE = defineSpecial('Storage chest', '#e2a03f', {
   box: [0.06, 0, 0.06, 0.94, 0.85, 0.94],
   hide: 1,
 });
-export const isChest = (id) => id === CHEST || id === STORAGE;
+/** Everybody can open it and sees only their own things in it, and only its owner can break it (world/chests.js). */
+export const PRIVATECHEST = defineSpecial('Private chest', '#b9782f', {
+  pat: 'goldchest',
+  box: [0.06, 0, 0.06, 0.94, 0.85, 0.94],
+  act: 'chest',
+});
+export const isChest = (id) => id === CHEST || id === STORAGE || id === PRIVATECHEST;
 
 buildLibrary((id, record) => {
   BLOCKS[id] = record;

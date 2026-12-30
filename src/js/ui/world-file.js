@@ -76,6 +76,15 @@ export function changeOwner(world, from, to) {
     if (Array.isArray(place.moss?.o)) {
       place.moss.o = place.moss.o.map(swap);
     }
+    for (const lock of Object.values(place.locks || {})) {
+      lock[0] = swap(lock[0]);
+    }
+    for (const players of Object.values(place.kept || {})) {
+      if (players[from] && from !== to) {
+        players[to] = [...(players[to] || []), ...players[from]];
+        delete players[from];
+      }
+    }
     for (const creature of Array.isArray(place.mobs) ? place.mobs : []) {
       if (creature[7]) {
         creature[7] = swap(creature[7]);
@@ -93,7 +102,9 @@ function readWorld(text) {
     Object.hasOwn(TERRAINS, world.terrain) &&
     MODES.includes(world.mode) &&
     Number.isFinite(world.seed) &&
-    ['dims', 'chests', 'claims', 'revoked', 'weapons'].every((key) => isObject(world[key] ?? {})) &&
+    ['dims', 'chests', 'kept', 'locks', 'claims', 'revoked', 'weapons'].every((key) =>
+      isObject(world[key] ?? {}),
+    ) &&
     Object.values(world.dims || {}).every(isObject) &&
     ['edits', 'mobs', 'custom'].every((key) => Array.isArray(world[key] ?? []));
   if (!isWorld) {

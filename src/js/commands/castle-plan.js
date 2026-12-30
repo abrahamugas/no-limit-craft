@@ -17,7 +17,18 @@
  * Exports: BIGGEST_CASTLE, styleOf, roomDesign, designInBox, describePlan, whereRooms, nameOfRoom, chestFor, listOf.
  * Careful: chests are STORAGE blocks, which start empty. Never use CHEST here: that one fills itself with treasure.
  */
-import { BARS, BLOCKS, BOING, CRAFTTABLE, DANCE, GOO, LAVA, SPIN, STORAGE, TICKLE } from '../data/blocks.js';
+import {
+  BARS,
+  BOING,
+  CRAFTTABLE,
+  DANCE,
+  GOO,
+  LAVA,
+  PRIVATECHEST,
+  SPIN,
+  STORAGE,
+  TICKLE,
+} from '../data/blocks.js';
 import { brush } from '../world/landmarks/shapes.js';
 import { boundsOf, cellKey } from './build-size.js';
 import { castlePalette, hasMaterial, snowPalette } from './castle-materials.js';
@@ -81,11 +92,8 @@ const REST_AT_HOME = ['bed', 'kitchen', 'dining', 'library', 'bath'];
 
 export const styleOf = (text) => Object.keys(STYLES).find((style) => STYLES[style].words.test(text)) || null;
 
-/** The chest to build with: the private one when somebody asked for it, as soon as the game has it. */
-export function chestFor(wish) {
-  const own = wish.isPrivate ? BLOCKS.findIndex((block) => block?.n === 'Private chest') : -1;
-  return own > 0 ? own : STORAGE;
-}
+/** The chest to build with: a private one when somebody asked for that. */
+export const chestFor = (wish) => (wish.isPrivate ? PRIVATECHEST : STORAGE);
 
 export const nameOfRoom = ({ kind, label }) =>
   label ? `${label} room` : ROOMS.find((room) => room.kind === kind).name;

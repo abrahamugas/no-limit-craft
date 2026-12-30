@@ -17,7 +17,7 @@ This works for everything you build: "build a ...", and what Snowcrown, Thornblo
 
 **Other builds.** Houses, igloos, pyramids and towers get floors and rooms too, as soon as you ask for some. Everything else, such as a ship, can have other colors and chests: "red, with 3 chests".
 
-**Chests** in builds always start empty, whatever you ask for. You can put your things in. "private chests" asks for private ones.
+**Chests** in builds always start empty, whatever you ask for. You can put your things in, and everybody sees them. "private chests" asks for [private ones](chests.md), which belong to whoever builds. When you take a build away, what was shared in its chests is in the next chest you open.
 
 **How it works.** `commands/castle-words.js` turns the words into a wish, `commands/castle-materials.js` finds the blocks, and `commands/castle-plan.js` draws castles and everything else with rooms. `commands/describe.js` decides which of the two ways to build is used and changes the colors of ready-made designs. `ui/describe-box.js` is the box, and `describePlaced()` in `player/snow-building.js` builds the answer. The chests are a block of their own, "Storage chest", because an ordinary chest fills itself with treasure.
 

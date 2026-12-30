@@ -13,19 +13,22 @@
  *   rememberForUndo() adds a record for something that is placed bit by bit (player/snow-building.js).
  *   In somebody's private space (world/private-space.js) setBlocks() only changes something for those who may enter:
  *   the local player, or on the host the friend whose command it is, see onBehalfOf().
+ *   A private chest stays unless its owner does this, and whoever places one owns it (world/chests.js).
  * Exports: onBehalfOf, setBlocks, putBack, placeWithUndo, rememberForUndo, undoLast.
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
  */
-import { G, W } from '../core/state.js';
-import { netSend } from '../net/link.js';
+import { G, W, NET } from '../core/state.js';
+import { netSend, otherPlayers } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
 import { writeBlock, isCell, middleOf, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
 import { mayReach } from './private-space.js';
 import { playerId } from '../core/identity.js';
-import { isGloomroot, STORAGE } from '../data/blocks.js';
+import { isGloomroot } from '../data/blocks.js';
 import { noteBroken } from './broken.js';
+import { mayBreakChest } from './chests.js';
+import { noteChests } from '../net/chest-messages.js';
 
 const BATCH = 250;
 const UNDO_LIMIT = 20;
@@ -59,24 +62,30 @@ export const putBack = (edits, liftPlayer, broken) => write(edits, liftPlayer, b
 
 function write(edits, liftPlayer, broken) {
   const applied = [];
+  const changes = [];
+  const uid = author || playerId();
   flushMoss();
   for (const [index, block] of edits) {
-    if (!isCell(index) || W.moss.has(index) || readCell(index) === block) {
+    if (!isCell(index) || W.moss.has(index) || readCell(index) === block || !mayBreakChest(index, uid)) {
       continue;
     }
+    changes.push([index, readCell(index), block]);
     if (broken && !block) {
       noteBroken(index, readCell(index));
-    }
-    if (block === STORAGE) {
-      // A chest that stood here before must not leave its things in the new one.
-      delete G.chests[index];
     }
     writeBlock(index, block);
     applied.push([index, block]);
   }
   for (let start = 0; start < applied.length; start += BATCH) {
-    netSend({ k: 'set', e: applied.slice(start, start + BATCH), ...(broken ? { b: 1 } : {}) });
+    netSend({
+      k: 'set',
+      e: applied.slice(start, start + BATCH),
+      ...(broken ? { b: 1 } : {}),
+      ...(author ? { u: author } : {}),
+    });
   }
+  const id = author ? otherPlayers().find((friend) => friend.uid === author)?.id : NET.me;
+  noteChests(changes, { id, uid }, broken);
   if (liftPlayer) {
     unstickPlayer();
   }

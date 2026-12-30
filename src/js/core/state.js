@@ -45,7 +45,8 @@ export const G = {
   undo: [], // stack of [[voxelIndex, previousBlock], ...] lists
   roles: {}, // peer id -> rank name
   allow: {}, // peer id (or "owner") -> may a member use commands
-  chests: {}, // voxelIndex -> [[itemKey, amount], ...]
+  chests: {}, // voxelIndex -> [[itemKey, amount], ...], what everybody shares
+  kept: {}, // voxelIndex -> { player number: [[itemKey, amount], ...] }, what only they see, see world/chests.js
   world: null, // the saved-world record being played
   on: false, // false while the start menu is showing
 };
@@ -102,6 +103,7 @@ export const W = {
   dimension: 'home', // which dimension is loaded (data/dimensions.js)
   customs: [], // invented block descriptions, in id order
   moss: new Map(), // voxelIndex -> { o owner, b block before, t trap }, see world/moss.js
+  locks: new Map(), // voxelIndex -> { o owner, n name } of private chests, see world/chests.js
   realms: [], // open Frost Realms and plant domains, see world/frost-realm.js
   tornadoes: [], // see world/tornadoes.js
   lastTrap: 0, // highest trap number in use

@@ -200,9 +200,6 @@ export function notesFor({ rooms, wish, matter }, scale = 1) {
   } else if (wish.floors || wish.rooms.some(({ kind }) => kind !== 'chest')) {
     notes.push('I can put rooms into castles, houses, igloos, towers and pyramids.');
   }
-  if (wish.isPrivate && !BLOCKS.some((block) => block?.n === 'Private chest')) {
-    notes.push('There are no private chests yet, so these are regular ones.');
-  }
   if (matter !== 'plain' && Object.keys(wish.colors).length) {
     notes.push('With a power it is always made of what the power is made of.');
   }

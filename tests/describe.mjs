@@ -269,41 +269,43 @@ check(
 
 // The chests.
 const chest = await state("find('Storage chest')");
-const open = () =>
-  page.evaluate(async ([x, y, z]) => {
-    const { openChest } = await import('/js/ui/chest.js');
-    const { STORAGE } = await import('/js/data/blocks.js');
-    openChest({ x, y, z, b: STORAGE });
-  }, chest);
+const open = async (block = 'STORAGE') => {
+  await run(`P.fly = true; P.p.set(${chest[0] - 1.5}, ${chest[1]}, ${chest[2] + 0.5});`);
+  await page.evaluate(
+    async ([[x, y, z], name]) => {
+      const { openChest } = await import('/js/ui/chest.js');
+      openChest({ x, y, z, b: (await import('/js/data/blocks.js'))[name] });
+    },
+    [chest, block],
+  );
+};
+const shown = () => page.textContent('#modal');
 await open();
-check(
-  'a chest starts empty',
-  /empty/.test(await page.textContent('#modal #grid')),
-  await page.textContent('#modal'),
-);
+check('a chest starts empty', /empty/.test(await shown()), await shown());
 await run("P.bar[0] = 'b:14'; P.sel = 0; P.inv['b:14'] = 5;");
 await open();
 await page.click('#modal button:has-text("in the chest")');
 await open();
 check(
-  'and holds what is put in',
-  /Gold/.test(await page.textContent('#modal #grid')),
-  await page.textContent('#modal'),
+  'and holds what is put in, for everybody',
+  /same things/.test(await shown()) && /Gold x5/.test(await shown()),
+  await shown(),
 );
 await page.click('#modal button:has-text("Back to game")');
 await say('remove my build');
 check('"remove my build" takes the castle away', (await state('hash()')) === empty, await said());
+check('and keeps what was in its chests', /next chest you open/.test(await said(2)), await said(2));
 await arena();
 await say('build a castle');
-await punch('red walls, a chest room');
-await open();
+await punch('red walls, private chests');
 check(
-  'a new castle in the same place has empty chests again',
-  /empty/.test(await page.textContent('#modal #grid')),
+  'private chests can be asked for',
+  (await count('Private chest')) === 6 && !(await count('Storage chest')),
+  await standing(),
 );
-await page.click('#modal button:has-text("Back to game")');
+check('and are the builder\u2019s', (await state('W.locks.size')) === 6);
 await say('undo');
-check('"undo" works too', (await state('hash()')) === empty, await said());
+check('"undo" works too', (await state('hash()')) === empty && !(await state('W.locks.size')), await said());
 
 for (const [text, words, name, chests] of [
   ['build a house', '2 floors and a chest room', 'Oakheart planks', 6],
