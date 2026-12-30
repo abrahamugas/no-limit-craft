@@ -15,6 +15,7 @@ import { addPart, partMaterial } from './models.js';
 const TROUSERS = '#3a3460';
 const SKIN = '#e8b48c';
 const CAP = '#ff7a66';
+const EYES = '#1c102a';
 
 function addSuitTrim(group, trim, color) {
   if (trim === 'fins') {
@@ -44,7 +45,7 @@ function addSuitTrim(group, trim, color) {
 }
 
 /** bodyColor is the shirt or suit colour; suit is a SUITS record or undefined. */
-export function buildPersonModel(bodyColor, suit) {
+export function buildPersonModel(bodyColor, suit, eyeColor = EYES) {
   const group = new THREE.Group();
   const limbs = [];
   const addLimb = (x, y, color) => {
@@ -63,7 +64,7 @@ export function buildPersonModel(bodyColor, suit) {
   addLimb(-0.37, 1.28, bodyColor);
   addLimb(0.37, 1.28, bodyColor);
   for (const x of [-0.1, 0.1]) {
-    addPart(group, '#1c102a', 0.07, 0.1, 0.04, x, 1.55, 0.22);
+    addPart(group, eyeColor, 0.07, 0.1, 0.04, x, 1.55, 0.22).userData.eye = true;
   }
   group.userData.legs = limbs;
 

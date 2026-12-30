@@ -46,6 +46,9 @@ const WORDS = [
   [/press B\b/gi, 'tap the name of your power'],
   [/press I\b/gi, 'tap Find'],
   [/press U to mute yourself/gi, 'tap Mute to mute yourself'],
+  [/press Q again to be yourself/gi, 'tap Be yourself again to change back'],
+  [/, then press Q\b/gi, ', then try again'],
+  [/press Q in it to turn/gi, 'use the button at the top left to turn'],
   [/press J again/gi, 'tap End slow time'],
   [
     /\b(press|hold) ([ZXCH])\b/gi,

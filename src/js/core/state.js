@@ -74,6 +74,7 @@ export const P = {
   played: 0, // seconds played in this world
   wins: {}, // battles won against teachers, by class key, see player/duel.js
   form: null, // the shape taken with Mimic, see player/form.js
+  domainBody: '', // the kind of your domain while you look like it, see player/domain-body.js
   still: 0, // seconds without moving, counted while in another shape
   worn: null, // the living suit on you, see player/living-suit.js
   wearer: null, // whom you are on while you are a suit, see the same file

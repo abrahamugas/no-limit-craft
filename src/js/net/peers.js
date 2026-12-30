@@ -4,7 +4,8 @@
  * What: keeps NET.others, the list of friends in the room with their body models, up to date.
  * How: every player publishes a small "presence" about nine times a second (net/sync.js):
  *   { n nickname, p [x, y, z, yaw], a suit key, m game mode, h hidden by a cloak,
- *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js), w the powers that
+ *   u player id (core/identity.js), f the shape taken with Mimic (data/forms.js),
+ *   c the kind of their own domain while they look like it (player/domain-body.js), w the powers that
  *   somebody who copies them may use, s level of an active Snowcrown, z seconds left of being frozen from inside,
  *   q [level of an active storm power, what they are riding, see STORM_STATES],
  *   t level of an active Thornbloom, y that freeze is poison ivy, b healing herbs are working,
@@ -29,6 +30,8 @@ import { cleanEffects } from '../data/effects.js';
 import { MAX_LEVEL } from '../data/powers.js';
 import { readForm } from '../data/forms.js';
 import { removeModel, makeLabel } from '../entities/models.js';
+import { buildDomainBody } from '../entities/domain-body.js';
+import { REALM_KINDS } from '../world/frost-realm.js';
 import { buildPersonModel } from '../entities/person-model.js';
 import { buildFormBody } from '../entities/form-model.js';
 import { CORE_SECONDS } from '../entities/core-frost.js';
@@ -71,8 +74,10 @@ function removeDeparted(leftPeers) {
   }
 }
 
-function ownModel(name, suitKey) {
-  const model = buildPersonModel(suitKey ? SUITS[suitKey].col : '#74b8c9', SUITS[suitKey]);
+function ownModel(name, suitKey, domain) {
+  const model = domain
+    ? buildDomainBody(domain)
+    : buildPersonModel(suitKey ? SUITS[suitKey].col : '#74b8c9', SUITS[suitKey]);
   const label = makeLabel(name);
   label.position.y = 2.3;
   model.add(label);
@@ -80,16 +85,18 @@ function ownModel(name, suitKey) {
 }
 
 /** look is the form key of a friend who changed shape, or an empty text. Such a friend has no name label. */
-function addPlayer(peerId, name, suitKey, position, look) {
+function addPlayer(peerId, name, suitKey, position, look, domain) {
   const body = look ? buildFormBody(look, true) : null;
   const other = {
     id: peerId,
     name,
     a: suitKey,
     look,
+    domain,
+    gfx: S.gfx,
     body,
     still: 0,
-    g: body ? body.g : ownModel(name, suitKey),
+    g: body ? body.g : ownModel(name, suitKey, domain),
     p: new THREE.Vector3(...position),
     to: new THREE.Vector3(),
     yaw: position[3],
@@ -133,18 +140,21 @@ export function handlePeers(change) {
     const name = String(presence.n || 'Someone').slice(0, 16);
     const suitKey = SUITS[presence.a] ? presence.a : null;
     const look = readForm(presence.f)?.key || '';
-    const staleBody = other?.body && other.body.gfx !== S.gfx;
-    if (other && (other.a !== suitKey || other.name !== name || other.look !== look || staleBody)) {
+    const domain = !look && Object.hasOwn(REALM_KINDS, presence.c || '') ? presence.c : '';
+    const staleBody = (other?.body || other?.domain) && other.gfx !== S.gfx;
+    const changed = other && (other.look !== look || other.domain !== domain);
+    if (other && (other.a !== suitKey || other.name !== name || changed || staleBody)) {
       // Name, suit or shape changed: throw the model away and build a new one below.
-      if (other.look !== look) {
-        burst(other.p, ['#c08ae0', '#f2d5ff', '#ffffff'], 40, 5);
+      if (changed) {
+        const { flakes } = REALM_KINDS[domain || other.domain] || {};
+        burst(other.p, flakes || ['#c08ae0', '#f2d5ff', '#ffffff'], 40, 5);
       }
       removeModel(other.g);
       NET.others.delete(peer.peer);
       other = null;
     }
     if (!other) {
-      other = addPlayer(peer.peer, name, suitKey, position, look);
+      other = addPlayer(peer.peer, name, suitKey, position, look, domain);
     }
     other.to.set(position[0], position[1], position[2]);
     other.yaw = position[3];

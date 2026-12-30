@@ -164,6 +164,7 @@ export function beginPlaying(world) {
     sel: 0,
     fx: {},
     form: null,
+    domainBody: '',
     worn: null,
     wearer: null,
     storm: null,

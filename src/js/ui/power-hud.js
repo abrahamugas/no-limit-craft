@@ -20,6 +20,7 @@ import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js'
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
+import { domainBodyWord, toggleDomainBody } from '../player/domain-body.js';
 import { myDomain, spaceText } from '../player/private-space.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox, openMossBox } from './ice-box.js';
@@ -186,7 +187,17 @@ export function drawPowerHud() {
       event.preventDefault();
       openSpaceBox();
     };
-    content.push(button);
+    const turn = el(
+      'button',
+      { className: 'mv more turn', hidden: true },
+      el('b', { textContent: 'Q' }),
+      el('span'),
+    );
+    turn.onpointerdown = (event) => {
+      event.preventDefault();
+      toggleDomainBody();
+    };
+    content.push(turn, button);
   }
   if (P.form) {
     // Shown by updatePowerHud() while somebody wears or carries you.
@@ -223,8 +234,15 @@ export function updatePowerHud() {
     moss.hidden = !gloom;
   }
   const space = panel.querySelector('.space');
+  const turn = panel.querySelector('.turn');
   if (space) {
-    space.hidden = !myDomain();
+    const domain = myDomain();
+    space.hidden = !domain;
+    turn.hidden = !domain;
+    const word = domain ? domainBodyWord(domain) : '';
+    if (turn.lastChild.textContent !== word) {
+      turn.lastChild.textContent = word;
+    }
   }
   const effect = panel.querySelector('.fx');
   if (effect) {
@@ -242,6 +260,7 @@ export function updatePowerHud() {
     isCanceled() ? 'Canceled: this is somebody else\u2019s domain.' : '',
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
+    gloom?.heals ? 'The cairn heals you.' : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
     spaceText(),
     slowText(),
