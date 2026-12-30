@@ -39,6 +39,7 @@ import {
   endRealmByHeart,
 } from '../world/frost-realm.js';
 import { isSheltered } from '../world/private-space.js';
+import { isSpared } from '../world/immunity.js';
 import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
@@ -294,12 +295,20 @@ function stepCaught(dt) {
   const realm = W.realms.find((candidate) => {
     const held = REALM_KINDS[candidate.kind].sealed ? Infinity : candidate.r + 25;
     const limit = candidate.id === P.caught ? held : candidate.r;
-    return candidate.uid !== mine && candidate.id !== P.freed && candidate.p.distanceTo(P.p) < limit;
+    return (
+      candidate.uid !== mine &&
+      candidate.id !== P.freed &&
+      !isSpared(candidate, mine) &&
+      candidate.p.distanceTo(P.p) < limit
+    );
   });
   if (!realm || G.mode === 'spectator') {
     if (P.caught) {
+      const wasSpared = W.realms.some((other) => other.id === P.caught && isSpared(other, mine));
       P.caught = 0;
-      say('You are out.');
+      if (!wasSpared) {
+        say('You are out.');
+      }
     }
     return;
   }
@@ -312,7 +321,9 @@ function stepCaught(dt) {
     // Being caught goes on until the realm ends, so the energy eye has to warn before it begins.
     const key = `realm ${realm.id}`;
     if (!isComing(key)) {
-      const isHit = () => W.realms.some(({ id }) => id === realm.id) && realm.p.distanceTo(P.p) < realm.r;
+      const isHit = () =>
+        W.realms.some((other) => other.id === realm.id && !isSpared(other, mine)) &&
+        realm.p.distanceTo(P.p) < realm.r;
       seeComing(kind.n, () => beCaught(realm, kind), { p: realm.p, isHit, key });
     }
   }
@@ -347,7 +358,9 @@ function caughtBy(realm) {
     const inside = ({ p }) => p.distanceTo(realm.p) < realm.r;
     feeding =
       E.mobs.filter((creature) => !creature.owner && inside(creature)).length +
-      otherPlayers().filter((friend) => friend.mode !== 'spectator' && inside(friend)).length;
+      otherPlayers().filter(
+        (friend) => friend.mode !== 'spectator' && inside(friend) && !isSpared(realm, friend.uid),
+      ).length;
   }
   return feeding;
 }

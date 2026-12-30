@@ -6,7 +6,8 @@
  * How: drawPowerHud() rebuilds the panel when the list of powers changes. updatePowerHud() runs every
  *   frame and only updates waiting times and time left. The moves can be clicked while the mouse is free;
  *   a move with `hold` presses its key for as long as the button stays down. On touch screens the moves have bigger
- *   buttons of their own (ui/touch-controls.js), and the panel gets the keys I and P as buttons.
+ *   buttons of their own (ui/touch-controls.js), and the panel gets the keys I and P as buttons,
+ *   and K while it does something.
  * Exports: drawPowerHud, updatePowerHud, pressMove, waitingPart.
  */
 import { $, el, makeCanvas } from '../core/utils.js';
@@ -31,7 +32,7 @@ import { forTouch, isTouch } from './touch-words.js';
 import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
-import { letInLooked } from '../player/pockets.js';
+import { letInOrSpare, letInWord } from '../player/immunity.js';
 
 const KEYS = ['Z', 'X', 'C', 'H'];
 
@@ -39,9 +40,6 @@ const KEYS = ['Z', 'X', 'C', 'H'];
 export function pressMove(slot) {
   const owned = activePower();
   const move = owned && powerInfo(owned).moves[slot];
-  if (move?.hold && KEYS[slot] === 'C' && letInLooked()) {
-    return null;
-  }
   if (!move?.hold) {
     useMove(slot);
   }
@@ -183,6 +181,8 @@ export function drawPowerHud() {
     content.push(...touchButton('garden', 'Tell the plants', openPlantBox, true));
   }
   if (['snowcrown', 'plant', 'gloomroot'].some(hasPower)) {
+    // Shown by updatePowerHud() while a friend waits at the portal of your domain, or you look at a player.
+    content.push(...touchButton('letin', 'Let in', letInOrSpare, true));
     // Shown by updatePowerHud() inside your own domain, whichever power is active.
     const button = el(
       'button',
@@ -246,6 +246,14 @@ export function updatePowerHud() {
   const plants = panel.querySelector('.garden');
   if (plants) {
     plants.hidden = listens !== 'garden';
+  }
+  const guest = panel.querySelector('.letin');
+  if (guest) {
+    const word = letInWord();
+    guest.hidden = !word;
+    if (word && guest.textContent !== word) {
+      guest.textContent = word;
+    }
   }
   const space = panel.querySelector('.space');
   const turn = panel.querySelector('.turn');

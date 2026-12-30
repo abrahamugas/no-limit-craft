@@ -16,6 +16,8 @@
 | T, or Control twice                           | Type a command                                                                                                      |
 | Y                                             | Chat: write to everybody in this world                                                                              |
 | U                                             | Mute yourself while [voice](voice.md) is on                                                                         |
+| K, looking at who waits at your portal        | Let them into your [own dimension](private-dimension.md)                                                            |
+| K, looking at any other player                | They are [immune](immunity.md) to your next domain. K again takes it back                                           |
 | K or N                                        | Sign or refuse a teleport contract                                                                                  |
 | Tab                                           | Last command. Tab again goes further back, Shift+Tab goes forward                                                   |
 | E                                             | Your chest. Click it to see your things                                                                             |

@@ -16,6 +16,7 @@
  *   guardians, and at most MOST at once.
  */
 import { G, P, NET, playerIsTarget } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { netSend, actor, nickname } from '../net/link.js';
 import { applyEffect, hurtCreature } from '../entities/creatures.js';
@@ -160,8 +161,14 @@ export function iceActs(who, name, action, creatures, peers) {
     }
   }
   for (const id of isInVain ? [] : peers) {
-    const friend = id === NET.me ? { p: P.p } : NET.others.get(id);
-    if (!friend || id === who.id || !inside(friend) || (code && isSafeHeadmaster(id))) {
+    const friend = id === NET.me ? { p: P.p, uid: playerId() } : NET.others.get(id);
+    if (
+      !friend ||
+      id === who.id ||
+      !inside(friend) ||
+      realm.spares(friend.uid) ||
+      (code && isSafeHeadmaster(id))
+    ) {
       continue;
     }
     let spot = action === 'bring' ? besides(who, count) : who.p;

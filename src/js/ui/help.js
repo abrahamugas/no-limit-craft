@@ -81,6 +81,7 @@ const KEYS =
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
   'In your own dimension: right click a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
+  'A friend who right-clicked the portal of your domain: look at them and press K to let them into your own dimension. K on any other player makes them immune to your next domain, and K again takes it back\n' +
   'Ice, Gloomroot or Thornbloom armor: G traps whoever you look at. Then K kills and N spares\n' +
   'Sparkstone pickaxe: right click with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 
@@ -94,6 +95,7 @@ const TOUCH =
   'Tap the name of your power at the top left for the next one\n' +
   'Crafting: put down one piece of wood and tap Use on it for a crafting table. Hold Run and tap Use to put a block against the wood instead\n' +
   'In your own dimension: tap Use on a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
+  'A friend who tapped Use on the portal of your domain: look at them and tap Let in at the top left to let them into your own dimension. Immune on or off, there too while you look at any other player, makes your next domain leave them alone\n' +
   'Ice, Gloomroot or Thornbloom armor: Suit power traps whoever you look at. Then tap Spare or Kill\n' +
   'Sparkstone pickaxe: tap Use with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 

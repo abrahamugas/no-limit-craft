@@ -19,6 +19,7 @@
  *   Things a friend carries are not saved when they leave a world, so whoever leaves has nothing left to copy.
  */
 import { G, P, NET } from '../core/state.js';
+import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { burst } from '../entities/particles.js';
 import { orderPlaceOf } from '../world/order-place.js';
@@ -96,6 +97,9 @@ export function startSteal(who, name, victimId, words) {
   const victim = local ? { name: nickname(), p: P.p, mode: G.mode } : NET.others.get(victimId);
   if (!victim || victimId === who.id || victim.mode === 'spectator' || !inside(victim.p)) {
     return 'They are not in your realm.';
+  }
+  if (realm.spares(local ? playerId() : victim.uid)) {
+    return `${victim.name} is immune to your domain.`;
   }
   if (isSafeHeadmaster(victimId)) {
     return `The ${word} never steals from the headmaster in creative mode.`;

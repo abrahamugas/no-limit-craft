@@ -191,6 +191,7 @@ const friendsInside = (realm) =>
     (friend) =>
       realm.has(friend.p) &&
       friend.mode !== 'spectator' &&
+      !realm.spares(friend.uid) &&
       !(realm.kind !== 'frost' && isSafeHeadmaster(friend.id)),
   );
 
@@ -386,6 +387,12 @@ function actOn(text, realm) {
   const isBoss = (friend) => isSafeHeadmaster(friend.id) && isNamed(text, friend);
   if (realm.kind !== 'frost' && [...NET.others.values()].some(isBoss)) {
     return `The ${word} never touches the headmaster in creative mode.`;
+  }
+  const immune = [...NET.others.values()].find(
+    (friend) => isNamed(text, friend) && realm.has(friend.p) && realm.spares(friend.uid),
+  );
+  if (immune) {
+    return `${immune.name} is immune to your domain.`;
   }
   const { creatures, friends } = targetsOf(text, realm);
   if (!creatures.length && !friends.length) {

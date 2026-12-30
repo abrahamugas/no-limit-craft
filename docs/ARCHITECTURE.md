@@ -57,6 +57,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend                 |
 | `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend                         |
 | `npm run test:private-space`     | The private space in a domain, alone and with a friend                                             |
+| `npm run test:immune`            | K on a player: immune to one domain, between two players                                           |
 | `npm run test:private-dimension` | The portal in a domain, your own dimension, its land and caves, saving, a friend                   |
 | `npm run test:natives`           | The creatures of the private dimensions, telling them what to do, bosses, what they drop, a friend |
 | `npm run test:gear`              | The powers of the ice, Gloomroot and Thornbloom gear and their G moves, alone and with a friend    |
@@ -163,6 +164,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `frost-realm.js`     | Opens and closes Frost Realms, plant domains and Gloom Domains, grows what stands in their middle, and holds, slows and drains the creatures inside.              |
 | `domain-rule.js`     | The rule of every domain: everybody's abilities work inside, but nobody is teleported by Singularity.                                                             |
 | `private-space.js`   | The rules of the private space in a domain: who may go in, and what stops at its edge.                                                                            |
+| `immunity.js`        | Who is immune to somebody's domain, for one domain.                                                                                                               |
 | `pockets.js`         | The private dimensions: which there are, who may be in them, and keeping them apart from the land in a saved world.                                               |
 | `pocket-caves.js`    | The caves of the private dimensions: tunnels, halls and the lair at the bottom.                                                                                   |
 | `pocket-land.js`     | The land of the private dimensions.                                                                                                                               |
@@ -312,7 +314,8 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `selecting.js`        | "select": picking a space with two blocks, and its outline. For builds, and for anything else that needs a space.                                                                                              |
 | `snow-building.js`    | Shows a snow design where you look, builds it after a punch and melts it again.                                                                                                                                |
 | `private-space.js`    | Choosing and ruling your private space in your own domain, and staying out of somebody else's.                                                                                                                 |
-| `pockets.js`          | Going through the portal of a domain and back, knocking, and letting in a friend with C.                                                                                                                       |
+| `immunity.js`         | K on another player: let them in, or make them immune to your next domain.                                                                                                                                     |
+| `pockets.js`          | Going through the portal of a domain and back, knocking, and letting in a friend with K.                                                                                                                       |
 | `snowcrown.js`        | The Snowcrown power: freezing on X, the Frost Realm on C, Crownfall, healing, and being the victim of them.                                                                                                    |
 | `status.js`           | Taking damage, going back to the start, switching mode, and the rules for flight.                                                                                                                              |
 | `storm.js`            | The Stormcaller power: tornado, serpent, fear and eye of the storm, and being the victim of them.                                                                                                              |

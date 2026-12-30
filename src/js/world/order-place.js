@@ -4,7 +4,8 @@
  * What: inside your own open Frost Realm, plant domain or Gloom Domain, and in your own private dimension of one of
  *   these kinds, the ice, the garden or the moss does what you type (commands/ice-orders.js).
  * How: orderPlaceOf() gives the same kind of record for both:
- *     { id, uid, kind a key of REALM_KINDS, p middle (in a private dimension where its owner is), r reach, isPocket, has(position) }
+ *     { id, uid, kind a key of REALM_KINDS, p middle (in a private dimension where its owner is), r reach, isPocket, has(position),
+ *       spares(uid) is this player immune to it }
  *   ownPlace() is the one of the local player, for one kind or for any.
  *   ownCells() are the blocks of the place itself, which nothing with rooms may be dug through.
  * Exports: orderPlaceOf, ownPlace, ownCells, isStillThere.
@@ -14,6 +15,7 @@
 import { P, W, pocketAt } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { cellsOfRealm, realmOf } from './frost-realm.js';
+import { isSpared } from './immunity.js';
 import { pocketDoor } from './pocket-land.js';
 import { openingCells, ringCells } from './portal-ring.js';
 import { voxelIndex } from './voxels.js';
@@ -29,6 +31,7 @@ function pocketPlace(pocket, position) {
     p: position.clone(),
     r: POCKET_REACH,
     isPocket: true,
+    spares: () => false,
     has: (position) => pocketAt(position)?.number === pocket.number,
   };
 }
@@ -44,7 +47,11 @@ export function orderPlaceOf(uid, position) {
     return null;
   }
   const { id, kind, p, r } = realm;
-  return { id, uid, kind, p, r, isPocket: false, has: (other) => other.distanceTo(p) < r };
+  return {
+    ...{ id, uid, kind, p, r, isPocket: false },
+    has: (other) => other.distanceTo(p) < r,
+    spares: (other) => isSpared(realm, other),
+  };
 }
 
 export function ownPlace(kind) {
