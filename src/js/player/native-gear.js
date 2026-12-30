@@ -12,12 +12,12 @@
  *     biteBack()         a creature hurt you, so your suit or sword does something to it
  *     pokeFriend()       you hit a friend. The host passes "poke" on to them, and their suit bites you in your own game
  * Exports: POKES, receiveTreasure, biteBack, pokeFriend, pokeForPlayer, bePoked, sipLife, boundBy, stepNativeGear.
- * Careful: nothing here works on the headmaster. A hit on a friend still takes none of their health, as always, but the
+ * Careful: the headmaster is only safe from this in creative mode. A hit on a friend still takes none of their health, as always, but the
  *   infection does, down to INFECT_LEAST. Whoever was held or infected is safe from it for
  *   SAFE seconds, or nobody could ever get away.
  */
 import { pick } from '../core/utils.js';
-import { G, P, NET } from '../core/state.js';
+import { G, P, NET, playerIsTarget } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { CREATURES } from '../data/creatures.js';
@@ -91,7 +91,8 @@ export function biteBack(creature) {
 
 /** Something freezes, infects, traps, wraps or pricks the local player. `cause` is a player's name. */
 export function bePoked(bite, cause) {
-  if (G.mode === 'spectator' || G.role === 'headmaster' || P.gold || P.turned) {
+  const isSafe = G.role === 'headmaster' && !playerIsTarget();
+  if (G.mode === 'spectator' || isSafe || P.gold || P.turned) {
     return;
   }
   if (isSharp(bite)) {

@@ -7,7 +7,8 @@
  * How: the host (or single player) decides and holds. gripForPlayer() checks the request and tells everybody with
  *   receiveGrip(), stepGrips() keeps a creature in its place, and judgeForPlayer() ends it. A trapped player is
  *   held by their own game (`held`), and killed there with hurtPlayer().
- *     too strong    bosses, the headmaster, guardians and servants
+ *     too strong    bosses, guardians and servants
+ *     safe          players in creative mode. The headmaster in survival is not, as the owner decided
  *     let go        when either of them leaves, changes to a mode without health, or is suddenly somewhere else
  * Exports: KINDS, isGearMove, startGearMove, gripForPlayer, judgeForPlayer, receiveGrip, endGrip, answerJudge, isGripped,
  *   stepGearMoves, clearGearMoves.
@@ -63,7 +64,6 @@ let judging = null;
 /** What holds the local player: { i, by, kind, home, age, closes }. */
 let held = null;
 
-const isHeadmaster = (id) => (id === NET.me ? G.role : G.roles[id]) === 'headmaster';
 const heightOf = ({ t, s }) =>
   (['biped', 'tickler'].includes(t.look) ? 1.7 : t.look === 'quad' ? 1.1 : 1.3) * t.s * s;
 /** How far down somebody of this kind of trap is. */
@@ -107,9 +107,6 @@ function findTarget(who, { creature: creatureId, player: peerId }) {
       return '';
     }
     const m = peerId === NET.me ? nickname() : NET.others.get(peerId).name;
-    if (isHeadmaster(peerId)) {
-      return `${m} is the headmaster. Nobody can trap the headmaster.`;
-    }
     const isGold = peerId === NET.me ? P.gold : NET.others.get(peerId).gold;
     if (!player.target || isGold) {
       return `${m} can\u2019t be trapped now.`;

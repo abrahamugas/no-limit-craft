@@ -2,7 +2,7 @@
  * The G moves of ice, Gloomroot and Thornbloom armor between two real players.
  *
  * What: a friend traps the host and the other way round. Whoever is trapped can't walk away, and is killed or spared by
- *   the other one. The headmaster can't be trapped, and nobody can end somebody else's trap or trap without the suit.
+ *   the other one. The headmaster can be trapped too, but not in creative mode. Nobody can end somebody else's trap or trap without the suit.
  * How: a host and a friend in real time through tests/fake-room.mjs, like tests/natives-friends.mjs. Run with
  *   `node tests/gear-moves-friends.mjs`. Exits with code 1 if any check failed.
  */
@@ -80,19 +80,23 @@ const rested = () =>
 
 // ---- the headmaster ----
 await meet('', 'icearmor');
-await there(host, "G.role = 'headmaster';");
+await there(host, "G.role = 'headmaster'; G.mode = 'creative';");
+await until(friend, "other.mode === 'creative'");
 await friend.page.keyboard.press('KeyG');
 check(
-  'the headmaster can\u2019t be trapped',
-  await until(friend, 'window.__said.some((text) => /Nobody can trap the headmaster/.test(text))'),
+  'a headmaster in creative mode can\u2019t be trapped',
+  await until(friend, 'window.__said.some((text) => /be trapped now/.test(text))'),
   await said(friend),
 );
-await there(host, "G.role = 'member';");
-
-// ---- the friend traps the host ----
+await there(host, "G.mode = 'survival';");
+await until(friend, "other.mode === 'survival'");
 await friend.page.waitForTimeout(1200);
 await friend.page.keyboard.press('KeyG');
-check('a friend traps you', await until(host, 'P.fx.freeze > 0'), [await said(host), await said(friend)]);
+check(
+  'but in survival a friend traps them',
+  await until(host, "G.role === 'headmaster' && P.fx.freeze > 0"),
+  [await said(host), await said(friend)],
+);
 await host.page.keyboard.down('KeyW');
 await wait(1500);
 const stuck = await there(host, 'return P.p.toArray();');
@@ -103,7 +107,10 @@ check('and you don\u2019t', await there(host, "return document.getElementById('j
 await friend.page.keyboard.press('KeyK');
 check(
   'K kills: you are back at the start',
-  await until(host, 'window.__said.some((text) => /bonked by Sam/.test(text)) && Math.hypot(P.p.x - 200.5, P.p.z - 200.5) > 5'),
+  await until(
+    host,
+    'window.__said.some((text) => /bonked by Sam/.test(text)) && Math.hypot(P.p.x - 200.5, P.p.z - 200.5) > 5',
+  ),
   await said(host),
 );
 check('and the friend is told', await until(friend, 'window.__said.some((text) => /You killed/.test(text))'));
