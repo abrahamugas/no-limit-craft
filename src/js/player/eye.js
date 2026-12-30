@@ -45,6 +45,7 @@ import { hasPower } from './abilities.js';
 import { beCursed, isDemonNamed } from './demon.js';
 import { duelDanger } from './duel.js';
 import { dodgeHit } from './future-sight.js';
+import { findPortal, whyNoPortal } from './portal-finder.js';
 import { setOwnSlow } from './slow-time.js';
 
 /** How long everything else stays slow, counted from when danger is seen. */
@@ -445,10 +446,15 @@ const blockTarget = (id, name) => {
 
 /**
  * Returns { n name, p position, moving creature or player } or null when this world has none. With it comes what
- * isFound() needs: `block` its number, `site` the place, `creature`, or `body` for a player.
+ * isFound() needs: `block` its number, `site` the place, `creature`, `body` for a player, or stays() for a portal of a
+ * private dimension (player/portal-finder.js).
  */
 export function findTarget(wish) {
   const text = wish.toLowerCase();
+  const portal = findPortal(text);
+  if (portal || whyNoPortal(text)) {
+    return portal;
+  }
   const player = otherPlayers().find((other) => text.includes(other.name.toLowerCase()));
   if (player) {
     return { n: player.name, p: player.p, body: true };
@@ -494,7 +500,10 @@ function isInSight(eyes, spot) {
 }
 
 /** Is the search for this target over? It was mined or is gone, or the player has reached it. */
-export function isFound({ p, block, site, creature, body }) {
+export function isFound({ p, block, site, creature, body, stays }) {
+  if (stays && !stays()) {
+    return true;
+  }
   if (site) {
     return siteEdge(site, P.p.x, P.p.z) <= 0;
   }

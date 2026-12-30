@@ -25,6 +25,8 @@
 
 **The order boxes work here too,** without an open domain: J for the ice in your Frost Dimension, P for the moss in your Gloom Dimension and P for the plants in your Plant Dimension. You need the power of that kind, and it has to be your own dimension. Whatever is no order for them is carried out like anything you type with T. The moss can't turn a player into a servant here.
 
+**Finding the portal again.** With the [energy eye](energy-eye.md), type "gloomroot portal", "ice portal" or "plant portal".
+
 **Going back.** Walk into the portal in there, right-click it, or type "leave" or "go home". You come out at your domain's portal, or where you went in when the domain is closed. Guests come out at the start. If you dig through the lowest rock you are back in the middle.
 
 **Limits.** 24 dimensions in each world. No domain can be opened in one.
