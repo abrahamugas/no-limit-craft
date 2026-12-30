@@ -25,7 +25,8 @@ const open = (peerId) =>
   });
 const [host, friend] = await Promise.all([open('host-1'), open('friend-2')]);
 const IN_GAME = `const { G, P, W, E, NET } = window.__nlc; const other = [...NET.others.values()][0];
-  const space = W.realms[0]?.space;`;
+  const space = W.realms[0]?.space;
+  const isIn = () => ['x', 'y', 'z'].every((axis, i) => P.p[axis] >= space.from[i] && P.p[axis] < space.to[i] + 1);`;
 const until = (game, expression, timeout = 30000) =>
   game.page
     .waitForFunction(`(() => { ${IN_GAME} return ${expression}; })()`, null, { timeout, polling: 50 })
@@ -65,22 +66,33 @@ const place = (game, z) =>
     P.p.set(200.5, 61, ${z}); P.v.set(0, 0, 0); P.yaw = 0; P.pitch = 0; P.hp = 20; P.fx = {}; P.cool = 0; P.fly = false;`,
   );
 
+/** O at one corner, and O at the opposite one: 19 by 19 blocks around z. */
+async function corners(game, z) {
+  for (const way of [-9, 9]) {
+    await there(game, `P.p.set(${200.5 + way}, 61, ${z + way}); P.v.set(0, 0, 0);`);
+    await game.page.keyboard.press('KeyO');
+  }
+}
+
 // ---- the host's, in a Gloom Domain ----
 await place(host, 200.5);
 await place(friend, 215.5);
 await until(host, 'Math.abs(other.p.z - 215.5) < 0.5');
 await host.page.keyboard.press('KeyH');
 await until(host, 'W.realms.length === 1');
-await tell(host, 'make a private space');
-check('the friend sees the space', await until(friend, '!!space && space.r === 9'), await said(host));
-const walkIn = (game, offset = 1) =>
-  there(game, `P.p.copy(space.p); P.p.x += ${offset}; P.v.set(0, 0, 0); P.rot = 0;`);
-await walkIn(friend);
+await corners(host, 200.5);
 check(
-  'the friend can\u2019t go in',
-  await until(friend, 'P.p.distanceTo(space.p) >= 9', 5000),
-  await said(friend),
+  'the friend sees the space',
+  await until(friend, '!!space && space.to[0] - space.from[0] === 18'),
+  await said(host),
 );
+const walkIn = (game, offset = 1) =>
+  there(
+    game,
+    `P.p.set((space.from[0] + space.to[0]) / 2 + ${offset}, 61, (space.from[2] + space.to[2]) / 2); P.v.set(0, 0, 0); P.rot = 0;`,
+  );
+await walkIn(friend);
+check('the friend can\u2019t go in', await until(friend, '!isIn()', 5000), await said(friend));
 check('and reads why', /private space/.test(await said(friend)), await said(friend));
 await host.page.keyboard.press('KeyO');
 await host.page.click('#modal button:has-text("Sam")');
@@ -96,11 +108,11 @@ await there(friend, 'P.hp = 20;');
 await friend.page.waitForTimeout(13000);
 check(
   'inside they are no servant after 10 seconds, and lose no health',
-  await there(friend, 'return !P.turned && P.hp > 19 && P.p.distanceTo(space.p) < 9;'),
-  await there(friend, 'return [!!P.turned, P.hp, P.p.distanceTo(space.p)];'),
+  await there(friend, 'return !P.turned && P.hp > 19 && isIn();'),
+  await there(friend, 'return [!!P.turned, P.hp, P.p.toArray()];'),
 );
 await tell(host, 'keep sam out');
-check('and out again', await until(friend, 'P.p.distanceTo(space.p) >= 9', 8000), await said(host));
+check('and out again', await until(friend, '!isIn()', 8000), await said(host));
 await there(host, 'P.fx = {}; P.cool = 0;');
 await host.page.keyboard.press('KeyH');
 check('it goes with the domain', await until(friend, '!W.realms.length', 10000));
@@ -118,22 +130,16 @@ check(
   await said(friend),
 );
 await until(friend, 'W.realms.length === 1');
-await there(friend, 'P.p.set(200.5, 61, 172.5);');
-await until(host, 'Math.abs(other.p.z - 172.5) < 0.5');
-await tell(friend, 'make a private space');
+await corners(friend, 179.5);
 check('and a space in it', await until(host, '!!space', 10000), await said(friend));
 await until(friend, '!!space');
 await walkIn(host);
-check('the host stays out too', await until(host, 'P.p.distanceTo(space.p) >= 9', 5000), await said(host));
+check('the host stays out too', await until(host, '!isIn()', 5000), await said(host));
 await tell(friend, 'let everyone in');
 await until(host, 'space?.ok.length === 1', 8000);
 await walkIn(host);
 await host.page.waitForTimeout(1500);
-check(
-  'until the friend lets everyone in',
-  await there(host, 'return P.p.distanceTo(space.p) < 9;'),
-  await said(friend),
-);
+check('until the friend lets everyone in', await there(host, 'return isIn();'), await said(friend));
 
 const errors = [...host.errors, ...friend.errors];
 check('no errors in either game', !errors.length, errors);

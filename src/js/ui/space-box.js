@@ -1,8 +1,8 @@
 /*
  * The box for your private space (O, inside your own domain).
  *
- * What: without a space you choose how big it gets and where. With one you choose who may come in, move it or
- *   take it away.
+ * What: without a space, or while you choose its corners, O marks a corner where you stand. With one it opens a box: who
+ *   may come in, new corners, or take it away.
  * How: a plain dialog. player/private-space.js does the rest. The box draws itself again after every choice; a friend
  *   gets the new state from the host a moment later, so the buttons show what was asked for until then.
  * Exports: openSpaceBox.
@@ -10,18 +10,13 @@
 import { el } from '../core/utils.js';
 import { otherPlayers } from '../net/link.js';
 import { hasPower } from '../player/abilities.js';
-import { askSpace, myDomain, putSpaceHere, startPlacing, stopPlacing } from '../player/private-space.js';
-import { LET_OWN, LET_WILD, SPACE_SIZES } from '../world/private-space.js';
-import { REALM_KINDS } from '../world/frost-realm.js';
+import { askSpace, chooseCorners, isChoosing, markCorner, myDomain } from '../player/private-space.js';
+import { LET_OWN, LET_WILD } from '../world/private-space.js';
 import { say } from './log.js';
 import { backButton, closeModal, showModal } from './modal.js';
 
-/** The size chosen last. */
-let picked = 1;
-
 /** Quiet for players who can't have a domain. */
 export function openSpaceBox() {
-  stopPlacing();
   const realm = myDomain();
   if (!realm) {
     if (['snowcrown', 'plant', 'gloomroot'].some(hasPower)) {
@@ -29,58 +24,16 @@ export function openSpaceBox() {
     }
     return;
   }
-  if (realm.space) {
+  if (realm.space && !isChoosing()) {
     openRules(realm);
   } else {
-    openChoice(realm);
+    markCorner();
   }
 }
 
 const head = () =>
   el('div', { className: 'row' }, el('h2', { textContent: 'Your private space' }), backButton());
 const line = (textContent) => el('p', { style: 'margin:0', textContent });
-
-function openChoice(realm) {
-  const sizes = SPACE_SIZES.map(({ name, r }, i) =>
-    el('button', {
-      type: 'button',
-      textContent: `${name}, ${r * 2} blocks`,
-      onclick() {
-        picked = i;
-        light();
-      },
-    }),
-  );
-  const light = () => sizes.forEach((button, i) => button.setAttribute('aria-pressed', i === picked));
-  light();
-  const { n } = REALM_KINDS[realm.kind];
-  showModal(
-    head(),
-    line(
-      `Choose a part of your ${n} that is only for you. Nothing else gets in, not your golems either, until you let them.`,
-    ),
-    el('div', { className: 'row small', id: 'spacesizes' }, ...sizes),
-    el(
-      'div',
-      { className: 'row' },
-      el('button', {
-        className: 'go',
-        textContent: 'Choose where',
-        onclick() {
-          closeModal();
-          startPlacing(SPACE_SIZES[picked].r);
-        },
-      }),
-      el('button', {
-        textContent: 'Right here, around me',
-        onclick() {
-          closeModal();
-          putSpaceHere(SPACE_SIZES[picked].r);
-        },
-      }),
-    ),
-  );
-}
 
 /** A button that is lit while they may come in. */
 function letButton(name, what, allowed) {
@@ -114,10 +67,10 @@ function openRules({ space }) {
       'div',
       { className: 'row' },
       el('button', {
-        textContent: 'Move it',
+        textContent: 'Choose new corners',
         onclick() {
           closeModal();
-          startPlacing(space.r);
+          chooseCorners();
         },
       }),
       el('button', {

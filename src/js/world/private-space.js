@@ -1,15 +1,17 @@
 /*
- * The private space inside a domain: a dome that nothing goes into except the domain's maker, until they let it in.
+ * The private space inside a domain: a box that nothing goes into except the domain's maker, until they let it in.
  *
  * What: every open Frost Realm, Plant Domain or Gloom Domain can have one. Other players, golems, servants and wild
  *   creatures are kept outside, and so are shots, explosions, bites and blows. Whoever is inside is sheltered from
  *   the domain itself as well: its cold, its moss, its plants and its hunters.
- * How: realm.space (see world/frost-realm.js) is null or { p middle on the ground, r radius, ok lasting ids of the
- *   players let in, lets LET_OWN + LET_WILD for creatures }. Friends get it along with the realms.
+ * How: realm.space (see world/frost-realm.js) is null or { from, to its lowest and highest cell, both inside, ok lasting ids
+ *   of the players let in, lets LET_OWN + LET_WILD for creatures }. Friends get it along with the realms.
  *   The host moves creatures out with keepCreaturesOut(). Every player's own game moves that player out
  *   (player/private-space.js), as it also keeps them inside a domain.
+ *   The domain's own blocks and all moss are cleared out of it when it opens (clearBlocksIn in world/frost-realm.js),
+ *   and none grow there later. Only who may enter can change its blocks: setBlocks() in world/edits.js.
  *   Everything that hurts or changes something from afar asks cutsOff(), isSheltered() or mayReach().
- * Exports: LET_OWN, LET_WILD, SPACE_SIZES, spaceAt, mayEnter, mayCreatureEnter, isSheltered, cutsOff, mayReach,
+ * Exports: LET_OWN, LET_WILD, SPACE_DEEP, spaceBox, isIn, spaceAt, mayEnter, mayCreatureEnter, isSheltered, cutsOff, mayReach,
  *   stopsShot, leaveSpace, keepCreaturesOut, spaceRowOf, readSpaceRow.
  * Careful: this imports only the state and the blocks, so that every module can use it. Whoever is held in a moss
  *   trap stays where they are.
@@ -21,18 +23,27 @@ import { groundY, isSolid } from './voxels.js';
 export const LET_OWN = 1;
 export const LET_WILD = 2;
 
-/** Name and radius in blocks. */
-export const SPACE_SIZES = [
-  { name: 'Small', r: 5 },
-  { name: 'Normal', r: 9 },
-  { name: 'Big', r: 16 },
-  { name: 'Giant', r: 30 },
-];
+/** It reaches this far below the lower corner, because the ground is rarely flat, */
+export const SPACE_DEEP = 2;
+/** and at least this many blocks above it, because both corners usually lie on the ground. */
+const LEAST_HEIGHT = 6;
+/** Whoever is this close under the top came from above, and stands on it. */
+const LID = 1.5;
 const MOST_LET_IN = 40;
 /** They end up this far outside the edge. */
 const MARGIN = 0.3;
 
-const isIn = (space, position) => space.p.distanceTo(position) < space.r;
+/** The space between two corners, each the cell [x, y, z] where somebody stood: { from, to }. */
+export function spaceBox(a, b) {
+  const from = a.map((n, i) => Math.min(n, b[i]));
+  const to = a.map((n, i) => Math.max(n, b[i]));
+  to[1] = Math.max(to[1], from[1] + LEAST_HEIGHT - 1);
+  from[1] -= SPACE_DEEP;
+  return { from, to };
+}
+
+export const isIn = ({ from, to }, { x, y, z }) =>
+  x >= from[0] && x < to[0] + 1 && y >= from[1] && y < to[1] + 1 && z >= from[2] && z < to[2] + 1;
 
 /** The domain whose private space this place is in, or undefined. */
 export const spaceAt = (position) => W.realms.find(({ space }) => space && isIn(space, position));
@@ -76,28 +87,33 @@ export function stopsShot(shot, from, to, uid) {
   return shot.from ? !mayCreatureEnter(realm, shot.from) : !(realm.space.lets & LET_WILD);
 }
 
-/** Move a body { p, v } sideways out of the space. Returns how far, or 0 when it is outside already. */
+/** Move a body { p, v } out of the space: to the nearest side, or onto it if it fell on top. Returns how far, or 0. */
 export function leaveSpace(space, { p, v }) {
   if (!isIn(space, p)) {
     return 0;
   }
-  const dx = p.x - space.p.x;
-  const dz = p.z - space.p.z;
-  const height = p.y - space.p.y;
-  const flat = Math.hypot(dx, dz);
-  const [outX, outZ] = flat > 0.01 ? [dx / flat, dz / flat] : [1, 0];
-  const edge = Math.sqrt(Math.max(0, space.r * space.r - height * height)) + MARGIN;
-  p.x = space.p.x + outX * edge;
-  p.z = space.p.z + outZ * edge;
-  const inward = v.x * outX + v.z * outZ;
-  if (inward < 0) {
-    v.x -= inward * outX;
-    v.z -= inward * outZ;
+  const { from, to } = space;
+  const top = to[1] + 1;
+  if (p.y > top - LID) {
+    const up = top - p.y;
+    p.y = top;
+    v.y = Math.max(0, v.y);
+    return up;
   }
-  return edge - flat;
+  const [side] = [
+    { axis: 'x', way: -1, far: p.x - from[0] },
+    { axis: 'x', way: 1, far: to[0] + 1 - p.x },
+    { axis: 'z', way: -1, far: p.z - from[2] },
+    { axis: 'z', way: 1, far: to[2] + 1 - p.z },
+  ].sort((a, b) => a.far - b.far);
+  p[side.axis] += side.way * (side.far + MARGIN);
+  if (v[side.axis] * side.way < 0) {
+    v[side.axis] = 0;
+  }
+  return side.far;
 }
 
-/** Host, every frame. */
+/** Host, every frame, after the creatures have moved. */
 export function keepCreaturesOut(realm) {
   const { space } = realm;
   if (!space) {
@@ -116,21 +132,15 @@ export function keepCreaturesOut(realm) {
   }
 }
 
-/** For the "realms" message: [realm id, x, y, z, radius, lets, ...players let in]. */
-export const spaceRowOf = ({ id, space }) => [
-  id,
-  ...space.p.toArray().map((value) => +value.toFixed(1)),
-  space.r,
-  space.lets,
-  ...space.ok,
-];
+/** For the "realms" message: [realm id, ...lowest cell, ...highest cell, lets, ...players let in]. */
+export const spaceRowOf = ({ id, space }) => [id, ...space.from, ...space.to, space.lets, ...space.ok];
 
 /** Client: the space of the realm with this id, or null. */
 export function readSpaceRow(rows, realmId) {
   const row = Array.isArray(rows) && rows.find((one) => Array.isArray(one) && one[0] === realmId);
-  if (!row || row.length < 6 || !row.every(Number.isFinite)) {
+  if (!row || row.length < 8 || !row.every(Number.isFinite)) {
     return null;
   }
-  const [, x, y, z, r, lets, ...ok] = row;
-  return { p: new THREE.Vector3(x, y, z), r, lets, ok: ok.slice(0, MOST_LET_IN) };
+  const [lets, ...ok] = row.slice(7);
+  return { from: row.slice(1, 4), to: row.slice(4, 7), lets, ok: ok.slice(0, MOST_LET_IN) };
 }

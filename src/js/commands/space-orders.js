@@ -1,7 +1,7 @@
 /*
  * Typed words for your private space (player/private-space.js).
  *
- * What: "make a big private space", "let sam in", "keep the golems out", "remove my private space".
+ * What: "make a private space" (the same as O), "let sam in", "keep the golems out", "remove my private space".
  * How: runSpaceOrder() returns false when the words are about something else, so that other commands get their turn.
  *   Letting in and keeping out only count while you have a private space.
  * Exports: runSpaceOrder.
@@ -9,14 +9,13 @@
  */
 import { playerId } from '../core/identity.js';
 import { otherPlayers } from '../net/link.js';
-import { askSpace, myDomain, putSpaceHere } from '../player/private-space.js';
-import { SPACE_SIZES } from '../world/private-space.js';
+import { askSpace, isChoosing, markCorner, myDomain, stopChoosing } from '../player/private-space.js';
 import { realmOf } from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
 
 const SPACE = /\b(?:(?:private|personal|secret) (?:space|place|area|spot|zone|room)|own space)\b/;
 const MAKE = /^(?:make|create|open|build|add|put|select|choose|give me|i want|i need)\b/;
-const END = /^(?:remove|delete|close|end|clear|take away|stop)\b/;
+const END = /^(?:remove|delete|close|end|clear|take away|stop|cancel)\b/;
 const INTO =
   '(?: (?:to|of))?(?: (?:my|the))?(?: private| personal| secret| own)?(?: (?:space|place|area|spot|zone|room))?$';
 const LET = new RegExp('^(?:let|allow|invite) (.+?)(?: to)?(?: come| go| get)? (?:in|inside|into)' + INTO);
@@ -46,8 +45,12 @@ export function runSpaceOrder(text) {
       say('A private space is only possible inside your own open domain.');
       return true;
     }
-    const size = SPACE_SIZES.find(({ name }) => text.includes(name.toLowerCase())) || SPACE_SIZES[1];
-    putSpaceHere(size.r);
+    markCorner();
+    return true;
+  }
+  if (isChoosing() && SPACE.test(text) && END.test(text)) {
+    stopChoosing();
+    say('Stopped. No corner is chosen.');
     return true;
   }
   if (!realmOf(playerId())?.space) {

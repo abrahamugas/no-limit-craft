@@ -69,7 +69,6 @@ import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
-import { placeSpace } from './private-space.js';
 import { mayReach } from '../world/private-space.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
@@ -200,7 +199,7 @@ export function hit() {
   if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
     return;
   }
-  if (pickBlock() || placeSpace() || placeSnow()) {
+  if (pickBlock() || placeSnow()) {
     S.swing = 1;
     P.cool = 0.25;
     return;
@@ -470,7 +469,7 @@ export function use(held = false) {
     return;
   }
   S.swing = 1;
-  if (pickBlock() || placeSpace() || placeSnow()) {
+  if (pickBlock() || placeSnow()) {
     return;
   }
   const target = raycastBlock(S.third ? 10 : 6);

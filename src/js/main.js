@@ -78,6 +78,7 @@ import { stepSprouts } from './entities/garden-plants.js';
 import { drawVines } from './entities/vines.js';
 import { stepRealms } from './world/frost-realm.js';
 import { drawSpaces } from './entities/space-look.js';
+import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
@@ -350,6 +351,8 @@ function step(dt) {
     if (!NET.client) {
       stepSpawnQueue(dt);
       simulateWorld(dt);
+      // After they have moved, so that nobody ever sees one inside.
+      W.realms.forEach(keepCreaturesOut);
       stepServants();
       stepMoss(dt);
     } else {

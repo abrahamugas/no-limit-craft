@@ -12,7 +12,7 @@
  *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
  *   uses or breaks the glowing heart in the castle. The Gloom Domain has no heart and no end: only its maker can
  *   close it, or leave the world.
- * Exports: REALM_KINDS, REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms,
+ * Exports: REALM_KINDS, REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms, clearBlocksIn,
  *   holdsSomebody, sendRealms, applyRealmRows, editsWithoutRealms.
  * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
@@ -40,9 +40,10 @@ import { gloomCells } from './gloom-plan.js';
 import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { rot } from '../entities/servants.js';
-import { voxelIndex, inWorld, isSolid, cellOf, readCell } from './voxels.js';
-import { putBack, setBlocks } from './edits.js';
-import { isSheltered, keepCreaturesOut, readSpaceRow, spaceRowOf } from './private-space.js';
+import { voxelIndex, inWorld, isSolid, cellOf, middleOf, readCell } from './voxels.js';
+import { clearMossIn } from './moss.js';
+import { putBack } from './edits.js';
+import { isIn, isSheltered, readSpaceRow, spaceRowOf } from './private-space.js';
 
 export const REALM_SECONDS = 600;
 /** Share of their normal speed that is left to those who are caught. */
@@ -203,7 +204,7 @@ export const sendRealms = (to) =>
     k: 'realms',
     ...(to ? { to } : {}),
     r: W.realms.map(rowOf),
-    s: W.realms.filter(({ space }) => space).map(spaceRowOf),
+    b: W.realms.filter(({ space }) => space).map(spaceRowOf),
   });
 
 /** Client: the host's list, and that of the private spaces in them. */
@@ -300,6 +301,23 @@ function openRealm(who, kind) {
     return `Your ${n} is open, and nobody inside can get out. Press ${key} again to close it.`;
   }
   return `Your ${n} is open for ${REALM_SECONDS / 60} minutes. Press ${key} again to close it.`;
+}
+
+/** Host: take the blocks of the domain, grown or still to grow, and all moss out of what becomes its private space. */
+export function clearBlocksIn(realm, space) {
+  const inside = [...realm.before].filter(([index]) => isIn(space, middleOf(index)));
+  const waiting = new Set(realm.queue.map(([index]) => index));
+  const cleared = inside.filter(([index, { block }]) => !waiting.has(index) && readCell(index) === block);
+  putBack(cleared.map(([index, { was }]) => [index, was]));
+  for (const [index, { was, edit }] of cleared) {
+    if (edit === undefined && readCell(index) === was) {
+      W.edits.delete(index);
+    }
+  }
+  const gone = new Set(inside.map(([index]) => index));
+  gone.forEach((index) => realm.before.delete(index));
+  realm.queue = realm.queue.filter(([index]) => !gone.has(index));
+  clearMossIn(space);
 }
 
 /** Host: put everything back. */
@@ -403,7 +421,10 @@ function grow(realm, dt) {
   const later = [];
   const batch = realm.queue.splice(0, realm.perStep).filter(([index]) => {
     const [x, y, z] = cellOf(index);
-    const free = readCell(index) === realm.before.get(index).was && !holdsSomebody(x, y, z, bodies);
+    const free =
+      !isSheltered(middleOf(index)) &&
+      readCell(index) === realm.before.get(index).was &&
+      !holdsSomebody(x, y, z, bodies);
     if (!free && index === realm.heart && readCell(index) === realm.before.get(index).was) {
       // Somebody stands in the way. Try again until they move.
       later.push([index, REALM_KINDS[realm.kind].heart]);
@@ -413,7 +434,8 @@ function grow(realm, dt) {
     return free;
   });
   realm.queue.push(...later);
-  setBlocks(batch);
+  // Its maker doesn't have to be the host, who may be shut out of the private space of somebody else.
+  putBack(batch);
   tone(180 + (1 - realm.queue.length / (realm.perStep * GROW_STEPS)) * 500, 0.12, 'triangle', 700);
 }
 
@@ -437,7 +459,6 @@ export function stepRealms(dt) {
       endRealm(realm);
       continue;
     }
-    keepCreaturesOut(realm);
     stepCaught(realm, dt);
   }
   stepGloomFight(

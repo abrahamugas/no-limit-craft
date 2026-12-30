@@ -33,8 +33,10 @@ import {
   GLOOMROOT,
 } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
-import { inWorld, voxelIndex, writeBlock, cellOf, isCell, readCell } from './voxels.js';
+import { inWorld, voxelIndex, writeBlock, cellOf, isCell, middleOf, readCell } from './voxels.js';
 import { putBack } from './edits.js';
+import { mayReach } from './private-space.js';
+import { playerId } from '../core/identity.js';
 
 const IDS = {
   stone: STONE,
@@ -78,8 +80,8 @@ function occupied(x, y, z, bodies) {
   );
 }
 
-/** cells is a list of [x, y, z]. Returns how many blocks were raised. */
-export function raiseBlocks(cells, name, seconds) {
+/** cells is a list of [x, y, z]. `uid` is who raises them. Returns how many blocks were raised. */
+export function raiseBlocks(cells, name, seconds, uid = playerId()) {
   const block = IDS[name] || STONE;
   const bodies = [
     ...everyone().map(({ p }) => ({ p, tall: 1.8 })),
@@ -96,7 +98,7 @@ export function raiseBlocks(cells, name, seconds) {
     const index = voxelIndex(x, y, z);
     const before = readCell(index);
     const free = (!before || BLOCKS[before]?.liquid) && !W.moss.has(index) && !raised.has(index);
-    if (free && !occupied(x, y, z, bodies)) {
+    if (free && mayReach(uid, middleOf(index)) && !occupied(x, y, z, bodies)) {
       raised.set(index, { block, before, edited: W.edits.has(index), left: clamp(seconds, 1, LONGEST) });
       edits.set(index, block);
     }
@@ -151,7 +153,7 @@ export function withoutTempBlocks() {
 }
 
 /** Host: check a friend's request. position is where the host sees them. */
-export function raiseForFriend(message, position) {
+export function raiseForFriend(message, position, uid) {
   const { e: list, b: name, s: seconds } = message;
   if (!Array.isArray(list) || !IDS[name] || !Number.isFinite(seconds)) {
     return;
@@ -161,5 +163,5 @@ export function raiseForFriend(message, position) {
     .filter(isCell)
     .map(cellOf)
     .filter(([x, y, z]) => Math.hypot(x - position.x, y - position.y, z - position.z) < 60);
-  raiseBlocks(cells, name, seconds);
+  raiseBlocks(cells, name, seconds, uid);
 }
