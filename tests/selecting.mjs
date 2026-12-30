@@ -69,6 +69,46 @@ await key('KeyQ');
 await tick(3);
 check('after "unselect" a punch is a punch again', !/block/.test(await said()), await said());
 
+// ---- no block in view ----
+/** Hover with your feet at a point, look at the sky and punch. */
+const punchFrom = async (x, y, z) => {
+  await run(`P.fly = true; P.v.set(0, 0, 0); P.p.set(${x} + 0.5, ${y}, ${z} + 0.5); P.pitch = 1.5;`);
+  await tick(2);
+  await run(`P.v.set(0, 0, 0); P.p.set(${x} + 0.5, ${y}, ${z} + 0.5); P.pitch = 1.5;`);
+  await key('KeyQ');
+  await tick(6);
+};
+await arena();
+await say('select');
+await punchFrom(190, 75, 206);
+check('with no block in view the corner is where you are', /where you are/.test(await said()), await said());
+await punchFrom(190, 75, 206);
+check(
+  'the same place twice is refused',
+  /same corner/.test(await said()) && !(await selection()),
+  await said(),
+);
+await punchFrom(205, 85, 217);
+check(
+  'the opposite corner can be where you are too',
+  JSON.stringify(await selection()) === '{"from":[190,74,206],"to":[205,84,217]}',
+  [await selection(), await said(3)],
+);
+await say('unselect');
+await arena();
+await say('select');
+await aim(190.5, 61, 206.5);
+await key('KeyQ');
+await tick(6);
+await punchFrom(209, 61, 217);
+check(
+  'a block and where you stand go together, and a build stands on the ground',
+  JSON.stringify(await selection()) === '{"from":[190,60,206],"to":[209,60,217]}',
+  [await selection(), await said(3)],
+);
+await say('unselect');
+check('and nothing is broken', (await state('hash()')) === empty);
+
 // ---- building in it ----
 /** The box around everything above the floor: { from, to, n }. */
 const built = () =>
