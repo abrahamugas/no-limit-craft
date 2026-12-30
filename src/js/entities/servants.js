@@ -9,10 +9,11 @@
  *   A player counts in their own game (player/corruption.js) and then asks. They get a creature of the kind
  *   "mossbody" with `soul`, their name, and look through its eyes. `bodies` remembers which body is whose:
  *   when that creature is gone, for any reason, the player is free.
- *   Trapping a player: snarePlayer() tells their game, which answers with where they are (nobody can dodge it),
- *   and holdPlayer() then grows the cage there.
- *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
- * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
+ *   Trapping a player: snarePlayer() grows the cage at once, where the host sees them, and tells their game. It doesn't
+ *   ask them first: an answer that was slow or got lost let them walk on. stepHeld() tells them again while they are
+ *   not where the cage is.
+ *   Messages, all in net/moss-messages.js: mossed, body and free to the player; turned back.
+ * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, turnPlayer,
  *   letGo, letOneGo, stepServants, isTurned, isTrapped, forgetServants, rotShare.
  * Careful: a headmaster in creative mode is held by a trap but never turns. Every other player does, whatever helps them otherwise
  *   (player/corruption.js). Don't ask everyone().target here: it is false for a Demon and anybody else unseen.
@@ -26,8 +27,8 @@ import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
 import { isSafeHeadmaster } from '../ranks.js';
 import { isSheltered } from '../world/private-space.js';
-import { flushMoss, openTrap } from '../world/moss.js';
-import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
+import { flushMoss, openTrap, sendTrapTo } from '../world/moss.js';
+import { beFree, beMossed, beTurned } from '../player/corruption.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 import { tellPlayer } from './guardians.js';
 import { growCage } from './moss-trap.js';
@@ -35,13 +36,15 @@ import { burst } from './particles.js';
 
 export const ROT_SECONDS = 10;
 const MOST_SERVANTS = 100;
-/** A player's game has this long to say that the moss hit them. A slow connection with much to send takes seconds. */
-const SNARE_MS = 25000;
+/** Whoever is not in their cage by now is told again, and after that every so often. */
+const TELL_AGAIN_MS = 2000;
+/** Further than this from the middle of their cage, they are not in it. */
+const OUT_OF_CAGE = 1.5;
 const COLORS = ['#7f8f35', '#a9b53c', '#ffb84a'];
 
 /** Host: peer id -> id of the creature they look through. */
 const bodies = new Map();
-/** Host: peer id -> { uid who grew it, trap, until } of the moss that holds a player, or is about to. */
+/** Host: peer id -> { uid who grew it, trap, cell, pin, again when to look next } of the moss that holds a player. */
 const held = new Map();
 
 export const isServant = (creature) =>
@@ -149,40 +152,49 @@ const canHold = (peerId) =>
 
 /** `who` { uid } grows moss around the player with this peer id. Returns false when that can't be. */
 export function snarePlayer(who, peerId) {
-  const known = held.get(peerId);
-  const busy = known && (known.trap ? isHolding(known) : performance.now() < known.until);
-  if (busy || bodies.has(peerId) || !canHold(peerId) || friendOf(peerId)?.uid === who.uid) {
+  if (isTrapped(peerId) || bodies.has(peerId) || !canHold(peerId) || friendOf(peerId)?.uid === who.uid) {
     return false;
   }
-  held.set(peerId, { uid: who.uid, trap: 0, until: performance.now() + SNARE_MS });
-  const name = nameOf(who.uid);
-  toPlayer(peerId, { k: 'snare', n: name }, () => beSnared(name));
+  const cage = growCage(peerId === NET.me ? P.p : friendOf(peerId).to, who.uid, everyone());
+  if (!cage) {
+    return false;
+  }
+  held.set(peerId, { uid: who.uid, ...cage, again: performance.now() + TELL_AGAIN_MS });
+  tellTrapped(peerId);
   return true;
 }
 
-const isHolding = ({ trap, cell }) => trap > 0 && W.moss.get(cell)?.t === trap;
+const isHolding = ({ trap, cell }) => W.moss.get(cell)?.t === trap;
 /** Host: does a trap hold this player right now? */
 export const isTrapped = (peerId) => held.has(peerId) && isHolding(held.get(peerId));
 
-/** Their game says that the moss hit them, so the cage grows where they are now. */
-export function holdPlayer(peerId, position) {
-  const snare = held.get(peerId);
-  if (!snare || snare.trap || performance.now() > snare.until || !canHold(peerId)) {
-    return;
-  }
-  const cage = growCage(position, snare.uid, everyone());
-  if (!cage) {
-    held.delete(peerId);
-    return;
-  }
-  Object.assign(snare, { trap: cage.trap, cell: cage.cell });
+function tellTrapped(peerId) {
+  const { uid, trap, cell, pin } = held.get(peerId);
   // The cage has to arrive before the news about it, or a slow connection would let them walk away.
   flushMoss();
-  const name = nameOf(snare.uid);
-  const pin = cage.pin.toArray().map((value) => +value.toFixed(2));
-  toPlayer(peerId, { k: 'mossed', c: cage.cell, t: cage.trap, p: pin, n: name }, () =>
-    beMossed({ cell: cage.cell, trap: cage.trap, pin: cage.pin, name }),
+  const name = nameOf(uid);
+  const at = pin.toArray().map((value) => +value.toFixed(2));
+  toPlayer(peerId, { k: 'mossed', c: cell, t: trap, p: at, n: name }, () =>
+    beMossed({ cell, trap, pin, name }),
   );
+}
+
+/** Host: a friend who isn't in their cage never got the news, or lost it. */
+function stepHeld(peerId, snare) {
+  const friend = friendOf(peerId);
+  if (!friend || performance.now() < snare.again) {
+    return;
+  }
+  snare.again = performance.now() + TELL_AGAIN_MS;
+  const isOut = friend.to.distanceTo(snare.pin) > OUT_OF_CAGE;
+  if (isOut && !canHold(peerId)) {
+    // They became a ghost just before it closed.
+    openTrap(snare.trap);
+  } else if (isOut || (!friend.moss && !isSafeHeadmaster(peerId))) {
+    flushMoss();
+    sendTrapTo(peerId, snare.trap);
+    tellTrapped(peerId);
+  }
 }
 
 /** The player id whose moss holds them, or 0. */
@@ -208,7 +220,7 @@ export function turnPlayer(peerId, position, yaw = 0) {
     return;
   }
   const snare = held.get(peerId);
-  if (snare?.trap) {
+  if (snare) {
     openTrap(snare.trap);
   }
   held.delete(peerId);
@@ -291,9 +303,10 @@ export function stepServants() {
     }
   }
   for (const [peerId, snare] of held) {
-    const over = snare.trap ? !isHolding(snare) : performance.now() > snare.until;
-    if (over || !(peerId === NET.me || NET.others.has(peerId))) {
+    if (!isHolding(snare) || !(peerId === NET.me || NET.others.has(peerId))) {
       held.delete(peerId);
+    } else {
+      stepHeld(peerId, snare);
     }
   }
 }

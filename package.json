@@ -18,7 +18,7 @@
     "test:crafting": "node tests/crafting.mjs",
     "test:chests": "node tests/chests.mjs && node tests/chests-friends.mjs",
     "test:eye": "node tests/energy-eye.mjs",
-    "test:gloomroot": "node tests/gloomroot.mjs",
+    "test:gloomroot": "node tests/gloomroot.mjs && node tests/gloomroot-traps-friends.mjs",
     "test:break-gloom": "node tests/gloomroot-blocks.mjs && node tests/gloomroot-friends.mjs",
     "test:domain": "node tests/gloom-domain.mjs",
     "test:private-space": "node tests/private-space.mjs && node tests/private-space-friends.mjs",
