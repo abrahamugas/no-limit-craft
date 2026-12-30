@@ -36,9 +36,13 @@ export function heal(amount) {
   }
 }
 
-/** Creatures can't see the player: a shadow cloak, or a block or item that keeps still, or the cloud of the storm power. */
+/** Creatures can't see the player: made of their domain and looking like a block or in the ground, a shadow cloak, or a block or item that keeps still, or the cloud of the storm power. */
 export const isCloaked = () =>
-  !!P.wearer || P.fx.cloak > 0 || P.storm?.kind === 2 || (!!P.form?.hides && P.still > STILL_SECONDS);
+  !!(P.blend || P.sunk) ||
+  !!P.wearer ||
+  P.fx.cloak > 0 ||
+  P.storm?.kind === 2 ||
+  (!!P.form?.hides && P.still > STILL_SECONDS);
 
 /** The same, or by a potion or being a Demon. Teachers in a battle see through those, because they last so long. */
 export const isHidden = () => isCloaked() || hasEffect('hidden');

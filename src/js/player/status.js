@@ -21,6 +21,7 @@ import { nearestSite, WORLD_MIDDLE } from '../world/sites.js';
 import { collides } from '../entities/physics.js';
 import { hasWorkingPower } from './abilities.js';
 import { bodyHalf, bodyHeight, wornSuit } from './body.js';
+import { chillBack, domainGuard } from './domain-powers.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
@@ -33,7 +34,7 @@ import { drawHud } from '../ui/hud.js';
 /** Lift the player straight up until they are no longer inside solid blocks. */
 export function unstickPlayer() {
   let tries = 0;
-  while (collides(P.p, bodyHalf(), bodyHeight()) && tries++ < WORLD_TOP - WORLD_BOTTOM) {
+  while (collides(P.p, bodyHalf(), bodyHeight(), P.passes) && tries++ < WORLD_TOP - WORLD_BOTTOM) {
     P.p.y += 1;
   }
 }
@@ -109,14 +110,14 @@ function checkKnockOut(cause) {
 
 /**
  * `cause` finishes the sentence "You were bonked by ...". `from`: 'hit' by a creature or thing, 'player' for what another
- * player does, 'touch' for hot and prickly blocks. A living suit takes the first two (player/living-suit.js).
+ * player does, 'touch' for hot and prickly blocks. A living suit takes the first two (player/living-suit.js). `creature` is the one that did it, if any.
  */
-export function hurtPlayer(damage, cause, from = 'hit') {
-  if (!playerIsTarget() || P.gold || P.wearer || suitTakes(from) || P.fx.safe > 0) {
+export function hurtPlayer(damage, cause, from = 'hit', creature = null) {
+  if (!playerIsTarget() || P.gold || P.sunk || P.wearer || suitTakes(from) || P.fx.safe > 0) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
-  const taken = damage * (1 - blocked) * (hasWorkingPower('tough') ? 0.5 : 1) * woundFactor();
+  const taken = damage * (1 - blocked) * (hasWorkingPower('tough') ? 0.5 : 1) * woundFactor() * domainGuard();
   if (P.form) {
     P.form.hp -= taken;
   } else {
@@ -125,13 +126,14 @@ export function hurtPlayer(damage, cause, from = 'hit') {
   P.fx.safe = 0.45;
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
+  chillBack(creature, cause);
   checkKnockOut(cause);
   drawHud();
 }
 
 /** Take away a little health every frame. */
 export function drainPlayer(amount, cause) {
-  if (!playerIsTarget() || P.gold || P.wearer) {
+  if (!playerIsTarget() || P.gold || P.sunk || P.wearer) {
     return;
   }
   const body = P.form || P;

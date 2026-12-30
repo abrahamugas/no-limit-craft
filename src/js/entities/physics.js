@@ -11,7 +11,8 @@
  *   steps up half a block by itself.
  *   `obstacles` are bodies that can't be walked through (entities/bumping.js), and `box` { half, height } is
  *   how big this body is to them. They stop a body like a wall but never set body.wall, so nobody tries to
- *   climb or jump over them. Whoever is inside one already can always leave, and is lifted onto it when
+ *   climb or jump over them. body.passes(block), if there, says which blocks
+ *   it goes through sideways and upwards; it still stands on them (player/domain-powers.js). Whoever is inside one already can always leave, and is lifted onto it when
  *   they stand high enough.
  * Exports: collides, moveAndSlide, blockAt, touchedEffects.
  * Careful: sub-steps are capped at 0.4 blocks so fast bodies cannot tunnel through a wall. The body is
@@ -34,11 +35,14 @@ function overlapsBox(box, x, y, z, position, halfWidth, height) {
   );
 }
 
-export function collides(position, halfWidth, height) {
+/**
+ * passes(block) says which blocks don't stop this body. Cells below `floor` do in any case, so that it can stand on them.
+ */
+export function collides(position, halfWidth, height, passes = null, floor = -Infinity) {
   for (let x = Math.floor(position.x - halfWidth); x <= Math.floor(position.x + halfWidth); x++) {
     for (let y = Math.floor(position.y); y <= Math.floor(position.y + height); y++) {
       for (let z = Math.floor(position.z - halfWidth); z <= Math.floor(position.z + halfWidth); z++) {
-        if (isSolid(x, y, z)) {
+        if (isSolid(x, y, z) && !(passes && y >= floor && passes(getBlock(x, y, z)))) {
           const box = BLOCKS[getBlock(x, y, z)]?.box;
           if (!box || overlapsBox(box, x, y, z, position, halfWidth, height)) {
             return true;
@@ -88,13 +92,14 @@ export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = 
   const fastest = Math.max(Math.abs(velocity.x), Math.abs(velocity.y), Math.abs(velocity.z));
   const steps = Math.max(1, Math.ceil((fastest * dt) / 0.4));
   const onGround = body.ground;
+  const hits = (floor) => collides(position, halfWidth, height, body.passes, floor);
   body.ground = false;
   const stepUp = (axis) => {
     if (axis === 'y' || !onGround) {
       return false;
     }
     position.y += STEP_UP;
-    if (collides(position, halfWidth, height)) {
+    if (hits()) {
       position.y -= STEP_UP;
       return false;
     }
@@ -107,8 +112,9 @@ export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = 
       if (!delta) {
         continue;
       }
+      const floor = axis === 'y' && delta < 0 ? Math.floor(position.y) : undefined;
       position[axis] += delta;
-      if (collides(position, halfWidth, height) && !stepUp(axis)) {
+      if (hits(floor) && !stepUp(axis)) {
         position[axis] -= delta;
         if (axis === 'y') {
           if (delta < 0) {
@@ -128,7 +134,7 @@ export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = 
           // Go as close as possible. A gap would keep a shape out of reach of what it should push.
           for (let part = delta / 2; Math.abs(part) > 0.005; part /= 2) {
             position[axis] += part;
-            if (collides(position, halfWidth, height) || bumpedInto(obstacles, position, axis, part, box)) {
+            if (hits() || bumpedInto(obstacles, position, axis, part, box)) {
               position[axis] -= part;
             }
           }
@@ -139,7 +145,7 @@ export function moveAndSlide(body, dt, halfWidth, height, obstacles = [], box = 
           body.ground = true;
           const feet = position.y;
           position.y = obstacle.p.y + obstacle.height;
-          if (collides(position, halfWidth, height)) {
+          if (hits()) {
             position.y = feet;
           }
         }

@@ -30,6 +30,7 @@ import {
   startLooking,
 } from '../player/input.js';
 import { canCopySelf, copySelf } from '../player/copies.js';
+import { sinkText } from '../player/domain-powers.js';
 import { leaveSuit } from '../player/living-suit.js';
 import { usePower } from '../player/powers.js';
 import { mayFly, toggleFly } from '../player/status.js';
@@ -249,7 +250,7 @@ export function updateTouchControls() {
   touch.querySelectorAll('.power').forEach((button) => updatePower(button, owned, info));
   const flying = P.fly || G.mode === 'spectator';
   const button = (name) => touch.querySelector(`[data-do="${name}"]`);
-  write(button('run'), flying ? 'Down' : 'Run');
+  write(button('run'), flying ? 'Down' : sinkText() || 'Run');
   write(button('jump'), flying ? 'Up' : 'Jump');
   write(button('fly'), P.fly ? 'Land' : 'Fly');
   button('fly').style.visibility = mayFly() && G.mode !== 'spectator' ? '' : 'hidden';

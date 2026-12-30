@@ -131,9 +131,9 @@ export function buildFormBody(key, withLabel) {
 
 let own = null;
 
-/** Draw the local player's shape, or put it away with visible false. */
+/** Draw the local player's shape, also the block they blend in as (player/domain-powers.js), or put it away with visible false. */
 export function showOwnForm(visible, dt, clock) {
-  const key = P.form?.key;
+  const key = P.form?.key || P.blend;
   if (own && (own.key !== key || own.gfx !== S.gfx)) {
     removeModel(own.g);
     own = null;

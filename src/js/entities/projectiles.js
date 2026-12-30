@@ -157,7 +157,7 @@ export function stepShots(frameTime) {
         }
       } else if (shot.mob) {
         if (playerIsTarget() && mayHit(shot)) {
-          hurtPlayer(shot.dmg, shot.by || 'a flying thing');
+          hurtPlayer(shot.dmg, shot.by || 'a flying thing', 'hit', shot.from);
           done = true;
         }
       } else if (!shot.ghost) {

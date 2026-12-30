@@ -54,6 +54,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:domain`            | The Gloom Domain: its size, no way out, golems that hunt, moss that drains         |
 | `npm run test:domain-rule`       | In a domain only its maker's abilities work, and Singularity can't teleport        |
 | `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend |
+| `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend         |
 | `npm run test:private-space`     | The private space in a domain, alone and with a friend                             |
 | `npm run test:private-dimension` | The portal in a domain, your own dimension, saving, and letting a friend in        |
 | `npm run test:snowcrown`         | Snow building, freezing, boosts, healing, Crownfall                                |
@@ -262,7 +263,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `claims.js`           | One player per power: who has which power in this world.                                                                                                                                                       |
 | `contracts.js`        | Teleport contracts: who has to sign before Singularity sends them somewhere, and the setting for it.                                                                                                           |
 | `domain-body.js`      | Turning into your own domain with Q.                                                                                                                                                                           |
+| `domain-powers.js`    | What you can do then: walk through its blocks, look like one, sink, slide, freeze, heal.                                                                                                                       |
 | `domain-body.js`      | What somebody looks like who turned into their own domain.                                                                                                                                                     |
+| `root-trail.js`       | The trail of somebody who moves through the ground, which only they see.                                                                                                                                       |
 | `dread.js`            | Who is too scared to move, and whose hits hurt them.                                                                                                                                                           |
 | `duel.js`             | A battle with a teacher, from the countdown to the level you win.                                                                                                                                              |
 | `duel-attacks.js`     | The seven ways teachers attack.                                                                                                                                                                                |

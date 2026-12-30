@@ -13,7 +13,7 @@
  *   i level of Singularity, g level of active Alchemy, x 1 while they are a gold statue, o keys of the potions and curses they are under (data/effects.js),
  *   v while their voice is on (net/voice.js),
  *   j [the peer they are on as a living suit, and what its keys say], k [the peer who is the suit or weapon they have, its hits left, seconds they are free] (player/living-suit.js),
- *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator }.
+ *   d how far Gloomroot's moss has covered them, 0 to 1. A servant of the moss is sent as a spectator, and so is who sank into the ground }.
  *   handlePeers() gets the room's full peer
  *   list whenever anything changes; it creates a model for a new friend, rebuilds it when their name
  *   or suit changes, stores where they are heading (drawn smoothly by main.js) and removes those who
@@ -145,7 +145,8 @@ export function handlePeers(change) {
     const changed = other && (other.look !== look || other.domain !== domain);
     if (other && (other.a !== suitKey || other.name !== name || changed || staleBody)) {
       // Name, suit or shape changed: throw the model away and build a new one below.
-      if (changed) {
+      // Who settles down to look like a block of their domain does it quietly (player/domain-powers.js).
+      if (changed && !(other.domain && look)) {
         const { flakes } = REALM_KINDS[domain || other.domain] || {};
         burst(other.p, flakes || ['#c08ae0', '#f2d5ff', '#ffffff'], 40, 5);
       }

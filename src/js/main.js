@@ -84,6 +84,7 @@ import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
 import { stepPockets } from './player/pockets.js';
 import { drawPortals } from './entities/portal-look.js';
+import { stepDomainPowers } from './player/domain-powers.js';
 import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
@@ -272,12 +273,10 @@ function thirdPersonView(eye, dt) {
   }
   const backwards = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation);
   let distance = 0;
-  const blockedAt = (reach) =>
-    isSolid(
-      Math.floor(eye.x + backwards.x * reach),
-      Math.floor(eye.y + backwards.y * reach),
-      Math.floor(eye.z + backwards.z * reach),
-    );
+  const blockedAt = (reach) => {
+    const cell = ['x', 'y', 'z'].map((axis) => Math.floor(eye[axis] + backwards[axis] * reach));
+    return isSolid(...cell) && !P.passes?.(getBlock(...cell));
+  };
   const furthest = 4 + Math.max(0, bodyHeight() - 1.7) * 2 + (P.storm ? 5 : 0);
   while (distance < furthest && !blockedAt(distance + 0.3)) {
     distance += 0.2;
@@ -290,12 +289,13 @@ function placeGameCamera(dt) {
   eye.y += eyeHeight();
   camera.rotation.order = 'YXZ';
   camera.rotation.set(P.pitch, P.yaw + Math.PI, 0);
-  const showBody = S.third && G.mode !== 'spectator' && !P.turned;
-  if (showBody) {
+  const showBody = S.third && G.mode !== 'spectator' && !P.turned && !P.sunk;
+  if (showBody || (S.third && P.sunk)) {
+    // The view stays the same while you are in the ground.
     thirdPersonView(eye, dt);
   }
   if (S.me) {
-    S.me.visible = showBody && !P.form;
+    S.me.visible = showBody && !P.form && !P.blend;
   }
   showOwnForm(showBody && !P.wearer, dt, S.clock);
   camera.position.copy(eye);
@@ -362,6 +362,7 @@ function step(dt) {
     stepAlchemy(dt);
     stepRealms(dt);
     stepDomainBody();
+    stepDomainPowers(own);
     stepCrownfalls(own, around);
     stepRocketFists();
     stepRockets(dt);

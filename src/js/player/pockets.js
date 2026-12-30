@@ -96,7 +96,7 @@ function standInMiddle(pocket) {
   standAt(x + 0.5, y + 0.05, z + 0.5, [0, 1]);
 }
 
-const isTied = () => !!(P.turned || P.moss || P.wearer || P.gold || P.fx.freeze > 0);
+const isTied = () => !!(P.turned || P.sunk || P.moss || P.wearer || P.gold || P.fx.freeze > 0);
 
 /** The host says that the local player may go in. */
 function goInto(number, realmId) {
