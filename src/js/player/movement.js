@@ -35,7 +35,7 @@ import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasWorkingPower } from './abilities.js';
 import { canBite, foresee } from './eye.js';
-import { SLIDE_GRIP, slideSpeed } from './domain-powers.js';
+import { SLIDE_GRIP, TUNNEL_FALL, slideSpeed } from './domain-powers.js';
 import { hasEffect, jumpFactor, speedFactor } from './effects.js';
 import { asSuit, steering } from './living-suit.js';
 import { isHeld } from './slow-time.js';
@@ -50,6 +50,13 @@ import { stepMining, stepHeldButtons } from './tools.js';
 const WALK_SPEED = 4.7;
 const RUN_SPEED = 7.5;
 const GRAVITY = 26;
+/** What makes you faster or slower wherever you are: commands, potions and curses, powers and the suit. */
+const ownBoost = () =>
+  P.fast * speedFactor() * (hasWorkingPower('speed') || P.fx.surge > 0 ? 1.9 : 1) * (wornSuit()?.sp || 1);
+
+/** Blocks a second when you run on plain ground. */
+export const runSpeed = () => RUN_SPEED * ownBoost();
+
 /** How far above the water a ledge can be to climb onto it from there, in blocks. */
 const CLIMB_OUT = 1;
 
@@ -159,14 +166,11 @@ export function stepPlayer(dt) {
       ? RUN_SPEED
       : WALK_SPEED) *
     (flying ? 2 : 1) *
-    P.fast *
     (P.form?.speed || 1) *
     frostRush().speed *
     slideSpeed() *
     frostSlow() *
-    speedFactor() *
-    (hasWorkingPower('speed') || timers.surge > 0 ? 1.9 : 1) *
-    (suit.sp || 1) *
+    ownBoost() *
     (touched.has('speed') ? 2.3 : 1);
   if (touched.has('goo')) {
     speed *= 0.25;
@@ -203,6 +207,9 @@ export function stepPlayer(dt) {
     P.v.y += (wantedY - P.v.y) * Math.min(1, dt * 10);
   } else {
     P.v.y -= (inLiquid ? 6 : GRAVITY) * gravityScale() * dt;
+    if (P.falls) {
+      P.v.y = Math.max(P.v.y, -TUNNEL_FALL);
+    }
     if (inLiquid) {
       P.v.y = Math.max(P.v.y, -3);
       if (goUp) {

@@ -10,7 +10,7 @@
  *     rise { e indexes, b block name, s seconds }     raise blocks that go away again
  *     egg { m type, p [x, y, z], l }               spawn a creature (l: a training dummy that vanishes)
  *     bomb { p, d }                                my explosion, apply it to creatures
- *     grow { c creature id } or { i index, r radius }   my Gloomroot moss grows here
+ *     grow { c creature id } or { i index, r radius, d 1 for a tunnel }   my Gloomroot moss grows here
  *     grow { p peer id }                           my moss closes around this player
  *     unmoss { i index } or { all }                break my moss, or clear all of it
  *     raise { c call, still, grow, leave, burst or free, t whom }   two more guardians, or an order for all of mine
@@ -113,6 +113,7 @@ import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
 import { beginPlaying, arrive } from '../session.js';
 import { netSend, everyone } from './link.js';
+import { TUNNEL_REACH } from '../player/domain-powers.js';
 import { handleMossAnswer, handleMossReport } from './moss-messages.js';
 import {
   CHEST_REQUESTS,
@@ -502,7 +503,8 @@ function handleGloomroot(from, message, role) {
         growForPlayer(who, { player: message.p });
       }
     } else if (readCell(message.i) && isNumber(message.r)) {
-      growForPlayer(who, { index: message.i }, clamp(message.r, 1, 3));
+      const deep = !!message.d && middleOf(message.i).distanceTo(who.p) < TUNNEL_REACH + 8;
+      growForPlayer(who, { index: message.i, deep }, clamp(message.r, 1, 3));
     }
   }
   if (message.k === 'raise') {

@@ -176,6 +176,7 @@ export function beginPlaying(world) {
     form: null,
     domainBody: '',
     passes: null,
+    falls: false,
     blend: '',
     sunk: null,
     worn: null,
