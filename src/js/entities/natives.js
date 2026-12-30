@@ -12,21 +12,23 @@
  *   It has no `owner`, so it never follows anybody by itself, and when its jobs are done it wanders again.
  *   creature.home and creature.lair { key, r } keep a boss in its hall.
  *   Shots of creatures only hit the local player, so friends get them with "spit" and shoot them in their own game.
+ *   Each boss fights in its own way: entities/boss-moves.js. TRICKS in data/natives.js are done in tryTrick() and nativeFell().
  *   "bossbar" tells them how much health a boss has left (creature.share).
  * Exports: HELPER_STRIKE, NATIVE_SLOW, isHelper, hasTask, masterOf, tellHelpers, stepHelper, chaseAsNative, stepNatives, isSteady,
- *   nativeFell, spitAt, biteOf, biteReach, shareLeft.
+ *   nativeFell, spitAt, hoverInCave, bossOf, biteOf, biteReach, shareLeft.
  * Careful: only natural caves count: a cellar or a mine that somebody dug stays quiet. Never search a whole dimension here,
  *   and never make all the bosses at once, because there are hundreds of lairs.
  */
 import { rnd, pick } from '../core/utils.js';
 import { P, W, E, NET, pocketAt } from '../core/state.js';
-import { NATIVES } from '../data/natives.js';
+import { NATIVES, TRICKS } from '../data/natives.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { receiveTreasure } from '../player/native-gear.js';
 import { isSolid, voxelIndex } from '../world/voxels.js';
 import { pocketLairs, pocketSurface } from '../world/pocket-land.js';
 import { nearest, removeCreatures, spawnCreature } from './creatures.js';
+import { stepBoss } from './boss-moves.js';
 import { ENDLESS, stepGuardian, tellPlayer } from './guardians.js';
 import { burst, floatWord } from './particles.js';
 import { shoot } from './projectiles.js';
@@ -49,11 +51,12 @@ const TELL_REACH = 40;
 const LONGEST_JOB = 120;
 
 const LAIR_NEAR = 70;
+/** There is one cave in every square of this many blocks (world/pocket-land.js). */
+const CAVE_APART = 160;
 /** Milliseconds until a boss is back. */
 const BOSS_AWAY = 600000;
 const BOSS_SEES = 30;
 const BOSS_LEASH = 14;
-const BOSS_PAUSE = 3.2;
 const BOSS_CALLS = 3;
 /** One hostile creature out of this many drops something. */
 const LUCK = 6;
@@ -66,13 +69,13 @@ export const masterOf = (guardian) => guardian.owner || guardian.chief;
 
 const TOO_BIG_FOR = [
   ...['freeze', 'launch', 'shove', 'shrink', 'dread', 'dance', 'spin', 'morph', 'scare', 'charm'],
-  ...['fan', 'bounce', 'grow', 'tickle', 'pie'],
+  ...['fan', 'bounce', 'grow', 'tickle', 'pie', 'wrap', 'snare'],
 ];
 /** A boss is too big for these effects. */
 export const isSteady = (creature, effect) => creature.t.part === 'boss' && TOO_BIG_FOR.includes(effect);
 
-/** What a bite of this creature does to a player, and how close it has to be. */
-export const biteOf = ({ t: { part } }) => (part === 'boss' ? 7 : part === 'foe' ? 4 : 3);
+/** What a bite of this creature does to a player, and how close it has to be. What bosses do hurts more: boss-moves.js. */
+export const biteOf = ({ t: { part } }) => (part === 'friend' ? 3 : 4);
 export const biteReach = ({ t: { part }, s }) => (part === 'boss' ? 2.6 : 1.25) * Math.max(1, s);
 
 /** 0 to 1: how much health is left. The host tells friends. */
@@ -148,24 +151,24 @@ export function stepHelper(creature, dt, players, plan) {
 
 /** Shoot what a creature throws, here and in every friend's game. */
 export function spitAt(creature, directions) {
-  const { native, part, n } = creature.t;
+  const { native, n } = creature.t;
   const from = creature.p.clone();
-  from.y += part === 'boss' ? 3.2 : 1.4;
+  from.y += 1.4;
   for (const direction of directions) {
     shoot(from, direction, 15, {
-      dmg: part === 'boss' ? 5 : 3,
+      dmg: 3,
       col: NATIVES[native].spit,
       mob: 1,
       by: 'a ' + n,
       from: creature,
-      size: part === 'boss' ? 2 : 1.2,
+      size: 1.2,
     });
   }
 }
 
 function spit(creature, prey, count) {
   const from = creature.p.clone();
-  from.y += count > 1 ? 3.2 : 1.4;
+  from.y += 1.4;
   const aim = prey.p.clone();
   aim.y += 1.2;
   aim.sub(from).normalize();
@@ -180,9 +183,8 @@ function spit(creature, prey, count) {
   });
 }
 
-/** Half beaten, a boss calls for help once. */
+/** Half beaten, a snapping plant grows helpers out of the ground. */
 function callForHelp(boss) {
-  boss.called = true;
   floatWord(boss.p, 'help me!');
   for (let i = 0; i < BOSS_CALLS; i++) {
     const spot = caveSpot(boss.p, 3, 9, 4) || boss.p;
@@ -191,7 +193,29 @@ function callForHelp(boss) {
   }
 }
 
-/** Where a hostile creature goes, and what it throws. Biting is up to each player's own game (player/movement.js). */
+/** What some of them can do, see TRICKS in data/natives.js. */
+function tryTrick(creature, prey, plan) {
+  const trick = TRICKS[creature.k];
+  const far = creature.p.distanceTo(prey.p);
+  if (creature.st.rush > 0) {
+    plan.speed *= 2.8;
+  }
+  if (creature.cd > 0 || !creature.ground) {
+    return;
+  }
+  if (trick === 'leap' && far > 3 && far < 9) {
+    creature.cd = rnd(2.4, 3.6);
+    const way = prey.p.clone().sub(creature.p).setY(0).normalize();
+    creature.v.copy(way.multiplyScalar(far * 1.9)).setY(7.5);
+  }
+  if (trick === 'charge' && far > 5 && far < 16) {
+    creature.cd = rnd(4, 6);
+    creature.st.rush = 1.8;
+    floatWord(creature.p, '!');
+  }
+}
+
+/** Where a creature that chases somebody goes, and what it throws. Biting is up to each player's own game (player/movement.js). */
 export function chaseAsNative(creature, players, plan) {
   const isBoss = creature.t.part === 'boss';
   const throws = creature.t.hos === 2;
@@ -199,29 +223,42 @@ export function chaseAsNative(creature, players, plan) {
   const reach = isBoss ? BOSS_SEES : 20;
   const prey = nearest(creature.p, players, ({ target, p }) => target && Math.abs(p.y - creature.p.y) < 12);
   const isFar = isBoss && home && lair && creature.p.distanceTo(home) > lair.r + BOSS_LEASH;
-  if (isBoss && !creature.called && creature.hp < creature.t.hp / 2) {
-    callForHelp(creature);
-  }
-  if (isFar) {
+  if (isFar && !creature.jump) {
     plan.goal = home;
     return;
   }
   if (!prey || !(creature.p.distanceTo(prey.p) < reach)) {
+    creature.jump = null;
+    return;
+  }
+  const helpless = creature.st.freeze > 0 || creature.st.tickle > 0 || creature.st.dance > 0;
+  if (isBoss) {
+    if (!helpless) {
+      stepBoss(creature, prey, players, plan, callForHelp);
+    }
     return;
   }
   plan.goal = prey.p;
-  plan.stop = throws ? 7 : isBoss ? 1.6 : 0.9;
-  const helpless = creature.st.freeze > 0 || creature.st.tickle > 0 || creature.st.dance > 0;
-  if (creature.cd > 0 || helpless) {
+  plan.stop = throws ? 7 : 0.9;
+  if (helpless) {
     return;
   }
-  if (isBoss) {
-    creature.cd = BOSS_PAUSE;
-    spit(creature, prey, 5);
-  } else if (throws && creature.p.distanceTo(prey.p) < 14) {
-    creature.cd = 2.2;
-    spit(creature, prey, 1);
+  tryTrick(creature, prey, plan);
+  if (throws && creature.cd <= 0 && creature.p.distanceTo(prey.p) < 14) {
+    const isFan = TRICKS[creature.k] === 'fan';
+    creature.cd = isFan ? 3 : 2.2;
+    spit(creature, prey, isFan ? 3 : 1);
   }
+}
+
+/** How high one that flies in a cave is: a little above the ground under it. */
+export function hoverInCave({ p, t }) {
+  const [x, z] = [Math.floor(p.x), Math.floor(p.z)];
+  let y = Math.floor(p.y);
+  for (let down = 0; down < 12 && !isSolid(x, y - 1, z); down++) {
+    y--;
+  }
+  return y + (t.hos === 2 ? 2 : 0.7);
 }
 
 // ---- where they appear ----
@@ -292,6 +329,13 @@ function addFriend(pocket, position) {
 /** When a boss fell, by the key of its lair. Not saved: they are all back after loading. */
 const fallen = new Map();
 
+/** Which of its three bosses waits in this lair: always the same one, and a different one in the next cave. */
+export function bossOf(pocket, lair) {
+  const { bosses } = NATIVES[pocket.kind];
+  const cave = Math.floor(lair.x / CAVE_APART) + Math.floor(lair.z / CAVE_APART);
+  return bosses[((cave % bosses.length) + bosses.length) % bosses.length];
+}
+
 function addBoss(pocket, position) {
   const [lair] = pocketLairs(pocket, position.x, position.z);
   if (!lair) {
@@ -305,7 +349,7 @@ function addBoss(pocket, position) {
   const isThere = ({ t, p }) => t.part === 'boss' && p.distanceTo(middle) < lair.r + BOSS_LEASH * 2;
   let boss = E.mobs.find(isThere);
   if (!boss && performance.now() - (fallen.get(key) ?? -Infinity) > BOSS_AWAY) {
-    boss = spawnCreature(NATIVES[pocket.kind].boss, middle.x, middle.y, middle.z, { wild: 1 });
+    boss = spawnCreature(bossOf(pocket, lair), middle.x, middle.y, middle.z, { wild: 1 });
   }
   if (boss && !boss.lair) {
     // Also after loading, which doesn't keep this.
@@ -375,7 +419,17 @@ export function nativeFell(creature) {
   if (creature.lair) {
     fallen.set(creature.lair.key, performance.now());
   }
-  if (part !== 'boss' && !(part === 'foe' && Math.random() * LUCK < 1)) {
+  if (TRICKS[creature.k] === 'split' && creature.s === 1) {
+    for (const side of [-0.6, 0.6]) {
+      const half = spawnCreature(creature.k, creature.p.x + side, creature.p.y + 0.3, creature.p.z, {
+        wild: 1,
+        s: 0.55,
+        hp: 9,
+      });
+      half.v.set(side * 6, 6, rnd(-3, 3));
+    }
+  }
+  if (part !== 'boss' && !(part === 'foe' && creature.s > 0.6 && Math.random() * LUCK < 1)) {
     return;
   }
   const here = [{ id: NET.me, p: P.p }, ...otherPlayers()].filter(

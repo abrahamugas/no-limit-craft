@@ -31,6 +31,7 @@ import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
+import { heldGuard } from './boss-prizes.js';
 
 /** Lift the player straight up until they are no longer inside solid blocks. */
 export function unstickPlayer() {
@@ -121,7 +122,13 @@ export function hurtPlayer(damage, cause, from = 'hit', creature = null) {
     return;
   }
   const blocked = wornSuit()?.def || 0;
-  const taken = damage * (1 - blocked) * (hasWorkingPower('tough') ? 0.5 : 1) * woundFactor() * domainGuard();
+  const taken =
+    damage *
+    (1 - blocked) *
+    (hasWorkingPower('tough') ? 0.5 : 1) *
+    woundFactor() *
+    domainGuard() *
+    heldGuard();
   if (P.form) {
     P.form.hp -= taken;
   } else {

@@ -15,7 +15,8 @@
  *     (entities/guardians.js).
  *     6. pack the status into `flags` bits for drawing and for sending to friends
  *        (1 tickled, 2 spinning, 4 frozen, 8 dancing, 16 pied; 64 striking and 128 rising
- *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 a gold statue, 2048 turning into a servant).
+ *        for guardians, 256 frozen from the inside, 512 as well when that is poison ivy, 1024 a gold statue, 2048 turning into a servant,
+ *        4096 wrapped in vines, 8192 infected, 16384 trapped in Gloomroot).
  * Exports: stepCreature.
  * Careful: only the host runs this; clients just glide creatures towards the positions the host sends.
  *   A creature can be removed in stage 4 (hurt blocks, bombs, fire), so the code checks hp afterwards
@@ -35,7 +36,7 @@ import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
-import { NATIVE_SLOW, chaseAsNative, hasTask, stepHelper } from './natives.js';
+import { NATIVE_SLOW, chaseAsNative, hasTask, hoverInCave, stepHelper } from './natives.js';
 import { rot } from './servants.js';
 import { CORE_SLOW, stepCore } from './core-frost.js';
 import { GOLD_FLAG } from './gold.js';
@@ -202,7 +203,32 @@ const packFlags = (status, ivy) =>
   (status.rise > 0 ? 128 : 0) |
   (status.core > 0 ? 256 : 0) |
   (status.core > 0 && ivy ? 512 : 0) |
-  (status.rot > 0 ? 2048 : 0);
+  (status.rot > 0 ? 2048 : 0) |
+  (status.wrap > 0 ? 4096 : 0) |
+  (status.infect > 0 ? 8192 : 0) |
+  (status.snare > 0 ? 16384 : 0);
+
+const INFECT_DAMAGE = 1.5;
+const INFECT_REACH = 2.5;
+
+/** Once a second: the infection hurts, and jumps to one hostile creature close by. */
+function sicken(creature) {
+  const { hitBy } = creature;
+  if (!creature.caughtIt && creature.t.hos && !creature.owner) {
+    const next = nearest(
+      creature.p,
+      E.mobs,
+      (other) => other !== creature && other.t.hos && !other.owner && !(other.st.infect > 0),
+    );
+    if (next && next.p.distanceTo(creature.p) < INFECT_REACH) {
+      applyEffect(next, 'infect');
+      next.caughtIt = 1;
+      next.hitBy = hitBy;
+    }
+  }
+  burst(creature.p, ['#7f8f35', '#ffb84a'], 5, 2);
+  hurtCreature(creature, INFECT_DAMAGE);
+}
 
 /** Gold stands where it is, or falls down. Its other states wait until it is free. */
 function stepStatue(creature, dt) {
@@ -237,8 +263,25 @@ export function stepCreature(creature, dt, players) {
     removeCreature(creature, true);
     return;
   }
+  if (status.grip > 0) {
+    // player/gear-moves.js puts it where it is held.
+    creature.v.set(0, 0, 0);
+    creature.flags = packFlags(status, creature.ivy) | 4;
+    return;
+  }
+  if (status.infect > 0 && !(status.sick > 0)) {
+    status.sick = 1;
+    sicken(creature);
+    if (creature.gone) {
+      return;
+    }
+  }
   creature.cd -= dt;
   creature.wt -= dt;
+  if (status.wrap > 0 || status.snare > 0) {
+    // Nor can it throw anything.
+    creature.cd = Math.max(creature.cd, 0.3);
+  }
   if (creature.mad > 0) {
     creature.mad -= dt;
   }
@@ -311,7 +354,11 @@ export function stepCreature(creature, dt, players) {
     (status.slow > 0 ? NATIVE_SLOW : 1) *
     (status.realm > 0 ? REALM_SLOW : 1);
   const goal = plan.goal;
-  if (status.freeze > 0 || status.tickle > 0 || status.dance > 0 || status.spin > 0) {
+  if (
+    [status.freeze, status.tickle, status.dance, status.spin, status.wrap, status.snare].some(
+      (left) => left > 0,
+    )
+  ) {
     speed = 0;
   }
 
@@ -361,7 +408,9 @@ export function stepCreature(creature, dt, players) {
   creature.v.z += (moveZ * speed - creature.v.z) * steering;
   const inLiquid = BLOCKS[blockAt(creature.p, 0.3)]?.liquid;
   if (hovers) {
-    const hoverHeight = groundY(creature.p.x, creature.p.z) + (type.look === 'fly' ? 2.5 : 0.6);
+    const hoverHeight = type.native
+      ? hoverInCave(creature)
+      : groundY(creature.p.x, creature.p.z) + (type.look === 'fly' ? 2.5 : 0.6);
     creature.v.y += ((hoverHeight - creature.p.y) * 1.5 - creature.v.y) * Math.min(1, dt * 2);
   } else {
     // Creatures float upwards in liquid instead of sinking.

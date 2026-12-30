@@ -36,7 +36,7 @@
 | P, with Thornbloom                            | Tell the plants what to do, inside your own plant domain or Plant Dimension                                         |
 | Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists                                                   |
 | Hit your own guardian                         | Give it a task                                                                                                      |
-| G                                             | Suit power                                                                                                          |
+| G                                             | Suit power. With ice, Gloomroot or Thornbloom armor it traps whoever you look at, then K kills and N spares         |
 | V, M or Esc, 1 to 9                           | See yourself, menu, pick a slot                                                                                     |
 
 ## On an iPad

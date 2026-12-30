@@ -61,6 +61,7 @@ import { forgetSelection } from './player/selecting.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { clearContracts } from './player/contracts.js';
+import { clearGearMoves } from './player/gear-moves.js';
 import { cleanMarks } from './player/singularity.js';
 import { cleanWins, stopDuel } from './player/duel.js';
 import { clearStorm } from './player/storm.js';
@@ -79,6 +80,7 @@ import { drawPowerHud } from './ui/power-hud.js';
 import { offerStart } from './ui/start-picker.js';
 import { closeModal } from './ui/modal.js';
 import { showTab, MENU_SEED } from './ui/menu.js';
+import { clearBossMoves } from './entities/boss-moves.js';
 
 const AUTOSAVE_MS = 15000;
 const STARTING_WILD_CREATURES = 14;
@@ -117,6 +119,7 @@ function leavePlace() {
   stopDuel();
   stopCasting();
   clearLooks();
+  clearBossMoves();
   clearCrownfalls();
   clearStorm();
   clearTornadoes();
@@ -135,6 +138,7 @@ function leavePlace() {
   P.rot = 0;
   P.fx.core = 0;
   clearPlants();
+  clearGearMoves();
   clearSprouts();
   S.target = null;
   clearDanger();

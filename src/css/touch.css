@@ -237,7 +237,8 @@ body.touch #say-close {
   body.touch #goal {
     top: 64px;
   }
-  body.touch #contract {
+  body.touch #contract,
+  body.touch #judge {
     top: 150px;
   }
 }

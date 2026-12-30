@@ -4,7 +4,7 @@
  * What: the look of the plant power on whoever it hits: dark ivy with red-edged leaves for the poison, and
  *   pale herbs with small white and violet flowers for the medicine.
  * How: drawVines(group, kind, amount, width, height) winds two strings of leaves around any model, from the feet
- *   up, as `amount` goes from 0 to 1. Kind is 'ivy', 'herbs' or '' to take them off.
+ *   up, as `amount` goes from 0 to 1. Kind is 'ivy', 'thorns' (Thornbloom armor), 'herbs' or '' to take them off.
  * Exports: drawVines.
  * Careful: only a picture, and safe to call every frame. Materials are shared, so nothing has to be disposed.
  */
@@ -13,6 +13,7 @@ import { cubeGeometry, partMaterial } from './models.js';
 const PIECES = 44;
 const LOOKS = {
   ivy: { stem: '#3a4a22', leaves: ['#2f5a24', '#47762c', '#7a3226'], extra: '#c9d36a' },
+  thorns: { stem: '#3f6a2b', leaves: ['#4c7a34', '#5f8f3c', '#3f6a2b'], extra: '#d63a68' },
   herbs: { stem: '#8aa66a', leaves: ['#9cc47c', '#b9d89a', '#7fae74'], extra: '#f3efff' },
 };
 
