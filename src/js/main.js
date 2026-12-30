@@ -59,6 +59,7 @@ import { stepChallenge } from './player/challenges.js';
 import { stepDuel } from './player/duel.js';
 import { stepTeachers } from './entities/teachers.js';
 import { stepGloomroot } from './player/gloomroot.js';
+import { stepSelecting } from './player/selecting.js';
 import { stepSnow } from './player/snow-building.js';
 import { snowcrownLevel, stepSnowcrown } from './player/snowcrown.js';
 import { stepStorm } from './player/storm.js';
@@ -332,6 +333,7 @@ function step(dt) {
     stepGloomroot(own);
     stepCasting(own);
     stepTempBlocks(dt);
+    stepSelecting();
     stepSnow(own);
     stepSnowcrown(own);
     stepCorruption(own);

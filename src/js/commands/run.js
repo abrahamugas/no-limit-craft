@@ -13,6 +13,7 @@
  *   "clear my moss", "melt my snow", "clear my plants", "clear my alchemy", "free sam" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
  *   "mine 8 x 8" (player/mining-size.js) sets your own pickaxe and needs no permission either.
+ *   "select" (player/selecting.js) neither: it only marks a space.
  *   "contracts always on" (player/contracts.js) works for everybody too, servants of the moss included.
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
@@ -37,6 +38,7 @@ import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
 import { isContractCommand, runContractCommand } from '../player/contracts.js';
 import { isMineCommand, runMineCommand } from '../player/mining-size.js';
+import { isSelectCommand, runSelectCommand } from '../player/selecting.js';
 import { isDemonCommand, runDemonCommand } from '../player/demon.js';
 import { isClearAlchemy, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { isFreeCommand, runFreeCommand } from '../player/golden.js';
@@ -126,6 +128,10 @@ export async function runCommand(raw, noAI) {
   if (isMineCommand(whole) && G.role !== 'visitor') {
     say(runMineCommand(whole));
     drawHud();
+    return;
+  }
+  if (isSelectCommand(whole) && G.role !== 'visitor') {
+    runSelectCommand(whole);
     return;
   }
   // Taking back your own moss needs no permission: nobody else can do it.

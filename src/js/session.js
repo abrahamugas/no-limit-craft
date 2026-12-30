@@ -52,6 +52,7 @@ import { clearPlants } from './player/plants.js';
 import { clearAlchemy } from './player/alchemy.js';
 import { forgetBroken } from './world/broken.js';
 import { clearSprouts } from './entities/garden-plants.js';
+import { forgetSelection } from './player/selecting.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { clearContracts } from './player/contracts.js';
@@ -108,6 +109,7 @@ function leavePlace() {
   forgetBroken();
   P.gold = null;
   forgetSnow();
+  forgetSelection();
   clearItems();
   P.caught = 0;
   P.freed = 0;

@@ -5,7 +5,7 @@
  *   opening (right button, R).
  * How: raycastBlock() walks the voxel grid cell by cell along the view direction and returns the first
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
- *   upright capsule. hit() builds a waiting design (snow-building.js), or fires a ranged weapon, or strikes the creature in reach, or breaks a block
+ *   upright capsule. hit() selects a corner (selecting.js) or builds a waiting design (snow-building.js), or fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
  *   put down a waiting snow design, toggle a door, pick up a copy or put on a living suit (living-suit.js), talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
@@ -67,6 +67,7 @@ import { drawMineFrame, mineCells } from './mining-size.js';
 import { openMineBox } from '../ui/mine-box.js';
 import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
+import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
@@ -197,7 +198,7 @@ export function hit() {
   if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
     return;
   }
-  if (placeSnow()) {
+  if (pickBlock() || placeSnow()) {
     S.swing = 1;
     P.cool = 0.25;
     return;
@@ -451,7 +452,7 @@ export function use(held = false) {
     return;
   }
   S.swing = 1;
-  if (placeSnow()) {
+  if (pickBlock() || placeSnow()) {
     return;
   }
   const target = raycastBlock(S.third ? 10 : 6);
