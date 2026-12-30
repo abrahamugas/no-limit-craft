@@ -6,13 +6,17 @@
  * How: orderPlaceOf() gives the same kind of record for both:
  *     { id, uid, kind a key of REALM_KINDS, p middle (in a private dimension where its owner is), r reach, isPocket, has(position) }
  *   ownPlace() is the one of the local player, for one kind or for any.
- * Exports: orderPlaceOf, ownPlace, isStillThere.
+ *   ownCells() are the blocks of the place itself, which nothing with rooms may be dug through.
+ * Exports: orderPlaceOf, ownPlace, ownCells, isStillThere.
  * Careful: a private dimension only obeys the one it belongs to, not a guest and not the headmaster. Whether somebody
  *   has the power is checked by whoever asks.
  */
 import { P, W, pocketAt } from '../core/state.js';
 import { playerId } from '../core/identity.js';
-import { realmOf } from './frost-realm.js';
+import { cellsOfRealm, realmOf } from './frost-realm.js';
+import { pocketDoor } from './pocket-land.js';
+import { openingCells, ringCells } from './portal-ring.js';
+import { voxelIndex } from './voxels.js';
 
 /** Private dimensions are as big as a world, so whoever is spat out in one comes up this close to its owner. */
 const POCKET_REACH = 160;
@@ -46,6 +50,19 @@ export function orderPlaceOf(uid, position) {
 export function ownPlace(kind) {
   const place = orderPlaceOf(playerId(), P.p);
   return place && (!kind || place.kind === kind) ? place : null;
+}
+
+/** The indexes of the castle or roots of a domain, and of the portal of both, with the way through it. */
+export function ownCells(place) {
+  let cells = [];
+  if (place.isPocket) {
+    const door = pocketDoor(pocketAt(P.p));
+    cells = [...ringCells(place.kind, door), ...openingCells(door)];
+  } else {
+    const realm = W.realms.find(({ id }) => id === place.id);
+    cells = realm ? cellsOfRealm(realm) : [];
+  }
+  return new Set(cells.map(([x, y, z]) => voxelIndex(x, y, z)));
 }
 
 /** Can something still be built in this place? You have to be in your dimension, and a domain has to be open. */
