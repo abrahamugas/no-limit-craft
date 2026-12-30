@@ -28,6 +28,7 @@ import { say } from '../ui/log.js';
 import { isShaken } from './dread.js';
 import { hurtPlayer } from './status.js';
 import { inOthersDomain } from '../world/domain-rule.js';
+import { cutsOff, mayReach } from '../world/private-space.js';
 import { isActingDemon } from './demon.js';
 import { hitFactor } from './effects.js';
 import { seeComing } from './eye.js';
@@ -62,7 +63,9 @@ export function burstForPlayer(who) {
   }
   let hurt = 0;
   for (const player of everyone()) {
-    const near = own.filter((golem) => golem.p.distanceTo(player.p) < BURST_REACH).length;
+    const near = own.filter(
+      (golem) => golem.p.distanceTo(player.p) < BURST_REACH && !cutsOff(golem.p, player.p),
+    ).length;
     if (player.id !== who.id && player.target && near) {
       hurt++;
       strike(player.id, near * BURST_DAMAGE, 'bursting Cairnroots');
@@ -143,6 +146,9 @@ export function strikeForPlayer(who, peerId, damage, effect) {
   const target = everyone().find((player) => player.id === peerId);
   const now = performance.now();
   if (!target?.target || peerId === who.id || target.p.distanceTo(who.p) > STRIKE_REACH) {
+    return;
+  }
+  if (!mayReach(who.uid, target.p)) {
     return;
   }
   const extra = inOthersDomain(who.uid, who.p) ? 0 : thorns.get(who.uid)?.extra || 0;

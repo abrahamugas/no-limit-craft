@@ -24,6 +24,7 @@ import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
+import { isSheltered } from '../world/private-space.js';
 import { flushMoss, openTrap } from '../world/moss.js';
 import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
@@ -191,6 +192,9 @@ function holderOf(peerId, position) {
     return snare.uid;
   }
   const uid = friendOf(peerId)?.uid ?? playerId();
+  if (isSheltered(position)) {
+    return 0;
+  }
   const domain = W.realms.find(
     (realm) => realm.kind === 'gloom' && realm.uid !== uid && realm.p.distanceTo(position) < realm.r + 5,
   );

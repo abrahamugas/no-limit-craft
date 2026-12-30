@@ -14,6 +14,7 @@
  */
 import { E, G } from '../core/state.js';
 import { everyone } from '../net/link.js';
+import { isSheltered } from '../world/private-space.js';
 import { isAngry, removeCreatures } from './creatures.js';
 import { raiseHunter } from './guardians.js';
 
@@ -28,7 +29,7 @@ const golemsOf = (realm) => E.mobs.filter((creature) => creature.domain === real
 
 /** Everybody to hunt, nearest to the maker first: { key, p, prey } with what the "hunt" job needs. */
 function findPrey(realm, players) {
-  const inside = ({ p }) => p.distanceTo(realm.p) < realm.r;
+  const inside = ({ p }) => p.distanceTo(realm.p) < realm.r && !isSheltered(p);
   const maker = players.find(({ uid }) => uid === realm.uid);
   const isEnemy = (creature) =>
     !creature.owner &&
