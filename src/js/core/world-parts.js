@@ -7,8 +7,9 @@
  *   sharedPart() copies the fields below. takeIn() merges three versions: `base`, which the owner last
  *   saved online, `mine`, the owner's record now, and `theirs`, what friends made of `base`. Blocks and
  *   chests come from friends, except those the owner changed since `base`: these stay the owner's.
+ *   What players keep in chests is merged for every player by itself.
  *   Creatures, moss, time, power claims and Demons come from friends. replaceShared() goes back to an older version.
- * Exports: sharedPart, takeIn, cleanDemons, replaceShared, buildText.
+ * Exports: splitChests, sharedPart, takeIn, cleanDemons, replaceShared, buildText.
  * Careful: `theirs` was written by another browser. cleanPlace() lets only well-formed values through, and
  *   everything else about the world (name, land, rules, inventions) is always the owner's.
  */
@@ -18,9 +19,9 @@ import { DEMON_SECONDS } from '../data/effects.js';
 
 const WORLD_FIELDS = [
   ...['name', 'terrain', 'mode', 'seed', 'size', 'school', 'schoolHoles', 'custom', 'weapons', 'time'],
-  ...['where', 'claims', 'revoked', 'gloom', 'demons', 'ranked', 'castles'],
+  ...['where', 'claims', 'revoked', 'gloom', 'demons', 'ranked', 'castles', 'split'],
 ];
-const PLACE_FIELDS = ['edits', 'chests', 'moss', 'mobs'];
+const PLACE_FIELDS = ['edits', 'chests', 'kept', 'locks', 'moss', 'mobs'];
 
 const pickFields = (from, fields) =>
   Object.fromEntries(fields.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
@@ -43,6 +44,29 @@ function placeIn(world, key) {
   return world.dims[key];
 }
 
+/**
+ * Chests used to show everybody only their own things, and the world kept those of its owner. Now regular chests are
+ * shared, so what is in them from before stays for the owner alone: under number 0, see world/chests.js.
+ */
+export function splitChests(world) {
+  if (world.split) {
+    return;
+  }
+  world.split = 1;
+  for (const [, place] of placesOf(world)) {
+    // New objects, because a copy of this world may still be using the old ones.
+    const kept = { ...place.kept };
+    const chests = {};
+    for (const [index, items] of Object.entries(place.chests || {})) {
+      chests[index] = [];
+      if (Array.isArray(items) && items.length) {
+        kept[index] = { ...kept[index], 0: items };
+      }
+    }
+    Object.assign(place, { chests, kept, locks: place.locks || {} });
+  }
+}
+
 export function sharedPart(world) {
   const shared = pickFields(world, [...WORLD_FIELDS, ...PLACE_FIELDS]);
   shared.dims = {};
@@ -55,22 +79,58 @@ export function sharedPart(world) {
 /** A text that changes when somebody built or moved something. Creatures and the time always change. */
 export const buildText = (shared) =>
   JSON.stringify([
-    placesOf(shared).map(([key, place]) => [key, place.edits, place.chests, place.moss?.c]),
+    placesOf(shared).map(([key, place]) => [
+      ...[key, place.edits, place.chests, place.moss?.c],
+      // Only when there is something, so that this text stays the same for worlds without.
+      ...[place.kept, place.locks].filter((part) => part && Object.keys(part).length),
+    ]),
     ...['claims', 'where', 'custom', 'school', 'castles'].map((field) => shared[field]),
   ]);
+
+const cleanItems = (items, most) =>
+  items
+    .filter((item) => Array.isArray(item) && /^[bwam]:[\w -]{1,40}$/.test(item[0]) && item[1] > 0)
+    .slice(0, most)
+    .map(([key, amount]) => [key, Math.min(Math.floor(amount) || 1, 9999)]);
 
 function cleanChests(chests) {
   const good = {};
   for (const [index, items] of Object.entries(isObject(chests) ? chests : {})) {
     if (/^\d+$/.test(index) && Array.isArray(items)) {
-      good[index] = items
-        .filter((item) => Array.isArray(item) && /^[bwam]:[\w -]{1,40}$/.test(item[0]) && item[1] > 0)
-        .slice(0, 60)
-        .map(([key, amount]) => [key, Math.min(Math.floor(amount) || 1, 9999)]);
+      good[index] = cleanItems(items, 60);
     }
   }
   return good;
 }
+
+/** "index/player number" -> items, so that two players' things in one chest are merged one by one. */
+function keptRows(kept) {
+  const rows = new Map();
+  for (const [index, players] of Object.entries(isObject(kept) ? kept : {})) {
+    for (const [uid, items] of Object.entries(isObject(players) ? players : {})) {
+      if (/^(\d+|w)$/.test(index) && /^\d+$/.test(uid) && Array.isArray(items)) {
+        rows.set(`${index}/${uid}`, cleanItems(items, 600));
+      }
+    }
+  }
+  return rows;
+}
+
+function keptFrom(rows) {
+  const kept = {};
+  for (const [place, items] of rows) {
+    const [index, uid] = place.split('/');
+    kept[index] = { ...kept[index], [uid]: items };
+  }
+  return kept;
+}
+
+const lockRows = (locks) =>
+  new Map(
+    Object.entries(isObject(locks) ? locks : {})
+      .filter(([index, lock]) => /^\d+$/.test(index) && Array.isArray(lock) && Number.isSafeInteger(lock[0]))
+      .map(([index, [uid, name]]) => [index, [uid, String(name ?? '').slice(0, 16)]]),
+  );
 
 function cleanPlace(place) {
   const from = isObject(place) ? place : {};
@@ -138,6 +198,7 @@ function mergeMaps(base, mine, theirs) {
 
 /** Change `mine`, the owner's world record, into one with everything that friends did to `base`. */
 export function takeIn(mine, base, theirs) {
+  [mine, base, theirs].forEach(splitChests);
   const editsOf = (place) => new Map(list(place?.edits));
   const chestsOf = (place) => new Map(Object.entries(place?.chests || {}));
   for (const [key, theirPlace] of placesOf(theirs)) {
@@ -146,6 +207,12 @@ export function takeIn(mine, base, theirs) {
     const clean = cleanPlace(theirPlace);
     place.edits = [...mergeMaps(editsOf(basePlace), editsOf(place), editsOf(clean))];
     place.chests = Object.fromEntries(mergeMaps(chestsOf(basePlace), chestsOf(place), chestsOf(clean)));
+    place.kept = keptFrom(
+      mergeMaps(keptRows(basePlace?.kept), keptRows(place.kept), keptRows(theirPlace.kept)),
+    );
+    place.locks = Object.fromEntries(
+      mergeMaps(lockRows(basePlace?.locks), lockRows(place.locks), lockRows(theirPlace.locks)),
+    );
     place.moss = clean.moss;
     place.mobs = clean.mobs || place.mobs;
   }
@@ -158,6 +225,7 @@ export function takeIn(mine, base, theirs) {
 
 /** Go back to an earlier shared part, keeping the owner's own things. */
 export function replaceShared(world, shared) {
+  splitChests(shared);
   Object.assign(world, pickFields(shared, WORLD_FIELDS), pickFields(shared, PLACE_FIELDS));
   for (const key of Object.keys(world.dims || {})) {
     PLACE_FIELDS.forEach((field) => delete world.dims[key][field]);

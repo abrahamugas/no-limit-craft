@@ -17,6 +17,7 @@ import {
   LOG,
   DOOR,
   CHEST,
+  PRIVATECHEST,
   LEAF,
   STONE,
   CRYSTAL,
@@ -44,6 +45,7 @@ export const MATERIALS = {
   A: ['b:' + SAND],
   O: ['b:' + SOIL],
   K: ['b:' + SPARKORE],
+  H: ['b:' + CHEST],
 };
 
 const recipe = (key, amount, shape, options = {}) => ({ key, amount, rows: shape.split('/'), ...options });
@@ -55,6 +57,7 @@ export const RECIPES = [
   recipe('b:' + PLANK, 4, 'T'),
   recipe('b:' + DOOR, 1, 'PP/PP'),
   recipe('b:' + CHEST, 1, 'PPP/PPP'),
+  recipe('b:' + PRIVATECHEST, 1, 'GGG/GHG/GGG'),
   recipe('w:club', 1, 'P/P/P', { turns: 1 }),
   recipe('w:bow', 1, 'PPL/P.L/PPL'),
   recipe('w:sword', 1, 'S/S/S', { turns: 1 }),

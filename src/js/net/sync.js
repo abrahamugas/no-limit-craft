@@ -33,6 +33,7 @@ import { isSlowing } from '../player/slow-time.js';
 import { nickname } from './link.js';
 import { voicePresence } from './voice.js';
 import { stepSteals } from './steal-messages.js';
+import { stepChests } from './chest-messages.js';
 
 const CREATURES_PER_MESSAGE = 36;
 const MESSAGES_PER_ROUND = 4;
@@ -126,4 +127,5 @@ export function startNetworkTimers() {
   setInterval(stepClaims, 250);
   setInterval(stepContracts, 250);
   setInterval(stepSteals, 500);
+  setInterval(stepChests, 500);
 }

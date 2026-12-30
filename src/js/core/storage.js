@@ -16,7 +16,9 @@
  *   claims and revoked: who has which power (player/claims.js), ranked: 1 once the creator is headmaster,
  *   guests: [{ u player id, n nickname, a account, b 1 when they may build while the owner is away }] invited
  *   for good (net/invites.js), online: { o account, v, old backups } when it is also saved online (net/away.js),
- *   dims: { dimension: { edits, chests, pos, mobs, moss } } }.
+ *   split: 1 once chests are shared (core/world-parts.js),
+ *   kept and locks: what is whose in chests (world/chests.js),
+ *   dims: { dimension: { edits, chests, kept, locks, pos, mobs, moss } } }.
  *   session.js writes it; keep the shape so old saves still load. localStorage can be missing or
  *   full, so both reading and writing are wrapped and persist() reports failure instead of throwing.
  */

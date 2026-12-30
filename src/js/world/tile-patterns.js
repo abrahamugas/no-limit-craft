@@ -37,6 +37,23 @@ export const PATTERNS = {
     rect(6, 5, 4, 4, '#7a4a2c');
     rect(7, 6, 2, 2, '#fff4b0');
   },
+  /** A chest with bands of gold and a gold lock. */
+  goldchest({ rect, dark, face }) {
+    rect(0, 0, 16, 1, dark);
+    rect(0, 15, 16, 1, dark);
+    rect(2, 0, 2, 16, '#f0c23c');
+    rect(12, 0, 2, 16, '#f0c23c');
+    rect(3, 0, 1, 16, '#c08f1e');
+    rect(13, 0, 1, 16, '#c08f1e');
+    if (face) {
+      return;
+    }
+    rect(0, 6, 16, 1, '#f0c23c');
+    rect(5, 4, 6, 6, '#f0c23c');
+    rect(5, 9, 6, 1, '#c08f1e');
+    rect(7, 5, 2, 2, '#3a2412');
+    rect(7, 7, 2, 1, '#3a2412');
+  },
   /** A workbench: nine shallow trays on top, a drawer and a strip of iron around the sides. */
   crafttable({ rect, dark, light, face }) {
     if (face) {

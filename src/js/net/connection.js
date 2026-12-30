@@ -31,6 +31,7 @@ import { handleMessage } from './messages.js';
 import { handlePeers } from './peers.js';
 import { leaveVoice } from './voice.js';
 import { forgetSteals } from './steal-messages.js';
+import { forgetChests } from './chest-messages.js';
 
 function learnOwnPeerId(lobby) {
   const self = lobby.peers().find((peer) => peer.sameTab);
@@ -223,6 +224,7 @@ export function leaveWorld() {
   NET.queue = [];
   NET.claims = {};
   forgetSteals();
+  forgetChests();
   NET.called = [];
   NET.client = NET.hosting = NET.waiting = NET.openToAll = false;
   for (const other of NET.others.values()) {

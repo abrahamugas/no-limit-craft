@@ -215,6 +215,7 @@ for (const name of [
   'Sand',
   'Soil',
   'Spark ore',
+  'Chest',
 ])
   everything[name] = 200;
 await table(everything);
@@ -225,7 +226,7 @@ for (let i = 0; i < names; i++) {
 }
 const made = await inPage(`const { RECIPES } = await import('/js/data/recipes.js');
   return RECIPES.filter((r) => !(P.inv[r.key] >= r.amount)).map((r) => r.key);`);
-check('everything in the list can be made', names === 20 && made.length === 0, [names, made]);
+check('everything in the list can be made', names === 21 && made.length === 0, [names, made]);
 await page.setViewportSize({ width: 390, height: 780 });
 await page.screenshot({ path: path.join(OUTPUT, 'crafting-phone.png') });
 check(
