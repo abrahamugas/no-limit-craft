@@ -268,6 +268,31 @@
   min-height: 1.3em;
 }
 
+/* The boss of a cave (ui/boss-bar.js). */
+#boss {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 42vw);
+  background: #14181cd9;
+  padding: 6px 14px 10px;
+  border-radius: 8px;
+  text-align: center;
+}
+#boss div {
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background: #0009;
+  overflow: hidden;
+}
+#boss i {
+  display: block;
+  height: 100%;
+  background: #ff5a5a;
+}
+
 @media (max-width: 520px) {
   #info {
     top: 60px;
@@ -275,7 +300,8 @@
   #pow {
     top: 108px;
   }
-  #duel {
+  #duel,
+  #boss {
     top: 60px;
     width: 84vw;
   }

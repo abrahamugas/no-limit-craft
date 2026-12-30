@@ -16,7 +16,7 @@ import { tone } from '../core/audio.js';
 import { BLOCKS, EFFECT_TEXT } from '../data/blocks.js';
 import { LIBRARY_GROUPS } from '../data/block-library.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
-import { SUITS } from '../data/suits.js';
+import { SUITS, isFreeSuit } from '../data/suits.js';
 import { CREATURES, creatureKind } from '../data/creatures.js';
 import { canBuild, canUseCommands } from '../ranks.js';
 import { itemName, isInfinite } from '../player/inventory.js';
@@ -50,7 +50,10 @@ const CATALOGUE = {
     Object.keys(WEAPONS)
       .filter(isFree)
       .map((key) => 'w:' + key),
-  Suits: () => Object.keys(SUITS).map((key) => 'a:' + key),
+  Suits: () =>
+    Object.keys(SUITS)
+      .filter(isFreeSuit)
+      .map((key) => 'a:' + key),
   Creatures: () =>
     Object.keys(CREATURES)
       .filter((key) => !CREATURES[key].owned)

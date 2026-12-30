@@ -6,7 +6,7 @@
  *     "b:12" block id 12,  "w:sword" weapon,  "a:max" suit,  "m:zombie" creature egg.
  *   P.inv maps item key to amount; P.bar is the nine-slot hotbar of item keys; P.sel is the slot in hand.
  *   In creative and spectator mode items are never used up and amounts are not shown.
- * Exports: itemName, isGoneItem, isInfinite, gainItem, spendItem, wearSuit, refreshBody.
+ * Exports: itemName, isGoneItem, isInfinite, gainItem, stowItem, spendItem, wearSuit, refreshBody.
  * Careful: item keys are saved with the world (inv, bar, chests), so the format must not change.
  *   gainItem() also selects the slot the item landed in; callers that do not want that restore P.sel.
  */
@@ -51,6 +51,16 @@ export function gainItem(key, amount) {
     P.bar[slot] = key;
   }
   P.sel = slot;
+  drawHud();
+}
+
+/** Add items without changing what is in the hand: in an empty slot of the hotbar, or only in the bag. */
+export function stowItem(key, amount = 1) {
+  P.inv[key] = (P.inv[key] || 0) + amount;
+  const empty = [...Array(9).keys()].find((slot) => !P.bar[slot]);
+  if (!P.bar.includes(key) && empty !== undefined) {
+    P.bar[empty] = key;
+  }
   drawHud();
 }
 

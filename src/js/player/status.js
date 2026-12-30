@@ -25,6 +25,7 @@ import { chillBack, domainGuard } from './domain-powers.js';
 import { endOwnDemon } from './demon.js';
 import { clearEffects, woundFactor } from './effects.js';
 import { breakForm } from './form.js';
+import { biteBack } from './native-gear.js';
 import { isBound, knockedOut, relay, suitTakes } from './living-suit.js';
 import { clearSnowcrown } from './snowcrown.js';
 import { clearStorm } from './storm.js';
@@ -127,6 +128,7 @@ export function hurtPlayer(damage, cause, from = 'hit', creature = null) {
   P.fx.red = 0.35;
   tone(160, 0.2, 'sawtooth', 70);
   chillBack(creature, cause);
+  biteBack(creature);
   checkKnockOut(cause);
   drawHud();
 }

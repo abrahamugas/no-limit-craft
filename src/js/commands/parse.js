@@ -8,7 +8,7 @@
  *   finds the creature type, sorts those creatures by distance to the speaker, then keeps a share
  *   (half, third, quarter), the nearest one, a number, or all of them.
  * Exports: normalize, splitCommands, findCreatureKey, findCount, selectCreatures, describeCount,
- *   hasWord, findBlock, parseBlockPowers, findItem.
+ *   hasWord, findBlock, parseBlockPowers, findItem, findTreasure.
  * Careful: order matters in most of these (longest block name wins, first matching creature wins), and
  *   small words are deliberately ignored as numbers ("a", "an" only count when asked for). Both the
  *   usual word "have" and the mistyped "halve" work: "halve" reads as "half of".
@@ -33,8 +33,9 @@ import {
   CLOUD,
 } from '../data/blocks.js';
 import { WEAPONS } from '../data/weapons.js';
-import { SUITS } from '../data/suits.js';
+import { SUITS, isFreeSuit } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
+import { NATIVES } from '../data/natives.js';
 
 const NUMBER_WORDS = {
   a: 1,
@@ -229,6 +230,12 @@ export function parseBlockPowers(text) {
   return result;
 }
 
+/** The item key of gear that only drops in the private dimensions and that a sentence names, or null. */
+export const findTreasure = (text) =>
+  Object.values(NATIVES)
+    .flatMap(({ gear }) => gear)
+    .find((key) => hasWord(text, (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n.toLowerCase())) || null;
+
 /** The item key a sentence asks for ("w:sword", "a:max", "b:14", "m:cow"), or null. */
 export function findItem(text) {
   const weaponNames = Object.entries(WEAPONS)
@@ -240,7 +247,7 @@ export function findItem(text) {
     return 'w:' + weapon[0];
   }
   const suit = Object.keys(SUITS).find(
-    (key) => new RegExp('\\b' + key + '\\b').test(text) && /suit|armou?r/.test(text),
+    (key) => isFreeSuit(key) && new RegExp('\\b' + key + '\\b').test(text) && /suit|armou?r/.test(text),
   );
   if (suit) {
     return 'a:' + suit;

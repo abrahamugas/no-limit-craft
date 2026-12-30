@@ -85,11 +85,16 @@
         <div class="theirs"><i></i></div>
         <b class="now"></b>
       </div>
+      <div id="boss" hidden>
+        <b></b>
+        <div><i></i></div>
+      </div>
       <div id="contract" role="alertdialog" aria-label="Teleport contract" hidden></div>
       <div id="mark" class="mk" hidden><i></i><span></span></div>
       <div id="warn" class="mk" hidden><i></i><span></span></div>
       <div id="top" class="row">
-        <button id="b-chat">Chat</button><button id="b-cmd">Command</button><button id="b-inv">Items</button><button id="b-menu">Menu</button>
+        <button id="b-chat">Chat</button><button id="b-cmd">Command</button><button id="b-inv">Items</button
+        ><button id="b-menu">Menu</button>
       </div>
       <div id="side">
         <div id="voice" role="group" aria-label="Voice chat" hidden></div>
@@ -102,8 +107,7 @@
           autocomplete="off"
           aria-label="Command"
           placeholder="Try: have zombies move towards me"
-        /><button class="go">Do it</button
-        ><button type="button" id="say-voice" hidden>Voice</button
+        /><button class="go">Do it</button><button type="button" id="say-voice" hidden>Voice</button
         ><button type="button" id="say-last">Last</button><button type="button" id="say-close">Close</button>
       </form>
       <div id="touch">
@@ -118,11 +122,9 @@
           </div>
         </div>
         <div class="act">
-          <button data-do="suit" hidden>Suit power</button
-          ><button data-do="mimic" hidden>Copy</button
-          ><button class="power huge" data-move="3"></button>
-          <button class="power" data-move="0"></button><button class="power" data-move="1"></button
-          ><button class="power" data-move="2"></button>
+          <button data-do="suit" hidden>Suit power</button><button data-do="mimic" hidden>Copy</button
+          ><button class="power huge" data-move="3"></button> <button class="power" data-move="0"></button
+          ><button class="power" data-move="1"></button><button class="power" data-move="2"></button>
           <button data-do="use">Use</button><button data-do="hit">Hit</button
           ><button data-do="jump">Jump</button>
         </div>

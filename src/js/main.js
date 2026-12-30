@@ -94,6 +94,7 @@ import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
 import { CORE_SECONDS, drawCore } from './entities/core-frost.js';
 import { stepMoss } from './world/moss.js';
+import { stepNatives } from './entities/natives.js';
 import { stepMossGolems } from './entities/moss-golems.js';
 import { stepLooks } from './entities/power-looks.js';
 import { stepCasting } from './player/casting.js';
@@ -114,6 +115,7 @@ import { initMenu, showTab, drawTerrainChoices, MENU_SEED } from './ui/menu.js';
 import { openInviteLink } from './ui/join-screen.js';
 import { saveWorld, playWorld, quitToMenu, travelTo, startAutosave } from './session.js';
 import { updateMarkers } from './ui/markers.js';
+import { updateBossBar } from './ui/boss-bar.js';
 import { updateDuelHud } from './ui/duel-hud.js';
 import { updatePowerHud } from './ui/power-hud.js';
 import { initTouchControls, updateTouchControls } from './ui/touch-controls.js';
@@ -162,6 +164,7 @@ function simulateWorld(dt) {
     }
   }
   stepMossGolems(dt, players);
+  stepNatives(dt, players);
   pieCannonTimer -= dt;
   if (pieCannonTimer < 0) {
     pieCannonTimer = 1.1;
@@ -171,7 +174,9 @@ function simulateWorld(dt) {
   if (nightSpawnTimer < 0) {
     nightSpawnTimer = 4;
     keepPopulated(players);
-    const monsters = E.mobs.filter((creature) => creature.t.hos && creature.t.hos !== 3).length;
+    const monsters = E.mobs.filter(
+      (creature) => creature.t.hos && creature.t.hos !== 3 && !creature.t.native,
+    ).length;
     if (isNight() && G.set.nightMobs && G.mode !== 'creative' && monsters < MAX_NIGHT_MONSTERS) {
       spawnWildCreature(true);
     }
@@ -305,6 +310,7 @@ function placeGameCamera(dt) {
   updatePowerHud();
   updateTouchControls();
   updateDuelHud();
+  updateBossBar();
   updateMarkers();
 }
 

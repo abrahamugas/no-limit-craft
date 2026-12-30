@@ -35,7 +35,7 @@ import {
   PLANK,
   PRIVATECHEST,
 } from '../data/blocks.js';
-import { SUITS } from '../data/suits.js';
+import { SUITS, isFreeSuit } from '../data/suits.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
 import { hash2 } from './noise.js';
 import { siteAt } from './sites.js';
@@ -91,7 +91,7 @@ function rollTreasure([x, y, z]) {
         1,
       ]);
     } else if (roll < 0.5) {
-      contents.push(['a:' + pick(Object.keys(SUITS).filter((key) => key !== 'max')), 1]);
+      contents.push(['a:' + pick(Object.keys(SUITS).filter((key) => key !== 'max' && isFreeSuit(key))), 1]);
     } else {
       contents.push(['b:' + pick(TREASURE_BLOCKS), 4 + Math.floor(roll * 12)]);
     }
