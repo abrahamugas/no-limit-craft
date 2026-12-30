@@ -142,6 +142,8 @@ check(
   await until(friend, 'E.shots.some((shot) => shot.mob)'),
 );
 check('and it hurts them', await until(friend, 'P.hp < 20'));
+// Sam has to live until the boss falls. On a slow computer it beat them first, and who is sent back to the start gets nothing.
+await there(friend, "G.mode = 'creative';");
 await there(
   friend,
   "const [boss] = part('boss'); for (let i = 0; i < 3; i++) creatures.hitCreature(boss, 20, null, null);",
