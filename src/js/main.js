@@ -119,6 +119,7 @@ import { updateBossBar } from './ui/boss-bar.js';
 import { updateDuelHud } from './ui/duel-hud.js';
 import { updatePowerHud } from './ui/power-hud.js';
 import { initTouchControls, updateTouchControls } from './ui/touch-controls.js';
+import { stepBossMoves } from './entities/boss-moves.js';
 
 const MAX_NIGHT_MONSTERS = 10;
 /** This many creatures near the player think every frame; the rest take turns. */
@@ -311,6 +312,7 @@ function placeGameCamera(dt) {
   updateTouchControls();
   updateDuelHud();
   updateBossBar();
+  stepBossMoves(dt);
   updateMarkers();
 }
 

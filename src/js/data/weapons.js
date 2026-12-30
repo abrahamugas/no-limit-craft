@@ -106,6 +106,16 @@ const FOUND = {
   rootpick: ['Gloomroot pickaxe', 7, 4.2, 0.35, 'rootpick', '#8a9a35'],
   thornsword: ['Thornbloom sword', 13, 4.6, 0.38, 'thornsword', '#5f8f3c'],
   thornpick: ['Thornbloom pickaxe', 7, 4.2, 0.35, 'thornpick', '#5f8f3c'],
+  // Only the bosses drop these: player/boss-prizes.js.
+  apemaul: ['Avalanche maul', 18, 4.6, 0.95, 'apemaul', '#8fdcf5', 'launch'],
+  knightshield: ['Knight\u2019s shield', 7, 3.8, 0.45, 'shield', '#54473d', 'shove'],
+  snapjaw: ['Snapjaw', 10, 9, 0.45, 'snapjaw', '#5c9a35'],
+  halberdice: ['Rime halberd', 13, 6.5, 0.6, 'halberdice', '#8fdcf5', 'freeze'],
+  breathbloom: ['Frostmaw bloom', 7, 4, 1, 'breathbloom', '#8fc6e6', 'freeze'],
+  rotfist: ['Rotback fist', 15, 4.4, 0.75, 'rotfist', '#5a3f2c', 'slow'],
+  mawbulb: ['Gloommaw bulb', 8, 4, 1.1, 'mawbulb', '#6b4430', 'launch'],
+  bramblefists: ['Bramble fists', 9, 4, 0.25, 'bramblefists', '#4c6b35'],
+  roselance: ['Rose lance', 14, 8, 0.7, 'roselance', '#efe9d2', 'shove'],
 };
 /** These break blocks this much faster than a bare hand (stepMining in player/tools.js). */
 const DIGGERS = { icepick: 8, rootpick: 8, thornpick: 8 };
@@ -121,6 +131,16 @@ for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
 for (const [key, digs] of Object.entries(DIGGERS)) {
   WEAPONS[key].digs = digs;
 }
+/** What they do besides hitting. */
+WEAPONS.apemaul.prize = 'quake';
+WEAPONS.knightshield.prize = 'guard';
+WEAPONS.snapjaw.prize = 'bite';
+WEAPONS.halberdice.prize = 'hail';
+WEAPONS.breathbloom.prize = 'breath';
+WEAPONS.rotfist.prize = 'cloud';
+WEAPONS.mawbulb.prize = 'ambush';
+WEAPONS.bramblefists.prize = 'thorns';
+WEAPONS.roselance.prize = 'whirl';
 /** Whoever hits you while you hold it is pricked, see player/native-gear.js. */
 WEAPONS.thornsword.bites = 'prick';
 

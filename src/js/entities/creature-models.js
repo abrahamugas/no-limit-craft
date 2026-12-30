@@ -9,6 +9,7 @@
  *   A Cairnroot is a pile of stones on four root legs: each stone turns by itself (userData.stone) and two
  *   loose stones circle it (userData.orbit).
  *   A shadow hand is an arm and fingers whose joints bend (userData.reach: 1 the arm, 2 a finger).
+ *   The creatures of the private dimensions each have a body of their own: entities/native-models.js.
  * Exports: buildCreatureModel.
  * Careful: the order of the limbs matters to the walk animation (bipeds: two legs then two arms;
  *   quads: four legs). Sizes are in blocks before the creature's own scale is applied. The model is
@@ -18,6 +19,7 @@ import { lighten } from '../core/utils.js';
 import { scene } from '../core/renderer.js';
 import { CREATURES } from '../data/creatures.js';
 import { addPart } from './models.js';
+import { BODIES } from './native-models.js';
 
 const WHITE = '#fff';
 const EYE_DARK = '#1c102a';
@@ -158,61 +160,6 @@ function addSpeciesExtras(key, body, accent, { part }) {
   }
   if (key === 'panda') {
     part(accent, 0.65, 0.57, 0.3, 0, 0.67, 0.25);
-  }
-}
-
-/** Extras of the creatures of the private dimensions (data/natives.js). */
-function addNativeExtras({ k: key, native, part: role, look }, body, accent, { part }) {
-  if (role === 'boss') {
-    // A crown of spikes, heavy shoulders and a lit heart.
-    for (let i = -2; i <= 2; i++) {
-      part(accent, 0.09, 0.42 - Math.abs(i) * 0.09, 0.09, i * 0.12, 1.8 - Math.abs(i) * 0.03, 0);
-    }
-    for (const side of [-1, 1]) {
-      part(accent, 0.34, 0.2, 0.46, side * 0.44, 1.24, 0);
-      part(accent, 0.1, 0.34, 0.1, side * 0.5, 1.46, 0.08);
-      part(accent, 0.1, 0.26, 0.1, side * 0.36, 1.42, -0.1);
-    }
-    part(accent, 0.12, 0.4, 0.12, 0, 1.1, -0.24);
-    part('#ffb84a', 0.18, 0.18, 0.06, 0, 0.98, 0.2).material = LIT;
-  } else if (look === 'biped') {
-    if (role === 'friend') {
-      // A little hat: snow, moss or petals.
-      part(accent, 0.62, 0.1, 0.58, 0, 1.68, 0);
-      part(native === 'garden' ? '#ffe28a' : body, 0.28, 0.16, 0.28, 0, 1.79, 0);
-    } else {
-      for (const [x, tall] of [
-        [-0.18, 0.26],
-        [0, 0.4],
-        [0.18, 0.26],
-      ]) {
-        part(accent, 0.1, tall, 0.1, x, 1.62 + tall / 2, 0);
-      }
-      part(accent, 0.2, 0.2, 0.2, 0.42, 0.6, 0.1);
-    }
-  }
-  if (key === 'frosthorn') {
-    for (const x of [-0.17, 0.17]) {
-      part(accent, 0.07, 0.55, 0.07, x, 1.5, 0.56);
-      part(accent, 0.26, 0.07, 0.07, x * 1.8, 1.55, 0.56);
-    }
-  }
-  if (key === 'fernback') {
-    for (let i = 0; i < 4; i++) {
-      part(accent, 0.5 - (i % 2) * 0.16, 0.26, 0.12, 0, 1.03, 0.36 - i * 0.24);
-    }
-  }
-  if (key === 'icefang' || key === 'bramblehound') {
-    for (let i = 0; i < 4; i++) {
-      part(accent, 0.1, 0.34 - i * 0.04, 0.1, i % 2 ? 0.1 : -0.1, 1.06, 0.34 - i * 0.24);
-    }
-    for (const x of [-0.12, 0.12]) {
-      part(WHITE, 0.06, 0.18, 0.06, x, 0.76, 0.86);
-    }
-  }
-  if (key === 'rootling' || key === 'gloomcrawler') {
-    part(accent, 0.16, 0.2, 0.16, 0, 0.74, -0.2);
-    part(accent, 0.1, 0.14, 0.1, 0.16, 0.7, 0.02);
   }
 }
 
@@ -446,6 +393,13 @@ function buildCairn(key, stone, root, tools, group, limbs) {
   }
 }
 
+function finish(type, group, limbs) {
+  group.userData.legs = limbs;
+  group.scale.setScalar(type.s);
+  scene.add(group);
+  return group;
+}
+
 export function buildCreatureModel(key) {
   const type = CREATURES[key];
   const group = new THREE.Group();
@@ -453,6 +407,10 @@ export function buildCreatureModel(key) {
   const tools = makeTools(group, limbs);
   const body = type.c;
   const accent = type.c2;
+  if (type.native) {
+    BODIES[key](group, limbs, body, accent);
+    return finish(type, group, limbs);
+  }
   if (type.look === 'biped') {
     buildBiped(key, body, accent, tools);
   }
@@ -460,9 +418,6 @@ export function buildCreatureModel(key) {
     buildQuad(key, body, accent, tools);
   }
   addSpeciesExtras(key, body, accent, tools);
-  if (type.native) {
-    addNativeExtras(type, body, accent, tools);
-  }
   if (type.look === 'bug') {
     buildBug(key, body, accent, tools);
   }
@@ -490,8 +445,5 @@ export function buildCreatureModel(key) {
   if (type.look === 'cairn') {
     buildCairn(key, body, accent, tools, group, limbs);
   }
-  group.userData.legs = limbs;
-  group.scale.setScalar(type.s);
-  scene.add(group);
-  return group;
+  return finish(type, group, limbs);
 }
