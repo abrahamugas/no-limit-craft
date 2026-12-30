@@ -30,6 +30,8 @@ const WORDS = [
   [/\b(ride it with|keep holding) X\b/gi, (all, start) => `${start.toLowerCase()} power 2`],
   [/, H does something/g, ', the ultimate does something'],
   [/press M to make/gi, 'tap Copy to make'],
+  [/press O to (let|make)/gi, (all, verb) => `tap Private space to ${verb}`],
+  [/then punch to put it there/gi, 'then tap Hit to put it there'],
   [/press O to give/gi, 'tap Give an effect to give'],
   [/\bO: give an effect/g, ''],
   [/press L in the/gi, 'tap Take off in the'],
@@ -69,6 +71,7 @@ const HELP_WORDS = [
   [/\bK signs, N refuses/g, 'tap Sign or Refuse on the card'],
   [/\bJ tells its ice what to do/g, 'Tell the ice at the top left commands it'],
   [/\bP tells the moss what to do/g, 'Tell the moss at the top left commands it'],
+  [/\bO makes a private space/g, 'Private space at the top left makes a private space'],
   [/\b1 to 9 puts/g, 'another item slot puts'],
   [/\b[ZXCH]\b/g, (key) => MOVES[key]],
 ];

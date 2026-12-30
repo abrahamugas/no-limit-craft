@@ -33,6 +33,7 @@ import { netSend } from '../net/link.js';
 import { isSolid, onLand, middleOf, readCell } from '../world/voxels.js';
 import { luckySparkstones, sparkReport, SPARK_PLACE } from '../world/sparkstone.js';
 import { setBlocks, placeWithUndo } from '../world/edits.js';
+import { isSheltered } from '../world/private-space.js';
 import { strike as strikePlayer } from '../player/golem-burst.js';
 import { gainItem } from '../player/inventory.js';
 import { performForGuardian, digCells, joinTask } from '../commands/guardian-tasks.js';
@@ -749,7 +750,7 @@ const JOBS = {
   hunt(context, job) {
     const { guardian, players } = context;
     const prey = job.creature || players.find(({ id, target }) => id === job.player && target);
-    if (!prey || prey.gone) {
+    if (!prey || prey.gone || isSheltered(prey.p)) {
       return true;
     }
     if (job.creature) {

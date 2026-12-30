@@ -3,7 +3,8 @@
  *
  * What: for ten minutes a huge dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
  *   it, except its maker and their guardians, can't leave, is slower and loses health the whole time.
- * How: W.realms lists the open ones: { id, kind, uid maker, p middle, r radius, left seconds }. The host also keeps
+ * How: W.realms lists the open ones: { id, kind, uid maker, p middle, r radius, left seconds,
+ *   space the private space in it or null (world/private-space.js) }. The host also keeps
  *   `before` (what each castle block replaced), `queue` (blocks still to grow), `heart` (its position).
  *   Every change of the list is sent to friends as "realms" { r: rows }. The host deals with creatures in
  *   stepRealms(); every player's own game deals with that player (player/snowcrown.js); entities/realm-look.js
@@ -40,6 +41,7 @@ import { burst } from '../entities/particles.js';
 import { rot } from '../entities/servants.js';
 import { voxelIndex, inWorld, isSolid, cellOf, readCell } from './voxels.js';
 import { putBack, setBlocks } from './edits.js';
+import { isSheltered, keepCreaturesOut, readSpaceRow, spaceRowOf } from './private-space.js';
 
 export const REALM_SECONDS = 600;
 /** Share of their normal speed that is left to those who are caught. */
@@ -195,10 +197,16 @@ const rowOf = (realm) => [
   KIND_KEYS.indexOf(realm.kind),
 ];
 
-export const sendRealms = (to) => netSend({ k: 'realms', ...(to ? { to } : {}), r: W.realms.map(rowOf) });
+export const sendRealms = (to) =>
+  netSend({
+    k: 'realms',
+    ...(to ? { to } : {}),
+    r: W.realms.map(rowOf),
+    s: W.realms.filter(({ space }) => space).map(spaceRowOf),
+  });
 
-/** Client: the host's list. */
-export function applyRealmRows(rows) {
+/** Client: the host's list, and that of the private spaces in them. */
+export function applyRealmRows(rows, spaces) {
   if (!Array.isArray(rows)) {
     return;
   }
@@ -214,6 +222,7 @@ export function applyRealmRows(rows) {
         p: new THREE.Vector3(x, y, z),
         r: clamp(r, 1, radiusOf(kind)),
         left: clamp(left, 0, secondsOf(kind)),
+        space: readSpaceRow(spaces, id),
       };
     });
 }
@@ -283,6 +292,7 @@ function openRealm(who, kind) {
     perStep: Math.ceil(queue.length / GROW_STEPS),
     timer: 0,
     heart,
+    space: null,
   });
   sendRealms();
   if (sealed) {
@@ -344,6 +354,10 @@ function stepCaught(realm, dt) {
     if (distance < realm.r) {
       creature.caught = realm.id;
     } else if (creature.caught !== realm.id || (!sealed && distance > realm.r + 20)) {
+      continue;
+    }
+    if (isSheltered(creature.p)) {
+      // Let into the private space, where the domain leaves it alone.
       continue;
     }
     if (drains) {
@@ -422,6 +436,7 @@ export function stepRealms(dt) {
       endRealm(realm);
       continue;
     }
+    keepCreaturesOut(realm);
     stepCaught(realm, dt);
   }
   stepGloomFight(

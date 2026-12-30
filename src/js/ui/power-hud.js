@@ -20,8 +20,10 @@ import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js'
 import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
 import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
+import { myDomain, spaceText } from '../player/private-space.js';
 import { rideText } from '../player/storm.js';
 import { openIceBox, openMossBox } from './ice-box.js';
+import { openSpaceBox } from './space-box.js';
 import { openEffectBox } from './effect-box.js';
 import { openFinder } from './finder.js';
 import { forTouch, isTouch } from './touch-words.js';
@@ -172,6 +174,20 @@ export function drawPowerHud() {
     // Shown by updatePowerHud() inside your own Gloom Domain.
     content.push(...touchButton('moss', 'Tell the moss', openMossBox, true));
   }
+  if (['snowcrown', 'plant', 'gloomroot'].some(hasPower)) {
+    // Shown by updatePowerHud() inside your own domain, whichever power is active.
+    const button = el(
+      'button',
+      { className: 'mv ice space', hidden: true },
+      el('b', { textContent: 'O' }),
+      'Private space',
+    );
+    button.onpointerdown = (event) => {
+      event.preventDefault();
+      openSpaceBox();
+    };
+    content.push(button);
+  }
   if (P.form) {
     // Shown by updatePowerHud() while somebody wears or carries you.
     content.push(...touchButton('fx', 'Give an effect', openEffectBox, true));
@@ -198,13 +214,17 @@ export function updatePowerHud() {
   const realm = ownRealm();
   const garden = ownRealm('garden');
   const gloom = ownRealm('gloom');
-  const ice = panel.querySelector('.ice');
+  const ice = panel.querySelector('.ice:not(.space)');
   if (ice) {
     ice.hidden = !realm;
   }
   const moss = panel.querySelector('.moss');
   if (moss) {
     moss.hidden = !gloom;
+  }
+  const space = panel.querySelector('.space');
+  if (space) {
+    space.hidden = !myDomain();
   }
   const effect = panel.querySelector('.fx');
   if (effect) {
@@ -223,6 +243,7 @@ export function updatePowerHud() {
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
+    spaceText(),
     slowText(),
     rushText(),
     burstText(),
