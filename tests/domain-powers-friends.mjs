@@ -84,7 +84,7 @@ await place(host, 180.5);
 await place(friend, 200.5);
 await friend.page.keyboard.press('KeyH');
 await until(friend, "W.realms[0]?.kind === 'gloom'");
-await until(host, 'W.realms[0].queue.length === 0');
+await until(host, 'W.realms[0]?.queue.length === 0');
 await place(host, 180.5);
 await place(friend, 200.5);
 await friend.page.keyboard.press('KeyQ');
@@ -123,8 +123,40 @@ check(
   'and the host sees them there',
   await until(host, `other.g.visible && Math.hypot(other.p.x - ${before[0]}, other.p.z - ${before[2]}) > 5`),
 );
+
+// ---- the friend tunnels through a hill, and it is still solid for the host ----
+const hill = `for (let x = 194; x < 208; x++) for (let y = 61; y < 70; y++) for (let z = 190; z < 200; z++)
+  W.vox[x + z * 384 + y * 384 * 384] = 3;`;
+await place(host, 170.5);
+await place(friend, 187.5);
+await Promise.all([there(host, hill), there(friend, hill)]);
+await until(host, 'Math.abs(other.p.z - 187.5) < 0.3');
+await friend.page.keyboard.down('KeyC');
+await friend.page.keyboard.down('KeyW');
+check(
+  'a friend tunnels through a hill',
+  await until(friend, 'P.p.z > 200.5', 25000),
+  await there(friend, 'return P.p.toArray();'),
+);
+await friend.page.keyboard.up('KeyW');
+await friend.page.keyboard.up('KeyC');
+check(
+  'the host sees Gloomroot all the way through',
+  await until(
+    host,
+    '[191, 193, 195, 197, 199].every((z) => /Gloomroot/.test(BLOCKS[W.vox[200 + z * 384 + 62 * 384 * 384]]?.n))',
+    5000,
+  ),
+);
+const solid = await host.page.evaluate(async () => {
+  const { collides } = await import('/js/entities/physics.js');
+  const { P } = window.__nlc;
+  return collides(new THREE.Vector3(200.5, 61, 195.5), 0.3, 1.7, P.passes);
+});
+check('and it is still solid for them', solid);
+
 await friend.page.keyboard.press('KeyH');
-await until(host, '!W.realms.length');
+await Promise.all([host, friend].map((game) => until(game, '!W.realms.length')));
 
 // ---- ice, the host's and then the friend's ----
 await tell(host, 'give sam snowcrown powers level 10');
@@ -138,14 +170,20 @@ for (const [name, icy, puncher] of [
   await there(icy, "P.active = P.powers.findIndex((p) => p.key === 'snowcrown');");
   await icy.page.keyboard.press('KeyC');
   await until(icy, "W.realms[0]?.kind === 'frost'");
-  await until(host, 'W.realms[0].queue.length === 0');
+  await until(host, 'W.realms[0]?.queue.length === 0');
   await place(icy, 200.5);
   await place(puncher, 198.7);
   await icy.page.keyboard.press('KeyQ');
   await until(icy, "P.domainBody === 'frost'");
   await until(puncher, "other.domain === 'frost' && Math.abs(other.p.z - 200.5) < 0.5");
-  await hitThere(puncher);
-  const froze = await until(puncher, 'P.fx.freeze > 0', 4000);
+  // On ice they may have been pushed a little, so aim again for every punch.
+  let froze = false;
+  for (let i = 0; i < 8 && !froze; i++) {
+    await there(puncher, 'P.p.copy(other.p); P.p.z -= 1.8; P.v.set(0, 0, 0); P.yaw = 0; P.pitch = 0;');
+    await puncher.page.waitForTimeout(100);
+    await hitThere(puncher);
+    froze = await until(puncher, 'P.fx.freeze > 0', 700);
+  }
   check(`whoever hits the ${name} made of ice freezes`, froze, [
     await said(puncher),
     await there(icy, 'return P.hp;'),
@@ -153,7 +191,7 @@ for (const [name, icy, puncher] of [
   check('for about a second', await until(puncher, '!(P.fx.freeze > 0)', 5000));
   check('and the ice does not', await there(icy, 'return !(P.fx.freeze > 0);'));
   await icy.page.keyboard.press('KeyC');
-  await until(host, '!W.realms.length');
+  await until(puncher, '!W.realms.length');
   await until(icy, "!W.realms.length && P.domainBody === ''");
 }
 check('no errors in the pages', !host.errors.length && !friend.errors.length, [host.errors, friend.errors]);

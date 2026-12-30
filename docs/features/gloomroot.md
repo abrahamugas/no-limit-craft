@@ -39,7 +39,7 @@
 - Everybody inside is a servant after 10 seconds, see above. Whoever breaks out of their moss body while it is open turns again after another 10. Only "let sam go" keeps the same domain from turning them again.
 - A player who is knocked out starts again at their starting place and is still caught. The moss doesn't drain them for 15 seconds, but the 10 seconds go on. To get away they can leave the world.
 - **The cairn heals you.** The three big stones on top of each other, with glowing Gloomroot winding up their sides, give the domain's maker 1 health every two seconds, anywhere in the domain, on top of what the caught ones give. Other players can break it like any stone: after ten broken stones its light goes out and it heals no more until the next domain. The glow itself can't be broken without Gloomroot. A private space in the same place takes its stones away; without any left it stops too. The host watches it (`stepCairn()` in `world/frost-realm.js`).
-- **Q turns you into Gloomroot,** see [turning into your domain](domain-body.md).
+- **Q turns you into Gloomroot,** see [turning into your domain](domain-body.md). Then C also digs tunnels.
 - There is no waiting: H opens the next domain as soon as one is closed. Two domains or realms can't overlap. It catches everybody at once, without a warning from the [energy eye](energy-eye.md).
 - It replaced Overgrowth, the huge move before it.
 

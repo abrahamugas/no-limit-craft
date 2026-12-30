@@ -102,8 +102,11 @@ function isExposed(x, y, z, block) {
   });
 }
 
-/** Grow a round patch around one block: any kind of block, plants, chests and water included. */
-export function growPatch(owner, index, radius, players) {
+/**
+ * Grow a round patch around one block: any kind of block, plants, chests and water included. `deep` takes what is hidden
+ * behind other blocks as well, for a tunnel (player/domain-powers.js).
+ */
+export function growPatch(owner, index, radius, players, deep = false) {
   const [cx, cy, cz] = cellOf(index);
   const reach = Math.ceil(radius);
   const cells = [];
@@ -115,7 +118,10 @@ export function growPatch(owner, index, radius, players) {
           continue;
         }
         const fillsCell = isSolid(x, y, z) && !BLOCKS[block]?.box;
-        if (isExposed(x, y, z, block) && (fillsCell || !hitsPlayer(x, y, z, players))) {
+        if (
+          ((deep && fillsCell) || isExposed(x, y, z, block)) &&
+          (fillsCell || !hitsPlayer(x, y, z, players))
+        ) {
           cells.push(voxelIndex(x, y, z));
         }
       }
