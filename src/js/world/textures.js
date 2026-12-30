@@ -37,6 +37,7 @@ export const atlasTextures = atlasCanvases.map((canvas, mode) => {
 const SIGN_BASE = {
   door: 'vplank',
   chest: 'wideplank',
+  goldchest: 'wideplank',
   crafttable: 'wideplank',
   rainbow: 'wool',
   stripe: 'smooth',

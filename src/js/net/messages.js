@@ -44,11 +44,12 @@
  *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
+ *   What is in chests: net/chest-messages.js.
  *   Mimic's copies and living suits: net/mimic-messages.js.
  *   From anyone:
  *     chat { t text }   shown to everybody (net/chat.js)
  *     voice { n, t, f, o } or { n, a }   sets up talking with one player (net/voice.js)
- *     set { e edits, b they were broken }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
+ *     set { e edits, b they were broken, u from the host: the player number of whose command it was }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
  *     rocket { t kind, p, v direction }   somebody shot a rocket with Rocket Fists
@@ -109,6 +110,14 @@ import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../comm
 import { beginPlaying, arrive } from '../session.js';
 import { netSend, everyone } from './link.js';
 import { handleMossAnswer, handleMossReport } from './moss-messages.js';
+import {
+  CHEST_REQUESTS,
+  handleChestAnswer,
+  handleChestRequest,
+  noteChests,
+  sendLocksTo,
+} from './chest-messages.js';
+import { mayBreakChest } from '../world/chests.js';
 import { mayEnter } from './invites.js';
 import { accountOf, newcomerRank } from './away.js';
 import { handleOut, isOut } from './removing.js';
@@ -138,11 +147,15 @@ const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
 const isNumber = (value) => Number.isFinite(value);
 const isNumberList = (value) => Array.isArray(value) && value.every(isNumber);
 
-/** Apply a received edit list. `allowed(index, block)` can veto single edits. */
-function applyEdits(edits, allowed) {
+/**
+ * Apply a received edit list. `allowed(index, block)` can veto single edits. `by` { id, uid } is who built it, or null
+ * for the saved edits of a newcomer.
+ */
+function applyEdits(edits, allowed, by, isBroken) {
   if (!Array.isArray(edits)) {
     return;
   }
+  const changes = [];
   for (const edit of edits.slice(0, 400)) {
     if (!Array.isArray(edit)) {
       continue;
@@ -150,9 +163,14 @@ function applyEdits(edits, allowed) {
     const [index, block] = edit;
     const validIndex = isCell(index);
     const validBlock = Number.isInteger(block) && (block === 0 || BLOCKS[block]);
-    if (validIndex && validBlock && !W.moss.has(index) && (!allowed || allowed(index, block))) {
+    const isFree = validIndex && !W.moss.has(index) && (!by || mayBreakChest(index, by.uid));
+    if (isFree && validBlock && (!allowed || allowed(index, block))) {
+      changes.push([index, readCell(index), block]);
       writeBlock(index, block);
     }
+  }
+  if (by) {
+    noteChests(changes, by, isBroken);
   }
 }
 
@@ -177,6 +195,7 @@ export function sendWorldTo(peerId) {
   for (let start = 0; start < edits.length; start += 250) {
     netSend({ k: 'ed', to: peerId, e: edits.slice(start, start + 250) });
   }
+  sendLocksTo(peerId);
   sendRealms(peerId);
   sendClaims(peerId);
   sendDemons(peerId);
@@ -303,6 +322,9 @@ function handleHostMessage(message) {
   handleAlchemyAnswer(message);
   handleCopyAnswer(message);
   if (message.to === NET.me) {
+    handleChestAnswer(message);
+  }
+  if (message.to === NET.me) {
     handleStealOrder(message);
   }
   if (message.k === 'own') {
@@ -363,7 +385,9 @@ const noteAndAllow = (index, block) => {
 /** Anyone: block edits, doors, invented blocks and shots. */
 function handleSharedMessage(from, message, mayBuild, fromHost) {
   if (message.k === 'set' && mayBuild) {
-    applyEdits(message.e, message.b ? noteAndAllow : null);
+    const forPlayer = fromHost && Number.isSafeInteger(message.u) ? message.u : 0;
+    const uid = forPlayer || NET.others.get(from)?.uid || 0;
+    applyEdits(message.e, message.b ? noteAndAllow : null, { id: from, uid }, !!message.b);
   }
   if (message.k === 'door') {
     applyEdits(message.e, (index, block) => BLOCKS[readCell(index)]?.door && BLOCKS[block]?.door);
@@ -537,6 +561,9 @@ function handleClientRequest(from, message, role) {
   }
   if (ALCHEMY_REQUESTS.includes(message.k)) {
     handleAlchemyRequest(from, message, role);
+  }
+  if (CHEST_REQUESTS.includes(message.k)) {
+    handleChestRequest(from, message);
   }
   if (COPY_REQUESTS.includes(message.k)) {
     handleCopyRequest(from, message);

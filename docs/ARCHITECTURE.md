@@ -61,6 +61,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |
 | `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                        |
 | `npm run test:swimming`      | Climbing out of the water onto its edge                                            |
+| `npm run test:chests`        | Shared and private chests, older worlds, a host and two friends, lost messages     |
 | `npm run test:steal`         | The ice stealing between players, also with lost messages                          |
 | `npm run test:storm`         | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone           |
 | `npm run test:storm-friends` | The storm between a host and two friends, with Mimic and energy eye                |
@@ -168,6 +169,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `structures.js`      | The starter hut and the trees that terrain generation and the "build a house" command place.                                                                      |
 | `craters.js`         | Holes from explosions, and what they leave whole.                                                                                                                 |
 | `broken.js`          | What was broken lately, for the mending circle of Alchemy.                                                                                                        |
+| `chests.js`          | What is in the chests: what everybody shares, what only one player sees, and who may break a private chest.                                                       |
 | `temp-blocks.js`     | Blocks that power moves raise and that go away again.                                                                                                             |
 | `tornadoes.js`       | Moves the tornadoes of the storm power and what they carry. They never change a block.                                                                            |
 | `tall-land.js`       | Keeps what changed in the sky above the land and in the rock below it, in cubes of 16.                                                                            |
@@ -330,6 +332,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `away.js`                 | Playing in a world while its owner is away: who runs it, handing it over, and taking in what friends built. |
 | `chat.js`                 | Chat between the players of a world: which commands are messages, sending, showing and the limits.          |
+| `chest-messages.js`       | Moves things between players and chests, so that nothing is copied or lost.                                 |
 | `cloud.js`                | The line to our own server; looks like Claude's room, db and user services.                                 |
 | `removing.js`             | The owner sends somebody out for good, and lets them back in.                                               |
 | `sharing.js`              | Links, private and public worlds, at our own address.                                                       |
@@ -364,7 +367,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                   | What it does                                                                                                                                                                                                                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `challenge-screen.js`  | The screen in the PowerSchool gym where you pick a challenge.                                                                                                                                                                                                                                        |
-| `chest.js`             | Shows what is in a chest, lets the player take items out and put the held item in.                                                                                                                                                                                                                   |
+| `chest.js`             | Shows what is in a chest, and lets the player take things out and put what they hold in.                                                                                                                                                                                                             |
 | `duel-hud.js`          | The two health bars of a battle with a teacher.                                                                                                                                                                                                                                                      |
 | `finder.js`            | A box to type what you are looking for. The eye then shows where it is and how far away.                                                                                                                                                                                                             |
 | `help.js`              | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                                              |

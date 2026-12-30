@@ -180,8 +180,8 @@ function readWeapon(d) {
 }
 
 /** Loot in a message comes from another browser: check it, or return null. */
-export function readLoot({ key, n, d } = {}) {
-  if (typeof key !== 'string' || !Number.isInteger(n) || n < 1 || n > (key[0] === 'b' ? MOST_BLOCKS : 1)) {
+export function readLoot({ key, n, d } = {}, most = key?.[0] === 'b' ? MOST_BLOCKS : 1) {
+  if (typeof key !== 'string' || !Number.isInteger(n) || n < 1 || n > most) {
     return null;
   }
   const invented = /^w:x[0-9a-z]{1,12}$/.test(key) ? readWeapon(d) : null;

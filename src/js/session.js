@@ -46,6 +46,8 @@ import { editsWithoutRealms } from './world/frost-realm.js';
 import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
 import { SCHOOL_VERSION } from './world/sites.js';
 import { packMoss, unpackMoss } from './world/moss.js';
+import { packLocks, unpackLocks } from './world/chests.js';
+import { splitChests } from './core/world-parts.js';
 import { takeAlong, arriveWith } from './entities/guardians.js';
 import { forgetServants } from './entities/servants.js';
 import { clearPlants } from './player/plants.js';
@@ -88,6 +90,12 @@ function placeOf(world, dimension) {
   world.dims = world.dims || {};
   world.dims[dimension] = world.dims[dimension] || {};
   return world.dims[dimension];
+}
+
+function useChests(place) {
+  place.kept = place.kept || {};
+  G.chests = place.chests || {};
+  G.kept = place.kept;
 }
 
 /** Clear everything that belongs to the place being left. */
@@ -134,7 +142,7 @@ export function beginPlaying(world) {
   G.rain = 0;
   G.g = 1;
   G.mode = world.mode;
-  G.chests = placeOf(world, W.dimension).chests || {};
+  useChests(placeOf(world, W.dimension));
   if (!NET.client) {
     startClaims();
   }
@@ -211,6 +219,7 @@ function loadPlace(world, dimension) {
     school: world.school,
   });
   unpackMoss(place.moss);
+  unpackLocks(place.locks);
   return place;
 }
 
@@ -245,6 +254,7 @@ export function playWorld(world) {
   for (const key in world.weapons || {}) {
     WEAPONS[key] = world.weapons[key];
   }
+  splitChests(world);
   const schoolNews = world.away ? '' : chooseSchool(world);
   const dimension = DIMENSIONS[world.where] ? world.where : 'home';
   const place = loadPlace(world, dimension);
@@ -279,7 +289,7 @@ export function travelTo(dimension) {
   saveWorld();
   const place = loadPlace(G.world, dimension);
   G.world.where = dimension;
-  G.chests = place.chests || {};
+  useChests(place);
   arrive();
   populate(place);
   arriveWith(guardians, P.p);
@@ -319,7 +329,7 @@ function reloadHome(change) {
   change?.(G.world);
   const place = loadPlace(G.world, 'home');
   if (change) {
-    G.chests = place.chests || {};
+    useChests(place);
     P.p.fromArray(place.pos);
   }
   leavePlace();
@@ -385,6 +395,8 @@ export function saveWorld() {
   Object.assign(placeOf(world, W.dimension), {
     edits: editsWithoutRealms(withoutTempBlocks()),
     chests: G.chests,
+    kept: G.kept,
+    locks: packLocks(),
     moss: packMoss(),
     pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [

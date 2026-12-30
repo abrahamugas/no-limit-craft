@@ -55,8 +55,12 @@ function putOutside(mob) {
 /** Keep chests that hold something, and bring creatures and the player out of the walls. */
 function makeRoom(world) {
   const edits = new Map(world.edits || []);
-  for (const [index, items] of Object.entries(world.chests || {})) {
-    if (inSchoolArea(+index) && items?.length && !edits.has(+index)) {
+  const used = [
+    ...Object.entries(world.chests || {}).filter(([, items]) => items?.length),
+    ...Object.entries(world.kept || {}),
+  ];
+  for (const [index] of used) {
+    if (inSchoolArea(+index) && !edits.has(+index)) {
       edits.set(+index, CHEST);
     }
   }
