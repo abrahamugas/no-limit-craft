@@ -65,6 +65,7 @@ import { G, W, E, NET } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { TERRAINS } from '../data/terrains.js';
+import { onBehalfOf } from '../world/edits.js';
 import { writeBlock, isCell, readCell } from '../world/voxels.js';
 import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
@@ -525,7 +526,7 @@ function handleClientRequest(from, message, role) {
     strikeForPlayer({ id: from, uid, p, name }, message.p, +message.d || 0, message.f);
   }
   if (message.k === 'rise' && G.mode !== 'adventure' && NET.others.get(from)) {
-    raiseForFriend(message, NET.others.get(from).p);
+    raiseForFriend(message, NET.others.get(from).p, NET.others.get(from).uid);
   }
   handlePlantRequest(from, message);
   if (SNOW_REQUESTS.includes(message.k)) {
@@ -571,7 +572,7 @@ function handleClientRequest(from, message, role) {
     const speaker = { id: from, uid: sender.uid, p: sender.p, yaw: sender.yaw, role };
     const reply = isAbilityCommand(text)
       ? runAbilityCommand(text, speaker)
-      : runWorldCommand(String(message.t), text, speaker);
+      : onBehalfOf(sender.uid, () => runWorldCommand(String(message.t), text, speaker));
     netSend({ k: 'tell', to: from, t: reply ?? 'I didn\u2019t understand that. Type help for ideas.' });
   }
   // Only players who are here, so never the host.

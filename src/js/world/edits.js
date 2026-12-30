@@ -11,24 +11,45 @@
  *   maker's word: a Gloom Domain, raised blocks, builds and "undo".
  *   With `broken` the blocks were hit or blown up: everybody notes them in world/broken.js, for the mending circle.
  *   rememberForUndo() adds a record for something that is placed bit by bit (player/snow-building.js).
- * Exports: setBlocks, putBack, placeWithUndo, rememberForUndo, undoLast.
+ *   In somebody's private space (world/private-space.js) setBlocks() only changes something for those who may enter:
+ *   the local player, or on the host the friend whose command it is, see onBehalfOf().
+ * Exports: onBehalfOf, setBlocks, putBack, placeWithUndo, rememberForUndo, undoLast.
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
  */
 import { G, W } from '../core/state.js';
 import { netSend } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
-import { writeBlock, isCell, readCell } from './voxels.js';
+import { writeBlock, isCell, middleOf, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
+import { mayReach } from './private-space.js';
+import { playerId } from '../core/identity.js';
 import { isGloomroot } from '../data/blocks.js';
 import { noteBroken } from './broken.js';
 
 const BATCH = 250;
 const UNDO_LIMIT = 20;
 
+/** The lasting id of the player whose blocks these are, when it is not the local one. */
+let author = 0;
+
+/** Host: run a friend's command, so that it may change what that friend may. Returns what `work` returns. */
+export function onBehalfOf(uid, work) {
+  author = uid;
+  try {
+    return work();
+  } finally {
+    author = 0;
+  }
+}
+
+const mayChange = (index) =>
+  !isGloomroot(readCell(index)) &&
+  (!W.realms.length || !isCell(index) || mayReach(author || playerId(), middleOf(index)));
+
 export const setBlocks = (edits, liftPlayer, broken) =>
   write(
-    edits.filter(([index]) => !isGloomroot(readCell(index))),
+    edits.filter(([index]) => mayChange(index)),
     liftPlayer,
     broken,
   );
@@ -67,7 +88,7 @@ export function rememberForUndo(previous) {
 
 /** Returns how many of these blocks may be changed. */
 export function placeWithUndo(edits) {
-  edits = edits.filter(([index]) => isCell(index) && !isGloomroot(readCell(index)));
+  edits = edits.filter(([index]) => isCell(index) && mayChange(index));
   rememberForUndo(edits.map(([index]) => [index, readCell(index)]));
   setBlocks(edits, 1);
   return edits.length;

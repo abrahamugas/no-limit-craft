@@ -8,7 +8,7 @@
  *   creature (entities/moss-trap.js): breaking one piece takes the whole trap away and frees the creature.
  *   Every change is made by the host and collected in `pending`; flushMoss() sends it to friends as "moss"
  *   rows [index, block, owner, trap], where owner 0 means "this is no longer moss".
- * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, openTrap, trapOwner, newTrap, flushMoss, stepMoss,
+ * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, clearMossIn, openTrap, trapOwner, newTrap, flushMoss, stepMoss,
  *   sendMossTo, applyMossRows, packMoss, unpackMoss.
  * Careful: setBlocks() and received edits skip moss (world/edits.js, net/messages.js), which is what makes
  *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss, and only players with
@@ -18,7 +18,18 @@
 import { W, E, NET } from '../core/state.js';
 import { BLOCKS, CHEST, GLOOMROOT, GLOOMGLOW, isGloomroot } from '../data/blocks.js';
 import { netSend } from '../net/link.js';
-import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, cellOf, isCell, readCell } from './voxels.js';
+import { isIn, isSheltered } from './private-space.js';
+import {
+  voxelIndex,
+  inWorld,
+  getBlock,
+  isSolid,
+  writeBlock,
+  cellOf,
+  isCell,
+  middleOf,
+  readCell,
+} from './voxels.js';
 
 /** Moss is saved with the world, and a browser only has a few megabytes for that. */
 export const MAX_MOSS = 20000;
@@ -59,6 +70,10 @@ export function placeMoss(owner, cells, trap = 0) {
   for (const index of cells) {
     // A trap always closes, however much moss there is already.
     if (W.moss.has(index) || (!trap && W.moss.size >= MAX_MOSS)) {
+      continue;
+    }
+    if (!trap && W.realms.length && isSheltered(middleOf(index))) {
+      // Nothing of a domain grows into a private space.
       continue;
     }
     W.moss.set(index, { o: owner, b: readCell(index), t: trap });
@@ -166,6 +181,19 @@ export function clearMoss(owner) {
     }
   }
   return count;
+}
+
+/** Host: no moss stays in this private space, and nobody trapped by it. */
+export function clearMossIn(space) {
+  for (const [index, piece] of [...W.moss]) {
+    if (W.moss.has(index) && isIn(space, middleOf(index))) {
+      if (piece.t) {
+        openTrap(piece.t);
+      } else {
+        restore(index, piece.b);
+      }
+    }
+  }
 }
 
 export function flushMoss() {

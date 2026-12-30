@@ -12,7 +12,7 @@
  *   from the host:
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p, m 1 for moss }   the ice or moss of somebody's realm did something to you
- *     realms { r rows, s spaces }         the open realms and the private spaces in them, see world/frost-realm.js
+ *     realms { r rows, b spaces }         the open realms and the private spaces in them, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
  * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
@@ -151,7 +151,7 @@ export function handleSnowRequest(from, message) {
 
 export function handleSnowAnswer(message) {
   if (message.k === 'realms') {
-    applyRealmRows(message.r, message.s);
+    applyRealmRows(message.r, message.b);
   }
   if (message.to !== NET.me) {
     return;
