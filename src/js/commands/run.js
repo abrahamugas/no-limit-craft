@@ -37,6 +37,7 @@ import { findCreatureKey, normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
 import { runSpaceOrder } from './space-orders.js';
+import { runTrapOrder } from './trap-orders.js';
 import { isLocalCommand, runWorldCommand } from './world-commands.js';
 import { wordsToWrite, writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
@@ -167,6 +168,10 @@ export async function runCommand(raw, noAI) {
   }
   // Neither does your own private space, in your own domain.
   if (!noAI && G.role !== 'visitor' && runSpaceOrder(whole)) {
+    return;
+  }
+  // Before the words are split at "then", which joins the steps of a trap.
+  if (!noAI && G.role !== 'visitor' && runTrapOrder(whole)) {
     return;
   }
   // Taking back your own moss needs no permission: nobody else can do it.
