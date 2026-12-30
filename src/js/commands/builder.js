@@ -20,7 +20,7 @@
  *   Most blueprints are drawn at normal size and then enlarged for giant and up (growthOf), so that walls and
  *   doorways grow too. A build that would not fit under the sky gets as big as it can.
  *   planBuild() runs a blueprint without placing it, for the Snowcrown power (commands/snow-designs.js).
- * Exports: build, planBuild.
+ * Exports: build, planBuild, canPlan.
  * Careful: BLUEPRINTS is ordered and the first match wins, so "trap house" builds a house and
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
@@ -147,6 +147,10 @@ function draw(blueprint, context, grow) {
   ]);
   return { name, cells: resizeCells(cells, grow) };
 }
+
+/** Do these words name something that build() knows? */
+export const canPlan = (text) =>
+  BLUEPRINTS.some(([matches]) => matches(text, makeContext(text, { x: 0, y: 0, z: 0 }, 0, 1)));
 
 /** onTheSpot: at the origin, not ahead of it. Returns the message to show, or null when the text does not name anything buildable. */
 export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {

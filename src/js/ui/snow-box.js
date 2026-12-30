@@ -65,7 +65,7 @@ const TEXTS = {
 };
 
 /** matter is 'snow', 'plants' or 'alchemy'. */
-export function openSnowBox(matter = 'snow') {
+export function openSnowBox(matter = 'snow', typed = '') {
   const { title, ask, letters, ideas, more = '' } = TEXTS[matter];
   const input = el('input', {
     id: 'snow',
@@ -76,8 +76,8 @@ export function openSnowBox(matter = 'snow') {
     style: 'flex:1 1 260px',
   });
   const waiting = waitingDesign(matter);
-  input.value = waiting?.words || '';
-  const size = sizePicker(input, 'How big?', waiting?.scale);
+  input.value = typed || waiting?.words || '';
+  const size = sizePicker(input, 'How big?', waiting?.scale, (words) => openSnowBox(matter, words));
   const choose = (text) => {
     if (text.trim()) {
       closeModal();

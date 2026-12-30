@@ -40,7 +40,14 @@ import { isContractCommand, runContractCommand } from '../player/contracts.js';
 import { isMineCommand, runMineCommand } from '../player/mining-size.js';
 import { isSelectCommand, runSelectCommand } from '../player/selecting.js';
 import { isDemonCommand, runDemonCommand } from '../player/demon.js';
-import { isClearAlchemy, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
+import {
+  isClearAlchemy,
+  isClearBuild,
+  isClearPlants,
+  isMeltSnow,
+  meltSnow,
+  planTyped,
+} from '../player/snow-building.js';
 import { isFreeCommand, runFreeCommand } from '../player/golden.js';
 import {
   isClearMoss,
@@ -186,6 +193,10 @@ export async function runCommand(raw, noAI) {
     say(meltSnow('alchemy'));
     return;
   }
+  if (isClearBuild(whole) && G.role !== 'visitor') {
+    say(meltSnow('plain'));
+    return;
+  }
   if (isFreeCommand(whole)) {
     const answer = runFreeCommand(whole);
     if (answer) {
@@ -238,6 +249,9 @@ export async function runCommand(raw, noAI) {
     }
     if (!message) {
       message = runPlayerCommand(part, text);
+    }
+    if (!message && !noAI && planTyped(text)) {
+      continue;
     }
     if (!message) {
       if (NET.client) {
