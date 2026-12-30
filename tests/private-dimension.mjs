@@ -240,4 +240,46 @@ check(
 await say('go home', 10);
 check('and back', (await state('W.dimension')) === 'home' && /gold/i.test(await block(4226, 18, 258)));
 check('once each', (await state(`E.mobs.filter((m) => m.p.x > ${POCKET_X}).length`)) === 6);
+
+// ---- a friend and the owner both opened a first dimension while the other was away ----
+const merged = await page.evaluate(async () => {
+  const { takeIn } = await import('/js/core/world-parts.js');
+  const cell = 2 ** 40 + 5;
+  const step = 256 * 256 * 512;
+  const start = () => ({ edits: [[7, 3]], dims: {} });
+  const withOne = (uid, block, x) => ({
+    ...start(),
+    dims: {
+      private: {
+        pockets: [[0, uid, 0, 'P' + uid, 9, 0.3, 0, 1]],
+        edits: [[cell, block]],
+        chests: { [cell + 1]: [['b:3', block]] },
+        mobs: [['cow', x, 20, 200, 1]],
+      },
+    },
+  });
+  const mine = withOne(11, 3, 4200);
+  takeIn(mine, start(), withOne(22, 4, 4201));
+  const again = JSON.parse(JSON.stringify(mine));
+  takeIn(again, JSON.parse(JSON.stringify(mine)), JSON.parse(JSON.stringify(mine)));
+  const { pockets, edits, chests, mobs } = mine.dims.private;
+  return {
+    owners: pockets.map((row) => [row[0], row[1]]).join(' '),
+    edits: edits.map(([index, block]) => [(index - cell) / step, block]).join(' '),
+    chests: Object.keys(chests)
+      .map((index) => (index - cell - 1) / step)
+      .join(' '),
+    cow: mobs[0][1],
+    same: JSON.stringify(again.dims.private.pockets.sort()) === JSON.stringify([...pockets].sort()),
+  };
+});
+check(
+  'both are kept, each with a place of its own',
+  merged.owners === '1,22 0,11' &&
+    merged.edits === '1,4 0,3' &&
+    merged.chests === '1 0' &&
+    merged.cow === 4585 &&
+    merged.same,
+  merged,
+);
 await finish();

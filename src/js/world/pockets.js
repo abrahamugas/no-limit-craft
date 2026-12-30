@@ -184,7 +184,9 @@ export function withPockets(place, pockets) {
   };
 }
 
-/** The saved private dimensions with number `from` moved to the free number `to`. */
+const rowsOf = (list) => (Array.isArray(list) ? list.filter(Array.isArray) : []);
+
+/** The saved private dimensions with number `from` moved to the free number `to`. They may come from another browser. */
 export function movePocket(place, from, to) {
   const size = POCKET_SIDE ** 2 * POCKET_TOP;
   const numberOf = (index) => Math.floor((index - FIRST_POCKET_CELL) / size);
@@ -194,16 +196,16 @@ export function movePocket(place, from, to) {
   const isThere = (x) => Math.floor((x - POCKET_X) / POCKET_STEP) === from;
   return {
     ...place,
-    pockets: place.pockets.map((row) => (row[0] === from ? [to, ...row.slice(1)] : row)),
-    edits: (place.edits || []).map(([index, block]) => [moved(index), block]),
+    pockets: rowsOf(place.pockets).map((row) => (row[0] === from ? [to, ...row.slice(1)] : row)),
+    edits: rowsOf(place.edits).map(([index, block]) => [moved(index), block]),
     chests: movedKeys(place.chests),
     kept: movedKeys(place.kept),
     locks: movedKeys(place.locks),
     moss: {
       o: place.moss?.o || [],
-      c: (place.moss?.c || []).map(([index, ...rest]) => [moved(index), ...rest]),
+      c: rowsOf(place.moss?.c).map(([index, ...rest]) => [moved(index), ...rest]),
     },
-    mobs: place.mobs?.map(([key, x, ...rest]) => [
+    mobs: rowsOf(place.mobs).map(([key, x, ...rest]) => [
       key,
       isThere(x) ? x + (to - from) * POCKET_STEP : x,
       ...rest,
