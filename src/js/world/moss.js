@@ -9,7 +9,7 @@
  *   Every change is made by the host and collected in `pending`; flushMoss() sends it to friends as "moss"
  *   rows [index, block, owner, trap], where owner 0 means "this is no longer moss".
  * Exports: MAX_MOSS, mayGrowInto, growPatch, placeMoss, breakMoss, clearMoss, clearMossIn, openTrap, trapOwner, newTrap, flushMoss, stepMoss,
- *   sendMossTo, applyMossRows, packMoss, unpackMoss.
+ *   sendMossTo, sendTrapTo, applyMossRows, packMoss, unpackMoss.
  * Careful: setBlocks() and received edits skip moss (world/edits.js, net/messages.js), which is what makes
  *   it unbreakable. Plain Gloomroot from the land or the Items screen is not in W.moss, and only players with
  *   the power can break it (player/tools.js). It stays when the moss over it is broken.
@@ -222,13 +222,22 @@ export function stepMoss(dt) {
   }
 }
 
-/** Host: a newcomer needs all of it. */
-export function sendMossTo(peerId) {
-  const rows = [...W.moss].map(([index, piece]) => [index, readCell(index), piece.o, piece.t]);
+function sendPieces(peerId, pieces) {
+  const rows = pieces.map(([index, piece]) => [index, readCell(index), piece.o, piece.t]);
   for (let start = 0; start < rows.length; start += ROWS_PER_MESSAGE) {
     netSend({ k: 'moss', to: peerId, e: rows.slice(start, start + ROWS_PER_MESSAGE) });
   }
 }
+
+/** Host: a newcomer needs all of it. */
+export const sendMossTo = (peerId) => sendPieces(peerId, [...W.moss]);
+
+/** Host: only one trap, for whoever is in it. */
+export const sendTrapTo = (peerId, trap) =>
+  sendPieces(
+    peerId,
+    [...W.moss].filter(([, piece]) => piece.t === trap),
+  );
 
 /** Client: apply rows from the host. */
 export function applyMossRows(rows) {

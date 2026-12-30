@@ -13,7 +13,7 @@
 
 **Moss.** Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
-**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it.
+**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. It also gets easier when a player runs. Plants, water and glass don't hide a player, walls do, and a player comes before any creature in between. The cage closes at once where you see them, also when their internet is slow; if their game misses the news, it is told again every 2 seconds. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it.
 
 **Servants.** Whoever is held by your moss for 10 seconds, in a trap from C or in your Gloom Domain, is corrupted: moss creeps over them and then they serve you.
 
