@@ -19,6 +19,7 @@ import { playerId } from '../core/identity.js';
 import { isOwnAddress, useService } from '../core/service.js';
 import { store, persist } from '../core/storage.js';
 import { TERRAINS } from '../data/terrains.js';
+import { isLoggedIn } from '../net/account.js';
 
 const FILE_MARK = 'no-limit-craft world';
 const VERSION = 1;
@@ -149,7 +150,8 @@ export function openWorldFile(onDone) {
         return;
       }
       store.worlds.unshift(world);
-      if (persist()) {
+      // Somebody who is logged in gets it saved in the account, even when the browser is full.
+      if (persist() || isLoggedIn()) {
         onDone(`${world.name} is here now.`, true);
       } else {
         store.worlds.shift();

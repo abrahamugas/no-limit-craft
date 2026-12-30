@@ -73,6 +73,7 @@ import { lockPointer } from './player/input.js';
 import { friendsAreHere, otherPlayers } from './net/link.js';
 import { leaveWorld, welcomeGuests } from './net/connection.js';
 import { endRun } from './net/away.js';
+import { isLoggedIn } from './net/account.js';
 import { noteChange } from './net/own-worlds.js';
 import { sendWorldTo } from './net/messages.js';
 import { say } from './ui/log.js';
@@ -451,7 +452,11 @@ export function saveWorld() {
   }
   if (!persist() && !G.warned) {
     G.warned = 1;
-    say('This browser couldn\u2019t save your world. It will be gone when you close the page.');
+    say(
+      isLoggedIn()
+        ? 'This browser has no room for this world, so it is only saved in your account. Stay online while you play.'
+        : 'This browser couldn\u2019t save your world. It will be gone when you close the page.',
+    );
   }
 }
 
