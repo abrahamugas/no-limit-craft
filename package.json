@@ -24,6 +24,7 @@
     "test:private-space": "node tests/private-space.mjs && node tests/private-space-friends.mjs",
     "test:gear": "node tests/gear-moves.mjs && node tests/gear-moves-friends.mjs",
     "test:natives": "node tests/natives.mjs && node tests/natives-friends.mjs",
+    "test:portals": "node tests/portal-finder.mjs",
     "test:private-dimension": "node tests/private-dimension.mjs && node tests/private-dimension-friends.mjs && node tests/private-land.mjs",
     "test:immune": "node tests/immunity-friends.mjs",
     "test:domain-body": "node tests/domain-body.mjs && node tests/domain-body-friends.mjs",

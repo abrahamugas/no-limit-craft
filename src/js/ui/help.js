@@ -78,6 +78,7 @@ const KEYS =
   'Voice, next to the chat box: talk to everybody here who turned it on too    U: mute yourself\n' +
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
+  'With the energy eye: press I and type "gloomroot portal", "ice portal" or "plant portal" to find the portal of that dimension from far away\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
   'In your own dimension: right click a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
@@ -92,6 +93,7 @@ const TOUCH =
   'Fly: start or stop flying    Down: while flying    View: see yourself\n' +
   'The three buttons above Use, Hit and Jump: power moves    The round one on top: your ultimate, from level 10\n' +
   'Chat, then Voice: talk to everybody here who turned it on too\n' +
+  'With the energy eye: tap Find and type "gloomroot portal", "ice portal" or "plant portal" to find the portal of that dimension from far away\n' +
   'Tap the name of your power at the top left for the next one\n' +
   'Crafting: put down one piece of wood and tap Use on it for a crafting table. Hold Run and tap Use to put a block against the wood instead\n' +
   'In your own dimension: tap Use on a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +

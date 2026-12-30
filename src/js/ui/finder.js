@@ -10,11 +10,22 @@ import { el } from '../core/utils.js';
 import { P, S } from '../core/state.js';
 import { hasPower } from '../player/abilities.js';
 import { findTarget } from '../player/eye.js';
+import { whyNoPortal } from '../player/portal-finder.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton } from './modal.js';
 import { openInventory } from './inventory-screen.js';
 
-const IDEAS = ['nearest chest', 'PowerSchool', 'pink castle', 'camp', 'zombie', 'gold'];
+const IDEAS = [
+  'gloomroot portal',
+  'ice portal',
+  'plant portal',
+  'nearest chest',
+  'PowerSchool',
+  'pink castle',
+  'camp',
+  'zombie',
+  'gold',
+];
 
 const DIRECTIONS = ['ahead', 'ahead on your left', 'to your left', 'behind on your left', 'behind you'];
 const RIGHT_SIDE = { 1: 'ahead on your right', 2: 'to your right', 3: 'behind on your right' };
@@ -26,12 +37,13 @@ function directionOf(position) {
   return turn < 0 && RIGHT_SIDE[step] ? RIGHT_SIDE[step] : DIRECTIONS[step];
 }
 
+/** Point the marker at what this asks for, and say how far it is. */
 function look(wish) {
   closeModal();
   const target = findTarget(wish);
   S.target = target;
   if (!target) {
-    say(`The eye can\u2019t see \u201c${wish}\u201d in this world.`);
+    say(whyNoPortal(wish.toLowerCase()) || `The eye can\u2019t see \u201c${wish}\u201d in this world.`);
     return;
   }
   const distance = Math.round(target.p.distanceTo(P.p));
