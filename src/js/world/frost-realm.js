@@ -9,19 +9,22 @@
  *   Every change of the list is sent to friends as "realms" { r: rows }. The host deals with creatures in
  *   stepRealms(); every player's own game deals with that player (player/snowcrown.js); entities/realm-look.js
  *   draws the dome.
+ *   A few steps from the middle stands a portal, realm.door (world/portal-ring.js), to the private dimension of its
+ *   maker (player/pockets.js). Friends get the doors as "s" { [id, x, y, z, 1 when you walk through it along z] }.
  *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
  *   uses or breaks the glowing heart in the castle. The Gloom Domain has no heart and no end: only its maker can
  *   close it, or leave the world.
  * Exports: REALM_KINDS, REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms, clearBlocksIn,
  *   holdsSomebody, sendRealms, applyRealmRows, editsWithoutRealms.
- * Careful: the castle only fills empty cells and every one of them is put back at the end. It is never saved:
+ * Careful: the castle only fills empty cells, but its portal also takes the place of plain ground. Every cell is put back at the end. It is never saved:
  *   saveWorld() asks editsWithoutRealms(), so a world that is closed in between comes back without it.
  */
 import { WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
-import { G, W, E, NET } from '../core/state.js';
+import { G, W, E, NET, pocketAt } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import {
+  BLOCKS,
   REALMICE,
   DEEPICE,
   REALMHEART,
@@ -40,8 +43,9 @@ import { gloomCells } from './gloom-plan.js';
 import { removeCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { rot } from '../entities/servants.js';
-import { voxelIndex, inWorld, isSolid, cellOf, middleOf, readCell } from './voxels.js';
+import { voxelIndex, inWorld, isSolid, cellOf, getBlock, middleOf, readCell } from './voxels.js';
 import { clearMossIn } from './moss.js';
+import { openingCells, ringCells } from './portal-ring.js';
 import { putBack } from './edits.js';
 import { isIn, isSheltered, readSpaceRow, spaceRowOf } from './private-space.js';
 
@@ -57,6 +61,9 @@ const CASTLE_REACH = 24;
 const WALL = 13;
 /** How far the pavilion with the heart is from the middle. */
 const PAVILION = 7;
+/** How far the portal is from the middle, and how far up or down it looks for the ground. */
+const PORTAL_AWAY = 8;
+const PORTAL_CLIMB = 10;
 /** Share of a creature's full health that it loses per second. */
 const CREATURE_DRAIN = 0.025;
 const GROW_STEPS = 32;
@@ -205,10 +212,20 @@ export const sendRealms = (to) =>
     ...(to ? { to } : {}),
     r: W.realms.map(rowOf),
     b: W.realms.filter(({ space }) => space).map(spaceRowOf),
+    s: W.realms.map(({ id, door }) => [id, door.x, door.y, door.z, door.axis === 'z' ? 1 : 0]),
   });
 
-/** Client: the host's list, and that of the private spaces in them. */
-export function applyRealmRows(rows, spaces) {
+/** The portal of the realm with this id, or null. */
+function readDoor(rows, realmId) {
+  const row = Array.isArray(rows) && rows.find((one) => Array.isArray(one) && one[0] === realmId);
+  if (!row || row.length !== 5 || !row.every(Number.isInteger)) {
+    return null;
+  }
+  return { x: row[1], y: row[2], z: row[3], axis: row[4] ? 'z' : 'x' };
+}
+
+/** Client: the host's list, that of the private spaces in them, and that of their portals. */
+export function applyRealmRows(rows, spaces, doors) {
   if (!Array.isArray(rows)) {
     return;
   }
@@ -225,6 +242,7 @@ export function applyRealmRows(rows, spaces) {
         r: clamp(r, 1, radiusOf(kind)),
         left: clamp(left, 0, secondsOf(kind)),
         space: readSpaceRow(spaces, id),
+        door: readDoor(doors, id),
       };
     });
 }
@@ -242,8 +260,33 @@ export function holdsSomebody(x, y, z, bodies) {
   );
 }
 
+/** Where the portal stands: at the side its maker looks at, but never where the heart is. */
+function doorNear(p, yaw) {
+  const [lookX, lookZ] = [Math.sin(yaw || 0), Math.cos(yaw || 0)];
+  const isBehind = lookZ < 0 && -lookZ > Math.abs(lookX);
+  const [dx, dz] = isBehind ? [0, -PORTAL_AWAY] : [lookX < 0 ? -PORTAL_AWAY : PORTAL_AWAY, 0];
+  const [x, z] = [Math.floor(p.x) + dx, Math.floor(p.z) + dz];
+  let y = p.y;
+  while (isSolid(x, y, z) && y < p.y + PORTAL_CLIMB) {
+    y++;
+  }
+  while (!isSolid(x, y - 1, z) && y > p.y - PORTAL_CLIMB) {
+    y--;
+  }
+  return { x, y: isSolid(x, y - 1, z) ? y : p.y, z, axis: dx ? 'x' : 'z' };
+}
+
+/** The portal may replace this: not what somebody would miss, even for a while. */
+function isPlain(x, y, z) {
+  const block = BLOCKS[getBlock(x, y, z)];
+  return !block?.act && !block?.door && !W.moss.has(voxelIndex(x, y, z));
+}
+
 function openRealm(who, kind) {
   const { n, cells, foot, key, sealed, heart: heartBlock } = REALM_KINDS[kind];
+  if (pocketAt(who.p)) {
+    return `A ${n} can\u2019t be opened in a private dimension. There you rule everything already.`;
+  }
   const p = new THREE.Vector3(
     Math.floor(who.p.x) + 0.5,
     Math.floor(who.p.y + 0.1),
@@ -277,6 +320,19 @@ function openRealm(who, kind) {
   if (heartBlock && inWorld(heartX, heartY, heartZ) && !isSolid(heartX, heartY, heartZ)) {
     wanted.set(heart, heartBlock);
   }
+  const door = doorNear(p, who.yaw);
+  const portal = new Set();
+  for (const [x, y, z, block] of [...ringCells(kind, door), ...openingCells(door)]) {
+    if (!inWorld(x, y, z) || y <= WORLD_BOTTOM || !isPlain(x, y, z)) {
+      continue;
+    }
+    const index = voxelIndex(x, y, z);
+    portal.add(index);
+    wanted.delete(index);
+    if (block ? !holdsSomebody(x, y, z, bodies) : isSolid(x, y, z)) {
+      wanted.set(index, block);
+    }
+  }
   const before = new Map();
   for (const [index, block] of wanted) {
     before.set(index, { was: readCell(index), edit: W.edits.get(index), block });
@@ -295,6 +351,8 @@ function openRealm(who, kind) {
     timer: 0,
     heart,
     space: null,
+    door,
+    portal,
   });
   sendRealms();
   if (sealed) {
@@ -305,7 +363,10 @@ function openRealm(who, kind) {
 
 /** Host: take the blocks of the domain, grown or still to grow, and all moss out of what becomes its private space. */
 export function clearBlocksIn(realm, space) {
-  const inside = [...realm.before].filter(([index]) => isIn(space, middleOf(index)));
+  // The portal stays, because it leads to its maker's own dimension.
+  const inside = [...realm.before].filter(
+    ([index]) => !realm.portal.has(index) && isIn(space, middleOf(index)),
+  );
   const waiting = new Set(realm.queue.map(([index]) => index));
   const cleared = inside.filter(([index, { block }]) => !waiting.has(index) && readCell(index) === block);
   putBack(cleared.map(([index, { was }]) => [index, was]));

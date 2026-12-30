@@ -8,12 +8,22 @@
  *   and dimensions (world/sites.js says where, world/landmarks/ says what).
  *   generatePiece() does the same for 16 x 16 columns of the land around the middle, when somebody comes near.
  *   It draws trees from just outside the piece too, so that crowns are whole, and landmarks from a "stamp".
+ *   Private dimensions have their own land (world/pocket-land.js).
  *   deepBlock() gives any cell below the land by itself (world/tall-land.js).
  * Exports: generate, generatePiece, deepBlock.
  * Careful: generation must give the same result for the same seed and terrain every time, because a
  *   saved world stores only its edits on top of it. Do not use Math.random here; use world/noise.js.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, LAND_FROM, LAND_TO, CHUNK_SIZE, SEA_LEVEL } from '../core/constants.js';
+import {
+  WORLD_X,
+  WORLD_Y,
+  WORLD_Z,
+  LAND_FROM,
+  LAND_TO,
+  CHUNK_SIZE,
+  SEA_LEVEL,
+  POCKET_X,
+} from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { W } from '../core/state.js';
 import { DIMENSIONS } from '../data/dimensions.js';
@@ -41,6 +51,7 @@ import {
 } from '../data/blocks.js';
 import { voxelIndex, inMiddle, getBlock } from './voxels.js';
 import { hash2, fractalNoise } from './noise.js';
+import { generatePocketPiece } from './pocket-land.js';
 import { buildHut, buildTree } from './structures.js';
 import { farSiteNear, schoolSite, shapeGround, siteEdge } from './sites.js';
 import { lib } from './landmarks/shapes.js';
@@ -334,6 +345,10 @@ function stampOf(site) {
 }
 /** Fill `data` with the 16 x 16 columns from (x0, z0). See world/far-land.js. */
 export function generatePiece(x0, z0, data) {
+  if (x0 >= POCKET_X) {
+    generatePocketPiece(x0, z0, data);
+    return;
+  }
   const board = drawingBoard(x0 - MARGIN, z0 - MARGIN, CHUNK_SIZE + 2 * MARGIN);
   const land = {
     ...board,

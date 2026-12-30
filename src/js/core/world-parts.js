@@ -3,7 +3,8 @@
  *
  * What: takes out of a saved world what friends need to play it without its owner, and puts back what they
  *   changed. The owner's own things (inventory, position, powers, rank, game mode) never leave their browser.
- * How: a world record has a "place" for home (the record itself) and one for each other dimension (in dims).
+ * How: a world record has a "place" for home (the record itself) and one for each other dimension (in dims), and one
+ *   for all private dimensions together (dims[PRIVATE], world/pockets.js).
  *   sharedPart() copies the fields below. takeIn() merges three versions: `base`, which the owner last
  *   saved online, `mine`, the owner's record now, and `theirs`, what friends made of `base`. Blocks and
  *   chests come from friends, except those the owner changed since `base`: these stay the owner's.
@@ -16,12 +17,14 @@
 import { DIMENSIONS } from '../data/dimensions.js';
 import { CREATURES } from '../data/creatures.js';
 import { DEMON_SECONDS } from '../data/effects.js';
+import { cleanPockets, packPockets, movePocket } from '../world/pockets.js';
+import { MOST_POCKETS, PRIVATE } from './constants.js';
 
 const WORLD_FIELDS = [
   ...['name', 'terrain', 'mode', 'seed', 'size', 'school', 'schoolHoles', 'custom', 'weapons', 'time'],
   ...['where', 'claims', 'revoked', 'gloom', 'demons', 'ranked', 'castles', 'split'],
 ];
-const PLACE_FIELDS = ['edits', 'chests', 'kept', 'locks', 'moss', 'mobs'];
+const PLACE_FIELDS = ['edits', 'chests', 'kept', 'locks', 'moss', 'mobs', 'pockets'];
 
 const pickFields = (from, fields) =>
   Object.fromEntries(fields.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
@@ -32,7 +35,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Every dimension with something in it: [[key, place]]. */
 const placesOf = (world) => [
   ['home', world],
-  ...Object.entries(world.dims || {}).filter(([key]) => key !== 'home' && Object.hasOwn(DIMENSIONS, key)),
+  ...Object.entries(world.dims || {}).filter(
+    ([key]) => key === PRIVATE || (key !== 'home' && Object.hasOwn(DIMENSIONS, key)),
+  ),
 ];
 
 function placeIn(world, key) {
@@ -196,13 +201,38 @@ function mergeMaps(base, mine, theirs) {
   return merged;
 }
 
+const pocketRows = (place) => new Map(packPockets(cleanPockets(place?.pockets)).map((row) => [row[0], row]));
+
+/** A friend and the owner may both have opened a new private dimension under the same number. Theirs gets another one. */
+function makeRoom(mine, theirs) {
+  const taken = pocketRows(mine);
+  const others = pocketRows(theirs);
+  const isSame = (a, b) => a[1] === b[1] && a[2] === b[2];
+  let place = theirs;
+  for (const [number, row] of others) {
+    if (!taken.has(number) || isSame(taken.get(number), row)) {
+      continue;
+    }
+    const own = [...taken.values()].find((candidate) => isSame(candidate, row));
+    let to = own ? own[0] : 0;
+    while (!own && (taken.has(to) || others.has(to))) {
+      to++;
+    }
+    if (to < MOST_POCKETS) {
+      place = movePocket(place, number, to);
+    }
+  }
+  return place;
+}
+
 /** Change `mine`, the owner's world record, into one with everything that friends did to `base`. */
 export function takeIn(mine, base, theirs) {
   [mine, base, theirs].forEach(splitChests);
   const editsOf = (place) => new Map(list(place?.edits));
   const chestsOf = (place) => new Map(Object.entries(place?.chests || {}));
-  for (const [key, theirPlace] of placesOf(theirs)) {
+  for (const [key, sentPlace] of placesOf(theirs)) {
     const place = placeIn(mine, key);
+    const theirPlace = key === PRIVATE ? makeRoom(place, sentPlace) : sentPlace;
     const basePlace = key === 'home' ? base : base.dims?.[key];
     const clean = cleanPlace(theirPlace);
     place.edits = [...mergeMaps(editsOf(basePlace), editsOf(place), editsOf(clean))];
@@ -213,6 +243,11 @@ export function takeIn(mine, base, theirs) {
     place.locks = Object.fromEntries(
       mergeMaps(lockRows(basePlace?.locks), lockRows(place.locks), lockRows(theirPlace.locks)),
     );
+    if (key === PRIVATE) {
+      place.pockets = [
+        ...mergeMaps(pocketRows(basePlace), pocketRows(place), pocketRows(theirPlace)).values(),
+      ];
+    }
     place.moss = clean.moss;
     place.mobs = clean.mobs || place.mobs;
   }

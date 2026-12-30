@@ -8,10 +8,11 @@
  *     around it      the same kind of number for the whole land, counted on from the end of the middle
  *     below and above it   (world/tall-land.js) again for the whole width, counted on from there: first the deep
  *                    from WORLD_BOTTOM up, then the sky from WORLD_Y up
+ *     private dimensions   from FIRST_POCKET_CELL up, the same in every dimension (world/pockets.js)
  *   So everything saved before the world grew still means the same cell. writeBlock() is the only place that
  *   changes a cell after generation: it also records the edit for saving, marks chunk meshes dirty and tracks
  *   timer blocks.
- * Exports: voxelIndex, cellOf, middleOf, isCell, inWorld, inMiddle, onLand, heightsNear, getBlock, readCell, isSolid, topY,
+ * Exports: voxelIndex, cellOf, middleOf, isCell, inWorld, inMiddle, onLand, keepInside, heightsNear, getBlock, readCell, isSolid, topY,
  *   groundY, isTimerBlock, writeBlock, dirtyChunks, dirtySections, markDirty, markAllDirty.
  * Careful: the index is part of the save format and the network protocol. Get positions back with cellOf(), never
  *   by hand, and read with getBlock() or readCell(), never from W.vox. isSolid() treats
@@ -27,17 +28,28 @@ import {
   LAND_FROM,
   LAND_TO,
   CHUNK_SIZE,
+  POCKET_X,
+  POCKET_Z,
+  POCKET_SIDE,
+  POCKET_STEP,
+  POCKET_TOP,
+  MOST_POCKETS,
+  FIRST_POCKET_CELL,
 } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
-import { W } from '../core/state.js';
+import { W, pocketAt } from '../core/state.js';
 import { BLOCKS, LEAF, LOG } from '../data/blocks.js';
 import { farBlock, setFarBlock } from './far-land.js';
 import { openDeep, sectionsAt, setTallBlock, tallBlock } from './tall-land.js';
 
 export const inMiddle = (x, z) => x >= 0 && z >= 0 && x < WORLD_X && z < WORLD_Z;
 
+/** Is this a cell of a private dimension that somebody has opened? There is nothing below 0 in one. */
+const inPocket = (x, y, z) => x >= POCKET_X && y >= 0 && y < POCKET_TOP && !!pocketAt({ x, z });
+
 export const inWorld = (x, y, z) =>
-  x >= LAND_FROM && y >= WORLD_BOTTOM && z >= LAND_FROM && x < LAND_TO && y < WORLD_TOP && z < LAND_TO;
+  (x >= LAND_FROM && y >= WORLD_BOTTOM && z >= LAND_FROM && x < LAND_TO && y < WORLD_TOP && z < LAND_TO) ||
+  inPocket(x, y, z);
 
 /** Is this height in the land, not in the deep below or the sky above it? */
 const inLand = (y) => y >= 0 && y < WORLD_Y;
@@ -49,6 +61,11 @@ const landCells = () => (WORLD_X * WORLD_Z + (LAND_TO - LAND_FROM) ** 2) * WORLD
 export function voxelIndex(x, y, z) {
   if (!inWorld(x, y, z)) {
     return -1;
+  }
+  if (x >= POCKET_X) {
+    const number = Math.floor((x - POCKET_X) / POCKET_STEP);
+    const across = x - POCKET_X - number * POCKET_STEP + (z - POCKET_Z) * POCKET_SIDE;
+    return FIRST_POCKET_CELL + across + (y + number * POCKET_TOP) * POCKET_SIDE ** 2;
   }
   const layer = WORLD_X * WORLD_Z;
   const side = LAND_TO - LAND_FROM;
@@ -64,6 +81,15 @@ export function voxelIndex(x, y, z) {
 
 /** [x, y, z] of a cell's number. */
 export function cellOf(index) {
+  if (index >= FIRST_POCKET_CELL) {
+    const place = index - FIRST_POCKET_CELL;
+    const level = Math.floor(place / POCKET_SIDE ** 2);
+    return [
+      POCKET_X + Math.floor(level / POCKET_TOP) * POCKET_STEP + (place % POCKET_SIDE),
+      level % POCKET_TOP,
+      POCKET_Z + (Math.floor(place / POCKET_SIDE) % POCKET_SIDE),
+    ];
+  }
   const inside = index - WORLD_X * WORLD_Z * WORLD_Y;
   if (inside < 0) {
     return [index % WORLD_X, Math.floor(index / (WORLD_X * WORLD_Z)), Math.floor(index / WORLD_X) % WORLD_Z];
@@ -100,11 +126,35 @@ export function isCell(index) {
     return true;
   }
   const [x, y, z] = cellOf(index);
-  return inWorld(x, y, z) && !(inLand(y) && inMiddle(x, z));
+  // A number that is too big for the land must not become a cell of a private dimension.
+  return inWorld(x, y, z) && x >= POCKET_X === index >= FIRST_POCKET_CELL && !(inLand(y) && inMiddle(x, z));
 }
 
-/** Move a coordinate, x or z, onto the land, at least `margin` columns from its edge. */
-export const onLand = (value, margin = 0) => clamp(value, LAND_FROM + margin, LAND_TO - 1 - margin);
+/** Where the private dimension begins that this x is in, or just outside of. */
+const pocketStart = (x) =>
+  POCKET_X +
+  clamp(Math.floor((x - POCKET_X + (POCKET_STEP - POCKET_SIDE) / 2) / POCKET_STEP), 0, MOST_POCKETS - 1) *
+    POCKET_STEP;
+const isBeside = (x) => x > (LAND_TO + POCKET_X) / 2;
+
+/**
+ * Move a coordinate, x or z, onto the land, at least `margin` columns from its edge. An x in a private dimension stays in
+ * it. Their z are all on the land too.
+ */
+export function onLand(value, margin = 0) {
+  const from = isBeside(value) ? pocketStart(value) : LAND_FROM;
+  const to = isBeside(value) ? from + POCKET_SIDE : LAND_TO;
+  return clamp(value, from + margin, to - 1 - margin);
+}
+
+/** Keep a position between the sides of the land, or of the private dimension that it is in. */
+export function keepInside(position, margin) {
+  const beside = isBeside(position.x);
+  const x0 = beside ? pocketStart(position.x) : LAND_FROM;
+  const [z0, side] = beside ? [POCKET_Z, POCKET_SIDE] : [LAND_FROM, LAND_TO - LAND_FROM];
+  position.x = clamp(position.x, x0 + margin, x0 + side - margin);
+  position.z = clamp(position.z, z0 + margin, z0 + side - margin);
+}
 
 /** [lowest, highest] height to search when somebody looks around at height y: all of the land, or `reach` up and down. */
 export const heightsNear = (y, reach) =>
@@ -119,7 +169,8 @@ export function getBlock(x, y, z) {
   if (x >= 0 && z >= 0 && x < WORLD_X && z < WORLD_Z) {
     return W.vox[x + z * WORLD_X + y * WORLD_X * WORLD_Z];
   }
-  return x >= LAND_FROM && z >= LAND_FROM && x < LAND_TO && z < LAND_TO ? farBlock(x, y, z) : 0;
+  const isLand = x >= LAND_FROM && z >= LAND_FROM && x < LAND_TO && z < LAND_TO;
+  return isLand || inPocket(x, y, z) ? farBlock(x, y, z) : 0;
 }
 
 /** The block in a cell, by number. 0 when there is no such cell. */
@@ -131,7 +182,7 @@ export function readCell(index) {
 }
 
 export function isSolid(x, y, z) {
-  if (x < LAND_FROM || z < LAND_FROM || x >= LAND_TO || z >= LAND_TO) {
+  if ((x < LAND_FROM || z < LAND_FROM || x >= LAND_TO || z >= LAND_TO) && !pocketAt({ x, z })) {
     return true;
   }
   const block = getBlock(x, y, z);
@@ -190,8 +241,7 @@ export function markDirty(x, y, z) {
     [chunkX, Math.floor((z + 1) / CHUNK_SIZE)],
   ];
   for (const [cx, cz] of candidates) {
-    const [from, to] = [LAND_FROM / CHUNK_SIZE, LAND_TO / CHUNK_SIZE];
-    if (cx >= from && cz >= from && cx < to && cz < to) {
+    if (inWorld(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE)) {
       for (const level of levels) {
         if (level === 'land') {
           dirtyChunks.add(cx + ',' + cz);

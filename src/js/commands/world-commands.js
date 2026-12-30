@@ -6,18 +6,21 @@
  * How: runWorldCommand() tries each rule in order and returns the message for the first that matches,
  *   or null when nothing did. It always runs on the host: for a friend's command the host receives
  *   the text and calls this with that friend as `speaker`.
- * Exports: runWorldCommand.
+ *   In a private dimension (world/pockets.js) the time, the weather and gravity are its own.
+ * Exports: runWorldCommand, isLocalCommand.
  * Careful: the caller has already checked that the speaker may use commands. Spawning has no limit;
  *   a headmaster transforms a wider area of blocks than everyone else.
  *   Only a headmaster or the world's creator may change whether the Tickler is invincible.
  */
-import { G, E, W, saveSettings } from '../core/state.js';
+import { G, E, W, pocketAt, saveSettings } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { syncEnvironment } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock, heightsNear, topY } from '../world/voxels.js';
 import { placeWithUndo, undoLast } from '../world/edits.js';
 import { DIMENSIONS, findDimension } from '../data/dimensions.js';
+import { sendPockets } from '../world/pockets.js';
 import { travelTo } from '../session.js';
+import { isAbilityCommand } from './ability-commands.js';
 import { findCreatureKey, selectCreatures, findBlock } from './parse.js';
 import { wantsSpawn, spawnCreatures, cageCreatures, commandCreatures } from './creature-commands.js';
 import { stopSpawning } from '../entities/spawn-queue.js';
@@ -56,40 +59,46 @@ function ticklerSettings(text, speaker, isHeadmaster) {
   return null;
 }
 
-/** Time of day, weather and gravity. Returns a message or null. */
-function environmentCommand(text) {
+/** [field, value, answer] for a sentence about the time of day, the weather or gravity, or null. */
+function wantedSurroundings(text) {
   if (/\b(day|morning|noon|sunny|sunrise)\b/.test(text) && !findCreatureKey(text)) {
-    G.time = 0.3;
-    G.rain = 0;
-    syncEnvironment();
-    return 'Good morning.';
+    return [{ time: 0.3, rain: 0 }, 'Good morning.'];
   }
   if (/\b(night|midnight|dark)\b/.test(text) && !/build|block|make a/.test(text)) {
-    G.time = 0.8;
-    syncEnvironment();
-    return 'Night falls.';
+    return [{ time: 0.8 }, 'Night falls.'];
   }
   if (/\b(sunset|evening)\b/.test(text)) {
-    G.time = 0.5;
-    syncEnvironment();
-    return 'The sun is setting.';
+    return [{ time: 0.5 }, 'The sun is setting.'];
   }
   if (/\b(rain|snow|storm)(ing|y)?\b/.test(text) && !/stop|clear/.test(text) && !/block|build/.test(text)) {
-    G.rain = 1;
-    syncEnvironment();
-    return 'Here comes the weather.';
+    return [{ rain: 1 }, 'Here comes the weather.'];
   }
   if (/clear (the )?(sky|weather)|stop (the )?(rain|snow|storm)/.test(text)) {
-    G.rain = 0;
-    syncEnvironment();
-    return 'Clear skies.';
+    return [{ rain: 0 }, 'Clear skies.'];
   }
   if (/\bgravity\b/.test(text)) {
-    G.g = /low|less|moon|no|off/.test(text) ? 0.25 : /high|more|strong/.test(text) ? 1.8 : 1;
-    syncEnvironment();
-    return 'Gravity changed.';
+    const g = /low|less|moon|no|off/.test(text) ? 0.25 : /high|more|strong/.test(text) ? 1.8 : 1;
+    return [{ g }, 'Gravity changed.'];
   }
   return null;
+}
+
+/** Time of day, weather and gravity, of the private dimension around the speaker or else of the world. Returns a message or null. */
+function environmentCommand(text, speaker) {
+  const wanted = wantedSurroundings(text);
+  if (!wanted) {
+    return null;
+  }
+  const [change, answer] = wanted;
+  const pocket = pocketAt(speaker.p);
+  if (pocket) {
+    Object.assign(pocket, change);
+    sendPockets();
+  } else {
+    Object.assign(G, change);
+    syncEnvironment();
+  }
+  return answer;
 }
 
 /** "turn the ground into gold", "replace all sand with glass". Returns a message or null. */
@@ -123,23 +132,32 @@ function transformBlocks(match, origin, isHeadmaster) {
   return `Changed ${count} blocks to ${BLOCKS[toBlock].n}.`;
 }
 
+const isUndo = (text) => /^undo\b/.test(text);
+const stopsSpawning = (text) => /^stop (the )?(spawning|summoning)/.test(text);
+const isAboutTickler = (text) => /\b(tickler|torture|tortur\w+|prankster)\b/.test(text);
+const isTrip = (text) => /^(go|travel|take|teleport|tp|warp|visit|enter|bring|send|open)\b/.test(text);
+
+/** Does this only change something around the speaker, and nothing that belongs to everybody? */
+export const isLocalCommand = (text) =>
+  !isUndo(text) && !stopsSpawning(text) && !isAboutTickler(text) && !isTrip(text) && !isAbilityCommand(text);
+
 export function runWorldCommand(raw, text, speaker) {
   let match;
   const isHeadmaster = speaker.role === 'headmaster';
-  if (/^stop (the )?(spawning|summoning)/.test(text)) {
+  if (stopsSpawning(text)) {
     return stopSpawning() ? 'No more are coming.' : 'Nothing is on its way.';
   }
 
-  if (/^undo\b/.test(text)) {
+  if (isUndo(text)) {
     return undoLast() ? 'Undone.' : 'Nothing to undo.';
   }
-  if (/\b(tickler|torture|tortur\w+|prankster)\b/.test(text)) {
+  if (isAboutTickler(text)) {
     const message = ticklerSettings(text, speaker, isHeadmaster);
     if (message) {
       return message;
     }
   }
-  if (/^(go|travel|take|teleport|tp|warp|visit|enter|bring|send|open)\b/.test(text)) {
+  if (isTrip(text)) {
     const names = Object.values(DIMENSIONS).slice(1);
     const named = names.some((dimension) => text.includes(dimension.n.toLowerCase()));
     const wantsTrip = named || /\b(dimension|realm|world)\b/.test(text) || /\b(home|back)\b/.test(text);
@@ -151,7 +169,7 @@ export function runWorldCommand(raw, text, speaker) {
       return `The dimensions are ${names.map((dimension) => dimension.n).join(', ')}. Say: travel to ${names[0].n}`;
     }
   }
-  const environmentMessage = environmentCommand(text);
+  const environmentMessage = environmentCommand(text, speaker);
   if (environmentMessage) {
     return environmentMessage;
   }

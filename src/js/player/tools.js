@@ -69,6 +69,7 @@ import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
+import { usePortal } from './pockets.js';
 import { mayReach } from '../world/private-space.js';
 import { mayBreakChest } from '../world/chests.js';
 import { useRealmHeart } from './snowcrown.js';
@@ -474,6 +475,10 @@ export function use(held = false) {
   }
   S.swing = 1;
   if (pickBlock() || placeSnow()) {
+    return;
+  }
+  if (!held && usePortal()) {
+    delete buttonsDown[2];
     return;
   }
   const target = raycastBlock(S.third ? 10 : 6);

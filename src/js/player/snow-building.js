@@ -79,6 +79,7 @@ import { activePower, gainXp } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
 import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
 import { buttonsDown, keysDown } from './input.js';
+import { ownPocket } from './pockets.js';
 import { forgetSelection, isSelecting, selection } from './selecting.js';
 import { raycastBlock } from './tools.js';
 
@@ -280,7 +281,7 @@ function spotForPlan() {
 const realmOfPlan = () => W.realms.find((realm) => realm.id === plan.realm);
 
 const canPlace = (matter) =>
-  (matter === 'plain' ? canUseCommands() : activePower()?.key === MATTERS[matter].power) &&
+  (matter === 'plain' ? canUseCommands() || !!ownPocket() : activePower()?.key === MATTERS[matter].power) &&
   G.mode !== 'spectator' &&
   G.role !== 'visitor' &&
   !isCanceled() &&
@@ -488,11 +489,13 @@ export async function planSnow(text, matter = 'snow', size = 1) {
   }
 }
 
-/** Blocks that a build leaves alone. */
+/** Blocks that a build leaves alone. In your own dimension Gloomroot is only the ground. */
 function isProtected(index) {
   const id = readCell(index);
   const block = BLOCKS[id];
-  return W.moss.has(index) || isGloomroot(id) || isChest(id) || !!block?.door || !!block?.act;
+  return (
+    W.moss.has(index) || (isGloomroot(id) && !ownPocket()) || isChest(id) || !!block?.door || !!block?.act
+  );
 }
 
 /** A punch or a right click. Returns true when a design was waiting, so that nothing else is placed. */

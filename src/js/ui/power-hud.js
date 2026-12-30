@@ -30,6 +30,7 @@ import { forTouch, isTouch } from './touch-words.js';
 import { activePower, cyclePower, hasPower, moveWait } from '../player/abilities.js';
 import { useMove } from '../player/moves.js';
 import { keysDown } from '../player/input.js';
+import { letInLooked } from '../player/pockets.js';
 
 const KEYS = ['Z', 'X', 'C', 'H'];
 
@@ -37,6 +38,9 @@ const KEYS = ['Z', 'X', 'C', 'H'];
 export function pressMove(slot) {
   const owned = activePower();
   const move = owned && powerInfo(owned).moves[slot];
+  if (move?.hold && KEYS[slot] === 'C' && letInLooked()) {
+    return null;
+  }
   if (!move?.hold) {
     useMove(slot);
   }

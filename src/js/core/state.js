@@ -12,12 +12,13 @@
  *     S    view state: graphics mode, third person toggle, hand swing, the player's own body model.
  *     NET  the multiplayer link: who we are, host or client, the room, other players.
  *   The small query functions below answer questions that only need this state.
- * Exports: DEFAULT_SETTINGS, G, P, W, E, S, NET, saveSettings, isNight, gravityScale, playerIsTarget.
+ *   pocketAt() gives the private dimension that a place is in (world/pockets.js).
+ * Exports: DEFAULT_SETTINGS, G, P, W, E, S, NET, saveSettings, isNight, pocketAt, gravityScale, playerIsTarget.
  * Careful: this module must not import anything that imports it back at load time; it sits at the bottom
  *   of the import graph. Short field names (p, v, hp, ...) are shared with creatures and other players
  *   so that physics and "nearest" helpers work on all of them.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z } from './constants.js';
+import { WORLD_X, WORLD_Y, WORLD_Z, POCKET_X, POCKET_Z, POCKET_SIDE, POCKET_STEP } from './constants.js';
 import { store, persist } from './storage.js';
 
 export const DEFAULT_SETTINGS = {
@@ -88,6 +89,8 @@ export const P = {
   start: null, // the kind of place chosen as start: castle, camp or school
   effects: {}, // seconds left of each potion and curse, see player/effects.js
   vial: null, // a potion in your hand for somebody, see player/singularity.js
+  back: null, // where you came from while you are in a private dimension, see player/pockets.js
+  sheltered: 0, // id of the domain whose portal you have knocked at, see the same file
   marks: [], // spots of the Marked Teleporter, see player/singularity.js
 };
 
@@ -105,6 +108,7 @@ export const W = {
   moss: new Map(), // voxelIndex -> { o owner, b block before, t trap }, see world/moss.js
   locks: new Map(), // voxelIndex -> { o owner, n name } of private chests, see world/chests.js
   realms: [], // open Frost Realms and plant domains, see world/frost-realm.js
+  pockets: [], // private dimensions by number, with holes, see world/pockets.js
   tornadoes: [], // see world/tornadoes.js
   lastTrap: 0, // highest trap number in use
   special: new Set(), // voxel indices of blocks that act on a timer (pie cannons)
@@ -166,8 +170,21 @@ export function saveSettings() {
 
 export const isNight = () => G.time > 0.6 && G.time < 0.97;
 
-/** Gravity multiplier: the command setting, lowered in the dream world. */
-export const gravityScale = () => G.g * (W.terrain === 'dream' ? 0.45 : 1);
+/** The private dimension around a place { x, z }, or null. */
+export function pocketAt({ x, z }) {
+  if (x < POCKET_X || z < POCKET_Z || z >= POCKET_Z + POCKET_SIDE) {
+    return null;
+  }
+  const along = x - POCKET_X;
+  const number = Math.floor(along / POCKET_STEP);
+  return along - number * POCKET_STEP < POCKET_SIDE ? W.pockets[number] || null : null;
+}
+
+/** Gravity multiplier at a place: the command setting, lowered in the dream world. Private dimensions have their own. */
+export function gravityScale(position = P.p) {
+  const pocket = pocketAt(position);
+  return pocket ? pocket.g : G.g * (W.terrain === 'dream' ? 0.45 : 1);
+}
 
 /** True when creatures may attack the local player. */
 export const playerIsTarget = () =>

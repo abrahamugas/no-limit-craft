@@ -12,13 +12,13 @@
  * Exports: TWIST_SECONDS, startTornado, stepTornadoes, windAt, reachesOut, insideOf, applyTwistRows, clearTornadoes.
  * Careful: guardians are too heavy and moss holds what it holds. entities/storm-look.js draws them.
  */
-import { LAND_FROM, LAND_TO, WORLD_BOTTOM } from '../core/constants.js';
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, W, E, NET } from '../core/state.js';
 import { LEAF, LOG } from '../data/blocks.js';
 import { netSend, everyone } from '../net/link.js';
 import { floatWord } from '../entities/particles.js';
-import { getBlock, isSolid, onLand } from './voxels.js';
+import { getBlock, inWorld, isSolid, onLand } from './voxels.js';
 
 /** Small ones are thrown (Z), big ones come out of the eye of the storm. */
 const SMALL = { r: 1.8, most: 8, speed: 7, seconds: 9 };
@@ -199,7 +199,7 @@ export function stepTornadoes(frame, holdsOn, speedOf) {
     tornado.p.addScaledVector(tornado.v, dt);
     const ground = footing(tornado.p.x, tornado.p.y, tornado.p.z);
     tornado.p.y += (ground - tornado.p.y) * Math.min(1, dt * 6);
-    const outside = [tornado.p.x, tornado.p.z].some((value) => value < LAND_FROM + 1 || value > LAND_TO - 1);
+    const outside = !inWorld(tornado.p.x, 0, tornado.p.z);
     if (outside) {
       tornado.left = Math.min(tornado.left, 0.3);
     }

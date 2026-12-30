@@ -14,7 +14,7 @@
  *   usual word "have" and the mistyped "halve" work: "halve" reads as "half of".
  */
 import { pick } from '../core/utils.js';
-import { E } from '../core/state.js';
+import { E, pocketAt } from '../core/state.js';
 import {
   BLOCKS,
   COLOR_BLOCKS,
@@ -122,13 +122,18 @@ export function findCount(text, fallback = 1) {
   return /\b(lots|many|army|bunch)\b/.test(text) ? 12 : fallback;
 }
 
+function around(speaker) {
+  const pocket = pocketAt(speaker.p);
+  return E.mobs.filter((creature) => pocketAt(creature.p) === pocket);
+}
+
 /**
  * The creatures a sentence is about, nearest to the speaker first, or null when it names none.
  * Guardians obey only their owner, and only when they are named.
- * `pool` is the creatures to choose from, normally all of them.
+ * `pool` is the creatures to choose from, normally all of them on the land or in the same private dimension.
  * The returned array carries `kind`, the creature type that was named (undefined for "all mobs").
  */
-export function selectCreatures(text, speaker, pool = E.mobs) {
+export function selectCreatures(text, speaker, pool = around(speaker)) {
   const kind = findCreatureKey(text);
   let list = pool.filter((creature) =>
     kind

@@ -331,7 +331,7 @@ function stepCaught(dt) {
       unstickPlayer();
     }
   }
-  if (kind.drains && !(P.fx.breath > 0) && !isSheltered(P.p)) {
+  if (kind.drains && !(P.fx.breath > 0) && !(P.fx.knock > 0) && !isSheltered(P.p)) {
     drainPlayer(REALM_DRAIN * dt, `a ${kind.n}`);
   }
 }

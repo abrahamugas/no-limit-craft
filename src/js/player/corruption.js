@@ -150,7 +150,7 @@ export function stepCorruption(dt) {
   if (P.moss) {
     stepHeld(dt);
   }
-  const isHeld = P.moss || (P.caught && caughtKind() === 'gloom' && !isSheltered(P.p));
+  const isHeld = P.moss || (P.caught && caughtKind() === 'gloom' && !isSheltered(P.p) && !(P.fx.knock > 0));
   if (!isHeld || G.mode === 'spectator' || G.role === 'headmaster') {
     P.rot = Math.max(0, (P.rot || 0) - dt * 2);
     return;

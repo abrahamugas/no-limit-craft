@@ -15,7 +15,7 @@
  */
 import { SMALL_WORLD, WORLD_X } from '../core/constants.js';
 import { rnd, pick } from '../core/utils.js';
-import { P, W, E } from '../core/state.js';
+import { P, W, E, pocketAt } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { getBlock, groundY, inMiddle, onLand } from '../world/voxels.js';
@@ -31,6 +31,10 @@ const CASTLE_NEAR = 100;
 
 /** hostile: pick a night monster instead of a peaceful or neutral animal. anywhere: use a wider ring. */
 export function spawnWildCreature(hostile, anywhere) {
+  if (pocketAt(P.p)) {
+    // Nothing comes into a private dimension that its owner doesn't ask for.
+    return;
+  }
   const angle = rnd(0, 7);
   const distance = anywhere ? rnd(8, 40) : rnd(14, 26);
   const x = onLand(P.p.x + Math.cos(angle) * distance, 3);

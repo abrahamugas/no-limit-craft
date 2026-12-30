@@ -19,6 +19,7 @@
  *   split: 1 once chests are shared (core/world-parts.js),
  *   kept and locks: what is whose in chests (world/chests.js),
  *   dims: { dimension: { edits, chests, kept, locks, pos, mobs, moss } } }.
+ *   dims.private holds the private dimensions, with their list in `pockets` (world/pockets.js).
  *   session.js writes it; keep the shape so old saves still load. localStorage can be missing or
  *   full, so both reading and writing are wrapped and persist() reports failure instead of throwing.
  */
