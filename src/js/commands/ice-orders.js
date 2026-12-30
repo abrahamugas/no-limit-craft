@@ -43,7 +43,7 @@ import { askIce, isHeadmaster, matterOf } from '../player/ice-actions.js';
 import { giveGolemOrder, wantsToLetGo } from '../player/gloomroot.js';
 import { wantsSparkstone } from '../world/sparkstone.js';
 import { runCommand } from './run.js';
-import { fitted, holdDesign, isMeltSnow, meltSnow } from '../player/snow-building.js';
+import { holdDesign, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { runSpaceOrder } from './space-orders.js';
 import { freezeMany, freezePlayer, frostRealm, ownRealm } from '../player/snowcrown.js';
 import { say } from '../ui/log.js';
@@ -206,15 +206,23 @@ async function buildInIce(text, kind, size) {
     make = (scale) =>
       dreamed || !own ? resizeDesign(dreamed || letterDesign(words), scale) : findDesign(typed, scale);
   }
-  const { design, scale } = fitted(make, wanted);
   const realm = ownRealm(kind);
-  if (!design || !realm) {
-    say(realm ? `Say what the ${word} should make, like: make a wall` : 'You left your realm.');
+  if (!realm) {
+    say('You left your realm.');
     return;
   }
-  const cells = design.cells.map(([x, y, z, block]) => [x, y, z, BLOCKS_FOR[kind][block] ?? block]);
-  const name = design.name.replace(/\bsnow\b/, word).replace(/^A ice/, 'An ice');
-  holdDesign({ name, cells }, { matter: kind === 'gloom' ? 'moss' : 'snow', wanted, scale, realm });
+  const inIce = (scale) => {
+    const design = make(scale);
+    return (
+      design?.cells && {
+        name: design.name.replace(/\bsnow\b/, word).replace(/^A ice/, 'An ice'),
+        cells: design.cells.map(([x, y, z, block]) => [x, y, z, BLOCKS_FOR[kind][block] ?? block]),
+      }
+    );
+  };
+  if (!holdDesign(inIce, { matter: kind === 'gloom' ? 'moss' : 'snow', wanted, realm })) {
+    say(`Say what the ${word} should make, like: make a wall`);
+  }
 }
 
 /** The message to show after an order to steal, or null when it is another kind of order. */

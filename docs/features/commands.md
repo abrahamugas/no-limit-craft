@@ -14,6 +14,16 @@
 
 More of these words, or "super" and "really" before one, go a step further. "3 times bigger" works too. A build that doesn't fit under the sky gets as big as it can. Creatures have their own numbers and stop at 4 times their size. "build a ..." appears at once, without a preview; "undo" takes it back.
 
+**Selecting a space.** Say "select" and punch two blocks (or right-click them). They are opposite corners, and a frame shows the space. The next thing you ask for fills it: "build a castle", "castle", a design of your power, or an order in your own realm. You see it first, and a punch builds it.
+
+- Two blocks on the ground give the width and depth, and the height follows. If the second block is at least 3 higher, it gives the height too.
+- Things are stretched to fit, so a long, narrow space gives a long, narrow castle. Two blocks in one row only say how long it is.
+- The boxes of the building powers have a button "Select a space" too. A selected space goes before words like "giant".
+- After one build the space is forgotten. "unselect" forgets it earlier. Blocks up to 90 away can be picked, and picking needs no permission.
+- "remove my build" takes away what was built this way with "build a ...", for friends too.
+
+It is in `player/selecting.js` and `fitSelection()` in `player/snow-building.js`. Test: `npm run test:select`.
+
 "clear my moss" takes back your own Gloomroot moss. "golems come back", "stop growing golems", "start growing golems" and "send my golems away" are for your own golems. "stop being a demon" ends it for yourself. None of these need permission.
 
 "contracts always on", "contracts always off", "contracts on", "contracts off" and "contracts ask me" say whether [Singularity](singularity.md) may teleport you. They need no permission either.

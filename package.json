@@ -28,6 +28,7 @@
     "test:tall": "node tests/tall-world.mjs",
     "test:mimic": "node tests/mimic.mjs && node tests/mimic-friends.mjs",
     "test:size": "node tests/build-size.mjs",
+    "test:select": "node tests/selecting.mjs",
     "test:snowcrown": "node tests/snowcrown.mjs",
     "test:storm": "node tests/storm.mjs",
     "test:storm-friends": "node tests/storm-friends.mjs",

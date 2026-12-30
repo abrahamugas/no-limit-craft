@@ -8,7 +8,7 @@
  *   resizeCells() repeats or merges blocks, so everything grows in all three directions, walls and doorways too.
  *   largest() tries the wanted size and goes down until it fits under the sky and has at most MOST_BLOCKS.
  *   buildingLevel() says how high to put it.
- * Exports: SIZES, MOST_BLOCKS, sizeFrom, stripSize, sizedName, cellKey, resizeCells, buildingLevel, largest.
+ * Exports: SIZES, MOST_BLOCKS, sizeFrom, stripSize, sizedName, cellKey, resizeCells, boundsOf, fillBox, buildingLevel, largest.
  * Careful: every block of a build is saved with the world and sent to friends, which is what MOST_BLOCKS is for.
  *   A cell is [x, y, z, block], and block 0 clears the cell.
  */
@@ -132,6 +132,62 @@ function shrinkCells(cells, factor) {
     const solid = blocks.filter(Boolean);
     return [...cell, solid.length * 2 >= blocks.length ? solid[0] : 0];
   });
+}
+
+/** The box around the solid cells: { from: [x, y, z], size: [x, y, z] }, or null. */
+export function boundsOf(cells) {
+  const from = [Infinity, Infinity, Infinity];
+  const to = [-Infinity, -Infinity, -Infinity];
+  for (const cell of cells) {
+    if (cell[3]) {
+      for (let i = 0; i < 3; i++) {
+        from[i] = Math.min(from[i], cell[i]);
+        to[i] = Math.max(to[i], cell[i]);
+      }
+    }
+  }
+  return from[0] === Infinity ? null : { from, size: to.map((n, i) => n - from[i] + 1) };
+}
+
+/** Stretch or squeeze a design so that it reaches from 0 to exactly `size` along each axis. */
+export function fillBox(cells, size) {
+  const { from, size: had } = boundsOf(cells);
+  /** The cells from the first up to, but not including, the second that stand for cell i. */
+  const span = (i, axis) => {
+    const start = Math.floor((i * size[axis]) / had[axis]);
+    return [start, Math.max(start + 1, Math.floor(((i + 1) * size[axis]) / had[axis]))];
+  };
+  const found = new Map();
+  for (const [x, y, z, block] of cells) {
+    const at = [x - from[0], y - from[1], z - from[2]];
+    // Rooms can be cut into the ground around a design.
+    if (at.some((n, axis) => n < 0 || n >= had[axis])) {
+      continue;
+    }
+    const [xs, ys, zs] = at.map(span);
+    const now = BLOCKS[block]?.door ? 0 : block;
+    for (let tx = xs[0]; tx < xs[1]; tx++) {
+      for (let ty = ys[0]; ty < ys[1]; ty++) {
+        for (let tz = zs[0]; tz < zs[1]; tz++) {
+          const key = cellKey(tx, ty, tz);
+          const same = found.get(key);
+          if (!same) {
+            found.set(key, { cell: [tx, ty, tz, now], solid: now ? 1 : 0, all: 1 });
+            continue;
+          }
+          same.all++;
+          if (now) {
+            same.solid++;
+            same.cell[3] ||= now;
+          }
+        }
+      }
+    }
+  }
+  // Where several cells became one it is filled when at least half of them were, so that thin walls stay.
+  return [...found.values()].map(({ cell, solid, all }) =>
+    solid * 2 >= all ? cell : [cell[0], cell[1], cell[2], 0],
+  );
 }
 
 /** Further than this above or below the ground, builds appear at your own height. */

@@ -46,7 +46,7 @@ export function openMossBox() {
   );
 }
 
-function openBox(word, ideas, hint) {
+function openBox(word, ideas, hint, typed = '') {
   const input = el('input', {
     id: word,
     maxLength: 120,
@@ -55,7 +55,10 @@ function openBox(word, ideas, hint) {
     autocomplete: 'off',
     style: 'flex:1 1 260px',
   });
-  const size = sizePicker(input, 'If it makes something, how big?');
+  input.value = typed;
+  const size = sizePicker(input, 'If it makes something, how big?', 1, (words) =>
+    openBox(word, ideas, hint, words),
+  );
   const give = (text) => {
     if (text.trim()) {
       closeModal();

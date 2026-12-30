@@ -56,6 +56,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:private-space` | The private space in a domain, alone and with a friend                             |
 | `npm run test:snowcrown`     | Snow building, freezing, boosts, healing, Crownfall                                |
 | `npm run test:size`          | Words for sizes, the size buttons, previews and punching to build                  |
+| `npm run test:select`        | "select", two blocks, and builds that fill the space                               |
 | `npm run test:rockets`       | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
 | `npm run test:realm`         | The Frost Realm, its castle, who it holds, orders for the ice                      |
 | `npm run test:plants`        | Thornbloom: ivy, growing things, medicine, the plant domain                        |
@@ -279,6 +280,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `power-sources.js`    | Touching a dimension's shrine.                                                                                                                                                                                 |
 | `powers.js`           | The special move of the suit the player is wearing.                                                                                                                                                            |
 | `rocket-fists.js`     | The Rocket Fists power: loading, aiming and shooting, and what explosions do.                                                                                                                                  |
+| `selecting.js`        | "select": picking a space with two blocks, and its outline. For builds, and for anything else that needs a space.                                                                                              |
 | `snow-building.js`    | Shows a snow design where you look, builds it after a punch and melts it again.                                                                                                                                |
 | `private-space.js`    | Choosing and ruling your private space in your own domain, and staying out of somebody else's.                                                                                                                 |
 | `snowcrown.js`        | The Snowcrown power: freezing on X, the Frost Realm on C, Crownfall, healing, and being the victim of them.                                                                                                    |

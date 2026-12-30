@@ -182,7 +182,8 @@ check(
     `E.mobs.length = 0; for (let i = 0; i < 400; i++) step(0.05); return E.mobs.filter((m) => m.p.x > 1400).length;`,
   ),
 );
-const cats = await inPage(`const c = sites.nearestSite('castle', 1500, -1200);
+// In some worlds this castle is so near that its cats were already there, and were cleared away just now.
+const cats = await inPage(`const c = sites.nearestSite('castle', 1500, -1200); c.lived = false;
   P.fly = true; P.p.set(c.x, 78, c.z); for (let i = 0; i < 160; i++) { P.p.set(c.x, 78, c.z); step(0.05); }
   const here = () => E.mobs.filter((m) => m.k === 'pinkcat' && Math.hypot(m.p.x - c.x, m.p.z - c.z) < 60).length;
   const some = here(); for (let i = 0; i < 160; i++) { P.p.set(c.x, 78, c.z); step(0.05); } const later = here();

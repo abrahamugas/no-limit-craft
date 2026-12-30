@@ -27,6 +27,7 @@
 | M, as a block, weapon or suit of Mimic        | Make more of yourself. Hold it while you walk                                 |
 | L                                             | Get rid of a living suit or weapon when you can, or let go of whoever has you |
 | O, while somebody has you as a suit or weapon | Give them an effect                                                           |
+| Hit two blocks, after saying "select"         | Mark a space for the next build                                               |
 | Hit, while a design is waiting                | Build it. Right click works too                                               |
 | J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm                          |
 | O, inside your own domain                     | Make a [private space](private-space.md), or say who may come in              |

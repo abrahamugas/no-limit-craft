@@ -17,7 +17,10 @@
  *   holdDesign() shows a design that is already there, for orders in a Frost Realm or Gloom Domain.
  *   A size is a factor, see commands/build-size.js. fitted() makes a design as big as wanted, or as big as the sky
  *   allows. Something bigger than normal always stands in front of the player, never around them.
- * Exports: planSnow, fitted, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, meltSnow.
+ *   After "select" (player/selecting.js) the design fills the selected space instead: fitSelection() stretches it. It
+ *   stays there wherever you look, and once it is built the space is forgotten. "build a ..." and Claude's designs wait
+ *   for a punch then as well: planTyped() and holdPlain(), made of ordinary blocks (the matter "plain").
+ * Exports: planSnow, planTyped, holdPlain, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, isClearBuild, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
@@ -43,15 +46,26 @@ import {
   DEWPANE,
   GLOWBUD,
 } from '../data/blocks.js';
-import { canBuild } from '../ranks.js';
+import { canBuild, canUseCommands } from '../ranks.js';
 import { voxelIndex, inWorld, isSolid, cellOf, middleOf, readCell } from '../world/voxels.js';
 import { holdsSomebody } from '../world/frost-realm.js';
 import { everyone } from '../net/link.js';
 import { putBack, setBlocks, rememberForUndo } from '../world/edits.js';
 import { cubeGeometry } from '../entities/models.js';
 import { burst } from '../entities/particles.js';
-import { cellKey, largest, sizedName, sizeFrom, stripSize } from '../commands/build-size.js';
-import { findDesign, letterDesign, resizeDesign } from '../commands/snow-designs.js';
+import {
+  boundsOf,
+  cellKey,
+  fillBox,
+  largest,
+  MOST_BLOCKS,
+  sizedName,
+  sizeFrom,
+  stripSize,
+} from '../commands/build-size.js';
+import { canPlan, planBuild } from '../commands/builder.js';
+import { findCreatureKey } from '../commands/parse.js';
+import { findDesign, finishDesign, letterDesign, resizeDesign } from '../commands/snow-designs.js';
 import { findPlantDesign, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { isCanceled } from '../world/domain-rule.js';
@@ -60,6 +74,7 @@ import { activePower, gainXp } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
 import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
 import { buttonsDown, keysDown } from './input.js';
+import { forgetSelection, isSelecting, selection } from './selecting.js';
 import { raycastBlock } from './tools.js';
 
 const REACH = 70;
@@ -68,6 +83,8 @@ const STEP_SECONDS = 0.1;
 const MOST_PER_STEP = 500;
 /** Blocks between you and something bigger than normal: half its size, within these, so that you see all of it. */
 const CLEAR = [3, 30];
+/** Picked blocks that differ less than this in height are both on the ground, so they say nothing about the height. */
+const LEAST_HEIGHT = 3;
 /** A design for alchemy: the names don't speak of snow, and windows are holes, because the ground has no glass. */
 const outOfGround = (design) =>
   design && {
@@ -124,9 +141,18 @@ const MATTERS = {
     gone: 'What you made has gone back into the ground, and everything is as it was.',
     none: 'You have made nothing here.',
   },
+  // "build a castle" after "select". It needs the right to use commands instead of a power.
+  plain: {
+    flakes: ['#ffe45c', '#ff7eb6', '#6ee7c0'],
+    busy: 'Your last build is still going on',
+    remove: 'remove my build',
+    gone: 'Your build is gone, and everything is back as it was.',
+    none: 'You have no builds like that here.',
+  },
 };
 
-/** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm its id, if it is for one }. */
+/** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm its id, if it is for one,
+ * fixed: { spot, way } when it fills a selected space }. */
 let plan = null;
 /** The build going on: { name, cells left [index, block], perStep, timer, record, owned }. */
 let job = null;
@@ -180,7 +206,7 @@ function ghostOf(cells, plain = '#ffffff') {
   const color = new THREE.Color();
   shown.forEach(([x, y, z, block], i) => {
     mesh.setMatrixAt(i, matrix.makeScale(0.97, 0.97, 0.97).setPosition(x, y + 0.5, z));
-    mesh.setColorAt(i, color.set(GHOST_COLORS[block] || plain));
+    mesh.setColorAt(i, color.set(GHOST_COLORS[block] || plain || BLOCKS[block].c));
   });
   const depth = new THREE.InstancedMesh(cubeGeometry, ghostDepth, shown.length);
   depth.instanceMatrix = mesh.instanceMatrix;
@@ -222,6 +248,9 @@ function standOn(x, y, z) {
  * up at the sky it stays where it was, so that you can see its top.
  */
 function spotForPlan() {
+  if (plan.fixed) {
+    return plan.fixed.spot;
+  }
   const spot = aimedCell();
   const [forwardX, forwardZ] = facing();
   const way = `${forwardX} ${forwardZ}`;
@@ -239,47 +268,123 @@ function spotForPlan() {
 const realmOfPlan = () => W.realms.find((realm) => realm.id === plan.realm);
 
 const canPlace = (matter) =>
-  activePower()?.key === MATTERS[matter].power &&
+  (matter === 'plain' ? canUseCommands() : activePower()?.key === MATTERS[matter].power) &&
   G.mode !== 'spectator' &&
   G.role !== 'visitor' &&
   !isCanceled() &&
   canBuild();
 
 /** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
-export function fitted(make, wanted) {
+function fitted(make, wanted) {
   const { made, scale } = largest(wanted, WORLD_TOP - Math.floor(P.p.y + 0.1), make);
   return { design: made?.cells ? made : null, scale };
 }
 
 /**
- * Show a design where the player looks until they punch. `wanted` is the size they asked for and `scale` the one it
- * has. `realm` keeps it inside a Frost Realm or Gloom Domain.
+ * make(scale) gives a design. Stretch it to fill the selected space. Two blocks on the ground give its width and depth,
+ * and the height follows; so does whatever else is only one block wide. Returns { name, cells, size, fixed }, or null.
  */
-export function holdDesign(design, { matter, words, wanted, scale, realm }) {
+function fitSelection(make) {
+  const { from, to } = selection();
+  const way = facing();
+  const [forwardX, forwardZ] = way;
+  const across = forwardZ ? 0 : 2;
+  const along = 2 - across;
+  const picked = from.map((n, i) => to[i] - n + 1);
+  const rise = to[1] - from[1];
+  const wanted = [picked[across], rise >= LEAST_HEIGHT ? rise : 1, picked[along]];
+  const normal = make(1);
+  const bounds = normal?.cells && boundsOf(normal.cells);
+  if (!bounds) {
+    return null;
+  }
+  const factors = wanted.map((n, i) => n / bounds.size[i]).filter((n, i) => wanted[i] > 1);
+  const usual = factors.reduce((all, n) => all * n, 1) ** (1 / factors.length);
+  const room = WORLD_TOP - from[1] - 1;
+  let size = wanted.map((n, i) => (n > 1 ? n : Math.max(1, Math.round(bounds.size[i] * usual))));
+  size[1] = Math.max(1, Math.min(size[1], room));
+  // Something that can draw itself bigger looks better than stretched blocks.
+  const near = usual > 1 ? largest(Math.min(4, usual), Infinity, make).made : normal;
+  let cells = fillBox(near.cells, size);
+  let isLess = false;
+  for (let count; (count = cells.filter(([, , , block]) => block).length) > MOST_BLOCKS;) {
+    const shrink = Math.min(0.95, Math.sqrt(MOST_BLOCKS / count));
+    size = size.map((n) => Math.max(1, Math.floor(n * shrink)));
+    cells = fillBox(near.cells, size);
+    isLess = true;
+  }
+  /** The first cell along one side of the space, seen in that direction, with the build in the middle of it. */
+  const corner = (axis, length, direction) => {
+    const start = from[axis] + Math.floor((picked[axis] - length) / 2);
+    return direction > 0 ? start : start + length - 1;
+  };
+  const spot = [0, from[1] + 1, 0];
+  spot[across] = corner(across, size[0], forwardZ || -forwardX);
+  spot[along] = corner(along, size[2], forwardX || forwardZ);
+  return { ...finishDesign({ name: near.name, cells }, 2), size, isLess, fixed: { spot, way } };
+}
+
+/**
+ * make(scale) gives a design. Show it until the player punches, `wanted` times as big as normal, or as big as the
+ * selected space. `realm` keeps it inside a Frost Realm or Gloom Domain. Returns false when there is nothing to show.
+ */
+export function holdDesign(make, { matter, words, wanted = 1, realm }) {
   dropPlan();
   if (!canPlace(matter)) {
     say('You can\u2019t build here.');
-    return;
+    return true;
   }
-  let [left, right, front, top] = [Infinity, -Infinity, Infinity, 0];
-  for (const [x, y, z, block] of design.cells) {
-    if (block) {
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      front = Math.min(front, z);
-      top = Math.max(top, y + 1);
-    }
+  const filled = selection() && fitSelection(make);
+  const { design, scale } = filled ? { design: filled, scale: 1 } : fitted(make, wanted);
+  const bounds = design && boundsOf(design.cells);
+  if (!bounds) {
+    return false;
   }
+  const [wide, , deep] = bounds.size;
+  const top = bounds.from[1] + bounds.size[1];
   const name = sizedName(design.name, scale);
-  const clear = clamp(Math.max(right - left, top) / 2, ...CLEAR);
-  const mesh = ghostOf(design.cells, MATTERS[matter].ghost);
-  plan = { name, cells: design.cells, matter, mesh, front, clear, words, scale: wanted, realm: realm?.id };
-  const limit = scale < wanted ? ' That is as big as it can get here.' : '';
-  const change = realm ? 'To change it, just ask again.' : `Press ${MATTERS[matter].key} to change it.`;
-  say(
-    `${name} is ready, ${right - left + 1} blocks wide and ${top} high.${limit} Look where you want it, then punch to build it. ${change}`,
-  );
+  plan = {
+    name,
+    cells: design.cells,
+    matter,
+    mesh: ghostOf(design.cells, matter === 'plain' ? null : MATTERS[matter].ghost),
+    front: bounds.from[2],
+    clear: clamp(Math.max(wide - 1, top) / 2, ...CLEAR),
+    words,
+    scale: wanted,
+    realm: realm?.id,
+    fixed: filled?.fixed,
+  };
+  const { key } = MATTERS[matter];
+  const change = realm || !key ? 'To change it, just ask again.' : `Press ${key} to change it.`;
+  if (filled) {
+    const less = filled.isLess ? ' The space is bigger than anything can be built.' : '';
+    say(
+      `${name} fills your space, ${wide} blocks wide, ${deep} deep and ${top} high.${less} If you like it, punch to build it. ${change}`,
+    );
+  } else {
+    const limit = scale < wanted ? ' That is as big as it can get here.' : '';
+    say(
+      `${name} is ready, ${wide} blocks wide and ${top} high.${limit} Look where you want it, then punch to build it. ${change}`,
+    );
+  }
+  return true;
 }
+
+/** Words that ask for a build, or just name one: "castle", "a gold pyramid". */
+const ASKS = /\b(build|make|create|put|place|add|imagine|give me|i want|dream)\b|^(an? )|^[a-z]+$/;
+
+/** A typed command after "select". Returns true when it was something to build there. */
+export function planTyped(text) {
+  if (!selection() || !ASKS.test(text) || findCreatureKey(text) || !canPlan(text)) {
+    return false;
+  }
+  return holdDesign((scale) => planBuild(text, scale), { matter: 'plain' });
+}
+
+/** Cells of ordinary blocks that Claude designed, for the selected space. */
+export const holdPlain = (name, cells) =>
+  holdDesign((scale) => resizeDesign({ name, cells }, scale), { matter: 'plain' });
 
 /** What waits for a punch: { words, scale } of that matter, or null. */
 export const waitingDesign = (matter) => (plan?.matter === matter && plan.words ? plan : null);
@@ -319,12 +424,9 @@ export async function planSnow(text, matter = 'snow', size = 1) {
     make = dreamed && ((scale) => resizeDesign(dreamed, scale));
   }
   make ||= own?.cells ? (scale) => find(typed, scale) : (scale) => resizeDesign(letters(words), scale);
-  const { design, scale } = fitted(make, wanted);
-  if (!design) {
+  if (!holdDesign(make, { matter, words, wanted })) {
     say('Type something with letters in it, like: castle');
-    return;
   }
-  holdDesign(design, { matter, words, wanted, scale });
 }
 
 /** Blocks that a build leaves alone. */
@@ -362,6 +464,9 @@ export function placeSnow() {
     say(problem);
     return true;
   }
+  if (plan.fixed) {
+    forgetSelection();
+  }
   dropPlan();
   return true;
 }
@@ -369,7 +474,7 @@ export function placeSnow() {
 /** Turn the design the way the player faces and begin. `mayFill(cell, index)` can leave cells out.
  * Returns '' or what is wrong. */
 function startBuild(design, spot, mayFill) {
-  const [forwardX, forwardZ] = facing();
+  const [forwardX, forwardZ] = design.fixed?.way || facing();
   const isAlchemy = design.matter === 'alchemy';
   let cells = [];
   for (const [x, y, z, block] of design.cells) {
@@ -394,13 +499,14 @@ function startBuild(design, spot, mayFill) {
     }
   }
   const record = cells.map(([index, block]) => [index, readCell(index), block]);
-  const owned = activePower();
-  record.matter = design.matter || 'snow';
+  // Ordinary builds are no work for a power.
+  const owned = design.matter === 'plain' ? null : activePower();
+  record.matter = design.matter;
   job = {
     name: design.name,
     matter: record.matter,
     cells,
-    perStep: Math.min(MOST_PER_STEP, Math.max(6, Math.ceil(cells.length / (100 - owned.level * 6)))),
+    perStep: Math.min(MOST_PER_STEP, Math.max(6, Math.ceil(cells.length / (100 - (owned?.level ?? 10) * 6)))),
     timer: 0,
     owned,
   };
@@ -467,7 +573,9 @@ function stepJob(dt) {
   tone(500 + Math.random() * 500, 0.07, 'sine', 900);
   if (!job.cells.length) {
     say(`${job.name} is finished. Say \u201c${MATTERS[job.matter].remove}\u201d to take it away.`);
-    gainXp(job.owned, 4);
+    if (job.owned) {
+      gainXp(job.owned, 4);
+    }
     tone(520, 0.6, 'triangle', 1040);
     job = null;
   }
@@ -476,11 +584,11 @@ function stepJob(dt) {
 /** Every frame: move the picture to where you look, and go on building. */
 export function stepSnow(dt) {
   if (plan) {
-    if (!canPlace(plan.matter) || (plan.realm !== undefined && !realmOfPlan())) {
+    if (!canPlace(plan.matter) || (plan.realm !== undefined && !realmOfPlan()) || isSelecting()) {
       dropPlan();
     } else {
       const spot = spotForPlan();
-      const [forwardX, forwardZ] = facing();
+      const [forwardX, forwardZ] = plan.fixed?.way || facing();
       plan.mesh.visible = !!spot;
       if (spot) {
         plan.mesh.position.set(spot[0] + 0.5, spot[1], spot[2] + 0.5);
@@ -520,6 +628,10 @@ export const isClearAlchemy = (text) =>
   /^(remove|delete|take away|get rid of)\b.*\b(my|the|all)\b.*\balchemy ?(builds?|buildings?|creations?|stuff|things?)$/.test(
     text,
   );
+
+/** What was built in a selected space without a power. */
+export const isClearBuild = (text) =>
+  /^(remove|undo|clear|delete|erase|take away|get rid of) (my|the) (last )?builds?$/.test(text);
 
 /** "melt my snow", "clear my plants" or "clear my alchemy": put back what was there, except where somebody has changed it since. */
 export function meltSnow(matter = 'snow') {

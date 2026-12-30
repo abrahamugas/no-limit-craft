@@ -73,6 +73,10 @@ const stand = async (game, x, y, z, { yaw = 0, pitch = -0.03, fly = false } = {}
 };
 const use = async (game, power, key) => {
   await there(game, `P.active = P.powers.findIndex((p) => p.key === '${power}'); P.fx = {};`);
+  // Moves are aimed with the camera, which turns with the player in the next frame.
+  await game.page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   await game.page.keyboard.press(key);
 };
 const lost = (game) => value(game, `${LOTS} - P.hp`);

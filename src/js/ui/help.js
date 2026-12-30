@@ -58,6 +58,7 @@ const EXAMPLES = [
   'contracts ask me',
   'give me alchemy',
   'clear my alchemy',
+  'select',
   'free everyone',
   'take away my powers',
   'take me to the fire class',
