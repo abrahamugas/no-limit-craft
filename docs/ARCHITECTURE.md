@@ -53,7 +53,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:moss-orders`       | P in the Gloom Domain, alone and with a friend                                                     |
 | `npm run test:plant-orders`      | P in the plant domain, alone and with a friend, and every order box in your own dimension          |
 | `npm run test:domain`            | The Gloom Domain: its size, no way out, golems that hunt, moss that drains                         |
-| `npm run test:domain-rule`       | In a domain only its maker's abilities work, and Singularity can't teleport                        |
+| `npm run test:domain-rule`       | In a domain everybody's abilities work, but Singularity can't teleport                             |
 | `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend                 |
 | `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend                         |
 | `npm run test:private-space`     | The private space in a domain, alone and with a friend                                             |
@@ -162,7 +162,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
 | `far-land.js`        | Makes and keeps the land around the middle of a world in pieces, when somebody comes near.                                                                        |
 | `frost-realm.js`     | Opens and closes Frost Realms, plant domains and Gloom Domains, grows what stands in their middle, and holds, slows and drains the creatures inside.              |
-| `domain-rule.js`     | The rule of every domain: only its maker's abilities work inside, and nobody is teleported by Singularity.                                                        |
+| `domain-rule.js`     | The rule of every domain: everybody's abilities work inside, but nobody is teleported by Singularity.                                                             |
 | `private-space.js`   | The rules of the private space in a domain: who may go in, and what stops at its edge.                                                                            |
 | `immunity.js`        | Who is immune to somebody's domain, for one domain.                                                                                                               |
 | `pockets.js`         | The private dimensions: which there are, who may be in them, and keeping them apart from the land in a saved world.                                               |
@@ -272,7 +272,6 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `body.js`             | The size, suit and healing of the body the player has right now, their own or a shape.                                                                                                                         |
 | `casting.js`          | Aiming, finding creatures and keeping a power move going.                                                                                                                                                      |
 | `challenge-places.js` | Where the dummies, rings and targets of a challenge go, around the school or in a classroom.                                                                                                                   |
-| `canceled.js`         | Ends running abilities when the player gets into somebody else's domain.                                                                                                                                       |
 | `challenges.js`       | Four timed tests at the school. Passing one raises your power by a level.                                                                                                                                      |
 | `claims.js`           | One player per power: who has which power in this world.                                                                                                                                                       |
 | `contracts.js`        | Teleport contracts: who has to sign before Singularity sends them somewhere, and the setting for it.                                                                                                           |

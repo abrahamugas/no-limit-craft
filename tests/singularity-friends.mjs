@@ -423,7 +423,11 @@ await until(alex, 'P.caught > 0');
 await clean();
 await run(sam, `for (const name in P.fx) if (name.startsWith('move')) P.fx[name] = 0;`);
 await sam.page.keyboard.press('KeyX');
-check('in a domain a friend\u2019s moves do nothing', await said(sam, '/Only their abilities work/'));
+check(
+  'in a domain a friend\u2019s moves work',
+  await until(sam, '!!document.querySelector("#mark-where, #mark-name")'),
+);
+await sam.page.keyboard.press('Escape');
 await run(host, 'NET.others.forEach((other) => (other.asked = {}));');
 await send(sam, { k: 'demon', t: alexUid, v: 1 });
 await send(sam, { k: 'brew', t: samId, l: ['speed'], n: 'speed' });
@@ -432,9 +436,11 @@ check('the host stops a teleport from a changed game', await said(sam, '/can.t t
 await pause(800);
 check('nobody was moved', await value(alex, 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) > 3'));
 check(
-  'and it stops their other abilities',
-  (await value(host, '!G.world.demons.length')) && (await value(sam, '!P.effects.speed')),
+  'but their other abilities work',
+  (await until(host, 'G.world.demons.length === 1')) && (await until(sam, 'P.effects.speed > 0')),
 );
+await say(host, "end alex's demon");
+await until(alex, '!NET.demons.length');
 await run(host, `P.marks = [{ n: 'Hall', p: [230.5, 61, 230.5], d: W.dimension }];`);
 await say(host, 'give me singularity');
 await clean();

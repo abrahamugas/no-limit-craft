@@ -74,7 +74,6 @@ import { findDesign, finishDesign, letterDesign, resizeDesign } from '../command
 import { wordsToWrite } from '../commands/sky-writing.js';
 import { findPlantDesign, inPlants, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
-import { isCanceled } from '../world/domain-rule.js';
 import { isStillThere } from '../world/order-place.js';
 import { say } from '../ui/log.js';
 import { openDescribeBox } from '../ui/describe-box.js';
@@ -291,7 +290,7 @@ function mayMake(matter, place) {
 }
 
 const canPlace = (matter, place) =>
-  mayMake(matter, place) && G.mode !== 'spectator' && G.role !== 'visitor' && !isCanceled() && canBuild();
+  mayMake(matter, place) && G.mode !== 'spectator' && G.role !== 'visitor' && canBuild();
 
 /** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
 function fitted(make, wanted) {

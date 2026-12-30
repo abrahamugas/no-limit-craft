@@ -14,7 +14,6 @@
  *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
  *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
  *   waits are halved.
- *   In somebody else's domain nothing works (world/domain-rule.js).
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove.
  * Careful: creatures are hurt through hitCreatures(), so this works for friends too. The host limits one
@@ -25,7 +24,6 @@ import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
 import { MAX_LEVEL, powerInfo } from '../data/powers.js';
 import { shoot } from '../entities/projectiles.js';
-import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { openSnowBox } from '../ui/snow-box.js';
 import { openShapeBox } from '../ui/shape-box.js';
@@ -136,10 +134,6 @@ export function useMove(slot) {
     P.fx.freeze > 0 ||
     P.fx.dread > 0
   ) {
-    return;
-  }
-  if (isCanceled()) {
-    say(CANCELED);
     return;
   }
   const info = powerInfo(owned);

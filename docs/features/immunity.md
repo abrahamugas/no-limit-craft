@@ -10,7 +10,7 @@
 
 **K and other things.** A card on the screen (kill or spare, a contract) gets the K first. Whoever waits at your portal is let into [your own dimension](private-dimension.md) instead.
 
-**Limits.** Your other moves still hit them, such as C of Gloomroot, and your private space still keeps them out. Their own abilities don't work in your domain. It is forgotten when the world closes.
+**Limits.** Your other moves still hit them, such as C of Gloomroot, and your private space still keeps them out. It is forgotten when the world closes.
 
 **How it works.** The host keeps the list in `world/immunity.js`, and `realm.immune` goes to everybody with the open domains. `isSpared()` is asked wherever a domain does something to a player. The key is in `player/immunity.js`.
 

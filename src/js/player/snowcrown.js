@@ -42,7 +42,7 @@ import { isSheltered } from '../world/private-space.js';
 import { isSpared } from '../world/immunity.js';
 import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
-import { activePower, gainXp, hasWorkingPower } from './abilities.js';
+import { activePower, gainXp, hasPower } from './abilities.js';
 import { hitFoe } from './duel.js';
 import { isComing, seeComing } from './eye.js';
 import { addRush, frostRush, stepRush } from './frost-rush.js';
@@ -370,7 +370,7 @@ let hadKind;
 
 export function stepSnowcrown(dt) {
   stepRush(dt);
-  if (hasWorkingPower('snowcrown') && G.mode !== 'spectator') {
+  if (hasPower('snowcrown') && G.mode !== 'spectator') {
     heal(HEAL * dt);
   }
   const gloom = ownRealm('gloom');

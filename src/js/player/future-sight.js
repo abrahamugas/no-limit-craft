@@ -20,7 +20,7 @@ import { netSend, nickname, otherPlayers } from '../net/link.js';
 import { applyEffect } from '../entities/creatures.js';
 import { collides } from '../entities/physics.js';
 import { burst, floatWord } from '../entities/particles.js';
-import { inDomain, isCanceled } from '../world/domain-rule.js';
+import { inDomain } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, eyeHeight } from './body.js';
 import { shake } from './dread.js';
@@ -101,7 +101,7 @@ function hold({ creature, friend }) {
  * Future Sight makes it miss: { p, n } of whoever is behind it now, or {} when it only misses.
  */
 export function dodgeHit(key, by) {
-  if (!(P.fx.foresight > 0) || !G.on || G.mode === 'spectator' || isCanceled()) {
+  if (!(P.fx.foresight > 0) || !G.on || G.mode === 'spectator') {
     return null;
   }
   if (P.fx.dodged > 0) {

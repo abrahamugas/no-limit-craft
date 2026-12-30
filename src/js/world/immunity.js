@@ -11,7 +11,7 @@
  *   The key and the messages are in player/immunity.js.
  * Exports: isSpared, immuneTo, switchImmunity, noteVisitors, useUp, forgetImmunity, readImmune.
  * Careful: this imports only the state, so that every module can use it. It is about the domain, not about its maker:
- *   their other moves still hit, and abilities of others still don't work in there.
+ *   their other moves still hit.
  */
 import { W } from '../core/state.js';
 

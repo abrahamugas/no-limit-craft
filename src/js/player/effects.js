@@ -27,7 +27,7 @@ import { burst } from '../entities/particles.js';
 import { NO_TELEPORT, inDomain } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { heal } from './body.js';
-import { isActingDemon } from './demon.js';
+import { isDemon } from './demon.js';
 import { drainPlayer, goToSpawn } from './status.js';
 import { endRide } from './storm.js';
 
@@ -44,7 +44,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Who did it: effect key -> the end of "You were bonked by ...". */
 let causes = {};
 
-export const hasEffect = (key) => P.effects[key] > 0 || (!!EFFECTS[key].good && isActingDemon(playerId()));
+export const hasEffect = (key) => P.effects[key] > 0 || (!!EFFECTS[key].good && isDemon(playerId()));
 
 export const speedFactor = () => (hasEffect('speed') ? 1.7 : 1) * (hasEffect('slow') ? 0.5 : 1);
 export const jumpFactor = () => (hasEffect('jump') ? 2.2 : 1);
@@ -142,4 +142,4 @@ const inWater = () => {
 
 /** What the screen lists, as keys. A Demon has all the good ones anyway. */
 export const shownEffects = () =>
-  Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isActingDemon(playerId())));
+  Object.keys(P.effects).filter((key) => !(EFFECTS[key].good && isDemon(playerId())));
