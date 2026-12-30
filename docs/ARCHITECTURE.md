@@ -39,52 +39,53 @@ One player hosts. The host owns the world, moves creatures and decides what each
 
 ## Tests
 
-| Command                          | What it checks                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`                    | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)               |
-| `npm test`                       | Starting, commands, ranks, modes, screens, saving, old worlds                      |
-| `npm run test:big-world`         | The land around the middle, old land unchanged, saves, landmarks far out           |
-| `npm run test:tall`              | Building 500 blocks higher, digging 200 deeper, saves, memory and speed            |
-| `npm run test:features`          | New controls, powers, PowerSchool, dimensions, castles, crowds                     |
-| `npm run test:eye`               | Slow motion alone and with two friends, dodging, teacher battles                   |
-| `npm run test:gloomroot`         | Moss, traps, guardians and their tasks, the blast, who may have it                 |
-| `npm run test:break-gloom`       | Who can break Gloomroot, alone and with a friend                                   |
-| `npm run test:servants`          | Creatures and players that turn into servants, alone and with a friend             |
-| `npm run test:moss-orders`       | P in the Gloom Domain, alone and with a friend                                     |
-| `npm run test:domain`            | The Gloom Domain: its size, no way out, golems that hunt, moss that drains         |
-| `npm run test:domain-rule`       | In a domain only its maker's abilities work, and Singularity can't teleport        |
-| `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend |
-| `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend         |
-| `npm run test:private-space`     | The private space in a domain, alone and with a friend                             |
-| `npm run test:private-dimension` | The portal in a domain, your own dimension, saving, and letting a friend in        |
-| `npm run test:snowcrown`         | Snow building, freezing, boosts, healing, Crownfall                                |
-| `npm run test:size`              | Words for sizes, the size buttons, previews and punching to build                  |
-| `npm run test:select`            | "select", two corners, and builds that fill the space                              |
-| `npm run test:describe`          | Describing builds, floors and rooms that can be reached, chests that start empty   |
-| `npm run test:rockets`           | Rocket Fists: rockets, holes, the giant rocket, and with a friend                  |
-| `npm run test:realm`             | The Frost Realm, its castle, who it holds, orders for the ice                      |
-| `npm run test:plants`            | Thornbloom: ivy, growing things, medicine, the plant domain                        |
-| `npm run test:swimming`          | Climbing out of the water onto its edge                                            |
-| `npm run test:chests`            | Shared and private chests, older worlds, a host and two friends, lost messages     |
-| `npm run test:steal`             | The ice stealing between players, also with lost messages                          |
-| `npm run test:storm`             | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone           |
-| `npm run test:storm-friends`     | The storm between a host and two friends, with Mimic and energy eye                |
-| `npm run test:singularity`       | Potions, marks, Future Sight, Demons and their class, alone and with friends       |
-| `npm run test:strong`            | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands       |
-| `npm run test:turns`             | Gloomroot turns everybody into a servant, whatever helps them otherwise            |
-| `npm run test:alchemy`           | Making things out of the ground, fists, mending and gold, alone and with friends   |
-| `npm run test:mimic`             | Every kind of shape, what it can do, who may have it, copies and living suits      |
-| `npm run test:school`            | The big school, every class and teacher, battles, older worlds                     |
-| `npm run test:powers`            | Every move of every power, typed words, raised blocks going away                   |
-| `npm run test:switching`         | Using one power never locks another one, domains included                          |
-| `npm run test:multiplayer`       | A host and a friend in two pages, with ranks, powers and travelling                |
-| `npm run test:touch`             | Playing on an iPad: every button, several fingers, typing, hints, nothing overlaps |
-| `npm run test:chat`              | Chat between a host and two friends: button, command, who may, flooding            |
-| `npm run test:voice`             | Talking between a host and two friends, muting, listening only, leaving            |
-| `npm run test:server`            | The own address: links, public worlds, ranks, removing, a restart                  |
-| `npm run test:files`             | Worlds as files, and removing a player on the Claude page                          |
-| `npm run test:owners`            | A host and two friends: the headmaster rule and one player per power               |
-| `npm run test:screenshots`       | Pictures to look at                                                                |
+| Command                          | What it checks                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`                    | Nothing: it runs the game at http://localhost:5173 (`tools/dev.mjs`)                      |
+| `npm test`                       | Starting, commands, ranks, modes, screens, saving, old worlds                             |
+| `npm run test:big-world`         | The land around the middle, old land unchanged, saves, landmarks far out                  |
+| `npm run test:tall`              | Building 500 blocks higher, digging 200 deeper, saves, memory and speed                   |
+| `npm run test:features`          | New controls, powers, PowerSchool, dimensions, castles, crowds                            |
+| `npm run test:eye`               | Slow motion alone and with two friends, dodging, teacher battles                          |
+| `npm run test:gloomroot`         | Moss, traps, guardians and their tasks, the blast, who may have it                        |
+| `npm run test:break-gloom`       | Who can break Gloomroot, alone and with a friend                                          |
+| `npm run test:servants`          | Creatures and players that turn into servants, alone and with a friend                    |
+| `npm run test:moss-orders`       | P in the Gloom Domain, alone and with a friend                                            |
+| `npm run test:plant-orders`      | P in the plant domain, alone and with a friend, and every order box in your own dimension |
+| `npm run test:domain`            | The Gloom Domain: its size, no way out, golems that hunt, moss that drains                |
+| `npm run test:domain-rule`       | In a domain only its maker's abilities work, and Singularity can't teleport               |
+| `npm run test:domain-body`       | Q in every domain, what friends see, the cairn that heals, alone and with a friend        |
+| `npm run test:domain-powers`     | What you can do while you are made of your domain, alone and with a friend                |
+| `npm run test:private-space`     | The private space in a domain, alone and with a friend                                    |
+| `npm run test:private-dimension` | The portal in a domain, your own dimension, saving, and letting a friend in               |
+| `npm run test:snowcrown`         | Snow building, freezing, boosts, healing, Crownfall                                       |
+| `npm run test:size`              | Words for sizes, the size buttons, previews and punching to build                         |
+| `npm run test:select`            | "select", two corners, and builds that fill the space                                     |
+| `npm run test:describe`          | Describing builds, floors and rooms that can be reached, chests that start empty          |
+| `npm run test:rockets`           | Rocket Fists: rockets, holes, the giant rocket, and with a friend                         |
+| `npm run test:realm`             | The Frost Realm, its castle, who it holds, orders for the ice                             |
+| `npm run test:plants`            | Thornbloom: ivy, growing things, medicine, the plant domain                               |
+| `npm run test:swimming`          | Climbing out of the water onto its edge                                                   |
+| `npm run test:chests`            | Shared and private chests, older worlds, a host and two friends, lost messages            |
+| `npm run test:steal`             | The ice stealing between players, also with lost messages                                 |
+| `npm run test:storm`             | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone                  |
+| `npm run test:storm-friends`     | The storm between a host and two friends, with Mimic and energy eye                       |
+| `npm run test:singularity`       | Potions, marks, Future Sight, Demons and their class, alone and with friends              |
+| `npm run test:strong`            | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands              |
+| `npm run test:turns`             | Gloomroot turns everybody into a servant, whatever helps them otherwise                   |
+| `npm run test:alchemy`           | Making things out of the ground, fists, mending and gold, alone and with friends          |
+| `npm run test:mimic`             | Every kind of shape, what it can do, who may have it, copies and living suits             |
+| `npm run test:school`            | The big school, every class and teacher, battles, older worlds                            |
+| `npm run test:powers`            | Every move of every power, typed words, raised blocks going away                          |
+| `npm run test:switching`         | Using one power never locks another one, domains included                                 |
+| `npm run test:multiplayer`       | A host and a friend in two pages, with ranks, powers and travelling                       |
+| `npm run test:touch`             | Playing on an iPad: every button, several fingers, typing, hints, nothing overlaps        |
+| `npm run test:chat`              | Chat between a host and two friends: button, command, who may, flooding                   |
+| `npm run test:voice`             | Talking between a host and two friends, muting, listening only, leaving                   |
+| `npm run test:server`            | The own address: links, public worlds, ranks, removing, a restart                         |
+| `npm run test:files`             | Worlds as files, and removing a player on the Claude page                                 |
+| `npm run test:owners`            | A host and two friends: the headmaster rule and one player per power                      |
+| `npm run test:screenshots`       | Pictures to look at                                                                       |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 
@@ -161,6 +162,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `pockets.js`         | The private dimensions: which there are, who may be in them, and keeping them apart from the land in a saved world.                                               |
 | `pocket-land.js`     | The islands of the private dimensions.                                                                                                                            |
 | `portal-ring.js`     | The portals to and from them: the ring of blocks and the opening.                                                                                                 |
+| `order-place.js`     | Where somebody's surroundings obey them: their own open domain or their own private dimension.                                                                    |
 | `columns.js`         | A number for each column of land, for looking up its piece.                                                                                                       |
 | `garden-plan.js`     | What grows in the middle of a plant domain: hedge, giant flowers, vine arches and the pavilion with the heart.                                                    |
 | `gloom-plan.js`      | What grows in the middle of a Gloom Domain: claw roots, standing stones and a glowing cairn.                                                                      |
@@ -226,6 +228,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `models.js`           | The shared geometry and materials that creatures, players and the held item are made of, plus floating name labels.                                                      |
 | `moss-trap.js`        | Grows a cage of moss around a creature or a player.                                                                                                                      |
 | `servants.js`         | Creatures and players that Gloomroot corrupts: when they turn, whom they serve and how they go free.                                                                     |
+| `snaplings.js`        | The plant fighters that a plant domain grows by order, and how they find monsters.                                                                                       |
 | `shadow-hands.js`     | The dark hands of the shadow power: raising them, and how they go after players.                                                                                         |
 | `servant-look.js`     | The moss that grows on whoever is being corrupted.                                                                                                                       |
 | `particles.js`        | Confetti bursts (hits, pops, explosions) and short words that float up from creatures.                                                                                   |
@@ -282,7 +285,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `smite.js`            | Attacks of Shadow, Energy and Gloomroot on players, ten times as strong.                                                                                                                                       |
 | `shadow-hands.js`     | The move that calls the hands, and orders for them.                                                                                                                                                            |
 | `hand.js`             | The model in the bottom-right corner showing your arm and what you are holding.                                                                                                                                |
-| `ice-actions.js`      | What the ice of a Frost Realm, or the moss of a Gloom Domain, does to creatures and players when it is told to.                                                                                                |
+| `ice-actions.js`      | What the ice, the moss or the garden of your own domain or dimension does to creatures and players when it is told to.                                                                                         |
 | `ice-steal.js`        | What the ice may steal: choosing it, taking it out of somebody's things and handing it over.                                                                                                                   |
 | `huge-moves.js`       | What each kind of huge move does.                                                                                                                                                                              |
 | `input.js`            | Turns browser events into held-key state, camera turning and calls to game actions.                                                                                                                            |
@@ -333,7 +336,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `creature-commands.js`    | Spawning ("spawn 5 zombies"), caging ("cage the nearest spider") and telling a group what to do ("have zombies move towards me", "make all the cows dance", "zombies fight skeletons").          |
 | `guardian-tasks.js`       | Turns what is typed in the task box into jobs for a guardian.                                                                                                                                    |
 | `space-orders.js`         | Typed words for your private space.                                                                                                                                                              |
-| `ice-orders.js`           | Understands what is typed to the ice inside your own Frost Realm, and to the moss inside your own Gloom Domain.                                                                                  |
+| `ice-orders.js`           | Understands what is typed to the ice, the moss or the garden, inside your own domain or dimension.                                                                                               |
 | `invent.js`               | "make a green block called Zapper that launches me" and "make a weapon called Zing that shoots fire" create a new block or weapon and put it in the player's hand.                               |
 | `parse.js`                | The small "understanders" that the command modules share: tidy the text, find a number, a creature type, a group of creatures, a block, an item, or a list of block effects in a sentence.       |
 | `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
@@ -392,7 +395,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `help.js`              | A list of example commands the player can tap to try, and the controls.                                                                                                                                                                                                                              |
 | `hud.js`               | The hotbar, the name of the held item, the health bar, the world info in the corner and the red flash when hurt.                                                                                                                                                                                     |
 | `space-box.js`         | The box for your private space: who may come in, or new corners.                                                                                                                                                                                                                                     |
-| `ice-box.js`           | The boxes for telling the ice or the moss what to do.                                                                                                                                                                                                                                                |
+| `ice-box.js`           | The boxes for telling the ice, the moss or the plants what to do.                                                                                                                                                                                                                                    |
 | `icons.js`             | Draws the small picture for any item key (hotbar, Items screen, chests).                                                                                                                                                                                                                             |
 | `crafting-screen.js`   | The crafting table: nine spots, what they make, the materials and the list of shapes.                                                                                                                                                                                                                |
 | `inventory-screen.js`  | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. Survival says how to make a crafting table, and players who may build and use commands get the "Invent a block" box. |

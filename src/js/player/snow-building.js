@@ -14,7 +14,7 @@
  *   Alchemy makes things out of the ground (Z). payWith() in player/alchemy-ground.js finds the blocks for it around
  *   the place, and taking those away is part of the same build, so undoing it fills the hole again. The words for a
  *   real weapon or suit go to makeItem() in player/alchemy.js instead.
- *   holdDesign() shows a design that is already there, for orders in a Frost Realm or Gloom Domain.
+ *   holdDesign() shows a design that is already there, for orders in your own domain or dimension.
  *   A size is a factor, see commands/build-size.js. fitted() makes a design as big as wanted, or as big as the sky
  *   allows. Something bigger than normal always stands in front of the player, never around them.
  *   After "select" (player/selecting.js) the design fills the selected space instead: fitSelection() stretches it. It
@@ -75,9 +75,10 @@ import { wordsToWrite } from '../commands/sky-writing.js';
 import { findPlantDesign, inPlants, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { isCanceled } from '../world/domain-rule.js';
+import { isStillThere } from '../world/order-place.js';
 import { say } from '../ui/log.js';
 import { openDescribeBox } from '../ui/describe-box.js';
-import { activePower, gainXp } from './abilities.js';
+import { activePower, gainXp, hasPower } from './abilities.js';
 import { drawCircle, makeItem } from './alchemy.js';
 import { forgetGround, groundName, noteTaken, payWith, realItem } from './alchemy-ground.js';
 import { buttonsDown, keysDown } from './input.js';
@@ -159,7 +160,7 @@ const MATTERS = {
   },
 };
 
-/** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm its id, if it is for one,
+/** The design waiting for a place: { name, cells, matter, mesh, front, clear, words, scale, realm the place it has to stay in (world/order-place.js), if any,
  * fixed: { spot, way } when it fills a selected space, describe(words) -> make to change it after the punch }. */
 let plan = null;
 /** The build going on: { name, cells left [index, block], perStep, timer, record, owned }. */
@@ -280,14 +281,17 @@ function spotForPlan() {
   return stands;
 }
 
-const realmOfPlan = () => W.realms.find((realm) => realm.id === plan.realm);
+/** An order in your own domain or dimension works whichever of your powers is active. */
+function mayMake(matter, place) {
+  if (matter === 'plain') {
+    return canUseCommands() || !!ownPocket();
+  }
+  const { power } = MATTERS[matter];
+  return place ? hasPower(power) : activePower()?.key === power;
+}
 
-const canPlace = (matter) =>
-  (matter === 'plain' ? canUseCommands() || !!ownPocket() : activePower()?.key === MATTERS[matter].power) &&
-  G.mode !== 'spectator' &&
-  G.role !== 'visitor' &&
-  !isCanceled() &&
-  canBuild();
+const canPlace = (matter, place) =>
+  mayMake(matter, place) && G.mode !== 'spectator' && G.role !== 'visitor' && !isCanceled() && canBuild();
 
 /** make(scale) gives a design. Returns { design, scale } as big as wanted, or as big as there is room under the sky. */
 function fitted(make, wanted) {
@@ -361,11 +365,11 @@ function fitSelection(make) {
 
 /**
  * make(scale) gives a design. Show it until the player punches, `wanted` times as big as normal, or as big as the
- * selected space. `realm` keeps it inside a Frost Realm or Gloom Domain. Returns false when there is nothing to show.
+ * selected space. `realm` keeps it inside your own domain or dimension. Returns false when there is nothing to show.
  */
 export function holdDesign(make, { matter, words, wanted = 1, realm, describe }) {
   dropPlan();
-  if (!canPlace(matter)) {
+  if (!canPlace(matter, realm)) {
     say('You can\u2019t build here.');
     return true;
   }
@@ -395,7 +399,7 @@ export function holdDesign(make, { matter, words, wanted = 1, realm, describe })
     isRoomy: !!make.rooms,
     isTight: filled?.isTight,
     placed: design.placed,
-    realm: realm?.id,
+    realm,
     fixed: filled?.fixed,
   };
   const { key } = MATTERS[matter];
@@ -542,11 +546,11 @@ export function placeSnow() {
   if (!plan) {
     return false;
   }
-  if (!canPlace(plan.matter)) {
+  const { realm } = plan;
+  if (!canPlace(plan.matter, realm)) {
     dropPlan();
     return false;
   }
-  const realm = plan.realm === undefined ? null : realmOfPlan();
   // Holding the button must not go on to break something or to place the block in your hand.
   delete buttonsDown[0];
   delete buttonsDown[2];
@@ -683,7 +687,8 @@ function startBuild(design, spot, mayFill) {
   }
   const record = cells.map(([index, block]) => [index, readCell(index), block]);
   // Ordinary builds are no work for a power.
-  const owned = design.matter === 'plain' ? null : activePower();
+  const { power } = MATTERS[design.matter];
+  const owned = power ? P.powers.find(({ key }) => key === power) : null;
   record.matter = design.matter;
   job = {
     name: design.name,
@@ -727,9 +732,9 @@ function payFor(cells, spot) {
   return mixed;
 }
 
-/** Only free cells inside the realm, so that its castle stays. */
+/** Only free cells inside the realm or dimension, so that its castle stays. */
 const insideOf = (realm) => (cell, index) =>
-  realm.p.distanceTo(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) < realm.r - 0.5 &&
+  realm.has(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) &&
   !isSolid(...cell) &&
   !W.moss.has(index);
 
@@ -767,7 +772,8 @@ function stepJob(dt) {
 /** Every frame: move the picture to where you look, and go on building. */
 export function stepSnow(dt) {
   if (plan) {
-    if (!canPlace(plan.matter) || (plan.realm !== undefined && !realmOfPlan()) || isSelecting()) {
+    const { matter, realm } = plan;
+    if (!canPlace(matter, realm) || (realm && !isStillThere(realm)) || isSelecting()) {
       dropPlan();
     } else {
       const spot = spotForPlan();

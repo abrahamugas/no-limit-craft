@@ -3,7 +3,7 @@
  *
  * What: whoever is held by somebody's moss for ROT_SECONDS, in a trap from C or in a Gloom Domain, turns into a
  *   servant of the player who grew it. Servants take orders like Cairnroots and are just as tough.
- * How: host only. A servant is a creature with an owner that is not a Cairnroot or shadow hand (isServant), so
+ * How: host only. A servant is a creature with an owner that is not a Cairnroot, shadow hand or Snapling (isServant), so
  *   entities/guardians.js moves it and nothing but the Sparkstone pickaxe hurts it (creatures.js).
  *   A creature counts the seconds in `rot` and keeps its own kind when it turns.
  *   A player counts in their own game (player/corruption.js) and then asks. They get a creature of the kind
@@ -44,7 +44,7 @@ const bodies = new Map();
 const held = new Map();
 
 export const isServant = (creature) =>
-  !!creature.owner && creature.k !== 'cairnroot' && creature.k !== 'shadowhand';
+  !!creature.owner && !['cairnroot', 'shadowhand', 'snapling'].includes(creature.k);
 export const servantsOf = (owner) =>
   E.mobs.filter((creature) => creature.owner === owner && isServant(creature));
 export const golemsOf = (owner) =>

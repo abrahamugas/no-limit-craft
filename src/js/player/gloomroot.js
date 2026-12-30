@@ -43,6 +43,7 @@ import { setMossGolems } from '../entities/moss-golems.js';
 import { showBloom, BLOOM_HALF_ANGLE } from '../entities/bloom.js';
 import { burst } from '../entities/particles.js';
 import { realmOf } from '../world/frost-realm.js';
+import { orderPlaceOf } from '../world/order-place.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
@@ -339,8 +340,7 @@ export function orderForPlayer(who, order, words = '') {
   } else if (order === 'burst') {
     burstForPlayer(who);
   } else if (order === 'giant') {
-    const domain = realmOf(who.uid);
-    if (domain?.kind === 'gloom' && domain.p.distanceTo(who.p) < domain.r) {
+    if (orderPlaceOf(who.uid, who.p)?.kind === 'gloom') {
       tellPlayer(who.id, raiseGiant(who.uid, who.p, who.yaw));
     }
   } else if (order === 'free') {

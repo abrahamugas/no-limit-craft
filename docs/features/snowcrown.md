@@ -2,13 +2,13 @@
 
 **What it does.** A snow princess power that anyone can choose at the PowerSchool. It starts at level 1. Whoever has it as their active power wears a crown of frosted twigs and berries and a quilted berry-red cloak, and friends see that too. The name, looks, buildings and sounds are the game's own.
 
-| Key | Move               | Does                                                                                                   |
-| --- | ------------------ | ------------------------------------------------------------------------------------------------------ |
-| Z   | Build in snow      | Type anything, choose how big, look at it, then punch. It builds itself out of snow, layer by layer    |
-| X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out |
-| C   | Frost Realm        | A huge dome with an ice castle around you for 10 minutes. C again closes it                            |
-| J   | Tell the ice       | Only inside your own realm: type an order and the ice does it (Shift+J is the energy eye)              |
-| H   | Crownfall          | Level 10: a crown as wide as a house drops where you look, throws what it hits and freezes up to 20    |
+| Key | Move               | Does                                                                                                                                 |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Z   | Build in snow      | Type anything, choose how big, look at it, then punch. It builds itself out of snow, layer by layer                                  |
+| X   | Freeze from inside | The creature or player you look at slows down and loses health for 10 seconds, until it is knocked out                               |
+| C   | Frost Realm        | A huge dome with an ice castle around you for 10 minutes. C again closes it                                                          |
+| J   | Tell the ice       | Only inside your own realm or [Frost Dimension](private-dimension.md): type an order and the ice does it (Shift+J is the energy eye) |
+| H   | Crownfall          | Level 10: a crown as wide as a house drops where you look, throws what it hits and freezes up to 20                                  |
 
 **Healing.** Whoever owns Snowcrown gets 1 health back every 2 seconds, everywhere.
 

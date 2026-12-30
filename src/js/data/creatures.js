@@ -4,7 +4,7 @@
  * What: every creature type and the words players may use for it in commands.
  * How: CREATURE_TABLE rows are [name, health, speed, body colour, accent colour, size, look, temper,
  *   words]. They are expanded into records { k key, n, hp, sp, c, c2, s, look, hos, re, owned }.
- *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler, cairn).
+ *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler, cairn, hand, sprig).
  *   hos: 0 passive, 1 hostile melee, 2 hostile ranged, 3 neutral (fights back when hit).
  *   re is a word-boundary regular expression built from the words column, with optional plural.
  * Exports: CREATURES, creatureKind.
@@ -72,10 +72,12 @@ const CREATURE_TABLE = {
   mossbody: ['Moss body', 120, 2.8, '#5f6f2a', '#3d4a1f', 1, 'biped', 0, 'moss body'],
   // Only the shadow power raises these, see entities/shadow-hands.js.
   shadowhand: ['Shadow hand', 20, 4.2, '#1c1430', '#6a4a9c', 1.3, 'hand', 0, 'shadow hand|dark hand'],
+  // Only a plant domain or Plant Dimension grows these, see entities/snaplings.js.
+  snapling: ['Snapling', 40, 3.4, '#5c8a2e', '#b8395c', 1.1, 'sprig', 0, 'snapling'],
 };
 
 /** Creatures that always belong to a player: no eggs, no spawning by command and never wild. */
-const OWNED = ['cairnroot', 'mossbody', 'shadowhand'];
+const OWNED = ['cairnroot', 'mossbody', 'shadowhand', 'snapling'];
 
 export const CREATURES = {};
 for (const key in CREATURE_TABLE) {

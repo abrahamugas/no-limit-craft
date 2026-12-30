@@ -6,14 +6,14 @@
  *     core { i creature id } or { p peer id } or { l creature ids }   freeze from the inside out
  *     realm {}                            open or close my Frost Realm
  *     heart {}                            I used the heart of the realm I am in
- *     ice { a action, l creature ids, p peer ids }   the ice of my realm, or the moss of my Gloom Domain, does this (player/ice-actions.js)
+ *     ice { a action, l creature ids, p peer ids }   the ice of my realm, the moss of my Gloom Domain or my garden does this, also in my own dimension (player/ice-actions.js)
  *     space { a action, ... }             my private space in my own domain (player/private-space.js)
  *     steal { p peer id, t what }         the ice steals from this player (net/steal-messages.js)
  *     chill { i creature id } or { p peer id }   this one hit me while I am made of ice (player/domain-powers.js)
  *   from the host:
  *     chilled { to, n name }              the player you hit is made of ice, so you freeze for a second
  *     cored { to, n name, s seconds }     somebody froze you
- *     iced { to, n name, a action, p, m 1 for moss }   the ice or moss of somebody's realm did something to you
+ *     iced { to, n name, a action, p, m 1 for moss, 2 for a garden }   the ice, moss or garden of somebody's realm did something to you
  *     realms { r rows, b spaces, c, s doors }   the open realms, the private spaces, living cairns and portals in them, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
@@ -30,9 +30,10 @@ import { CORE_SECONDS } from '../entities/core-frost.js';
 import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
 import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '../player/snowcrown.js';
 import { beChilled, chillForPlayer, isIceOf } from '../player/domain-powers.js';
-import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
+import { ICE_ACTIONS, KIND_CODES, beIced, iceActs } from '../player/ice-actions.js';
 import { SPACE_ACTIONS, spaceForPlayer } from '../player/private-space.js';
-import { holderFor, powerNames } from '../player/claims.js';
+import { holderFor, ownsPower, powerNames } from '../player/claims.js';
+import { orderPlaceOf } from '../world/order-place.js';
 import { netSend } from './link.js';
 import { startSteal } from './steal-messages.js';
 
@@ -73,17 +74,30 @@ const mayUseMoss = (sender) =>
   sender.mode !== 'spectator' &&
   !holderFor(sender.uid, powerNames({ key: 'gloomroot' }));
 
-/** The ice of their Frost Realm, or the moss of their Gloom Domain, does something or steals. */
-function handleRealmOrder(from, sender, who, message, mayUseIce) {
-  const kind = realmOf(who.uid)?.kind || 'frost';
-  if (!((kind === 'frost' && mayUseIce) || (kind === 'gloom' && mayUseMoss(sender)))) {
+/** The box opens whichever of your powers is active, so this asks who has the power. */
+const mayOrder = {
+  frost: (sender) => ownsPower(sender, 'snowcrown'),
+  garden: (sender) => ownsPower(sender, 'plant'),
+  gloom: mayUseMoss,
+};
+
+/** Their surroundings do something or steal. */
+function handleRealmOrder(from, sender, who, message) {
+  // Without a place nothing below does anything, but a thief is told why.
+  const kind = orderPlaceOf(who.uid, who.p)?.kind || 'frost';
+  if (sender.mode === 'spectator' || !mayOrder[kind](sender)) {
     return;
   }
   if (message.k === 'ice' && ICE_ACTIONS.includes(message.a) && !tooSoon(sender, 'ice')) {
     const peers = Array.isArray(message.p) ? message.p.slice(0, 20).filter((id) => id !== from) : [];
     iceActs(who, sender.name, message.a, creaturesOf(message.l), peers);
   }
-  if (message.k === 'steal' && typeof message.t === 'string' && !tooSoon(sender, 'steal')) {
+  if (
+    message.k === 'steal' &&
+    kind !== 'garden' &&
+    typeof message.t === 'string' &&
+    !tooSoon(sender, 'steal')
+  ) {
     const problem = startSteal(who, sender.name, message.p, message.t.slice(0, 60));
     if (problem) {
       netSend({ k: 'tell', to: from, t: problem });
@@ -148,7 +162,7 @@ export function handleSnowRequest(from, message) {
     return;
   }
   if (message.k === 'ice' || message.k === 'steal') {
-    handleRealmOrder(from, sender, who, message, mayUse && !plants);
+    handleRealmOrder(from, sender, who, message);
     return;
   }
   if (!mayUse) {
@@ -185,7 +199,7 @@ export function handleSnowAnswer(message) {
   }
   if (message.k === 'iced' && ICE_ACTIONS.includes(message.a)) {
     const spot = isNumberList(message.p) && message.p.length === 3 ? new THREE.Vector3(...message.p) : null;
-    beIced(name, message.a, spot, message.m ? 'gloom' : 'frost');
+    beIced(name, message.a, spot, KIND_CODES[message.m] || 'frost');
   }
 }
 

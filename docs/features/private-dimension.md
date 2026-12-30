@@ -17,6 +17,8 @@
 
 **You control it.** Type anything: night, rain, low gravity, a giant castle, ten cows, turn the ground into gold. It happens only in there, and needs no permission for commands. What changes the whole world (powers, "undo", travelling, the Tickler, game modes) still does. Friends you let in can build, but typing is up to you.
 
+**The order boxes work here too,** without an open domain: J for the ice in your Frost Dimension, P for the moss in your Gloom Dimension and P for the plants in your Plant Dimension. You need the power of that kind, and it has to be your own dimension. Whatever is no order for them is carried out like anything you type with T. The moss can't turn a player into a servant here.
+
 **Going back.** Walk into the portal in there, right-click it, or type "leave" or "go home". You come out at your domain's portal, or where you went in when the domain is closed. Guests come out at the start. If you fall off the edge you are back in the middle.
 
 **Limits.** 24 dimensions in each world. An island is 220 blocks from side to side, in a box of 256 blocks, 512 high. No domain can be opened in one.
@@ -31,4 +33,4 @@
 
 **Guesses, easy to change.** One dimension for each player and kind of domain. The headmaster needs no permission. What is built there stays. Nothing wild lives there.
 
-**Tests.** `npm run test:private-dimension`.
+**Tests.** `npm run test:private-dimension`, and the boxes in `npm run test:plant-orders`.

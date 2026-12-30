@@ -57,6 +57,7 @@ const WORDS = [
     (all, verb, key) => `${/hold/i.test(verb) ? 'hold' : 'tap'} ${MOVES[key.toUpperCase()]}`,
   ],
   [/\bP: tell the moss what to do\. H: close it\./g, 'The ultimate closes it.'],
+  [/\b[PJ]: tell the (moss|plants|ice) what to do\.\n?/g, ''],
   [/\bW flies where you look/g, 'the up arrow flies where you look'],
   [/\bX lets it go/g, 'power 2 lets it go'],
   [/\bH brings you back/g, 'the ultimate brings you back'],
@@ -82,6 +83,7 @@ const HELP_WORDS = [
   [/\bK signs, N refuses/g, 'tap Sign or Refuse on the card'],
   [/\bJ tells its ice what to do/g, 'Tell the ice at the top left commands it'],
   [/\bP tells the moss what to do/g, 'Tell the moss at the top left commands it'],
+  [/\bP tells the plants what to do/g, 'Tell the plants at the top left commands them'],
   [/\bO at one corner and O again/g, 'Private space, at the top left, at one corner and again'],
   [/\b1 to 9 puts/g, 'another item slot puts'],
   [/\b[ZXCH]\b/g, (key) => MOVES[key]],
@@ -92,7 +94,7 @@ function swap(text, words) {
   for (const [key, button] of words) {
     result = result.replace(key, (...found) => {
       const said = typeof button === 'function' ? button(...found) : button;
-      return /^[A-Z]/.test(found[0]) ? said[0].toUpperCase() + said.slice(1) : said;
+      return said && /^[A-Z]/.test(found[0]) ? said[0].toUpperCase() + said.slice(1) : said;
     });
   }
   return result;

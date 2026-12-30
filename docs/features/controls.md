@@ -30,9 +30,10 @@
 | O, while somebody has you as a suit or weapon | Give them an effect                                                                                                 |
 | Hit two blocks, after saying "select"         | Mark a space for the next build                                                                                     |
 | Hit, while a design is waiting                | Build it. Right click works too                                                                                     |
-| J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm                                                                |
+| J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm or Frost Dimension                                             |
 | O, inside your own domain                     | At two opposite corners: a [private space](private-space.md). After that, who may come in                           |
-| P, with Gloomroot                             | Tell the moss what to do, inside your own Gloom Domain                                                              |
+| P, with Gloomroot                             | Tell the moss what to do, inside your own Gloom Domain or Gloom Dimension                                           |
+| P, with Thornbloom                            | Tell the plants what to do, inside your own plant domain or Plant Dimension                                         |
 | Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists                                                   |
 | Hit your own guardian                         | Give it a task                                                                                                      |
 | G                                             | Suit power                                                                                                          |
@@ -55,7 +56,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Copy, Let go, Take off, right of the ultimate | M and L of Mimic. Only there while it does something                              |
 | The name of the power, top left               | Next power                                                                        |
 | Give an effect, below the name of the power   | O of Mimic                                                                        |
-| Find, Tell the ice, Tell the moss             | I, J and P, below the name of the power, only while they do something             |
+| Find, Tell the ice, the moss or the plants    | I, J and P, below the name of the power, only while they do something             |
 | Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
 | Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
 | Turn into ..., below the name of the power    | Q. Only there inside your own domain                                              |

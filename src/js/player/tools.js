@@ -60,6 +60,7 @@ import { openChallenges } from '../ui/challenge-screen.js';
 import { openCraftingTable } from '../ui/crafting-screen.js';
 import { openPortal } from '../ui/portal-screen.js';
 import { openClassBoard, openTeacher } from '../ui/teacher-screen.js';
+import { isSnapling } from '../entities/snaplings.js';
 import { aimTeacher } from '../entities/teachers.js';
 import { openTaskBox } from '../ui/task-box.js';
 import { SPARK_PICK, hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
@@ -227,7 +228,11 @@ export function hit() {
   const close = aimCreature(3.5 + (S.third ? 4 : 0));
   // Your own guardian as a statue is hit like any other, to break it free.
   if (close && close.m.owner === playerId() && !(close.m.flags & GOLD_FLAG)) {
-    openTaskBox(close.m);
+    if (isSnapling(close.m)) {
+      say('Your Snapling looks for monsters by itself.');
+    } else {
+      openTaskBox(close.m);
+    }
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());
