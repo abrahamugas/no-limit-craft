@@ -31,7 +31,7 @@ import {
 } from '../data/blocks.js';
 import { brush } from '../world/landmarks/shapes.js';
 import { boundsOf, cellKey } from './build-size.js';
-import { castlePalette, hasMaterial, snowPalette } from './castle-materials.js';
+import { castlePalette, hasMaterial, mossPalette, snowPalette } from './castle-materials.js';
 import { MOST_FLOORS, ROOMS } from './castle-words.js';
 
 /**
@@ -641,7 +641,7 @@ function draw(style, wish, { hx, hz, height, floors, scale }, c) {
 }
 
 const finish = (style, drawn, wish, matter, floors) => ({
-  name: `${matter !== 'plain' ? 'A snow' : style === 'igloo' ? 'An' : 'A'} ${style}`,
+  name: `${matter !== 'plain' ? `A ${matter}` : style === 'igloo' ? 'An' : 'A'} ${style}`,
   cells: drawn.cells,
   sunk: wish.moat ? 2 : 1,
   floors,
@@ -651,7 +651,7 @@ const finish = (style, drawn, wish, matter, floors) => ({
 
 function paletteOf(style, wish, matter) {
   if (matter !== 'plain') {
-    return snowPalette();
+    return matter === 'moss' ? mossPalette() : snowPalette();
   }
   const { wall, roof } = STYLES[style];
   const colors = { ...wish.colors };
@@ -661,7 +661,7 @@ function paletteOf(style, wish, matter) {
   return castlePalette(colors);
 }
 
-/** `matter` is 'plain' for ordinary blocks, anything else for snow. */
+/** `matter` is 'plain' for ordinary blocks, 'moss' for Gloomroot and dark wood, or 'snow'. */
 export function roomDesign(style, wish, scale = 1, matter = 'plain') {
   const { half, least } = STYLES[style];
   const size = Math.min(BIGGEST_CASTLE, scale);

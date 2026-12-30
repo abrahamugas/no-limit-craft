@@ -10,6 +10,8 @@
  *     3. something to build ("make a ..."): a design from commands/snow-designs.js or Claude, turned to
  *        ice, as big as the words or the box say. You see it first, and a punch builds it, only as far as the
  *        realm reaches (holdDesign() in player/snow-building.js),
+ *        The moss also makes everything with rooms (commands/describe.js): "make a castle with a library". Only a room,
+ *        such as "make a chest room", comes in a small house. The punch then asks how you want it.
  *     4. something to do to those inside: the first verb of ACTIONS that fits, on the creatures and friends
  *        that the words name (or else the one you look at, or the nearest).
  *   The moss can do more: corrupt, drain, swallow and giant golems. It never touches a headmaster in creative mode, and holds
@@ -58,6 +60,9 @@ import { say } from '../ui/log.js';
 import { askForSnow } from './snow-ai.js';
 import { sizeFrom, stripSize } from './build-size.js';
 import { wildNote } from './best-try.js';
+import { styleOf } from './castle-plan.js';
+import { castleWish } from './castle-words.js';
+import { describedMaker } from './describe.js';
 import { wordsToWrite } from './sky-writing.js';
 import { findDesign, letterDesign, resizeDesign } from './snow-designs.js';
 import { findPlantDesign, plantLetters } from './plant-designs.js';
@@ -89,6 +94,9 @@ export const MOSS_IDEAS = [
   'throw them',
   'crush the nearest creature',
   'bring everyone to me',
+  'make a chest room',
+  'make a library',
+  'make a castle',
   'make a wall',
   'steal something',
   'heal me',
@@ -234,6 +242,31 @@ const DRAWN_BY = {
   garden: { matter: 'plants', find: findPlantDesign, letters: plantLetters },
 };
 
+/** Words for a room and not only for what stands in one: "library", but not "throne" or "chest". */
+const ROOM_WORD =
+  /\b(?:\w*rooms?|halls?|chambers?|librar(?:y|ies)|treasury|vaults?|kitchens?|dungeons?|prisons?|jails?|armou?r(?:y|ies)|workshops?|pools?|green ?houses?)\b/;
+const ROOMS_PER_FLOOR = 4;
+
+/** Only the moss: is this about a castle, or about rooms, and about nothing else? */
+function wantsRooms(text, kind) {
+  if (kind !== 'gloom') {
+    return false;
+  }
+  const { rooms, unknown } = castleWish(text.replace(BUILD_VERB, ''));
+  const isRoomy = styleOf(text) === 'castle' || (rooms.length > 0 && (ROOM_WORD.test(text) || styleOf(text)));
+  return !!isRoomy && (BUILD_VERB.test(text) ? !unknown.length || wantsBuild(text) : !unknown.length);
+}
+
+/** What the rooms are in: whatever the words name, or else a house just big enough for them. */
+function withHouse(typed, more) {
+  if (styleOf(typed) || !(ROOM_WORD.test(typed) && castleWish(typed).rooms.length)) {
+    return typed;
+  }
+  const { rooms, floors } = castleWish(`${typed}, ${more}`);
+  const isLow = !floors && rooms.length <= ROOMS_PER_FLOOR && rooms.every(({ floor }) => floor === undefined);
+  return `house with ${isLow ? '1 floor, ' : ''}${typed}`;
+}
+
 async function buildInIce(text, kind, size) {
   const { word } = matterOf(kind);
   const { matter, find, letters } = DRAWN_BY[kind];
@@ -245,13 +278,14 @@ async function buildInIce(text, kind, size) {
   const words = stripSize(typed) || typed;
   const written = wordsToWrite(words);
   const own = written ? null : find(typed);
+  const hasRooms = !written && wantsRooms(text, kind);
   let make = written
     ? (scale) => resizeDesign(letters(written), scale)
     : own?.exact
       ? (scale) => find(typed, scale)
       : null;
   let isGuess = false;
-  if (!make) {
+  if (!make && !hasRooms) {
     say(`The ${word} is thinking about \u201c${words}\u201d\u2026`);
     const dreamed = await askForSnow(words, matter === 'plants' ? 'plants' : 'snow');
     isGuess = !dreamed && own?.isWild;
@@ -263,7 +297,7 @@ async function buildInIce(text, kind, size) {
     return;
   }
   const inIce = (scale) => {
-    const design = make(scale);
+    const design = make?.(scale);
     return (
       design?.cells && {
         name: design.name.replace(/\bsnow\b/, word).replace(/^A ice/, 'An ice'),
@@ -271,7 +305,12 @@ async function buildInIce(text, kind, size) {
       }
     );
   };
-  if (!holdDesign(inIce, { matter, wanted, realm })) {
+  // The moss asks how you want it, like Z and X of the other two powers do. Nobody has to describe a wall.
+  const describe =
+    kind === 'gloom' && !written && (hasRooms || styleOf(typed))
+      ? (more) => describedMaker(withHouse(typed, more), more, matter, inIce)
+      : null;
+  if (!holdDesign(describe ? describe('') : inIce, { matter, wanted, realm, describe })) {
     say(`Say what the ${word} should make, like: make a wall`);
   } else if (isGuess) {
     say(wildNote(words));
@@ -473,6 +512,10 @@ export async function runIceOrder(raw, size = 1, isAnswer = false) {
     if (problem) {
       say(problem);
     }
+    return;
+  }
+  if (wantsRooms(text, kind)) {
+    await buildInIce(text, kind, size);
     return;
   }
   if (obeysAll && runOtherOrder(plain, text, kind)) {

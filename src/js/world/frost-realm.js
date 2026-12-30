@@ -438,6 +438,13 @@ export function endRealm(realm) {
   sendRealms();
 }
 
+/** Everything that belongs to the realm itself, also in a friend's game: its castle and its portal with the way through. */
+export function cellsOfRealm({ kind, p, door }) {
+  const [x, y, z] = [Math.floor(p.x), Math.floor(p.y + 0.1), Math.floor(p.z)];
+  const grown = REALM_KINDS[kind].cells().map(([dx, dy, dz]) => [x + dx, y + dy, z + dz]);
+  return door ? [...grown, ...ringCells(kind, door), ...openingCells(door)] : grown;
+}
+
 /** Host: `who` { uid, p } opens a realm of this kind, or closes the one they have. Returns the message to show them. */
 export function toggleRealm(who, kind = 'frost') {
   const open = realmOf(who.uid);
