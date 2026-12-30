@@ -61,6 +61,8 @@ for (const order of [
   await tell(host, order);
 }
 await until(friend, "P.powers.some((p) => p.key === 'gloomroot')");
+// The host stands in the friend's Gloom Domain for longer than it takes to turn, which is not what this is about.
+await there(host, 'setInterval(() => (P.rot = 0), 100);');
 
 /** A clean stone floor, but the heart of a domain stays, because it ends without it. */
 const place = (game, z) =>

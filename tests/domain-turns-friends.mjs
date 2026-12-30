@@ -170,7 +170,10 @@ const rank = async (role) => {
 };
 await start('survival');
 await rank('headmaster');
-check('neither does a headmaster', !(await caught()).turned, await story());
+check('a headmaster in survival turns', (await caught()).turned, await story());
+await end();
+await start('creative');
+check('a headmaster in creative mode does not', !(await caught()).turned, await story());
 await end();
 await rank('member');
 

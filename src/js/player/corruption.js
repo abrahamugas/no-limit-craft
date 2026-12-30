@@ -4,7 +4,7 @@
  * What: moss that somebody aims at you holds you, and after ROT_SECONDS in it, or in a Gloom Domain, you are their
  *   servant: you see through the eyes of a moss body and can't do anything until it is broken or they let you go.
  *   Nothing helps against it: no energy eye, Future Sight, Demon, unseen or creative mode, and being knocked out
- *   doesn't start the time again. Only the headmaster never turns, and ghosts (spectators) are never held.
+ *   doesn't start the time again. Only a headmaster in creative mode never turns, and ghosts (spectators) are never held.
  * How: this is the side of the player it happens to, and entities/servants.js is the host's side.
  *     P.moss    null, or { cell, trap, pin, name } of the cage that holds you
  *     P.rot     seconds the moss has been working on you
@@ -22,6 +22,7 @@ import { netSend } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { ROT_SECONDS, holdPlayer, rotShare, turnPlayer } from '../entities/servants.js';
 import { isSheltered } from '../world/private-space.js';
+import { isSafeHeadmaster } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { breakForm } from './form.js';
@@ -151,7 +152,7 @@ export function stepCorruption(dt) {
     stepHeld(dt);
   }
   const isHeld = P.moss || (P.caught && caughtKind() === 'gloom' && !isSheltered(P.p) && !(P.fx.knock > 0));
-  if (!isHeld || G.mode === 'spectator' || G.role === 'headmaster') {
+  if (!isHeld || G.mode === 'spectator' || isSafeHeadmaster(NET.me)) {
     P.rot = Math.max(0, (P.rot || 0) - dt * 2);
     return;
   }

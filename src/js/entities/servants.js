@@ -14,7 +14,7 @@
  *   Messages, all in net/moss-messages.js: snare, mossed, body and free to the player; snared and turned back.
  * Exports: ROT_SECONDS, isServant, servantsOf, golemsOf, rot, turnCreature, corruptCreature, snarePlayer, holdPlayer, turnPlayer,
  *   letGo, letOneGo, stepServants, isTurned, isTrapped, forgetServants, rotShare.
- * Careful: the headmaster is held by a trap but never turns. Every other player does, whatever helps them otherwise
+ * Careful: a headmaster in creative mode is held by a trap but never turns. Every other player does, whatever helps them otherwise
  *   (player/corruption.js). Don't ask everyone().target here: it is false for a Demon and anybody else unseen.
  *   A Tickler that can't be hurt and straw dummies don't turn either, and nobody has more than MOST_SERVANTS
  *   creatures, because wild animals keep coming into a domain. Players always turn.
@@ -24,6 +24,7 @@ import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
+import { isSafeHeadmaster } from '../ranks.js';
 import { isSheltered } from '../world/private-space.js';
 import { flushMoss, openTrap } from '../world/moss.js';
 import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
@@ -55,7 +56,6 @@ const nameOf = (uid) =>
   uid === playerId()
     ? nickname()
     : [...NET.others.values()].find((friend) => friend.uid === uid)?.name || 'Somebody';
-const isHeadmaster = (peerId) => (peerId === NET.me ? G.role : G.roles[peerId]) === 'headmaster';
 
 /** Do something in one player's own game: `here` when that is this one, otherwise send the message. */
 function toPlayer(peerId, message, here) {
@@ -204,7 +204,7 @@ function holderOf(peerId, position) {
 /** Their game says that the time is over. */
 export function turnPlayer(peerId, position, yaw = 0) {
   const owner = holderOf(peerId, position);
-  if (!owner || bodies.has(peerId) || !canHold(peerId) || isHeadmaster(peerId)) {
+  if (!owner || bodies.has(peerId) || !canHold(peerId) || isSafeHeadmaster(peerId)) {
     return;
   }
   const snare = held.get(peerId);

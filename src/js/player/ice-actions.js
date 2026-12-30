@@ -8,10 +8,10 @@
  *   and their own game does it to them, in beIced().
  *   Freezing somebody by order is the same as X, see freezeMany() in player/snowcrown.js.
  *   The moss of a Gloom Domain takes the same orders and a few more (MOSS_ONLY). A garden only holds and lets go
- *   (GARDEN_ACTIONS). These two never touch the headmaster.
+ *   (GARDEN_ACTIONS). These two never touch a headmaster in creative mode.
  *   All of it works in the owner's own private dimension too (world/order-place.js).
  *   What is said comes from WORDS, by the kind of realm.
- * Exports: ICE_ACTIONS, MOSS_ONLY, GARDEN_ACTIONS, KIND_CODES, matterOf, isHeadmaster, askIce, iceActs, beIced.
+ * Exports: ICE_ACTIONS, MOSS_ONLY, GARDEN_ACTIONS, KIND_CODES, matterOf, askIce, iceActs, beIced.
  * Careful: iceActs() is the check: it only reaches what stands inside the realm of `who`, never their own
  *   guardians, and at most MOST at once.
  */
@@ -24,6 +24,7 @@ import { raiseBlocks } from '../world/temp-blocks.js';
 import { orderPlaceOf } from '../world/order-place.js';
 import { onLand, topY } from '../world/voxels.js';
 import { ROT_SECONDS, corruptCreature } from '../entities/servants.js';
+import { isSafeHeadmaster } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { seeComing } from './eye.js';
 import { hurtPlayer } from './status.js';
@@ -50,8 +51,6 @@ const MATTERS = {
 /** How a message to a friend names the kind (net/snow-messages.js). */
 export const KIND_CODES = ['frost', 'gloom', 'garden'];
 export const matterOf = (kind) => MATTERS[kind] || MATTERS.frost;
-
-export const isHeadmaster = (peerId) => (peerId === NET.me ? G.role : G.roles[peerId]) === 'headmaster';
 
 /** Somewhere else in the realm, on the ground, far from its middle and from where they were. */
 function elsewhere(realm, from) {
@@ -162,7 +161,7 @@ export function iceActs(who, name, action, creatures, peers) {
   }
   for (const id of isInVain ? [] : peers) {
     const friend = id === NET.me ? { p: P.p } : NET.others.get(id);
-    if (!friend || id === who.id || !inside(friend) || (code && isHeadmaster(id))) {
+    if (!friend || id === who.id || !inside(friend) || (code && isSafeHeadmaster(id))) {
       continue;
     }
     let spot = action === 'bring' ? besides(who, count) : who.p;
@@ -254,7 +253,7 @@ function iceMe(name, action, spot, kind) {
 
 /** The ice of somebody's realm comes for you. The energy eye gives you a moment to get away, unless it helps. */
 export function beIced(name, action, spot, kind = 'frost') {
-  if (kind !== 'frost' && G.role === 'headmaster') {
+  if (kind !== 'frost' && isSafeHeadmaster(NET.me)) {
     return;
   }
   if (action === 'free') {

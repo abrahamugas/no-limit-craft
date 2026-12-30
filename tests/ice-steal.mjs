@@ -178,13 +178,33 @@ check('and no wait after that', await until(sam, `P.inv['w:katana'] === 1`), awa
 
 // ---- the headmaster ----
 await give(host, { 'w:sword': 1 }, ['w:sword']);
+await value(host, "(G.mode = 'creative', 1)");
+await until(sam, `NET.others.get('host-1').mode === 'creative'`);
 const hostName = await value(host, `document.getElementById('nick').value || 'Player'`);
 await order(sam, `steal ${hostName}'s sword`);
-check('never from the headmaster', await said(sam, '/never steals from the headmaster/'), await lines(sam));
+check(
+  'never from a headmaster in creative mode',
+  await said(sam, '/never steals from the headmaster/'),
+  await lines(sam),
+);
 await value(sam, '(window.__said.length = 0, 1)');
 await send(sam, { k: 'steal', p: 'host-1', t: 'sword' });
 check('the host refuses a changed game too', await said(sam, '/never steals from the headmaster/'));
 check('and the headmaster keeps everything', (await has(host, 'w:sword')) === 1);
+// Sam has Alex's sword from before.
+await value(sam, '(delete P.inv["w:sword"], 1)');
+await value(host, "(G.mode = 'survival', 1)");
+await until(sam, `NET.others.get('host-1').mode === 'survival'`);
+await sam.page.waitForTimeout(500);
+await order(sam, `steal ${hostName}'s sword`);
+check(
+  'but in survival it does',
+  (await until(sam, `P.inv['w:sword'] === 1`)) && (await has(host, 'w:sword')) === 0,
+  [await lines(sam), await lines(host)],
+);
+await settled(host);
+await give(host, { 'w:sword': 1 }, ['w:sword']);
+await value(sam, '(delete P.inv["w:sword"], 1)');
 await order(sam, 'freeze alex');
 check('freezing is still freezing', await until(alex, 'P.fx.core > 0'), await lines(sam));
 
@@ -266,6 +286,8 @@ await order(sam, "steal alex's spear");
 check('a visitor can be stolen from too', await until(sam, `P.inv['w:spear'] === 1`), await lines(sam));
 await say(host, 'make alex member');
 await until(alex, 'G.role === "member"');
+await value(host, "(G.mode = 'creative', 1)");
+await until(sam, `NET.others.get('host-1').mode === 'creative'`);
 await host.page.evaluate(async () => (await import('/js/ranks.js')).setOwnRole('member'));
 await until(sam, `G.roles['host-1'] === 'member'`);
 await order(sam, `steal ${hostName}'s sword`);
@@ -275,6 +297,7 @@ check(
   await lines(sam),
 );
 await host.page.evaluate(async () => (await import('/js/ranks.js')).setOwnRole('headmaster'));
+await value(host, "(G.mode = 'survival', 1)");
 await send(alex, { k: 'steal', p: 'sam-2', t: 'spear' });
 await send(alex, { k: 'robbed', i: 'made-up', l: { key: 'w:ray', n: 1 } });
 await send(alex, { k: 'got', i: 'made-up' });

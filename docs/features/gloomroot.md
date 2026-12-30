@@ -13,7 +13,7 @@
 
 **Moss.** Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 
-**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it, except the headmaster, for whom it is the way out.
+**Traps work on anybody you can see**, up to 128 blocks away, where the fog begins, also in the air. Aiming gets easier the further away they are. Moss can't grow above the top of the world, so whoever flies higher is pulled down to just below it. Riding a storm ends. Traps also close when the world can't hold more moss. Nobody can dodge one: the [energy eye](energy-eye.md), Future Sight, being a Demon or a gold statue don't help. Only ghosts can't be trapped. Whoever is knocked out in a trap stays in it.
 
 **Servants.** Whoever is held by your moss for 10 seconds, in a trap from C or in your Gloom Domain, is corrupted: moss creeps over them and then they serve you.
 
@@ -22,7 +22,7 @@
 - **They work like golems.** Servants guard you, fight your enemies and take the same tasks: punch one, or say "golems, dance". A servant hits for 15. They don't attack players. The burst and "send my golems away" leave them alone.
 - **They are as tough as golems.** Only the Sparkstone pickaxe breaks one, in five hits. When a moss body breaks, its player starts again at their starting place with full health.
 - **Letting go:** "let sam go", "free the zombies" or "let my servants go", or the button in the task box. There is no time limit. Leaving the world, losing the power or giving up the power also frees them. A creature you let go isn't turned by the domain again, only by a new trap.
-- **The headmaster never turns.** A friend with Gloomroot can hold them, not more.
+- **The headmaster turns too,** except in creative mode. While they are a servant their commands and the menu still work, so nobody can lock them out of their own world.
 - **Every other player does, always:** in creative mode, as a Demon, unseen, as a gold statue (the gold breaks), and also when they are knocked out in between, which doesn't start the 10 seconds again. The moss on somebody shrinks again when you open their trap in time.
 
 **Golems out of the moss.** A patch of your own moss of 5 by 5 blocks, on the ground or on a wall, makes one more Cairnroot every 10 seconds. There is no limit, and they don't count towards the 100 of X.
@@ -54,7 +54,7 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 - **Drain:** takes 40 percent of a creature's health, ten times that share from a player, which knocks them out, and gives you 3 for each, at most 9.
 - **Swallow:** pulls somebody under and spits them out somewhere else in the domain.
 - **Anything else** runs as an ordinary command: "make it night", "spawn 3 cows", "golems, dance", "give me a sword". Those need permission for commands, as always. "get me 10 wood" goes to the golems.
-- **Never the headmaster:** a friend's moss orders do nothing to them. The domain itself still holds them.
+- **The headmaster too,** except in creative mode. Then a friend's moss orders do nothing to them, but the domain itself still holds them.
 - The [energy eye](energy-eye.md) gives its owner time to step away from an order.
 
 **Say it with T.** This needs no permission for commands, and the task box has a button for each.

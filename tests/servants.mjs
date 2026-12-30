@@ -128,13 +128,14 @@ await run(`const body = new THREE.Group();
   W.realms = [{ id: 77, kind: 'gloom', uid: 4242, p: new THREE.Vector3(200.5, 61, 200.5), r: 312, left: 1e9,
     before: new Map(), queue: [], heart: -1 }]; P.caught = 0; P.hp = 20;`);
 check('you are the headmaster', await state("G.role === 'headmaster'"));
+await run("G.mode = 'creative';");
 await tick(260);
 check(
-  'the headmaster never turns',
+  'the headmaster never turns in creative mode',
   await state('!P.turned && P.caught === 77'),
   await state('[P.rot, P.caught]'),
 );
-await run("G.role = 'member';");
+await run("G.role = 'member'; G.mode = 'survival';");
 await tick(230);
 check(
   'anybody else turns after 10 seconds',

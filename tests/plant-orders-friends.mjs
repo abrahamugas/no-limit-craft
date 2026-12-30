@@ -1,7 +1,7 @@
 /*
  * Plant orders between two players.
  *
- * What: what the garden does to a friend, that it never touches the headmaster, that a friend can give orders in their own
+ * What: what the garden does to a friend, that it leaves a headmaster in creative mode alone, that a friend can give orders in their own
  *   domain and their own Plant Dimension, and nowhere else.
  * How: like tests/moss-orders-friends.mjs. Run with `node tests/plant-orders-friends.mjs`. Exits with code 1 if any
  *   check failed.
@@ -110,7 +110,8 @@ await friend.page.waitForTimeout(800);
 check('without a domain nothing grows', await there(host, `return ${snaplings}.length === 0`));
 await friend.page.keyboard.press('KeyH');
 await until(host, "W.realms[0]?.kind === 'garden'", 20000);
-await there(host, 'P.fx = {}; P.hp = 20;');
+await there(host, "G.mode = 'creative'; P.fx = {}; P.hp = 20;");
+await until(friend, "other.mode === 'creative'");
 await order(friend, 'grab everyone');
 for (const a of ['grab', 'throw', 'crush', 'corrupt']) {
   await ask(friend, { k: 'ice', a, l: [], p: ['host-1'] });
@@ -119,7 +120,16 @@ for (const a of ['grab', 'throw', 'crush', 'corrupt']) {
 await ask(friend, { k: 'steal', p: 'host-1', t: 'sword' });
 await friend.page.waitForTimeout(800);
 const heard = await host.page.evaluate(() => window.__said.slice(-12).join(' | '));
-check('no order touches the headmaster', !/garden (grabbed|threw|hit|is taking|stole)/.test(heard), heard);
+check(
+  'no order touches a headmaster in creative mode',
+  !/garden (grabbed|threw|hit|is taking|stole)/.test(heard),
+  heard,
+);
+await tell(host, 'survival mode');
+await until(friend, "other.mode === 'survival'");
+await order(friend, 'grab everyone');
+check('in survival the garden holds them', /garden grabbed you/.test(await said(host)), await said(host));
+await order(friend, 'let them go');
 await order(friend, 'grow 2 plant fighters');
 check(
   'a friend\u2019s garden grows fighters that are theirs',
