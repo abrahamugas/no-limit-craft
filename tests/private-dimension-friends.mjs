@@ -199,7 +199,8 @@ check('next time they have to be let in again', !(await there(friend, 'return is
 await there(
   host,
   `P.armor = 'icearmor'; G.mode = 'survival'; P.fx.pw = 0; P.p.set(other.p.x - 4, door.y + 0.05, other.p.z); P.yaw = -Math.PI / 2; P.pitch = 0;
-   const m = window.__m = window.__nlc.spawn('zombie', P.p.x - 6, P.p.y, P.p.z); m.wt = 99; m.hp = m.t.hp;`,
+   E.mobs = []; // Or a golem of the domain stands in the way.
+   const m = window.__m = window.__nlc.spawn('zombie', P.p.x - 3, P.p.y, P.p.z); m.wt = 99; m.hp = m.t.hp;`,
 );
 await wait(300);
 await host.page.keyboard.press('KeyG');
