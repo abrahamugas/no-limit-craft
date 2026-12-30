@@ -44,6 +44,7 @@ import { giveGolemOrder, wantsToLetGo } from '../player/gloomroot.js';
 import { wantsSparkstone } from '../world/sparkstone.js';
 import { runCommand } from './run.js';
 import { holdDesign, isMeltSnow, meltSnow } from '../player/snow-building.js';
+import { runSpaceOrder } from './space-orders.js';
 import { freezeMany, freezePlayer, frostRealm, ownRealm } from '../player/snowcrown.js';
 import { say } from '../ui/log.js';
 import { askForSnow } from './snow-ai.js';
@@ -367,6 +368,9 @@ export async function runIceOrder(raw, size = 1, isAnswer = false) {
     return;
   }
   P.fx.ice = 1;
+  if (runSpaceOrder(text)) {
+    return;
+  }
   if (/\b(close|end|finish|stop|leave)\b.*\b(realm|castle|domain|room)\b/.test(text)) {
     const problem = frostRealm(kind);
     if (problem) {

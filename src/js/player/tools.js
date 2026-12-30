@@ -45,7 +45,7 @@ import { SUITS } from '../data/suits.js';
 import { playerId } from '../core/identity.js';
 import { netSend } from '../net/link.js';
 import { canBuild } from '../ranks.js';
-import { voxelIndex, inWorld, getBlock, isSolid, writeBlock, readCell } from '../world/voxels.js';
+import { voxelIndex, inWorld, getBlock, isSolid, middleOf, writeBlock, readCell } from '../world/voxels.js';
 import { putBack, setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
 import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
@@ -69,6 +69,8 @@ import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
+import { placeSpace } from './private-space.js';
+import { mayReach } from '../world/private-space.js';
 import { useRealmHeart } from './snowcrown.js';
 import { breakOwnMoss, mayBreakGloomroot, refuseGloomroot } from './gloomroot.js';
 import { rideHit, rideUse } from './storm.js';
@@ -198,7 +200,7 @@ export function hit() {
   if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
     return;
   }
-  if (pickBlock() || placeSnow()) {
+  if (pickBlock() || placeSpace() || placeSnow()) {
     S.swing = 1;
     P.cool = 0.25;
     return;
@@ -290,7 +292,7 @@ export function showMineFrame() {
 function breakWithPick(target) {
   const slot = P.sel;
   // Before the first one breaks, because that decides what else may.
-  const others = mineCells(target);
+  const others = mineCells(target).filter((index) => mayReach(playerId(), middleOf(index)));
   breakBlockAt(target);
   const edits = [];
   const loot = new Map();
@@ -315,8 +317,24 @@ function breakWithPick(target) {
   }
 }
 
+/** Blocks in somebody else's private space can't be touched from outside. Says so, and returns true. */
+function refusesHere({ x, y, z, n = [0, 0, 0] }) {
+  const isOpen = (...cell) => mayReach(playerId(), new THREE.Vector3(...cell).addScalar(0.5));
+  if (isOpen(x, y, z) && isOpen(x + n[0], y + n[1], z + n[2])) {
+    return false;
+  }
+  if (!(P.fx.spaceNote > 0)) {
+    P.fx.spaceNote = 5;
+    say('That is in somebody\u2019s private space.');
+  }
+  return true;
+}
+
 /** Remove the block a ray cast found (both halves of a door), with effects and survival loot. */
 export function breakBlockAt(target) {
+  if (refusesHere(target)) {
+    return;
+  }
   const index = voxelIndex(target.x, target.y, target.z);
   const block = readCell(index);
   const moss = W.moss.get(index);
@@ -452,10 +470,13 @@ export function use(held = false) {
     return;
   }
   S.swing = 1;
-  if (pickBlock() || placeSnow()) {
+  if (pickBlock() || placeSpace() || placeSnow()) {
     return;
   }
   const target = raycastBlock(S.third ? 10 : 6);
+  if (target && refusesHere(target)) {
+    return;
+  }
   const itemKey = P.bar[P.sel] || '';
   const id = itemKey.slice(2);
   if (target && BLOCKS[target.b]?.door) {

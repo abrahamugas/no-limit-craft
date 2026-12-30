@@ -15,11 +15,13 @@
  *   "bomb" from a client asks the host to apply it to creatures, "boom" from the host only shows it.
  *   Shots with the fan effect (bubbles) fall slowly.
  */
-import { P, E, NET, playerIsTarget } from '../core/state.js';
+import { P, E, W, NET, playerIsTarget } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { netSend } from '../net/link.js';
+import { playerId } from '../core/identity.js';
 import { isSolid } from '../world/voxels.js';
+import { cutsOff, stopsShot } from '../world/private-space.js';
 import { hurtPlayer } from '../player/status.js';
 import { hitFoe } from '../player/duel.js';
 import { foresee, seeComing } from '../player/eye.js';
@@ -60,7 +62,7 @@ export function clearShots() {
 export function explode(centre, radius, damage, mine = false) {
   burst(centre, CONFETTI, 40, 8);
   tone(90, 0.35, 'sawtooth', 40);
-  const isHit = () => P.p.distanceTo(centre) < radius + 1;
+  const isHit = () => P.p.distanceTo(centre) < radius + 1 && !cutsOff(centre, P.p);
   const land = () => {
     const push = P.p.clone().sub(centre).normalize();
     P.v.add(push.multiplyScalar(9));
@@ -81,7 +83,7 @@ export function explode(centre, radius, damage, mine = false) {
     return;
   }
   for (const creature of [...E.mobs]) {
-    if (creature.p.distanceTo(centre) < radius) {
+    if (creature.p.distanceTo(centre) < radius && !cutsOff(centre, creature.p)) {
       hurtCreature(creature, damage, 'launch', creature.p.clone().sub(centre).normalize());
     }
   }
@@ -141,8 +143,13 @@ export function stepShots(frameTime) {
     const steps = Math.ceil((shot.v.length() * dt) / 0.35);
     let done = shot.l <= 0;
     for (let step = 0; step < steps && !done; step++) {
+      const from = W.realms.length ? shot.p.clone() : null;
       shot.p.addScaledVector(shot.v, dt / steps);
-      if (shot.onPlayer) {
+      if (from && !shot.ghost && !shot.onPlayer && stopsShot(shot, from, shot.p, playerId())) {
+        // It bursts outside, or an explosion would count as one inside.
+        shot.p.copy(from);
+        done = true;
+      } else if (shot.onPlayer) {
         // Thrown by a teacher in a battle, which has health of its own.
         if (mayHit(shot)) {
           shot.onPlayer();

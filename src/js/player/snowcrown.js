@@ -38,6 +38,7 @@ import {
   endRealm,
   endRealmByHeart,
 } from '../world/frost-realm.js';
+import { isSheltered } from '../world/private-space.js';
 import { say } from '../ui/log.js';
 import { targets } from '../entities/creatures.js';
 import { activePower, gainXp, hasWorkingPower } from './abilities.js';
@@ -88,7 +89,8 @@ export const caughtKind = () => W.realms.find(({ id }) => id === P.caught)?.kind
 
 /** Share of your speed that is left while frozen from inside or caught. */
 export const frostSlow = () =>
-  (P.fx.core > 0 ? CORE_SLOW : 1) * (P.caught && REALM_KINDS[caughtKind()].drains ? REALM_SLOW : 1);
+  (P.fx.core > 0 ? CORE_SLOW : 1) *
+  (P.caught && REALM_KINDS[caughtKind()].drains && !isSheltered(P.p) ? REALM_SLOW : 1);
 
 // ---- X: freezing from the inside out ----
 
@@ -329,7 +331,7 @@ function stepCaught(dt) {
       unstickPlayer();
     }
   }
-  if (kind.drains && !(P.fx.breath > 0)) {
+  if (kind.drains && !(P.fx.breath > 0) && !isSheltered(P.p)) {
     drainPlayer(REALM_DRAIN * dt, `a ${kind.n}`);
   }
 }

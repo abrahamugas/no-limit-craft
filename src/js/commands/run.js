@@ -31,6 +31,7 @@ import { stripSize } from './build-size.js';
 import { normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
+import { runSpaceOrder } from './space-orders.js';
 import { runWorldCommand } from './world-commands.js';
 import { writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
@@ -139,6 +140,10 @@ export async function runCommand(raw, noAI) {
   }
   if (isSelectCommand(whole) && G.role !== 'visitor') {
     runSelectCommand(whole);
+    return;
+  }
+  // Neither does your own private space, in your own domain.
+  if (!noAI && G.role !== 'visitor' && runSpaceOrder(whole)) {
     return;
   }
   // Taking back your own moss needs no permission: nobody else can do it.

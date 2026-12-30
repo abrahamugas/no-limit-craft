@@ -27,6 +27,7 @@ import { openFinder } from '../ui/finder.js';
 import { openIceBox, openMossBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
 import { drawPowerHud } from '../ui/power-hud.js';
+import { openSpaceBox } from '../ui/space-box.js';
 import { isTouch } from '../ui/touch-words.js';
 import { hit, use } from './tools.js';
 import { toggleMic } from '../net/voice.js';
@@ -339,9 +340,13 @@ function onKeyDown(event) {
   if (code === 'KeyL') {
     leaveSuit();
   }
-  if (code === 'KeyO' && P.wearer) {
+  if (code === 'KeyO') {
     event.preventDefault();
-    openEffectBox();
+    if (P.wearer) {
+      openEffectBox();
+    } else {
+      openSpaceBox();
+    }
   }
   if (code === 'KeyF') {
     toggleFly();

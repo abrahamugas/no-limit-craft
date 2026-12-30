@@ -18,6 +18,7 @@ import { tone } from '../core/audio.js';
 import { scene } from '../core/renderer.js';
 import { netSend, everyone } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
+import { isSheltered } from '../world/private-space.js';
 import { beBitten } from '../player/plants.js';
 import { sharedSpeedAt } from '../player/slow-time.js';
 import { hurtCreature, isAngry } from './creatures.js';
@@ -167,7 +168,7 @@ function sproutAt(realm, victim, isPlayer) {
 
 function bite({ realm, victim, isPlayer, spot }, ownerName) {
   const here = isPlayer ? everyone().find(({ id }) => id === victim.id) : victim;
-  if (!here || here.gone || here.p.distanceTo(spot) > BITE_REACH) {
+  if (!here || here.gone || here.p.distanceTo(spot) > BITE_REACH || isSheltered(here.p)) {
     return;
   }
   if (!isPlayer) {
@@ -222,7 +223,7 @@ export function stepGardenFight(realms, dt, nameOf) {
         .filter((who) => who.uid !== realm.uid && who.target && !isAlly(realm.uid, who.uid))
         .map((who) => ({ who, key: 'p' + who.id, isPlayer: true })),
     ]
-      .filter(({ who, key }) => inside(who) && rested(key))
+      .filter(({ who, key }) => inside(who) && !isSheltered(who.p) && rested(key))
       .sort((a, b) => a.who.p.distanceToSquared(owner.p) - b.who.p.distanceToSquared(owner.p))
       .slice(0, Math.max(0, MOST_AT_ONCE - bites.length));
     realm.rests = realm.rests || {};
