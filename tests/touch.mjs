@@ -468,6 +468,41 @@ for (const [width, height] of [
   await page.locator('#contract .go').tap();
   check(`and can be signed with a tap: ${width} wide`, await page.evaluate(() => window.__signed === true));
 }
+// ---- made of Gloomroot: Run is for sinking (player/domain-powers.js) ----
+await page.setViewportSize({ width: 1180, height: 820 });
+await command('survival mode');
+await command('no mobs at night');
+await command('give me gloomroot powers level 10');
+await stand();
+await tick(10);
+await tap(power(3));
+await tick(60);
+await stand();
+await tick(10);
+await tap('#pow .turn');
+await tick(5);
+const heard = await page.evaluate(() => window.__said.slice(-1)[0]);
+check('the message names the buttons', /hold Sink.*tap Come out/i.test(heard) && !/Shift/.test(heard), heard);
+check('the Run button says Sink', (await text(act('run'))) === 'Sink', await text(act('run')));
+await shot('sink');
+await down(1, act('run'));
+await tick(8);
+await up(1);
+await tick(2);
+check('holding it sinks', await value('!!P.sunk'));
+check('and now it says Come out', (await text(act('run'))) === 'Come out', await text(act('run')));
+const from = await value('P.p.toArray()');
+await down(2, pad('KeyW'));
+await tick(20);
+await shot('underground');
+await up(2);
+const gone = await value('P.p.toArray()');
+check('the arrows move you below', Math.hypot(gone[0] - from[0], gone[2] - from[2]) > 6, [from, gone]);
+await down(1, act('run'));
+await tick(12);
+await up(1);
+await tick(2);
+check('it brings you out', (await value('!P.sunk')) && (await text(act('run'))) === 'Sink');
 check('no errors on the page', !game.errors.length, game.errors);
 await game.close();
 
