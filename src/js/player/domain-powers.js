@@ -72,7 +72,7 @@ const MOST_BELOW = 6;
 /** Shift has to be down this long, so that a tap doesn't sink. */
 const SINK_HOLD = 0.25;
 /** Times as fast as you run. */
-const CRAWL_FAST = 2;
+const CRAWL_FAST = 3;
 /** The ground may be this much higher or lower one step on. */
 const CRAWL_CLIMB = 30;
 /** Friends see everybody a little late. This hides the way between the two places from them. */

@@ -84,7 +84,7 @@ await place(host, 180.5);
 await place(friend, 200.5);
 await friend.page.keyboard.press('KeyH');
 await until(friend, "W.realms[0]?.kind === 'gloom'");
-await until(host, 'W.realms[0].queue.length === 0');
+await until(host, 'W.realms[0]?.queue.length === 0');
 await place(host, 180.5);
 await place(friend, 200.5);
 await friend.page.keyboard.press('KeyQ');
@@ -156,7 +156,7 @@ const solid = await host.page.evaluate(async () => {
 check('and it is still solid for them', solid);
 
 await friend.page.keyboard.press('KeyH');
-await until(host, '!W.realms.length');
+await Promise.all([host, friend].map((game) => until(game, '!W.realms.length')));
 
 // ---- ice, the host's and then the friend's ----
 await tell(host, 'give sam snowcrown powers level 10');
@@ -170,14 +170,20 @@ for (const [name, icy, puncher] of [
   await there(icy, "P.active = P.powers.findIndex((p) => p.key === 'snowcrown');");
   await icy.page.keyboard.press('KeyC');
   await until(icy, "W.realms[0]?.kind === 'frost'");
-  await until(host, 'W.realms[0].queue.length === 0');
+  await until(host, 'W.realms[0]?.queue.length === 0');
   await place(icy, 200.5);
   await place(puncher, 198.7);
   await icy.page.keyboard.press('KeyQ');
   await until(icy, "P.domainBody === 'frost'");
   await until(puncher, "other.domain === 'frost' && Math.abs(other.p.z - 200.5) < 0.5");
-  await hitThere(puncher);
-  const froze = await until(puncher, 'P.fx.freeze > 0', 4000);
+  // On ice they may have been pushed a little, so aim again for every punch.
+  let froze = false;
+  for (let i = 0; i < 8 && !froze; i++) {
+    await there(puncher, 'P.p.copy(other.p); P.p.z -= 1.8; P.v.set(0, 0, 0); P.yaw = 0; P.pitch = 0;');
+    await puncher.page.waitForTimeout(100);
+    await hitThere(puncher);
+    froze = await until(puncher, 'P.fx.freeze > 0', 700);
+  }
   check(`whoever hits the ${name} made of ice freezes`, froze, [
     await said(puncher),
     await there(icy, 'return P.hp;'),
@@ -185,7 +191,7 @@ for (const [name, icy, puncher] of [
   check('for about a second', await until(puncher, '!(P.fx.freeze > 0)', 5000));
   check('and the ice does not', await there(icy, 'return !(P.fx.freeze > 0);'));
   await icy.page.keyboard.press('KeyC');
-  await until(host, '!W.realms.length');
+  await until(puncher, '!W.realms.length');
   await until(icy, "!W.realms.length && P.domainBody === ''");
 }
 check('no errors in the pages', !host.errors.length && !friend.errors.length, [host.errors, friend.errors]);

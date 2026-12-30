@@ -23,7 +23,7 @@ Press Q inside your own open domain and you turn into what it is made of. Q agai
 | Plants    | Leaves and flowers | Grass and leaves heal 1 health every two seconds. Hold Shift next to a flower, look at another one and let go to come out there |
 
 - **Tunnels:** C turns only the outside of things into moss. Walk into that moss and hold C, and the next blocks turn as well, the way you look. Look steeply down to dig down, and up while you jump to come up again. For everybody else the tunnel is solid.
-- **In the ground** you move twice as fast as you run, with the walking keys, and see everything above. A trail of glowing Gloomroot shows where you are, and only you see it. You go below walls and up and down hills. Nobody sees or hurts you, and you can't hit. There is no time limit. You can't leave your domain that way.
+- **In the ground** you move three times as fast as you run, with the walking keys, and see everything above. A trail of glowing Gloomroot shows where you are, and only you see it. You go below walls and up and down hills. Nobody sees or hurts you, and you can't hit. There is no time limit. You can't leave your domain that way.
 - **Stand still for 2 seconds** and you look like a block: Gloomroot, ice or a bush. Your name is gone and creatures don't notice you. Hitting doesn't end it, only moving does.
 - What you walk through still carries you, so a floor of it is safe. Turning back inside a block puts you in the nearest open spot.
 - On an iPad the Run button says Sink, and then Come out.

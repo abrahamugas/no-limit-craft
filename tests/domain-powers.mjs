@@ -109,7 +109,7 @@ check('holding it does, and you stay below', await state('!!P.sunk'));
 await hold('KeyW', 20);
 await shot('below');
 const rushed = (await state('P.p.z')) - 200.5;
-check('twice as fast as running', Math.abs(rushed - 15) < 1.2, rushed);
+check('three times as fast as running', Math.abs(rushed - 22.5) < 1.8, rushed);
 const below = await state('[P.p.x, P.p.y, P.p.z, !!P.sunk]');
 check(
   'you move around below, past a stone wall',

@@ -20,5 +20,5 @@ A test that clears the ground in a Frost Realm or Plant Domain has to leave the 
 ## Later that day
 
 - **Tunnels:** the owner found that infected blocks still stopped them. C only turned the visible layer into moss. From inside of it C now goes on, see `docs/features/domain-body.md`.
-- **Twice as fast as running** in the ground, with every speed boost you have.
+- **Three times as fast as running** in the ground, with every speed boost you have.
 - `runSpeed()` in `player/movement.js` is new, and `body.falls` in `entities/physics.js`.
