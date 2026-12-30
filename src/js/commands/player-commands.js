@@ -27,7 +27,7 @@ import { resizeSchool } from '../session.js';
 import { openHelp } from '../ui/help.js';
 import { classByWords } from '../data/classes.js';
 import { goToClass } from '../player/class-travel.js';
-import { findCreatureKey, findCount, findItem } from './parse.js';
+import { findCreatureKey, findCount, findItem, findTreasure } from './parse.js';
 import { wantsSparkstone, wantsSparkTool } from '../world/sparkstone.js';
 import { inventBlock, inventWeapon } from './invent.js';
 
@@ -76,6 +76,17 @@ export function runPlayerCommand(raw, text) {
   }
   if (INVENT_BLOCK.test(text)) {
     return inventBlock(raw);
+  }
+  const treasure = /^(wear|put on|equip|give|get|i want|i need|hand)\b/.test(text) && findTreasure(text);
+  if (treasure) {
+    if (P.inv[treasure] > 0) {
+      if (treasure[0] === 'a') {
+        wearSuit(treasure.slice(2));
+        return `You put on the ${itemName(treasure)}.`;
+      }
+      return `You have that already. Look in your bag: E`;
+    }
+    return `Nobody can give you that. The hostile creatures in the caves of the private dimensions drop it.`;
   }
   if (/\b(wear|put on|equip)\b/.test(text)) {
     const item = findItem(text + ' suit');

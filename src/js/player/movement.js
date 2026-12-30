@@ -27,6 +27,7 @@ import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { collides, moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
+import { biteOf, biteReach } from '../entities/natives.js';
 import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
 import { keepInside } from '../world/voxels.js';
 import { cutsOff } from '../world/private-space.js';
@@ -96,7 +97,7 @@ function takeBitesAndHeal(dt) {
     return;
   }
   for (const creature of isHidden() ? [] : E.mobs) {
-    const isClose = () => creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
+    const isClose = () => creature.p.distanceTo(P.p) < biteReach(creature) || touchesMe(creature);
     if (cutsOff(creature.p, P.p)) {
       continue;
     }
@@ -105,7 +106,7 @@ function takeBitesAndHeal(dt) {
     }
     // Every bite is one the energy eye sees coming.
     if (foresee(creature, { p: creature.p, n: creature.t.n, stays: () => !creature.gone && isClose() })) {
-      hurtPlayer(creature.k === 'dragon' ? 5 : 3, 'a ' + creature.t.n, 'hit', creature);
+      hurtPlayer(creature.k === 'dragon' ? 5 : biteOf(creature), 'a ' + creature.t.n, 'hit', creature);
     }
   }
   // Snowcrown has its own healing (player/snowcrown.js), and nobody heals while cold takes their health.
@@ -175,6 +176,9 @@ export function stepPlayer(dt) {
     speed *= 0.25;
   }
   // Roots leave a little room to walk (the energy eye in a tornado).
+  if (timers.slowed > 0) {
+    speed *= 0.4;
+  }
   if (timers.rooted > 0) {
     speed *= 0.3;
   }

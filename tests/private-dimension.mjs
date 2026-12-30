@@ -191,7 +191,7 @@ const record = await page.evaluate(() => {
     pockets: world.dims.private.pockets.length,
     land: world.edits.filter(([i]) => i >= far).length + world.mobs.filter((row) => row[1] >= 4096).length,
     gold: world.dims.private.edits.length,
-    mobs: world.dims.private.mobs.length,
+    mobs: world.dims.private.mobs.filter(([kind]) => kind === 'cow').length,
     pos: world.pos,
   };
 });
@@ -223,7 +223,10 @@ check(
 );
 check('with their own time', (await state('W.pockets[0].time')) === 0.5);
 check('what was made in them', /gold/i.test(await block(4226, 18, 258)), await block(4226, 18, 258));
-check('and the creatures', (await state(`E.mobs.filter((m) => m.p.x > ${POCKET_X}).length`)) === 6);
+check(
+  'and the creatures',
+  (await state(`E.mobs.filter((m) => m.k === 'cow' && m.p.x > ${POCKET_X}).length`)) === 6,
+);
 
 // ---- the same in another dimension of the world ----
 await say('make me headmaster', 1);
@@ -235,12 +238,12 @@ check(
 );
 check(
   'with their creatures',
-  (await state(`E.mobs.filter((m) => m.p.x > ${POCKET_X}).length`)) === 6,
-  await state(`E.mobs.filter((m) => m.p.x > ${POCKET_X}).length`),
+  (await state(`E.mobs.filter((m) => m.k === 'cow' && m.p.x > ${POCKET_X}).length`)) === 6,
+  await state(`E.mobs.filter((m) => m.k === 'cow' && m.p.x > ${POCKET_X}).length`),
 );
 await say('go home', 10);
 check('and back', (await state('W.dimension')) === 'home' && /gold/i.test(await block(4226, 18, 258)));
-check('once each', (await state(`E.mobs.filter((m) => m.p.x > ${POCKET_X}).length`)) === 6);
+check('once each', (await state(`E.mobs.filter((m) => m.k === 'cow' && m.p.x > ${POCKET_X}).length`)) === 6);
 
 // ---- a friend and the owner both opened a first dimension while the other was away ----
 const merged = await page.evaluate(async () => {

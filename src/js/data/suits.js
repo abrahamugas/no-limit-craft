@@ -5,8 +5,9 @@
  * How: records are { n name, col main colour, c2 trim colour, vis visor colour, def share of damage
  *   blocked (0 to 1), sp run speed multiplier, jump jump multiplier, fire lava-proof, fly may fly in any
  *   mode, trim extra model pieces (fins, pads, crest, scarf, wings), pw power used with G, note text
- *   shown to the player }.
- * Exports: SUITS.
+ *   shown to the player, found 1 when it can only be dropped (data/natives.js), bites what it does to whoever hits you
+ *   (player/native-gear.js) }.
+ * Exports: SUITS, isFreeSuit.
  * Careful: suit keys are saved with the world (armor) and sent to friends (presence "a").
  */
 export const SUITS = {
@@ -207,4 +208,40 @@ export const SUITS = {
     pw: 'blast',
     note: 'the best: fly in any mode, power: energy blast',
   },
+  icearmor: {
+    n: 'Ice armor',
+    col: '#8fdcf5',
+    c2: '#e9fbff',
+    vis: '#2f6fb0',
+    def: 0.78,
+    trim: 'spikes',
+    found: 1,
+    bites: 'freeze',
+    note: 'freezes whoever hits you',
+  },
+  rootarmor: {
+    n: 'Gloomroot armor',
+    col: '#5a3f2c',
+    c2: '#8a9a35',
+    vis: '#ffb84a',
+    def: 0.82,
+    trim: 'spikes',
+    found: 1,
+    bites: 'slow',
+    note: 'slows down whoever hits you',
+  },
+  thornarmor: {
+    n: 'Thornbloom armor',
+    col: '#4c7a34',
+    c2: '#d63a68',
+    vis: '#ffe28a',
+    def: 0.78,
+    trim: 'spikes',
+    found: 1,
+    bites: 'prick',
+    note: 'hurts whoever hits you',
+  },
 };
+
+/** May everybody just have it? */
+export const isFreeSuit = (key) => !SUITS[key]?.found;

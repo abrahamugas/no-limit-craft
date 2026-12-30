@@ -44,6 +44,7 @@
  *   the plant power in net/plant-messages.js. Singularity's are in net/singularity-messages.js and those of
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
+ *   The creatures of the private dimensions and their gear: net/native-messages.js.
  *   What is in chests: net/chest-messages.js.
  *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, and
  *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
@@ -133,6 +134,7 @@ import {
   handleSingularityAnswer,
   handleSingularityRequest,
 } from './singularity-messages.js';
+import { NATIVE_REQUESTS, handleNativeAnswer, handleNativeRequest } from './native-messages.js';
 import { SHADOW_REQUESTS, handleShadowRequest } from './shadow-messages.js';
 import {
   ALCHEMY_REQUESTS,
@@ -337,6 +339,7 @@ function handleHostMessage(message) {
   handleSingularityAnswer(message);
   handleAlchemyAnswer(message);
   handleCopyAnswer(message);
+  handleNativeAnswer(message);
   if (message.to === NET.me) {
     handleChestAnswer(message);
   }
@@ -563,6 +566,7 @@ function handleClientRequest(from, message, role) {
       const damage = clamp(+message.d || 0, 0, hardestHit(from));
       const effect = typeof message.f === 'string' ? message.f : null;
       const direction = isNumberList(message.v) ? new THREE.Vector3(message.v[0], 0, message.v[1]) : null;
+      creature.hitBy = from;
       hurtCreature(creature, damage, effect, direction, 1);
       curseIfDemon(NET.others.get(from)?.uid, creature);
     }
@@ -575,6 +579,7 @@ function handleClientRequest(from, message, role) {
       const creature = isNumberList(row) && row.length === 3 ? byId.get(row[0]) : null;
       if (creature && !creature.gone && !(creature.owner && creature.owner === NET.others.get(from)?.uid)) {
         const direction = new THREE.Vector3(clamp(row[1], -1, 1), 0, clamp(row[2], -1, 1));
+        creature.hitBy = from;
         hurtCreature(creature, damage, effect, direction, 1);
         curseIfDemon(NET.others.get(from)?.uid, creature);
       }
@@ -605,6 +610,9 @@ function handleClientRequest(from, message, role) {
   }
   if (STORM_REQUESTS.includes(message.k)) {
     handleStormRequest(from, message);
+  }
+  if (NATIVE_REQUESTS.includes(message.k)) {
+    handleNativeRequest(from, message, role);
   }
   if (SHADOW_REQUESTS.includes(message.k)) {
     handleShadowRequest(from, message, role, hardestHit(from));

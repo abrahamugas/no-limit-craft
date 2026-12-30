@@ -7,10 +7,13 @@
  *   look picks the model builder (biped, quad, bug, blob, float, bird, fly, tickler, cairn, hand, sprig).
  *   hos: 0 passive, 1 hostile melee, 2 hostile ranged, 3 neutral (fights back when hit).
  *   re is a word-boundary regular expression built from the words column, with optional plural.
+ *   Creatures of the private dimensions also have native and part (data/natives.js).
  * Exports: CREATURES, creatureKind.
  * Careful: creature keys are saved with the world and sent to friends. The row order decides which
  *   creature a command matches first, so append rather than reorder.
  */
+import { nativeOf } from './natives.js';
+
 const CREATURE_TABLE = {
   zombie: ['Mumbler', 20, 1.7, '#8a78c9', '#ffcf5c', 1, 'biped', 1, 'zombie|mumbler'],
   skeleton: ['Rattler', 16, 1.8, '#efe6d2', '#ff7a66', 1, 'biped', 2, 'skeleton|skeliton|rattler'],
@@ -74,6 +77,22 @@ const CREATURE_TABLE = {
   shadowhand: ['Shadow hand', 20, 4.2, '#1c1430', '#6a4a9c', 1.3, 'hand', 0, 'shadow hand|dark hand'],
   // Only a plant domain or Plant Dimension grows these, see entities/snaplings.js.
   snapling: ['Snapling', 40, 3.4, '#5c8a2e', '#b8395c', 1.1, 'sprig', 0, 'snapling'],
+  // The private dimensions, see data/natives.js.
+  rimeling: ['Rimeling', 24, 1.7, '#cfeefa', '#5fa8d8', 0.9, 'biped', 0, 'rimeling'],
+  frosthorn: ['Frosthorn', 28, 2.4, '#eaf6fb', '#7cc4e8', 1.15, 'quad', 0, 'frosthorn'],
+  icefang: ['Icefang', 26, 2.9, '#8fc6e6', '#eefaff', 1.1, 'quad', 1, 'icefang'],
+  shardling: ['Shardling', 22, 1.8, '#4f86b8', '#bdf1ff', 1, 'biped', 2, 'shardling'],
+  frosttyrant: ['Frost Tyrant', 260, 2.3, '#5b93c4', '#dff7ff', 3, 'biped', 1, 'frost tyrant'],
+  mosskin: ['Mosskin', 24, 1.6, '#7f8f35', '#5a3524', 0.9, 'biped', 0, 'mosskin'],
+  rootling: ['Rootling', 22, 2.2, '#6b4430', '#a9b53c', 0.9, 'bug', 0, 'rootling'],
+  gloomcrawler: ['Gloomcrawler', 26, 2.8, '#2f2a26', '#ffb84a', 1.4, 'bug', 1, 'gloomcrawler'],
+  sporecaster: ['Sporecaster', 22, 1.7, '#4a3a30', '#c9a13c', 1, 'biped', 2, 'sporecaster'],
+  gloomtyrant: ['Gloom Tyrant', 260, 2.2, '#3f3128', '#8a9a35', 3, 'biped', 1, 'gloom tyrant'],
+  petalkin: ['Petalkin', 24, 1.7, '#7fb35a', '#f08ab0', 0.9, 'biped', 0, 'petalkin'],
+  fernback: ['Fernback', 28, 2, '#8a6a42', '#4f9a48', 1, 'quad', 0, 'fernback'],
+  bramblehound: ['Bramblehound', 26, 3, '#3f5a2c', '#b5324f', 1.05, 'quad', 1, 'bramblehound'],
+  thornspitter: ['Thornspitter', 22, 1.7, '#5d7d34', '#e94f7f', 1, 'biped', 2, 'thornspitter'],
+  thorntyrant: ['Thorn Tyrant', 260, 2.4, '#35522a', '#d63a68', 3, 'biped', 1, 'thorn tyrant'],
 };
 
 /** Creatures that always belong to a player: no eggs, no spawning by command and never wild. */
@@ -83,7 +102,20 @@ export const CREATURES = {};
 for (const key in CREATURE_TABLE) {
   const [n, hp, sp, c, c2, s, look, hos, words] = CREATURE_TABLE[key];
   const re = new RegExp('\\b(' + words + ')(s|es)?\\b');
-  CREATURES[key] = { k: key, n, hp, sp, c, c2, s, look, hos, re, owned: OWNED.includes(key) };
+  CREATURES[key] = {
+    k: key,
+    n,
+    hp,
+    sp,
+    c,
+    c2,
+    s,
+    look,
+    hos,
+    re,
+    owned: OWNED.includes(key),
+    ...nativeOf(key),
+  };
 }
 
 export const creatureKind = (type) => (type.hos === 3 ? 'neutral' : type.hos ? 'hostile' : 'passive');

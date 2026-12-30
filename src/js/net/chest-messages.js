@@ -25,6 +25,7 @@ import { G, P, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { playerId } from '../core/identity.js';
 import { SPARKSTONE, SPARKORE, STORAGE, isChest } from '../data/blocks.js';
+import { isFreeSuit } from '../data/suits.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
 import {
   WAITING,
@@ -274,7 +275,10 @@ export function inHand() {
   if (!key || key === P.worn?.key || !itemName(key)) {
     return null;
   }
-  const isCounted = COUNTED_BLOCKS.includes(key) || (key[0] === 'w' && !isFree(key.slice(2)));
+  const isCounted =
+    COUNTED_BLOCKS.includes(key) ||
+    (key[0] === 'w' && !isFree(key.slice(2))) ||
+    (key[0] === 'a' && !isFreeSuit(key.slice(2)));
   if (isInfinite() && !isCounted) {
     return { key, n: 1, free: 1 };
   }

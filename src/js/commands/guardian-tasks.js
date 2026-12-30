@@ -25,11 +25,12 @@ import { SPARKSTONE, isGloomroot } from '../data/blocks.js';
 import { everyone, otherPlayers } from '../net/link.js';
 import { voxelIndex, inWorld, getBlock, heightsNear, onLand } from '../world/voxels.js';
 import { nearest } from '../entities/creatures.js';
+import { isHelper } from '../entities/natives.js';
 import { tellPlayer, hasEnemy, nameFor } from '../entities/guardians.js';
 import { say } from '../ui/log.js';
 import { findTarget } from '../player/eye.js';
 import { normalize, splitCommands, findCreatureKey, findCount, findBlock, findItem } from './parse.js';
-import { runWorldCommand } from './world-commands.js';
+import { isLocalCommand, runWorldCommand } from './world-commands.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
 import { spellSparkstone, wantsSparkstone, SPARK_PLACE } from '../world/sparkstone.js';
@@ -136,17 +137,22 @@ function readSparkstone(text, speaker, team, shared) {
  */
 function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   const mayChangeBlocks = G.mode !== 'adventure';
+  const isHelping = isHelper(guardian);
+  /** Itself, or one that has the same owner. */
+  const isOwn = (creature) =>
+    creature === guardian ||
+    (!isHelping && creature.owner === guardian.owner) ||
+    (isHelping && !!creature.owner);
   const kind = findCreatureKey(text);
   const pickCreature = () =>
     nearest(
       guardian.p,
       E.mobs,
-      (creature) =>
-        (kind ? creature.k === kind : creature.k !== 'dummy') && creature.owner !== guardian.owner,
+      (creature) => (kind ? creature.k === kind : creature.k !== 'dummy') && !isOwn(creature),
     );
   // World commands run once, however many guardians were told. The others work along.
   const perform = () =>
-    speaker.mayCommand
+    speaker.mayCommand || (speaker.mayHere && isLocalCommand(text))
       ? { jobs: place ? [] : [{ do: 'perform', raw, text, speaker, team }] }
       : {
           error:
@@ -154,6 +160,9 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
         };
 
   if (wantsSparkstone(text)) {
+    if (isHelping) {
+      return { error: 'Only golems can look for Sparkstone.' };
+    }
     if (STOP.test(text)) {
       return { jobs: [{ do: 'stay' }] };
     }
@@ -164,6 +173,10 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
     return perform();
   }
   if (/^(go away|leave|disappear|vanish|goodbye|bye|sink)( now| please)?$/.test(text)) {
+    if (isHelping) {
+      const p = guardian.p.clone().multiplyScalar(2).sub(speaker.p).setY(guardian.p.y);
+      return { jobs: [{ do: 'go', p }] };
+    }
     return { jobs: [{ do: 'leave' }] };
   }
   if (/\b(guard|protect|defend|help)\b/.test(text)) {
@@ -183,6 +196,9 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
   if (/\b(trap|catch|capture|cage)\b/.test(text) && (kind || ANY_CREATURE.test(text))) {
     if (guardian.k === 'shadowhand') {
       return { error: 'Hands can\u2019t grow moss. Tell them to attack it.' };
+    }
+    if (isHelping) {
+      return { error: `A ${guardian.t.n} can\u2019t grow moss. Tell it to attack or to bring you one.` };
     }
     if (!mayChangeBlocks) {
       return { error: 'Moss can\u2019t grow in adventure mode.' };
@@ -204,7 +220,7 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
       /\b(me|players?)\b/.test(text)
     ) {
       if (guardian.k !== 'shadowhand') {
-        return { error: 'Cairnroots don\u2019t attack players.' };
+        return { error: `${nameFor(guardian, 2)} don\u2019t attack players.` };
       }
       // They go after players anyway. This is about whom first.
       const wanted = everyone().find(
@@ -238,7 +254,7 @@ function readPart(raw, text, guardian, speaker, { place, team, shared }) {
         ? nearest(
             guardian.p,
             E.mobs,
-            (other) => other.k === kind && other.owner !== guardian.owner && !shared.taken.has(other),
+            (other) => other.k === kind && !isOwn(other) && !shared.taken.has(other),
           )
         : null;
     if (!creature && place) {
@@ -350,7 +366,7 @@ function giveJobs(guardian, place, { parts, speaker, team, id }) {
 }
 
 /**
- * Give these guardians a task. speaker is { id, uid, p, yaw, role, mayCommand }; all is true when it is for
+ * Give these guardians a task. speaker is { id, uid, p, yaw, role, mayCommand, mayHere when it is their own private dimension }; all is true when it is for
  * everyone they have. Returns the message to show.
  */
 export function assignTask(guardians, raw, speaker, all = false) {

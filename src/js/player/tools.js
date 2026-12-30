@@ -7,7 +7,7 @@
  *   non-liquid block with the face normal that was entered. aimCreature() tests each creature as an
  *   upright capsule. hit() selects a corner (selecting.js) or builds a waiting design (snow-building.js), or fires a ranged weapon, or strikes the creature in reach, or breaks a block
  *   (instantly in creative; survival mining is timed in stepMining()). use() tries, in order:
- *   put down a waiting snow design, toggle a door, pick up a copy or put on a living suit (living-suit.js), talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
+ *   tell a friendly creature of a private dimension what to do (ui/native-box.js), put down a waiting snow design, toggle a door, pick up a copy or put on a living suit (living-suit.js), talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
@@ -66,6 +66,9 @@ import { openTaskBox } from '../ui/task-box.js';
 import { SPARK_PICK, hidesSparkstone, showSparkstone, takeSparkstone } from '../world/sparkstone.js';
 import { drawMineFrame, mineCells } from './mining-size.js';
 import { openMineBox } from '../ui/mine-box.js';
+import { openNativeBox } from '../ui/native-box.js';
+import { isHelper } from '../entities/natives.js';
+import { pokeFriend } from './native-gear.js';
 import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
@@ -262,6 +265,7 @@ export function hit() {
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
   if (friend) {
     punchIce(friend.m);
+    pokeFriend(friend.m, weapon?.fx);
     bash(friend.m);
     const splashed = splash(friend.m);
     if (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx) || splashed) {
@@ -475,6 +479,25 @@ function usePlayerOrItem(target) {
   return !!item;
 }
 
+/**
+ * A friendly creature of a private dimension under the crosshair: whatever is in your hand, nothing is placed and you can
+ * tell it what to do. Returns true when there was one.
+ */
+function useHelper(target, held) {
+  if (G.role === 'visitor' || G.mode === 'spectator') {
+    return false;
+  }
+  const aimed = aimCreature(S.third ? 10 : 6);
+  if (!aimed || !isHelper(aimed.m) || (target && aimed.t > target.t + 0.3)) {
+    return false;
+  }
+  if (!held) {
+    delete buttonsDown[2];
+    openNativeBox(aimed.m);
+  }
+  return true;
+}
+
 /** Right button: open, wear, hatch or place. `held` is true when a button that stays down repeats it. */
 export function use(held = false) {
   if (relay('use') || P.turned || isGolden() || isDiving() || P.fx.dread > 0 || rideUse()) {
@@ -489,6 +512,9 @@ export function use(held = false) {
     return;
   }
   const target = raycastBlock(S.third ? 10 : 6);
+  if (useHelper(target, held)) {
+    return;
+  }
   if (target && refusesHere(target)) {
     return;
   }
@@ -599,7 +625,8 @@ export function stepMining(dt, typing) {
   const hardness = HARD_BLOCKS.includes(target.b) ? 1 : 0.35;
   const held = P.bar[P.sel];
   const goodTool = held && held[0] === 'w' && /axe|hammer|hatchet|multitool/.test(held);
-  if (mining.t > hardness * (goodTool ? 0.35 : 1)) {
+  const digs = held?.[0] === 'w' && WEAPONS[held.slice(2)]?.digs;
+  if (mining.t > hardness * (digs ? 1 / digs : goodTool ? 0.35 : 1)) {
     breakBlockAt(target);
     mining = null;
   }

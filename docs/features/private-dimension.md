@@ -12,6 +12,8 @@
 
 **Caves.** There are 572 in each dimension, the nearest about 200 blocks from the portal. Eight spires, roots or flowers in a ring mark the way in. A path winds down through four halls, each with a side room that has a chest, to a big hall with pillars of light, 187 blocks below. All of it can be walked, down and back up.
 
+**Who lives there.** Friendly creatures you can tell what to do, hostile ones in the caves, and a boss at the bottom of each cave: [creatures of your dimension](dimension-creatures.md).
+
 **Who can go in.**
 
 - Whoever has the power of that domain. Everybody goes to their own dimension, also through somebody else's portal.
@@ -37,6 +39,6 @@
 - `player/pockets.js` is going in and out, knocking and letting in. With friends the host decides.
 - `openRealm()` in `world/frost-realm.js` puts the portal 8 blocks from the middle, on the side its maker looks at. It is put back with the rest when the domain ends.
 
-**Guesses, easy to change.** One dimension for each player and kind of domain. The headmaster needs no permission. What is built there stays. Nothing wild lives there. The valley and the bridges around the island, so that what was built there didn't have to move.
+**Guesses, easy to change.** One dimension for each player and kind of domain. The headmaster needs no permission. What is built there stays. The valley and the bridges around the island, so that what was built there didn't have to move.
 
 **Tests.** `npm run test:private-dimension`, and the boxes in `npm run test:plant-orders`.

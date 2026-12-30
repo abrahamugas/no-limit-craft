@@ -19,7 +19,8 @@
  *   (snaplings.js) stay near their owner and look for monsters by themselves.
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
- * Exports: standingSpot, riseAt, sendOff, walkTo, work, creaturesToGrab, nameFor, hasEnemy, MOST_GUARDIANS, HUNT_DAMAGE, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
+ *   So do the friendly creatures of the private dimensions, for whoever told them last (natives.js).
+ * Exports: ENDLESS, standingSpot, riseAt, sendOff, walkTo, work, creaturesToGrab, nameFor, hasEnemy, MOST_GUARDIANS, HUNT_DAMAGE, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
  *   raiseHunter, raiseGiant, isGiant, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
  * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
@@ -43,6 +44,7 @@ import { burst } from './particles.js';
 import { spawnCreature, removeCreatures, hurtCreature, nearest, isAngry } from './creatures.js';
 import { trapCreature } from './moss-trap.js';
 import { HAND_DAMAGE, isHand, stepHand } from './shadow-hands.js';
+import { HELPER_STRIKE, isHelper, masterOf } from './natives.js';
 import { golemsOf, isServant, letGo, letOneGo } from './servants.js';
 import { SNAP_DAMAGE, isSnapling, seekEnemy } from './snaplings.js';
 
@@ -372,11 +374,13 @@ function strike(context, enemy) {
     thud(95, 0.12, 'square', 55);
     hurtCreature(
       enemy,
-      isHand(guardian)
-        ? HAND_DAMAGE
-        : isSnapling(guardian)
-          ? SNAP_DAMAGE
-          : (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
+      isHelper(guardian)
+        ? HELPER_STRIKE
+        : isHand(guardian)
+          ? HAND_DAMAGE
+          : isSnapling(guardian)
+            ? SNAP_DAMAGE
+            : (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
       null,
       enemy.p.clone().sub(guardian.p).setY(0).normalize(),
     );
@@ -386,11 +390,14 @@ function strike(context, enemy) {
 /** The nearest creature a job is about. Never a guardian, which it couldn't hurt, or an invincible Tickler. */
 function findCreature({ guardian }, { kind, hostile }, reach = 90) {
   const found = nearest(guardian.p, E.mobs, (creature) => {
-    if (creature.owner || (creature.k === 'tickler' && G.set.tickSafe)) {
+    if (creature.owner || creature === guardian || (creature.k === 'tickler' && G.set.tickSafe)) {
       return false;
     }
     if (kind) {
       return creature.k === kind;
+    }
+    if (isHelper(guardian) && isHelper(creature)) {
+      return false;
     }
     const isMonster = creature.t.hos && creature.t.hos !== 3;
     return creature.k !== 'dummy' && (!hostile || isMonster || creature.mad > 0);
@@ -447,7 +454,8 @@ function giveBlocks(owner, block, amount) {
 
 /** What the owner calls this one, or a group of them. */
 export const nameFor = (guardian, count) =>
-  (isHand(guardian) ? 'shadow hand' : 'Cairnroot') + (count > 1 ? 's' : '');
+  (isHelper(guardian) ? guardian.t.n : isHand(guardian) ? 'shadow hand' : 'Cairnroot') +
+  (count > 1 ? 's' : '');
 
 /** Give the owner what this one collected. The last one of a group to finish says how much it was. */
 function handOver({ load, block, got = 0 }, owner, guardian) {
@@ -772,7 +780,7 @@ const JOBS = {
 };
 
 /** Jobs without an end give way to the next one after a while ("stay here then dance"). */
-const ENDLESS = ['guard', 'follow', 'stay', 'patrol'];
+export const ENDLESS = ['guard', 'follow', 'stay', 'patrol'];
 const ENDLESS_SECONDS = 10;
 
 /** Notice when a guardian is stuck or very far from its goal, and let it sink and rise there. */
@@ -804,7 +812,7 @@ export function stepGuardian(guardian, dt, players, plan) {
     seekEnemy(guardian);
   }
   const job = jobs[0] || { do: guardian.tasked ? 'wait' : 'guard' };
-  const owner = players.find((player) => player.uid === guardian.owner);
+  const owner = players.find((player) => player.uid === masterOf(guardian));
   const context = { guardian, owner, players, plan, dt };
   if (isHand(guardian) && stepHand(context)) {
     helpWhenStuck(guardian, plan, dt);
