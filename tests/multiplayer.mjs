@@ -523,6 +523,11 @@ check(
 );
 
 // ---- Thornbloom between players ----
+// The zombie from before is angry, and what it does to the host is not what the plants do.
+await host.page.evaluate(async () => {
+  const { removeCreatures } = await import('/js/entities/creatures.js');
+  removeCreatures(window.__nlc.E.mobs.filter(({ k }) => k === 'zombie'));
+});
 await say(host, 'give sam thornbloom powers');
 await until(friend, `m.P.powers.some((p) => p.key === 'plant')`);
 const plantSay = 'window.__said.slice(-3).join(" | ")';

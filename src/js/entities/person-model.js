@@ -3,7 +3,7 @@
  *
  * What: builds the blocky person shown for other players and for yourself in third person.
  * How: two legs, a body, a head with a cap and two arms. When a suit is given, the suit's colours cover
- *   the body and extra trim pieces (fins, pads, crest, scarf, wings) are added.
+ *   the body and extra trim pieces (fins, pads, crest, spikes, scarf, wings) are added.
  *   group.userData.legs lists the four swinging limbs in the order left leg, right leg, left arm,
  *   right arm; the walk animation in main.js relies on that order.
  * Exports: buildPersonModel.
@@ -30,6 +30,16 @@ function addSuitTrim(group, trim, color) {
   }
   if (trim === 'crest') {
     addPart(group, color, 0.08, 0.26, 0.5, 0, 1.92, -0.02);
+  }
+  if (trim === 'spikes') {
+    for (const side of [-1, 1]) {
+      addPart(group, color, 0.24, 0.14, 0.34, side * 0.39, 1.34, 0);
+      addPart(group, color, 0.09, 0.26, 0.09, side * 0.43, 1.5, 0.08);
+      addPart(group, color, 0.09, 0.2, 0.09, side * 0.4, 1.47, -0.1);
+      addPart(group, color, 0.08, 0.24, 0.08, side * 0.17, 1.93, 0);
+    }
+    addPart(group, color, 0.08, 0.34, 0.08, 0, 1.97, 0);
+    addPart(group, color, 0.3, 0.3, 0.06, 0, 1.08, 0.18);
   }
   if (trim === 'scarf') {
     addPart(group, color, 0.5, 0.12, 0.42, 0, 1.32, 0);

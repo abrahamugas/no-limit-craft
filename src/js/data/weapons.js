@@ -6,7 +6,7 @@
  *   They are expanded into records { n, dmg, r, cd, shape, col, fx, shot }. A reach of 16 or more makes
  *   the weapon a ranged one (shot: true) and r is then the projectile speed.
  *   entities/weapon-art.js draws each shape.
- *   The rows of FOUND can only be found or crafted, never picked from the Items screen, given or copied (found: 1).
+ *   The rows of FOUND can only be found, dropped or crafted, never picked from the Items screen, given or copied (found: 1).
  *   Sparkstone, as a tool or as the plain stone in your hand, beats everything in one hit (BEATS_ALL),
  *   except a Cairnroot: that takes the pickaxe and five hits, see entities/creatures.js. The sword is the
  *   quickest of the three, the spear reaches farthest, and the pickaxe also breaks any block in one hit,
@@ -99,7 +99,16 @@ const FOUND = {
   sparkpick: ['Sparkstone pickaxe', 9, 4.5, 0.4, 'sparkpick', '#6fd9ee', 'spark'],
   sparksword: ['Sparkstone sword', 9, 4.5, 0.18, 'sparksword', '#6fd9ee', 'rawspark'],
   sparkspear: ['Sparkstone spear', 9, 9, 0.5, 'sparkspear', '#6fd9ee', 'rawspark'],
+  // Dropped in the private dimensions: data/natives.js.
+  icesword: ['Ice sword', 10, 4.6, 0.35, 'icesword', '#8fdcf5', 'freeze'],
+  icepick: ['Ice pickaxe', 7, 4.2, 0.35, 'icepick', '#8fdcf5'],
+  rootsword: ['Gloomroot sword', 12, 4.6, 0.42, 'rootsword', '#8a9a35', 'slow'],
+  rootpick: ['Gloomroot pickaxe', 7, 4.2, 0.35, 'rootpick', '#8a9a35'],
+  thornsword: ['Thornbloom sword', 13, 4.6, 0.38, 'thornsword', '#5f8f3c'],
+  thornpick: ['Thornbloom pickaxe', 7, 4.2, 0.35, 'thornpick', '#5f8f3c'],
 };
+/** These break blocks this much faster than a bare hand (stepMining in player/tools.js). */
+const DIGGERS = { icepick: 8, rootpick: 8, thornpick: 8 };
 
 export const WEAPONS = {};
 for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
@@ -109,6 +118,11 @@ for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
     WEAPONS[key].found = 1;
   }
 }
+for (const [key, digs] of Object.entries(DIGGERS)) {
+  WEAPONS[key].digs = digs;
+}
+/** Whoever hits you while you hold it is pricked, see player/native-gear.js. */
+WEAPONS.thornsword.bites = 'prick';
 
 /** Effects that beat anything but a Cairnroot in one hit. */
 export const BEATS_ALL = ['spark', 'rawspark'];

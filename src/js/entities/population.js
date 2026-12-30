@@ -22,6 +22,7 @@ import { getBlock, groundY, inMiddle, onLand } from '../world/voxels.js';
 import { schoolSite, siteEdge } from '../world/sites.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 
+/** Nor do those of the private dimensions, which come from entities/natives.js. */
 const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot', 'mossbody', 'shadowhand'];
 const WILD_NEARBY = 14;
 const NEARBY = 70;
@@ -32,7 +33,7 @@ const CASTLE_NEAR = 100;
 /** hostile: pick a night monster instead of a peaceful or neutral animal. anywhere: use a wider ring. */
 export function spawnWildCreature(hostile, anywhere) {
   if (pocketAt(P.p)) {
-    // Nothing comes into a private dimension that its owner doesn't ask for.
+    // The private dimensions have their own creatures (entities/natives.js).
     return;
   }
   const angle = rnd(0, 7);
@@ -50,7 +51,7 @@ export function spawnWildCreature(hostile, anywhere) {
     return;
   }
   const candidates = Object.keys(CREATURES).filter((key) => {
-    if (NEVER_WILD.includes(key)) {
+    if (NEVER_WILD.includes(key) || CREATURES[key].native) {
       return false;
     }
     const temper = CREATURES[key].hos;

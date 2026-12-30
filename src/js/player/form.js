@@ -19,7 +19,7 @@ import { G, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { BLOCKS } from '../data/blocks.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
-import { SUITS } from '../data/suits.js';
+import { SUITS, isFreeSuit } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
 import { isReserved } from '../data/powers.js';
 import { readForm, formAbilities, playerFormKey } from '../data/forms.js';
@@ -251,7 +251,9 @@ export function findForm(words) {
   Object.keys(WEAPONS)
     .filter(isFree)
     .forEach((key) => offer('w:' + key, WEAPONS[key].n));
-  Object.entries(SUITS).forEach(([key, suit]) => offer('a:' + key, suit.n));
+  Object.keys(SUITS)
+    .filter(isFreeSuit)
+    .forEach((key) => offer('a:' + key, SUITS[key].n));
   for (const id of Object.keys(BLOCKS)) {
     if (BLOCKS[id] && !BLOCKS[id].hide) {
       offer('b:' + id, BLOCKS[id].n);

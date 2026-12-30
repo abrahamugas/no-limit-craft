@@ -80,6 +80,7 @@ const KEYS =
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
+  'In your own dimension: right click a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
   'Sparkstone pickaxe: right click with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 
 /** The same for touch screens (ui/touch-controls.js). */
@@ -91,6 +92,7 @@ const TOUCH =
   'Chat, then Voice: talk to everybody here who turned it on too\n' +
   'Tap the name of your power at the top left for the next one\n' +
   'Crafting: put down one piece of wood and tap Use on it for a crafting table. Hold Run and tap Use to put a block against the wood instead\n' +
+  'In your own dimension: tap Use on a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
   'Sparkstone pickaxe: tap Use with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 
 const POWERS =

@@ -233,6 +233,7 @@ body.touch #say-close {
     --low: 112px;
   }
   body.touch #duel,
+  body.touch #boss,
   body.touch #goal {
     top: 64px;
   }

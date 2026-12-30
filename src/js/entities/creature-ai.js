@@ -35,6 +35,7 @@ import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
+import { NATIVE_SLOW, chaseAsNative, hasTask, stepHelper } from './natives.js';
 import { rot } from './servants.js';
 import { CORE_SLOW, stepCore } from './core-frost.js';
 import { GOLD_FLAG } from './gold.js';
@@ -278,10 +279,20 @@ export function stepCreature(creature, dt, players) {
     }
   } else if (creature.k === 'tickler') {
     ticklerRoam(creature, plan);
+  } else if (hasTask(creature)) {
+    // A friendly creature of a private dimension that was told to do something.
+    stepHelper(creature, dt, players, plan);
+    if (creature.gone) {
+      return;
+    }
+  } else if (creature.t.native && creature.t.hos) {
+    if (G.set.mobsBite) {
+      chaseAsNative(creature, players, plan);
+    }
   } else if (isAngry(creature) && G.set.mobsBite) {
     chasePlayers(creature, players, plan);
   }
-  if (!plan.goal && plan.speed && !order && !creature.owner) {
+  if (!plan.goal && plan.speed && !order && !creature.owner && !hasTask(creature)) {
     // Wander: every few seconds pick a nearby point, or decide to stand still.
     if (creature.wt < 0) {
       creature.wt = rnd(2, 6);
@@ -294,7 +305,11 @@ export function stepCreature(creature, dt, players) {
     plan.goal = creature.gp;
     plan.speed *= 0.6;
   }
-  let speed = plan.speed * (status.core > 0 ? CORE_SLOW : 1) * (status.realm > 0 ? REALM_SLOW : 1);
+  let speed =
+    plan.speed *
+    (status.core > 0 ? CORE_SLOW : 1) *
+    (status.slow > 0 ? NATIVE_SLOW : 1) *
+    (status.realm > 0 ? REALM_SLOW : 1);
   const goal = plan.goal;
   if (status.freeze > 0 || status.tickle > 0 || status.dance > 0 || status.spin > 0) {
     speed = 0;

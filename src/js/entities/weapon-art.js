@@ -270,6 +270,130 @@ const DRAW = {
     pen.rod(LEATHER, 50, 62, 74, 8);
     pen.ball(c, 50, 39, 3.5);
   },
+  /** A blade grown out of clear ice, with a splinter on each side. */
+  icesword(pen, c) {
+    for (const side of [-1, 1]) {
+      pen.metal(mix(c, '#ffffff', 0.35), [
+        [50 + side * 2, 70],
+        [50 + side * 17, 44],
+        [50 + side * 9, 50],
+        [50 + side * 5, 40],
+      ]);
+    }
+    pen.metal(c, [
+      [43, 71],
+      [42, 24],
+      [50, 2],
+      [58, 24],
+      [57, 71],
+    ]);
+    pen.rod('#f2fdff', 50, 16, 66, 3);
+    pen.hilt('#4f8fc4', 34, 7);
+  },
+  icepick(pen, c) {
+    pen.rod('#4f8fc4', 50, 20, 97, 8);
+    pen.metal(c, [
+      [50, 8],
+      [28, 13],
+      [6, 40],
+      [28, 28],
+      [50, 30],
+      [72, 28],
+      [94, 40],
+      [72, 13],
+    ]);
+    pen.ball('#f2fdff', 50, 20, 6);
+  },
+  /** Roots twisted into a blade, with lit seeds. */
+  rootsword(pen, c) {
+    const root = '#5a3a26';
+    pen.metal(root, [
+      [42, 71],
+      [38, 50],
+      [43, 36],
+      [40, 22],
+      [52, 2],
+      [60, 24],
+      [56, 38],
+      [62, 52],
+      [58, 71],
+    ]);
+    pen.curve(c, 5, (p) => {
+      p.moveTo(50, 70);
+      p.bezierCurveTo(34, 54, 66, 40, 48, 26);
+      p.quadraticCurveTo(46, 16, 52, 8);
+    });
+    pen.ball('#ffb84a', 43, 52, 3.5);
+    pen.ball('#ffb84a', 56, 34, 3);
+    pen.hilt(c, 34, 8);
+  },
+  rootpick(pen, c) {
+    pen.rod('#5a3a26', 50, 18, 97, 9);
+    pen.curve('#5a3a26', 11, (p) => {
+      p.moveTo(8, 40);
+      p.bezierCurveTo(24, 10, 76, 10, 92, 40);
+    });
+    pen.curve(c, 4, (p) => {
+      p.moveTo(12, 36);
+      p.bezierCurveTo(28, 8, 72, 16, 88, 36);
+    });
+    pen.ball('#ffb84a', 50, 19, 6);
+  },
+  /** A green blade full of thorns, with a flower for a guard. */
+  thornsword(pen, c) {
+    for (const [y, side] of [
+      [58, -1],
+      [50, 1],
+      [40, -1],
+      [32, 1],
+      [22, -1],
+    ]) {
+      pen.metal('#d63a68', [
+        [50 + side * 4, y + 6],
+        [50 + side * 18, y - 5],
+        [50 + side * 4, y - 3],
+      ]);
+    }
+    pen.metal(c, [
+      [44, 71],
+      [43, 26],
+      [50, 2],
+      [57, 26],
+      [56, 71],
+    ]);
+    pen.hilt('#3f5a2c', 22, 6);
+    for (const [x, y] of [
+      [40, 70],
+      [60, 70],
+      [50, 62],
+      [50, 78],
+    ]) {
+      pen.ball('#e56f9c', x, y, 7);
+    }
+    pen.ball('#ffe28a', 50, 70, 5);
+  },
+  thornpick(pen, c) {
+    pen.rod('#6b4a2c', 50, 18, 97, 8);
+    pen.metal(c, [
+      [50, 10],
+      [30, 12],
+      [6, 42],
+      [30, 27],
+      [50, 30],
+      [70, 27],
+      [94, 42],
+      [70, 12],
+    ]);
+    for (const x of [26, 74]) {
+      pen.metal('#d63a68', [
+        [x - 5, 17],
+        [x, 3],
+        [x + 5, 17],
+      ]);
+    }
+    pen.ball('#e56f9c', 50, 20, 8);
+    pen.ball('#ffe28a', 50, 20, 4);
+  },
   axe(pen, c) {
     pen.rod(WOOD, 46, 8, 96, 8);
     pen.metal(c, [
@@ -588,6 +712,12 @@ const PLAIN = [
   'sparkpick',
   'sparksword',
   'sparkspear',
+  'icesword',
+  'icepick',
+  'rootsword',
+  'rootpick',
+  'thornsword',
+  'thornpick',
   'tool',
   'paddle',
   'fish',

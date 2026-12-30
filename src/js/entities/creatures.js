@@ -29,6 +29,7 @@
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
  *   creature plus that teacher: use it for whatever the local player aims at or hits.
+ *   hitBy is the peer id of the player who hit it last. chief, home and lair are used by entities/natives.js.
  * Exports: targets, spawnCreature, removeCreature, clearCreatures, applyEffect, changeKind, hurtCreature,
  *   hitCreature, hitCreatures, nearest, isAngry.
  * Careful: E.mobs is replaced (not mutated) on removal, so never keep a reference to the array across a
@@ -52,6 +53,7 @@ import { BEATS_ALL } from '../data/weapons.js';
 import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
 import { GOLD_FLAG, chipGold } from './gold.js';
+import { isSteady, nativeFell } from './natives.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
 const SPARK_HITS = 5;
@@ -155,7 +157,11 @@ function turnIntoRabbit(creature) {
 
 /** Apply a named effect (from a block, weapon or command). `direction` is used by launch and shove. */
 export function applyEffect(creature, effect, direction) {
-  if (creature.gold > 0 || (creature.owner && NOT_ON_GUARDIANS.includes(effect))) {
+  if (
+    creature.gold > 0 ||
+    (creature.owner && NOT_ON_GUARDIANS.includes(effect)) ||
+    isSteady(creature, effect)
+  ) {
     return;
   }
   const status = creature.st;
@@ -192,6 +198,12 @@ export function applyEffect(creature, effect, direction) {
       floatWord(creature.p, 'brrr!');
     }
     status.freeze = 3;
+  }
+  if (effect === 'slow') {
+    if (!(status.slow > 0)) {
+      floatWord(creature.p, 'so slow...');
+    }
+    status.slow = 4;
   }
   if (effect === 'dread') {
     status.freeze = Math.max(status.freeze || 0, DREAD_SECONDS);
@@ -272,7 +284,7 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
       creature.st.hit = 0.2;
     }
   }
-  if (direction && damage > 0) {
+  if (direction && damage > 0 && !isSteady(creature, 'shove')) {
     creature.v.x += direction.x * 5;
     creature.v.z += direction.z * 5;
     creature.v.y = Math.max(creature.v.y, 4);
@@ -284,6 +296,9 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
     creature.mad = 8;
   }
   if (creature.hp <= 0) {
+    if (!creature.gone) {
+      nativeFell(creature);
+    }
     removeCreature(creature, true);
   }
 }
@@ -316,6 +331,7 @@ export function hitCreature(creature, damage, effect, direction, byPower = false
     });
     burst(creature.p, CONFETTI, 3, 2);
   } else {
+    creature.hitBy = NET.me;
     hurtCreature(creature, damage, effect, direction, 1);
     curseIfDemon(playerId(), creature);
   }
@@ -348,6 +364,7 @@ export function hitCreatures(list, damage, effect, directionFor) {
     } else if (NET.client) {
       rows.push([creature.id, +direction.x.toFixed(2), +direction.z.toFixed(2)]);
     } else {
+      creature.hitBy = NET.me;
       hurtCreature(creature, damage, effect, direction, 1);
       curseIfDemon(playerId(), creature);
     }
@@ -376,6 +393,8 @@ export function nearest(position, list, filter) {
   return best;
 }
 
-/** Hostile creatures are angry at night (Glorbs always); neutral ones only after being hit. */
+/** Hostile creatures are angry at night (Glorbs and those of the private dimensions always); neutral ones only after being hit. */
 export const isAngry = (creature) =>
-  creature.t.hos && (creature.mad > 0 || (creature.t.hos !== 3 && (isNight() || creature.k === 'slime')));
+  creature.t.hos &&
+  (creature.mad > 0 ||
+    (creature.t.hos !== 3 && (isNight() || creature.k === 'slime' || !!creature.t.native)));
