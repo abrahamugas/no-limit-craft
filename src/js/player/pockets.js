@@ -2,7 +2,7 @@
  * Going through the portal in a domain, to the private dimension of its maker, and letting a friend in.
  *
  * What: whoever has the power of a domain goes through its portal to their own private dimension, and the headmaster to
- *   that of the domain's maker. Everybody else has to right-click the portal. Then its maker looks at them and presses C,
+ *   that of the domain's maker. Everybody else has to right-click the portal. Then its maker looks at them and presses K,
  *   which lets them in for one visit. The dimensions themselves are in world/pockets.js.
  * How: a friend's game asks the host, and the host or a single player does it at once:
  *     pocket { i realm id }   I walk into this portal, or right-click it
@@ -15,7 +15,7 @@
  *   "go home" (leavePocket).
  *   A friend's pass (pocket.guests) goes away when they have left again, see stepPasses().
  *   Whoever knocks gets KNOCK_SHELTER seconds, once in each domain, in which it does not wear them down.
- * Exports: POWER_OF, ownPocket, mayRuleHere, isLeaving, leavePocket, usePortal, letInLooked, handlePocketRequest, handlePocketAnswer,
+ * Exports: POWER_OF, ownPocket, mayRuleHere, isLeaving, leavePocket, usePortal, isAnybodyAsking, isAsking, letInLooked, handlePocketRequest, handlePocketAnswer,
  *   stepPockets.
  * Careful: the host decides who goes in. Everybody's own game also throws them out of a dimension that they may not be in.
  */
@@ -34,7 +34,7 @@ import { doorAhead, doorMiddle, isInDoor } from '../world/portal-ring.js';
 import { say } from '../ui/log.js';
 import { hasPower } from './abilities.js';
 import { ownsPower } from './claims.js';
-import { keysDown } from './input.js';
+import { isControlled } from './living-suit.js';
 import { goToSpawn, unstickPlayer } from './status.js';
 import { aimPlayer, raycastBlock } from './tools.js';
 
@@ -213,14 +213,14 @@ function visit(who, realmId) {
   }
   tellPlayer(
     maker.id,
-    `${who.name} wants to visit your ${POCKET_NAMES[realm.kind]}. Look at them and press C.`,
+    `${who.name} wants to visit your ${POCKET_NAMES[realm.kind]}. Look at them and press K.`,
   );
   if (maker.id === NET.me) {
     knocking.set(who.id, now() + KNOCK_SECONDS);
   } else {
     netSend({ k: 'knock', to: maker.id, p: who.id });
   }
-  return `You asked to go in. ${makerName} has to look at you and press C.`;
+  return `You asked to go in. ${makerName} has to look at you and press K.`;
 }
 
 /** Host: the maker { id, uid, p } lets in the player with this peer id. Returns a message. */
@@ -318,14 +318,22 @@ function ask(realm) {
 const mayPassAlone = (realm) =>
   isHeadmaster() || realm.uid === playerId() || (G.role !== 'visitor' && hasPower(POWER_OF[realm.kind]));
 
-/** C: let in the friend under the crosshair, if they have knocked. Returns true when that happened. */
-export function letInLooked() {
+/** Is a friend waiting for the local player to let them in? */
+export function isAnybodyAsking() {
   for (const [peer, until] of knocking) {
     if (until < now() || !NET.others.has(peer)) {
       knocking.delete(peer);
     }
   }
-  if (!knocking.size || P.turned || G.mode === 'spectator') {
+  return knocking.size > 0;
+}
+
+/** Has the friend with this peer id asked the local player to be let in? */
+export const isAsking = (peerId) => isAnybodyAsking() && knocking.has(peerId);
+
+/** K: let in the friend under the crosshair, if they have knocked. Returns true when that happened. */
+export function letInLooked() {
+  if (!isAnybodyAsking() || isControlled() || P.turned || G.mode === 'spectator') {
     return false;
   }
   const aimed = aimPlayer(LET_IN_REACH, 0.05);
@@ -333,8 +341,6 @@ export function letInLooked() {
     return false;
   }
   knocking.delete(aimed.m.id);
-  // Or Gloomroot's moss would grow over them while the key is down.
-  delete keysDown.KeyC;
   tone(520, 0.3, 'sine', 1040);
   if (NET.client) {
     netSend({ k: 'letin', p: aimed.m.id });

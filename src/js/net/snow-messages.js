@@ -14,7 +14,7 @@
  *     chilled { to, n name }              the player you hit is made of ice, so you freeze for a second
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p, m 1 for moss, 2 for a garden }   the ice, moss or garden of somebody's realm did something to you
- *     realms { r rows, b spaces, c, s doors }   the open realms, the private spaces, living cairns and portals in them, see world/frost-realm.js
+ *     realms { r rows, b spaces, c, s doors, i immune }   the open realms, the private spaces, living cairns and portals in them, and who is immune, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
  * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
@@ -185,7 +185,7 @@ export function handleSnowRequest(from, message) {
 
 export function handleSnowAnswer(message) {
   if (message.k === 'realms') {
-    applyRealmRows(message.r, message.b, message.c, message.s);
+    applyRealmRows(message.r, message.b, message.c, message.s, message.i);
   }
   if (message.to !== NET.me) {
     return;

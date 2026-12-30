@@ -9,6 +9,7 @@
 | [Turning into your domain](domain-body.md)            | Q in your own domain, what it looks like and can do   |
 | [Private space](private-space.md)                     | A part of your domain that only you can go into       |
 | [Your own dimension](private-dimension.md)            | A portal in every domain to a place that you control  |
+| [Immune to your domain](immunity.md)                  | K on a player: your next domain leaves them alone     |
 | [Creatures of your dimension](dimension-creatures.md) | Friendly ones with tasks, cave monsters, bosses, gear |
 | [Rocket Fists](rocket-fists.md)                       | Three rockets, holes, the giant rocket                |
 | [Stormcaller](storm.md)                               | Tornadoes, a lightning serpent, fear, a storm cloud   |

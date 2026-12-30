@@ -26,6 +26,7 @@ import { E, G, P, W, NET } from '../core/state.js';
 import { netSend, everyone, nickname } from '../net/link.js';
 import { isSafeHeadmaster } from '../ranks.js';
 import { isSheltered } from '../world/private-space.js';
+import { isSpared } from '../world/immunity.js';
 import { flushMoss, openTrap } from '../world/moss.js';
 import { beFree, beMossed, beSnared, beTurned } from '../player/corruption.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
@@ -196,7 +197,11 @@ function holderOf(peerId, position) {
     return 0;
   }
   const domain = W.realms.find(
-    (realm) => realm.kind === 'gloom' && realm.uid !== uid && realm.p.distanceTo(position) < realm.r + 5,
+    (realm) =>
+      realm.kind === 'gloom' &&
+      realm.uid !== uid &&
+      !isSpared(realm, uid) &&
+      realm.p.distanceTo(position) < realm.r + 5,
   );
   return domain?.uid || 0;
 }

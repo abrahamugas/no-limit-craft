@@ -100,9 +100,9 @@ check(
 );
 
 await before(friend, 4);
-await host.page.keyboard.press('KeyC');
+await host.page.keyboard.press('KeyK');
 await wait(300);
-check('C doesn\u2019t let in somebody who has not asked', !(await there(friend, 'return isIn')));
+check('K doesn\u2019t let in somebody who has not asked', !(await there(friend, 'return isIn')));
 await until(friend, '!P.moss', 8000);
 await tell(host, 'free sam');
 await until(friend, '!P.moss && !P.turned', 12000);
@@ -132,11 +132,29 @@ const lookAt = (away) =>
 await lookAt(false);
 await wait(200);
 await host.page.keyboard.press('KeyC');
-check('C lets them in when you look at them', await until(friend, 'isIn', 5000), [
+await wait(400);
+check('C doesn\u2019t let them in any more', !(await there(friend, 'return isIn')), await said(friend));
+await until(friend, '!P.moss', 8000);
+await tell(host, 'free sam');
+await until(friend, '!P.moss && !P.turned', 12000);
+await before(friend, 4);
+await until(
+  host,
+  'other.p.distanceTo(new window.__nlc.scene.position.constructor(door.x - 3.5, door.y, door.z + 0.5)) < 0.6',
+);
+await lookAt(true);
+await wait(200);
+await host.page.keyboard.press('KeyK');
+await wait(400);
+check('nor does K when you look away', !(await there(friend, 'return isIn')), await said(friend));
+await lookAt(false);
+await wait(200);
+await host.page.keyboard.press('KeyK');
+check('K lets them in when you look at them', await until(friend, 'isIn', 5000), [
   await said(friend),
   await said(host),
 ]);
-check('and doesn\u2019t trap them in moss', !(await there(friend, 'return !!P.moss')));
+check('and leaves them free of moss', !(await there(friend, 'return !!P.moss')));
 check(
   'they see the same land',
   (await there(friend, 'return BLOCKS[getB(4224, 18, 256)]?.n')) ===
@@ -176,6 +194,49 @@ await wait(1000);
 await rightClick(friend);
 await wait(400);
 check('next time they have to be let in again', !(await there(friend, 'return isIn')), await said(friend));
+
+// K also kills whoever a G move has trapped. That comes first, and nobody is let in by accident.
+await there(
+  host,
+  `P.armor = 'icearmor'; G.mode = 'survival'; P.fx.pw = 0; P.p.set(other.p.x - 4, door.y + 0.05, other.p.z); P.yaw = -Math.PI / 2; P.pitch = 0;
+   const m = window.__m = window.__nlc.spawn('zombie', P.p.x - 6, P.p.y, P.p.z); m.wt = 99; m.hp = m.t.hp;`,
+);
+await wait(300);
+await host.page.keyboard.press('KeyG');
+await wait(150);
+await lookAt(false);
+await wait(150);
+await host.page.keyboard.press('KeyK');
+await wait(300);
+check('K lets nobody in while a G move closes', !(await there(friend, 'return isIn')), await said(host));
+check(
+  'then the card asks',
+  await until(host, "!document.getElementById('judge').hidden", 8000),
+  await said(host),
+);
+await host.page.keyboard.press('KeyK');
+await wait(400);
+check(
+  'K kills and lets nobody in',
+  (await there(host, 'return !!window.__m.gone')) && !(await there(friend, 'return isIn')),
+  await said(host),
+);
+
+// The same without a keyboard.
+await there(host, "P.armor = null; document.body.classList.add('touch');");
+await host.page.evaluate(async () => (await import('/js/ui/power-hud.js')).drawPowerHud());
+await lookAt(false);
+check(
+  'a touch screen gets a button',
+  await until(host, "document.querySelector('#pow .letin')?.hidden === false", 3000),
+);
+await host.page.evaluate(() => document.querySelector('#pow .letin').click());
+check('Let in works like K', await until(friend, 'isIn', 5000), [await said(friend), await said(host)]);
+check('and the button goes away', await until(host, "document.querySelector('#pow .letin').hidden", 3000));
+await there(host, "document.body.classList.remove('touch'); G.mode = 'creative';");
+await host.page.evaluate(async () => (await import('/js/ui/power-hud.js')).drawPowerHud());
+await tell(friend, 'leave');
+await until(friend, '!isIn');
 
 // ---- the friend's Frost Realm ----
 await host.page.keyboard.press('KeyH');

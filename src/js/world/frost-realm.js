@@ -4,7 +4,7 @@
  * What: for ten minutes a huge dome of cold stands around a spot, with a castle of ice inside. Everybody caught in
  *   it, except its maker and their guardians, can't leave, is slower and loses health the whole time.
  * How: W.realms lists the open ones: { id, kind, uid maker, p middle, r radius, left seconds,
- *   space the private space in it or null (world/private-space.js) }. The host also keeps
+ *   space the private space in it or null (world/private-space.js), immune who it leaves alone (world/immunity.js) }. The host also keeps
  *   `before` (what each castle block replaced), `queue` (blocks still to grow), `heart` (its position).
  *   Every change of the list is sent to friends as "realms" { r: rows }. The host deals with creatures in
  *   stepRealms(); every player's own game deals with that player (player/snowcrown.js); entities/realm-look.js
@@ -52,6 +52,7 @@ import { clearMossIn } from './moss.js';
 import { openingCells, ringCells } from './portal-ring.js';
 import { putBack } from './edits.js';
 import { isIn, isSheltered, readSpaceRow, spaceRowOf } from './private-space.js';
+import { immuneTo, noteVisitors, readImmune, useUp } from './immunity.js';
 
 export const REALM_SECONDS = 600;
 /** Share of their normal speed that is left to those who are caught. */
@@ -224,6 +225,7 @@ export const sendRealms = (to) =>
     b: W.realms.filter(({ space }) => space).map(spaceRowOf),
     s: W.realms.map(({ id, door }) => [id, door.x, door.y, door.z, door.axis === 'z' ? 1 : 0]),
     c: W.realms.filter(({ heals }) => heals).map(({ id }) => id),
+    i: W.realms.filter(({ immune }) => immune.length).map(({ id, immune }) => [id, ...immune]),
   });
 
 /** The portal of the realm with this id, or null. */
@@ -237,9 +239,9 @@ function readDoor(rows, realmId) {
 
 /**
  * Client: the host's list, that of the private spaces in them, the ids of those with a living cairn, and the list of
- * their portals.
+ * their portals, and who is immune to which.
  */
-export function applyRealmRows(rows, spaces, healing, doors) {
+export function applyRealmRows(rows, spaces, healing, doors, immune) {
   if (!Array.isArray(rows)) {
     return;
   }
@@ -256,6 +258,7 @@ export function applyRealmRows(rows, spaces, healing, doors) {
         r: clamp(r, 1, radiusOf(kind)),
         left: clamp(left, 0, secondsOf(kind)),
         space: readSpaceRow(spaces, id),
+        immune: readImmune(immune, id),
         door: readDoor(doors, id),
         heals: Array.isArray(healing) && healing.includes(id),
       };
@@ -369,6 +372,7 @@ function openRealm(who, kind) {
     timer: 0,
     heart,
     space: null,
+    immune: immuneTo(who.uid),
     door,
     portal,
     cairn,
@@ -420,6 +424,15 @@ export function endRealm(realm) {
     }
   }
   sendGolemsAway(realm);
+  for (const used of useUp(realm)) {
+    const player = everyone().find(({ uid }) => uid === used);
+    if (player) {
+      tellPlayer(
+        player.id,
+        `That ${REALM_KINDS[realm.kind].n} is gone, and so is your immunity. The next one can catch you.`,
+      );
+    }
+  }
   burst(realm.p, REALM_KINDS[realm.kind].flakes, 90, 10);
   tone(700, 1.1, 'triangle', 90);
   sendRealms();
@@ -561,7 +574,8 @@ export function stepRealms(dt) {
   if (NET.client) {
     return;
   }
-  const here = new Set(everyone().map((player) => player.uid));
+  const players = everyone();
+  const here = new Set(players.map((player) => player.uid));
   for (const realm of [...W.realms]) {
     grow(realm, dt);
     const heartGrown = realm.before.has(realm.heart) && !realm.queue.some(([index]) => index === realm.heart);
@@ -570,6 +584,7 @@ export function stepRealms(dt) {
       endRealm(realm);
       continue;
     }
+    noteVisitors(realm, players);
     stepCairn(realm, dt);
     stepCaught(realm, dt);
   }

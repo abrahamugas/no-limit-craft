@@ -14,7 +14,6 @@
  *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
  *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
  *   waits are halved.
- *   C first lets in a friend who knocked at the portal of your domain, if you look at them (player/pockets.js).
  *   In somebody else's domain nothing works (world/domain-rule.js).
  *   During Target practice every move throws a spark instead, so that each power can pass it.
  * Exports: useMove.
@@ -49,9 +48,7 @@ import { medicine, plantDomain, poisonIvy } from './plants.js';
 import { KINDS } from './move-kinds.js';
 import { HUGE_KINDS } from './huge-moves.js';
 import { makeCast } from './casting.js';
-import { letInLooked } from './pockets.js';
 
-const C_SLOT = 2;
 const HUGE_SLOT = 3;
 const RETRY = 0.3;
 
@@ -119,9 +116,6 @@ function throwSpark(info, owned, slot) {
 
 export function useMove(slot) {
   if (isControlled()) {
-    return;
-  }
-  if (slot === C_SLOT && letInLooked()) {
     return;
   }
   const owned = activePower();

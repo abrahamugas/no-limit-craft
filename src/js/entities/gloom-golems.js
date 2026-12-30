@@ -15,6 +15,7 @@
 import { E, G } from '../core/state.js';
 import { everyone } from '../net/link.js';
 import { isSheltered } from '../world/private-space.js';
+import { isSpared } from '../world/immunity.js';
 import { isAngry, removeCreatures } from './creatures.js';
 import { raiseHunter } from './guardians.js';
 
@@ -38,7 +39,10 @@ function findPrey(realm, players) {
     !(creature.k === 'tickler' && G.set.tickSafe);
   return [
     ...players
-      .filter((player) => player.uid !== realm.uid && player.target && inside(player))
+      .filter(
+        (player) =>
+          player.uid !== realm.uid && player.target && !isSpared(realm, player.uid) && inside(player),
+      )
       .map(({ id, p }) => ({ key: 'p' + id, p, prey: { player: id }, first: 0 })),
     ...E.mobs
       .filter((creature) => isEnemy(creature) && inside(creature))

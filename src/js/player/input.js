@@ -35,6 +35,7 @@ import { answerContract } from './contracts.js';
 import { answerJudge } from './gear-moves.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
+import { letInOrSpare } from './immunity.js';
 import { canCopySelf, copySelf } from './copies.js';
 import { isControlled, leaveSuit } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
@@ -316,8 +317,10 @@ function onKeyDown(event) {
     toggleMic();
   }
   if (code === 'KeyK' || code === 'KeyN') {
-    if (!answerJudge(code === 'KeyK')) {
-      answerContract(code === 'KeyK');
+    // The cards on the screen go first.
+    const isYes = code === 'KeyK';
+    if (!answerJudge(isYes) && !answerContract(isYes) && isYes) {
+      letInOrSpare();
     }
   }
   if (code === 'KeyQ') {

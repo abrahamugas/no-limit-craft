@@ -18,7 +18,7 @@
 
 - Whoever has the power of that domain. Everybody goes to their own dimension, also through somebody else's portal.
 - The headmaster, into the dimension of whoever opened the domain.
-- A friend you let in, for one visit. They right-click the portal, and then you look at them and press C. After they have left they have to ask again.
+- A friend you let in, for one visit. They right-click the portal, and then you look at them and press K (Let in at the top left on a touch screen). C stays a normal power key. After they have left they have to ask again.
 - While a friend waits at the portal your domain doesn't wear them down for 25 seconds, once for each domain. After the visit that domain leaves them alone.
 
 **You control it.** Type anything: night, rain, low gravity, a giant castle, ten cows, turn the ground into gold. It happens only in there, and needs no permission for commands. What changes the whole world (powers, "undo", travelling, the Tickler, game modes) still does. Friends you let in can build, but typing is up to you.
@@ -36,7 +36,7 @@
 - `core/pocket-map.js` says where each one lies and gives the numbers of its cells. They used to be islands in a box of 256 blocks. On 2026-12-30 they grew around it: the box, its land and its numbers stayed, and all but the first dimension moved. Creatures in older saves are moved when they are loaded (`liveCreature()`).
 - `world/pocket-caves.js` plans the caves, one in each square of 160 blocks. `pocketCaves()` and `pocketLairs()` in `world/pocket-land.js` say where they are. The part below 0 is drawn only near the player.
 - `world/pocket-land.js` makes the land, `world/portal-ring.js` the rings, `entities/portal-look.js` the swirl.
-- `player/pockets.js` is going in and out, knocking and letting in. With friends the host decides.
+- `player/pockets.js` is going in and out, knocking and letting in. With friends the host decides. K answers the cards of a G move or a contract first (`player/input.js`).
 - `openRealm()` in `world/frost-realm.js` puts the portal 8 blocks from the middle, on the side its maker looks at. It is put back with the rest when the domain ends.
 
 **Guesses, easy to change.** One dimension for each player and kind of domain. The headmaster needs no permission. What is built there stays. The valley and the bridges around the island, so that what was built there didn't have to move.

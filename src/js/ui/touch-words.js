@@ -45,6 +45,8 @@ const WORDS = [
   [/press F to fly/gi, 'tap Fly to fly'],
   [/press B\b/gi, 'tap the name of your power'],
   [/press I\b/gi, 'tap Find'],
+  [/press K on them again/gi, 'look at them and tap Immune on or off'],
+  [/press K\b/gi, 'tap Let in'],
   [/press U to mute yourself/gi, 'tap Mute to mute yourself'],
   [/\bhold Shift\b/gi, 'hold Sink'],
   [/press Shift again/gi, 'tap Come out'],

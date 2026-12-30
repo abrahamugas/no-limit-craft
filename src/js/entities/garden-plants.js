@@ -19,6 +19,7 @@ import { scene } from '../core/renderer.js';
 import { netSend, everyone } from '../net/link.js';
 import { isSolid } from '../world/voxels.js';
 import { isSheltered } from '../world/private-space.js';
+import { isSpared } from '../world/immunity.js';
 import { beBitten } from '../player/plants.js';
 import { sharedSpeedAt } from '../player/slow-time.js';
 import { hurtCreature, isAngry } from './creatures.js';
@@ -175,7 +176,7 @@ function bite({ realm, victim, isPlayer, spot }, ownerName) {
     burst(here.p, LEAVES, 12, 3);
     here.st.freeze = Math.max(here.st.freeze || 0, HOLD_SECONDS);
     hurtCreature(here, BITE, null, new THREE.Vector3(), 1);
-  } else if (!here.target || isAlly(realm.uid, here.uid)) {
+  } else if (!here.target || isAlly(realm.uid, here.uid) || isSpared(realm, here.uid)) {
     // Healed, hidden or in creative mode by now.
   } else if (here.id === NET.me) {
     beBitten(ownerName);
@@ -220,7 +221,10 @@ export function stepGardenFight(realms, dt, nameOf) {
         )
         .map((who) => ({ who, key: 'c' + who.id })),
       ...players
-        .filter((who) => who.uid !== realm.uid && who.target && !isAlly(realm.uid, who.uid))
+        .filter(
+          (who) =>
+            who.uid !== realm.uid && who.target && !isAlly(realm.uid, who.uid) && !isSpared(realm, who.uid),
+        )
         .map((who) => ({ who, key: 'p' + who.id, isPlayer: true })),
     ]
       .filter(({ who, key }) => inside(who) && !isSheltered(who.p) && rested(key))

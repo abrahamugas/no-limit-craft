@@ -47,7 +47,7 @@
  *   The creatures of the private dimensions and their gear: net/native-messages.js.
  *   The G moves of that gear: net/gear-messages.js.
  *   What is in chests: net/chest-messages.js.
- *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, and
+ *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, "immune" is in player/immunity.js, and
  *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
  *   Mimic's copies and living suits: net/mimic-messages.js.
  *   From anyone:
@@ -147,6 +147,7 @@ import {
 } from './alchemy-messages.js';
 import { COPY_REQUESTS, handleCopyAnswer, handleCopyRequest, sendCopiesTo } from './mimic-messages.js';
 import { handleSteer, handleWear } from '../player/living-suit.js';
+import { handleImmuneRequest } from '../player/immunity.js';
 import { handlePocketAnswer, handlePocketRequest, mayRuleHere } from '../player/pockets.js';
 import { applyPocketRows, mayBeIn, sendPockets } from '../world/pockets.js';
 import { GOLD_FLAG } from '../entities/gold.js';
@@ -728,6 +729,12 @@ export function handleMessage(from, message) {
   // Visitors can be invited to a private dimension too.
   if (NET.hosting && ['pocket', 'letin'].includes(message.k)) {
     handlePocketRequest(from, message, role);
+    return;
+  }
+  if (NET.hosting && message.k === 'immune') {
+    if (role !== 'visitor') {
+      handleImmuneRequest(from, message);
+    }
     return;
   }
   if (NET.hosting && handleStealAnswer(from, message)) {

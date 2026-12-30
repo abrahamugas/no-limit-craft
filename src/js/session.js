@@ -45,6 +45,7 @@ import { cleanPowers, dropForbiddenPowers } from './player/abilities.js';
 import { startClaims } from './player/claims.js';
 import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
+import { forgetImmunity } from './world/immunity.js';
 import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
 import { SCHOOL_VERSION } from './world/sites.js';
 import { isPocketCell, packPockets, pocketCreatures, splitPockets, withPockets } from './world/pockets.js';
@@ -151,6 +152,7 @@ export function beginPlaying(world) {
   const own = world.visit ? store.visits?.[world.visit] || {} : world;
   G.world = world;
   G.on = true;
+  forgetImmunity();
   G.undo = [];
   G.time = world.time ?? 0.3;
   G.rain = 0;

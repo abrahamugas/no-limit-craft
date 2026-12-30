@@ -10,8 +10,8 @@
  *     too strong    bosses, guardians and servants
  *     safe          players in creative mode. The headmaster in survival is not, as the owner decided
  *     let go        when either of them leaves, changes to a mode without health, or is suddenly somewhere else
- * Exports: KINDS, isGearMove, startGearMove, gripForPlayer, judgeForPlayer, receiveGrip, endGrip, answerJudge, isGripped,
- *   stepGearMoves, clearGearMoves.
+ * Exports: KINDS, isGearMove, startGearMove, gripForPlayer, judgeForPlayer, receiveGrip, endGrip, isJudging, answerJudge,
+ *   isGripped, stepGearMoves, clearGearMoves.
  * Careful: messages are in net/gear-messages.js. Whoever is in somebody else's domain can't do this (domain-rule.js), and
  *   nobody is reached in somebody else's private space.
  */
@@ -266,6 +266,9 @@ export function endGrip(i, kills) {
     say(`${by} let you go.`);
   }
 }
+
+/** Has the local player trapped somebody who is not killed or spared yet? */
+export const isJudging = () => !!judging;
 
 /** Kill or spare. False when there is nobody to decide about, or they are not trapped yet. */
 export function answerJudge(kills) {
