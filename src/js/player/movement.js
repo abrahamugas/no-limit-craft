@@ -28,6 +28,7 @@ import { G, P, E, gravityScale, playerIsTarget } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { collides, moveAndSlide, blockAt, touchedEffects } from '../entities/physics.js';
 import { myBox, obstaclesForMe, touchesMe } from '../entities/bumping.js';
+import { cutsOff } from '../world/private-space.js';
 import { say } from '../ui/log.js';
 import { keysDown, isTyping, isSprinting } from './input.js';
 import { hasWorkingPower } from './abilities.js';
@@ -87,6 +88,9 @@ function takeBitesAndHeal(dt) {
   }
   for (const creature of isHidden() ? [] : E.mobs) {
     const isClose = () => creature.p.distanceTo(P.p) < 1.25 * Math.max(1, creature.s) || touchesMe(creature);
+    if (cutsOff(creature.p, P.p)) {
+      continue;
+    }
     if (!canBite(creature) || !isClose() || isHeld(creature.p) || P.fx.safe > 0) {
       continue;
     }

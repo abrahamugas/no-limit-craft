@@ -21,6 +21,7 @@ import { tone } from '../core/audio.js';
 import { netSend } from '../net/link.js';
 import { burst } from '../entities/particles.js';
 import { ROT_SECONDS, holdPlayer, rotShare, turnPlayer } from '../entities/servants.js';
+import { isSheltered } from '../world/private-space.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { breakForm } from './form.js';
@@ -149,7 +150,7 @@ export function stepCorruption(dt) {
   if (P.moss) {
     stepHeld(dt);
   }
-  const isHeld = P.moss || (P.caught && caughtKind() === 'gloom');
+  const isHeld = P.moss || (P.caught && caughtKind() === 'gloom' && !isSheltered(P.p));
   if (!isHeld || G.mode === 'spectator' || G.role === 'headmaster') {
     P.rot = Math.max(0, (P.rot || 0) - dt * 2);
     return;

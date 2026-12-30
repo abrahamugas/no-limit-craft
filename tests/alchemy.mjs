@@ -36,7 +36,7 @@ const ground = async () => {
 };
 const count = () =>
   run(`const c = {}; for (let x = 160; x < 241; x++) for (let z = 160; z < 241; z++) for (let y = 50; y < 90; y++) {
-    const b = W.vox[at(x, y, z)]; if (b) c[b] = (c[b] || 0) + 1; } return c;`);
+    const b = window.__nlc.getB(x, y, z); if (b) c[b] = (c[b] || 0) + 1; } return c;`);
 const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
 const picture = () =>
   run(`let h = 7; for (let x = 150; x < 251; x++) for (let z = 150; z < 251; z++)

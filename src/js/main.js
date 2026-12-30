@@ -76,6 +76,8 @@ import { drawGold } from './entities/gold.js';
 import { stepSprouts } from './entities/garden-plants.js';
 import { drawVines } from './entities/vines.js';
 import { stepRealms } from './world/frost-realm.js';
+import { drawSpaces } from './entities/space-look.js';
+import { stepPrivateSpace } from './player/private-space.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
 import { wearGauntlets } from './entities/gauntlets.js';
@@ -334,6 +336,7 @@ function step(dt) {
     stepTempBlocks(dt);
     stepSnow(own);
     stepSnowcrown(own);
+    stepPrivateSpace();
     stepCorruption(own);
     stepPlants(own);
     stepAlchemy(dt);
@@ -368,6 +371,7 @@ function step(dt) {
   stepCircles(dt);
   stepFists(seen);
   drawRealms(dt);
+  drawSpaces(dt);
   drawStorms(seen);
   drawMarks(S.clock);
   if (G.on) {

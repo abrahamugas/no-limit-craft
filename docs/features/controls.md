@@ -29,6 +29,7 @@
 | O, while somebody has you as a suit or weapon | Give them an effect                                                           |
 | Hit, while a design is waiting                | Build it. Right click works too                                               |
 | J, with Snowcrown                             | Tell the ice what to do, inside your own Frost Realm                          |
+| O, inside your own domain                     | Make a [private space](private-space.md), or say who may come in              |
 | P, with Gloomroot                             | Tell the moss what to do, inside your own Gloom Domain                        |
 | Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists             |
 | Hit your own guardian                         | Give it a task                                                                |
@@ -55,6 +56,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Find, Tell the ice, Tell the moss             | I, J and P, below the name of the power, only while they do something             |
 | Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
 | Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
+| Private space, below the name of the power    | O. Only there inside your own domain                                              |
 | Sign, Refuse, on a teleport contract          | K and N                                                                           |
 | Last and Close, in the command bar            | Tab and Esc                                                                       |
 | Hold Run and tap Use on lone wood             | Build against it instead of making a crafting table                               |

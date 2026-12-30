@@ -7,11 +7,12 @@
  *     realm {}                            open or close my Frost Realm
  *     heart {}                            I used the heart of the realm I am in
  *     ice { a action, l creature ids, p peer ids }   the ice of my realm, or the moss of my Gloom Domain, does this (player/ice-actions.js)
+ *     space { a action, ... }             my private space in my own domain (player/private-space.js)
  *     steal { p peer id, t what }         the ice steals from this player (net/steal-messages.js)
  *   from the host:
  *     cored { to, n name, s seconds }     somebody froze you
  *     iced { to, n name, a action, p, m 1 for moss }   the ice or moss of somebody's realm did something to you
- *     realms { r rows }                   the open realms, see world/frost-realm.js
+ *     realms { r rows, s spaces }         the open realms and the private spaces in them, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
  * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
@@ -27,14 +28,15 @@ import { CORE_SECONDS } from '../entities/core-frost.js';
 import { applyRealmRows, endRealmByHeart, realmAt, realmOf, toggleRealm } from '../world/frost-realm.js';
 import { beFrozen, freezeForPlayer, freezeFriend, freezeManyForPlayer } from '../player/snowcrown.js';
 import { ICE_ACTIONS, beIced, iceActs } from '../player/ice-actions.js';
+import { SPACE_ACTIONS, spaceForPlayer } from '../player/private-space.js';
 import { holderFor, powerNames } from '../player/claims.js';
 import { netSend } from './link.js';
 import { startSteal } from './steal-messages.js';
 
-export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal'];
+export const SNOW_REQUESTS = ['core', 'realm', 'heart', 'ice', 'steal', 'space'];
 const FAR = 75;
 /** Shortest time between two requests of one friend, in milliseconds. */
-const PAUSE = { core: 1000, many: 20000, realm: 1500, gloom: 100, ice: 700, steal: 700 };
+const PAUSE = { core: 1000, many: 20000, realm: 1500, gloom: 100, ice: 700, steal: 700, space: 100 };
 
 const isNumberList = (value) => Array.isArray(value) && value.every(Number.isFinite);
 
@@ -90,6 +92,17 @@ export function handleSnowRequest(from, message) {
     }
     return;
   }
+  // Whoever has a domain rules the private space in it, whichever power is active now.
+  if (message.k === 'space') {
+    // Letting several players in goes as fast as somebody can tap, and none of it may get lost.
+    if (SPACE_ACTIONS.includes(message.a) && (message.a === 'let' || !tooSoon(sender, 'space'))) {
+      const answer = spaceForPlayer({ uid: sender.uid }, message);
+      if (answer) {
+        netSend({ k: 'tell', to: from, t: answer });
+      }
+    }
+    return;
+  }
   // `v` 1 asks for the plant power's version of the freeze or the realm, and 2 for Gloomroot's domain.
   const plants = message.v === 1;
   const gloom = message.k === 'realm' && message.v === 2;
@@ -138,7 +151,7 @@ export function handleSnowRequest(from, message) {
 
 export function handleSnowAnswer(message) {
   if (message.k === 'realms') {
-    applyRealmRows(message.r);
+    applyRealmRows(message.r, message.s);
   }
   if (message.to !== NET.me) {
     return;
