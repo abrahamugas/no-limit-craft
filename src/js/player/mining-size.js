@@ -14,7 +14,7 @@
  */
 import { G, P, W, saveSettings } from '../core/state.js';
 import { camera, scene } from '../core/renderer.js';
-import { BLOCKS, CHEST, isGloomroot } from '../data/blocks.js';
+import { BLOCKS, isChest, isGloomroot } from '../data/blocks.js';
 import { inWorld, readCell, voxelIndex } from '../world/voxels.js';
 import { mayBreakGloomroot } from './gloomroot.js';
 
@@ -70,7 +70,7 @@ function isPlain(index) {
     !record.liquid &&
     !record.door &&
     !record.act &&
-    block !== CHEST &&
+    !isChest(block) &&
     !W.moss.has(index) &&
     (!isGloomroot(block) || mayBreakGloomroot())
   );

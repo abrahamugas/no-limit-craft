@@ -179,14 +179,23 @@ export function takeFromChest(who, index, fromMine, key, amount) {
 
 /**
  * The chest that was here is gone. `breaker` is who broke it by hand, or null when something was built over it.
+ * `heir` is the player number of whoever took away a build with chests: what was shared in them waits for that player,
+ * so that the next build in the same place has empty chests.
  * Returns { loot rows for the breaker, others numbers of the players whose things are waiting now }.
  */
-export function emptyChest(index, breaker) {
+export function emptyChest(index, breaker, heir = 0) {
   const loot = breaker ? G.chests[index] || [] : [];
   if (breaker) {
     delete G.chests[index];
   }
   const others = [];
+  if (!breaker && heir && G.chests[index]) {
+    if (G.chests[index].length) {
+      keepFor(heir, WAITING, G.chests[index]);
+      others.push(heir);
+    }
+    delete G.chests[index];
+  }
   for (const number of Object.keys(G.kept[index] || {}).map(Number)) {
     const rows = clearKept(index, number);
     if (breaker && numbersOf(breaker).includes(number)) {

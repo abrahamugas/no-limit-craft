@@ -25,12 +25,14 @@
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
  */
+import { CHEST, STORAGE } from '../data/blocks.js';
 import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { voxelIndex, inWorld, onLand } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
 import { buildingLevel, cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
+import { BIGGEST_CASTLE } from './castle-plan.js';
 import { findBlock } from './parse.js';
 import { BUILDINGS } from './blueprints-buildings.js';
 import { SHAPES } from './blueprints-shapes.js';
@@ -61,7 +63,7 @@ const BLUEPRINTS = [
 ];
 
 /** Smooth shapes, which draw themselves at any size. */
-const SMOOTH = [SHAPES.pyramid, SHAPES.volcano, SHAPES.mountain, SHAPES.sphere];
+const SMOOTH = [BUILDINGS.castle, SHAPES.pyramid, SHAPES.volcano, SHAPES.mountain, SHAPES.sphere];
 /** These know only one size. */
 const FIXED = [BUILDINGS.house, BUILDINGS.dungeon, BUILDINGS.ship, BUILDINGS.statue];
 
@@ -135,6 +137,10 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot, scale = 1, gro
 /** Run a blueprint and return { name, cells } measured from its place on the ground, enlarged when it has to be. */
 function draw(blueprint, context, grow) {
   const name = blueprint[1](context);
+  // Chests of builds start empty.
+  for (const cell of context.cells.values()) {
+    cell[3] = cell[3] === CHEST ? STORAGE : cell[3];
+  }
   const { base } = context;
   const cells = [...context.cells.values()].map(([x, y, z, block]) => [
     x - base.x,
@@ -156,7 +162,8 @@ export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
   if (!blueprint) {
     return null;
   }
-  const wanted = sizeFrom(text) || 1;
+  const most = blueprint === BUILDINGS.castle ? BIGGEST_CASTLE : Infinity;
+  const wanted = Math.min(most, sizeFrom(text) || 1);
   const plan = (x, z) => {
     let context;
     const { made, scale } = largest(wanted, WORLD_TOP - Math.floor(origin.y), (size) => {

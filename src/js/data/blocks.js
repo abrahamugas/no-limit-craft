@@ -205,15 +205,19 @@ export const CRAFTTABLE = defineSpecial('Crafting table', '#8a6238', {
 });
 /** Comes out of Sparkstone, see world/sparkstone.js. What the spark tools are made of. */
 export const SPARKORE = defineSpecial('Spark ore', '#5b5f68', { pat: 'sparkore', hide: 1 });
-/** One number is kept free for the Storage chest. */
-nextSpecial++;
+/** The chest that builds are made with. It looks like the other one, but nobody has put treasure in it. */
+export const STORAGE = defineSpecial('Storage chest', '#e2a03f', {
+  pat: 'chest',
+  box: [0.06, 0, 0.06, 0.94, 0.85, 0.94],
+  hide: 1,
+});
 /** Everybody can open it and sees only their own things in it, and only its owner can break it (world/chests.js). */
 export const PRIVATECHEST = defineSpecial('Private chest', '#b9782f', {
   pat: 'goldchest',
   box: [0.06, 0, 0.06, 0.94, 0.85, 0.94],
   act: 'chest',
 });
-export const isChest = (id) => id === CHEST || id === PRIVATECHEST;
+export const isChest = (id) => id === CHEST || id === STORAGE || id === PRIVATECHEST;
 
 buildLibrary((id, record) => {
   BLOCKS[id] = record;

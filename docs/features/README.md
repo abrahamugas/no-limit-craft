@@ -23,6 +23,7 @@
 | [Crafting](crafting.md)                               | The crafting table, shapes, spark tools              |
 | [Controls](controls.md)                               | Keys, touch, flying, command history                 |
 | [Modes and ranks](modes-and-ranks.md)                 | Creative to spectator, headmaster to visitor         |
+| [Describing builds](builds.md)                        | Castles with floors and rooms, chests, colors        |
 | [Commands](commands.md)                               | How plain words become actions                       |
 | [Creatures](creatures.md)                             | Spawning without a limit, orders                     |
 | [Inviting players](invites.md)                        | Inviting by name, coming back                        |

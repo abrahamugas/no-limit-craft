@@ -89,7 +89,7 @@ check('you can go up there', high.y > 570, high);
 check('you can build up to the top', high.put === high.gold && high.top === high.gold, high);
 check('and stand on it', Math.abs(high.feet - 571) < 0.05 && high.over === 571, high);
 check('it is drawn', high.drawn > 0, high);
-const house = await inPage(`const n = W.edits.size; runCommand('build a house'); tick(3);
+const house = await inPage(`const n = W.edits.size; runCommand('build a house', true); tick(3);
   const ys = [...W.edits.keys()].slice(n).map((i) => vox.cellOf(i)[1]); undoLast(); tick(3);
   return { n: ys.length, low: Math.min(...ys), left: getB(40, 570, 40) === id('Gold') };`);
 check(
@@ -100,7 +100,7 @@ check(
 const tower =
   await inPage(`const floor = []; for (let x = 30; x < 90; x++) for (let z = 50; z < 110; z++) floor.push([vox.voxelIndex(x, 60, z), 3]);
   setBlocks(floor); P.fly = false; P.yaw = 0; P.p.set(60.5, 61.1, 55.5); P.v.set(0, 0, 0); tick(2);
-  const n = W.edits.size; runCommand('build the biggest tower'); tick(3);
+  const n = W.edits.size; runCommand('build the biggest tower', true); tick(3);
   const top = [...W.edits.keys()].slice(n).reduce((m, i) => Math.max(m, vox.cellOf(i)[1]), 0); undoLast(); tick(3);
   setBlocks(floor.map(([i]) => [i, 0])); return top;`);
 check('big builds go through the old limit of 80', tower > 110, tower);

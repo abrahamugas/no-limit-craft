@@ -169,6 +169,10 @@ await said(sam, '/ready/');
 for (let i = 0; i < 4 && !(await value(sam, `window.__said.some((line) => /takes/.test(line))`)); i++) {
   await sam.page.mouse.click(120, 80, { button: 'right' });
   await pause(150);
+  if (await sam.page.isVisible('#build-it')) {
+    await sam.page.click('#build-it');
+    await pause(150);
+  }
 }
 check(
   'a friend can make something',

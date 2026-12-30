@@ -19,7 +19,7 @@
 **Sizes and the preview.** The same for Snowcrown, Thornbloom and Alchemy, and for "make a ..." in your own Frost Realm or Gloom Domain.
 
 - Choose Small, Normal, Big, Giant, Colossal or Biggest, or type it: "giant castle", "super mega giant castle", "3 times bigger castle". [All the words](commands.md).
-- A see-through picture shows where you look. Something big stands in front of you, far enough away to see it. Punch to build it. Z again changes the words or the size, or throws it away. In a realm, give the order again.
+- A see-through picture shows where you look. Something big stands in front of you, far enough away to see it. Punch, [say how you want it](builds.md) if you like, and it is built. Z again changes the words or the size, or throws it away. In a realm, give the order again.
 - Nothing can go through the top of the world, which is 580 blocks high at home and 564 in other dimensions, and one build has at most 30,000 blocks. Something that would be bigger gets as big as it can, and the game says so.
 - Alchemy still needs enough loose ground for it.
 

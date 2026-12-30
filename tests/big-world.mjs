@@ -173,7 +173,7 @@ const built = await inPage(`const spot = [1503, 70, -1200]; const i = vox.voxelI
 check('you can build there', built.put === built.gold, built);
 check('buildings stay when you look at the rest of the world', built.still === built.gold);
 check('land that nobody is near does not pile up', built.pieces <= 1300, built.pieces);
-const bigBuild = await inPage(`const e = W.edits.size; runCommand('build a house'); tick(20);
+const bigBuild = await inPage(`const e = W.edits.size; runCommand('build a house', true); tick(20);
   const grew = W.edits.size - e; undoLast(); return { grew, all: [...W.edits.keys()].every((i) => vox.isCell(i)) };`);
 check('building commands work there', bigBuild.grew > 50 && bigBuild.all, bigBuild);
 check(

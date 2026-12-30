@@ -12,12 +12,12 @@
 | Colossal | colossal, gigantic, humongous, super giant, bigger than giant              | 3            |
 | Biggest  | biggest, planet-sized, as big as a mountain, super mega giant, 100x bigger | 4            |
 
-More of these words, or "super" and "really" before one, go a step further. "3 times bigger" works too. A build that doesn't fit under the sky gets as big as it can. Creatures have their own numbers and stop at 4 times their size. "build a ..." appears at once, without a preview; "undo" takes it back.
+More of these words, or "super" and "really" before one, go a step further. "3 times bigger" works too. A build that doesn't fit under the sky gets as big as it can. Creatures have their own numbers and stop at 4 times their size. "build a ..." is shown first. Look where you want it, punch, and [describe how you want it](builds.md); "undo" takes it back.
 
-**Selecting a space.** Say "select" and punch two blocks (or right-click them). They are opposite corners, and a frame shows the space. The next thing you ask for fills it: "build a castle", "castle", a design of your power, or an order in your own realm. You see it first, and a punch builds it.
+**Selecting a space.** Say "select" and punch two blocks (or right-click them). They are opposite corners, and a frame shows the space. The next thing you ask for fills it: "build a castle", "castle", a design of your power, or an order in your own realm. You see it first, and after a punch you can describe it.
 
 - Two blocks on the ground give the width and depth, and the height follows. If the second block is at least 3 higher, it gives the height too.
-- Things are stretched to fit, so a long, narrow space gives a long, narrow castle. Two blocks in one row only say how long it is.
+- Things are stretched to fit, so a long, narrow space gives a long, narrow castle. Castles and other things with rooms are drawn for the space. Two blocks in one row only say how long it is.
 - The boxes of the building powers have a button "Select a space" too. A selected space goes before words like "giant".
 - After one build the space is forgotten. "unselect" forgets it earlier. Blocks up to 90 away can be picked, and picking needs no permission.
 - "remove my build" takes away what was built this way with "build a ...", for friends too.

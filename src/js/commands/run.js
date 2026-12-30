@@ -39,7 +39,7 @@ import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
 import { isContractCommand, runContractCommand } from '../player/contracts.js';
 import { isMineCommand, runMineCommand } from '../player/mining-size.js';
-import { isSelectCommand, runSelectCommand } from '../player/selecting.js';
+import { isSelectCommand, runSelectCommand, selection } from '../player/selecting.js';
 import { isDemonCommand, runDemonCommand } from '../player/demon.js';
 import {
   isClearAlchemy,
@@ -232,7 +232,10 @@ export async function runCommand(raw, noAI) {
     );
     return;
   }
-  for (const part of splitCommands(raw)) {
+  const parts = splitCommands(raw);
+  // In a chain of commands nobody can punch in between, so builds appear at once there.
+  const isAlone = parts.length === 1;
+  for (const part of parts) {
     const text = normalize(part);
     let message = null;
     if (isAbilityCommand(text)) {
@@ -255,7 +258,7 @@ export async function runCommand(raw, noAI) {
     if (!message) {
       message = runPlayerCommand(part, text);
     }
-    if (!message && !noAI && planTyped(text)) {
+    if (!message && !noAI && (isAlone || selection()) && planTyped(text)) {
       continue;
     }
     if (!message) {

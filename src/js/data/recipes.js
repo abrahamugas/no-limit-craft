@@ -18,6 +18,7 @@ import {
   DOOR,
   CHEST,
   PRIVATECHEST,
+  STORAGE,
   LEAF,
   STONE,
   CRYSTAL,
@@ -45,7 +46,7 @@ export const MATERIALS = {
   A: ['b:' + SAND],
   O: ['b:' + SOIL],
   K: ['b:' + SPARKORE],
-  H: ['b:' + CHEST],
+  H: ['b:' + CHEST, 'b:' + STORAGE],
 };
 
 const recipe = (key, amount, shape, options = {}) => ({ key, amount, rows: shape.split('/'), ...options });

@@ -16,10 +16,8 @@ import {
   WATER,
   LOG,
   LAMP,
-  CHEST,
   NIGHT,
   WHITE,
-  RED,
   PURPLE,
   BARS,
   BOING,
@@ -33,63 +31,22 @@ import {
   DANCE,
 } from '../data/blocks.js';
 import { buildHut } from '../world/structures.js';
+import { boundsOf } from './build-size.js';
+import { roomDesign } from './castle-plan.js';
+import { castleWish } from './castle-words.js';
 
 const word = (pattern) => (text) => pattern.test(text);
 
-function castleTower(c, centreX, centreZ, block) {
-  for (let x = -2; x < 3; x++) {
-    for (let z = -2; z < 3; z++) {
-      if (Math.hypot(x, z) < 2.5) {
-        for (let y = 0; y < 9; y++) {
-          const isShell = Math.hypot(x, z) > 1.3 || y === 8;
-          c.set(centreX + x, y, centreZ + z, isShell ? block : 0);
-        }
-      }
-    }
-  }
-  // A red stepped roof.
-  for (let y = 0; y < 4; y++) {
-    const inset = Math.ceil(y / 1.5);
-    for (let x = -2 + inset; x <= 2 - inset; x++) {
-      for (let z = -2 + inset; z <= 2 - inset; z++) {
-        c.set(centreX + x, 9 + y, centreZ + z, RED);
-      }
-    }
-  }
-}
-
+/** The same castle that a player gets after a punch, as the sentence describes it (commands/castle-plan.js). */
 function castle(c) {
-  c.anchorAhead(14 * c.scale);
-  const radius = Math.round(7 * c.scale);
-  const block = c.block || STONE;
-  for (let x = -radius; x <= radius; x++) {
-    for (let z = -radius; z <= radius; z++) {
-      c.set(x, -1, z, BRICK);
-      const onEdge = Math.abs(x) === radius || Math.abs(z) === radius;
-      for (let y = 0; y < 7; y++) {
-        c.set(x, y, z, 0);
-      }
-      if (onEdge) {
-        const isGate = Math.abs(x) < 2 && Math.abs(z) === radius;
-        for (let y = 0; y < 5; y++) {
-          if (!(isGate && y < 3)) {
-            c.set(x, y, z, block);
-          }
-        }
-        if ((x + z) % 2 === 0) {
-          c.set(x, 5, z, block);
-        }
-      }
-    }
+  const wish = castleWish(c.text);
+  const design = roomDesign('castle', wish, c.scale);
+  c.anchorAhead(4 - boundsOf(design.cells).from[2]);
+  const [axisX, axisZ] = c.axis;
+  for (const [x, y, z, block] of design.cells) {
+    c.set(x * axisZ + z * axisX, y, -x * axisX + z * axisZ, block);
   }
-  for (const cornerX of [-radius, radius]) {
-    for (const cornerZ of [-radius, radius]) {
-      castleTower(c, cornerX, cornerZ, block);
-    }
-  }
-  c.set(0, 0, 0, LAMP);
-  c.set(0, 0, 2, CHEST);
-  return 'A castle';
+  return design.name;
 }
 
 function house(c) {

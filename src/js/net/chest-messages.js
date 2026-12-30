@@ -24,7 +24,7 @@
 import { G, P, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { playerId } from '../core/identity.js';
-import { SPARKSTONE, SPARKORE, isChest } from '../data/blocks.js';
+import { SPARKSTONE, SPARKORE, STORAGE, isChest } from '../data/blocks.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
 import {
   WAITING,
@@ -231,7 +231,7 @@ export function noteChests(changes, by, isBroken) {
       continue;
     }
     const breaker = isBroken && !block ? { ...playerOf(by.id), uid: by.uid } : null;
-    const { loot, others } = emptyChest(index, breaker);
+    const { loot, others } = emptyChest(index, breaker, before === STORAGE ? by.uid : 0);
     if (loot.length) {
       give(breaker, newDeal(), loot);
     }

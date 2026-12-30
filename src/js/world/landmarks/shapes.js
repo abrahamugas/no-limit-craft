@@ -31,7 +31,11 @@ export function brush(put, originX, originY, originZ) {
     for (let x = x0; x <= x1; x++) {
       for (let y = y0; y <= y1; y++) {
         for (let z = z0; z <= z1; z++) {
-          set(x, y, z, typeof block === 'function' ? block(x, y, z) : block);
+          const here = typeof block === 'function' ? block(x, y, z) : block;
+          // A function can leave a place as it is.
+          if (here !== undefined) {
+            set(x, y, z, here);
+          }
         }
       }
     }
