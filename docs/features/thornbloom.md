@@ -24,13 +24,22 @@
 - It also ends when its owner is knocked out, leaves or travels. The next one can be opened after 60 seconds.
 - The garden only fills empty space. When it ends everything is as before, and it is never saved.
 
+**Tell the plants: P.** Inside your own open plant domain, or in your own [Plant Dimension](private-dimension.md), P opens a box to type an order. On a touch screen there is a button, Tell the plants.
+
+- **Hold and let go:** "grab the zombie", "wrap sam in vines", "let them go". It never holds the headmaster.
+- **Build:** "make a wall", "make a giant flower". You see it first, and a punch grows it. "clear my plants" takes it away.
+- **Plant fighters:** "grow a plant fighter", "grow 3 plant monsters". A Snapling is a walking snapping plant with 40 health that stays near you, goes after monsters within 40 blocks by itself and bites for 10. It leaves players and peaceful creatures alone. You can have 5, each for 10 minutes. Others can beat them. They are not saved and don't travel to another dimension.
+- **Heal:** "heal me" gives 10 health, every 12 seconds.
+- **Anything else** runs as an ordinary command: "make it night", "spawn 3 cows". In your domain those need permission for commands, in your own dimension they don't.
+
 **How it works.**
 
 - `player/plants.js` has Z, C and H and what they do to you. The poison is Snowcrown's freeze with `ivy` set (`player/snowcrown.js`, `entities/core-frost.js`), and `entities/vines.js` draws it.
 - X is Snowcrown's builder with other blocks: `MATTERS` in `player/snow-building.js`, `commands/plant-designs.js` for the designs and `ui/snow-box.js` for the box.
 - The domain is a realm of the kind "garden" in `world/frost-realm.js` (`REALM_KINDS`). `world/garden-plan.js` says what grows, `entities/realm-look.js` draws the dome and `entities/garden-plants.js` has the plants that bite.
+- P is `ui/ice-box.js`, `commands/ice-orders.js` and `player/ice-actions.js`, shared with the ice and the moss. `world/order-place.js` says where somebody's surroundings obey them. `entities/snaplings.js` has the fighters.
 - With friends the host carries everything out and checks each request (`net/snow-messages.js`, `net/plant-messages.js`). Every player's own game changes that player's health.
 
 **Limits.** Realms and domains can't overlap, so there is hardly room for two in one world. A plant can't reach somebody more than 9 blocks above the ground.
 
-**Tests.** `npm run test:plants`, and a part of `npm run test:multiplayer`.
+**Tests.** `npm run test:plants`, `npm run test:plant-orders`, and a part of `npm run test:multiplayer`.

@@ -45,7 +45,7 @@
 
 It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/gloom-plan.js`, its golems in `entities/gloom-golems.js` and its look in `entities/realm-look.js`.
 
-**Tell the moss: P.** Inside your own open Gloom Domain, P opens a box to type an order, like J does for the ice in Snowcrown. There is no button for it on the screen.
+**Tell the moss: P.** Inside your own open Gloom Domain, or in your own [Gloom Dimension](private-dimension.md), P opens a box to type an order, like J does for the ice in Snowcrown. With a keyboard there is no button for it on the screen.
 
 - **Everything the ice can:** grab, throw, crush, push, bring, free, dance, spin, shrink, grow and fight, building ("make a wall", out of moss, and "clear my moss" takes it away), stealing, "heal me" and "shield me". Moss doesn't freeze, so "freeze sam" holds them.
 - **Corrupt:** "corrupt sam" or "turn the cow into my servant" makes a servant at once, without the 10 seconds.

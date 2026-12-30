@@ -125,6 +125,9 @@ export function drawCreatures(dt, clock) {
     } else if (creature.t.look === 'hand') {
       addBox(index++, creature, creature.t.c, 0.27, 0.9, 0.25, 0.45, 0);
       addBox(index++, creature, creature.t.c, 0.5, 0.65, 0.2, 1.15, 0);
+    } else if (creature.t.look === 'sprig') {
+      addBox(index++, creature, creature.t.c, 0.2, 0.9, 0.2, 0.45, 0);
+      addBox(index++, creature, creature.t.c, 0.6, 0.45, 0.6, 1.05, 0.15);
     } else if (upright) {
       addBox(index++, creature, creature.t.c, 0.55, 1.1, 0.35, 0.6, 0);
       addBox(index++, creature, creature.t.c2, 0.45, 0.42, 0.42, 1.4, 0);

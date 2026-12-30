@@ -503,6 +503,25 @@ await tick(12);
 await up(1);
 await tick(2);
 check('it brings you out', (await value('!P.sunk')) && (await text(act('run'))) === 'Sink');
+// ---- telling the moss and the plants, in your own dimensions ----
+await command('give me plant powers level 10');
+for (const [kind, name, id] of [
+  ['gloom', 'Tell the moss', '#moss'],
+  ['garden', 'Tell the plants', '#plants'],
+]) {
+  await page.evaluate(async (which) => {
+    const { openPocket } = await import('/js/world/pockets.js');
+    const { pocketMiddle } = await import('/js/world/pocket-land.js');
+    const { playerId } = await import('/js/core/identity.js');
+    const [x, y, z] = pocketMiddle(openPocket(playerId(), which, 'Me'));
+    window.__nlc.P.p.set(x + 0.5, y + 0.05, z + 0.5);
+  }, kind);
+  await tick(5);
+  await page.locator(`#pow button:text-is("${name}")`).tap();
+  check(`a button opens the box: ${name}`, (await page.locator(id).count()) === 1);
+  check('and no key is named beside it', !/\bP:/.test(await text('#pow')), await text('#pow'));
+  await page.locator('#modal button:has-text("Back to game")').tap();
+}
 check('no errors on the page', !game.errors.length, game.errors);
 await game.close();
 

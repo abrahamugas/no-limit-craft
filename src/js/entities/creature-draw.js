@@ -39,14 +39,14 @@ export function drawCreature(creature, dt, clock) {
   const size = creature.t.s * creature.s;
   const pulse = look === 'blob' && !(flags & GOLD_FLAG) ? 1 + Math.sin(clock * 6 + creature.id) * 0.08 : 1;
   group.scale.set(size / pulse, size * pulse * (pied ? 0.8 : 1), size / pulse);
-  if (look === 'cairn' || look === 'hand') {
+  if (look === 'cairn' || look === 'hand' || look === 'sprig') {
     // Rise out of the ground once each time the host says so.
     const data = group.userData;
     data.rise = flags & 128 && !data.rose ? 1 : Math.max(0, (data.rise || 0) - dt * 1.4);
     data.rose = flags & 128;
     group.position.y -= data.rise * 1.7 * size;
-    // It walks with a heavy rocking of the whole pile. A hand glides.
-    group.rotation.z += look === 'hand' ? 0 : Math.sin(creature.walk * 0.5) * 0.05;
+    // It walks with a heavy rocking of the whole pile. A hand or a plant glides.
+    group.rotation.z += look !== 'cairn' ? 0 : Math.sin(creature.walk * 0.5) * 0.05;
     data.strike = (data.strike || 0) + ((flags & 64 ? 1 : 0) - (data.strike || 0)) * Math.min(1, dt * 14);
   }
   if (look === 'float' && !(flags & GOLD_FLAG)) {
@@ -103,6 +103,10 @@ export function drawCreature(creature, dt, clock) {
       if (isArm) {
         limb.rotation.z = frozen ? 0 : Math.cos(clock * 1.3 + creature.id) * 0.12;
       }
+    } else if (limb.userData.jaw) {
+      const strike = group.userData.strike || 0;
+      const open = 0.42 + (frozen ? 0 : Math.sin(clock * (dancing ? 9 : 2.6) + creature.id) * 0.12);
+      limb.rotation.x = -limb.userData.jaw * open * (1 - strike);
     } else if (limb.userData.w) {
       limb.rotation.z = Math.sin(clock * (creature.k === 'bee' ? 40 : 11)) * 0.6 * limb.userData.w;
     } else if (limb.userData.arm) {

@@ -5,6 +5,7 @@
  *   "realm" of net/snow-messages.js with `v: 1`.
  * How: from a client to the host:
  *     herbs { l peer ids }                heal these players
+ *     snapling { n how many }             my garden grows fighters (entities/snaplings.js)
  *   from the host:
  *     herbed { to, n name, h health }     somebody's herbs heal you
  *     sprout { p, y yaw, h height }       a giant plant comes out of the ground here
@@ -16,8 +17,8 @@
 import { clamp } from '../core/utils.js';
 import { NET, P } from '../core/state.js';
 import { showSprout } from '../entities/garden-plants.js';
-import { holderFor, powerNames } from '../player/claims.js';
-import { beBitten, beHealed, healForPlayer } from '../player/plants.js';
+import { holderFor, ownsPower, powerNames } from '../player/claims.js';
+import { beBitten, beHealed, growForGarden, healForPlayer } from '../player/plants.js';
 
 const HEAL_REACH = 45;
 /** A little less than the shortest wait of the move, in milliseconds. */
@@ -25,6 +26,12 @@ const PAUSE = 4000;
 
 export function handlePlantRequest(from, message) {
   const sender = NET.others.get(from);
+  if (message.k === 'snapling') {
+    if (sender?.uid && sender.mode !== 'spectator' && ownsPower(sender, 'plant')) {
+      growForGarden({ id: from, uid: sender.uid, p: sender.p.clone(), yaw: sender.yaw }, message.n);
+    }
+    return;
+  }
   if (message.k !== 'herbs' || !Array.isArray(message.l) || !sender?.uid || !sender.plants) {
     return;
   }

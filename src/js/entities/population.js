@@ -23,7 +23,17 @@ import { schoolSite, siteEdge } from '../world/sites.js';
 import { spawnCreature, removeCreatures } from './creatures.js';
 
 /** Nor do those of the private dimensions, which come from entities/natives.js. */
-const NEVER_WILD = ['tickler', 'golem', 'robot', 'pinkcat', 'dummy', 'cairnroot', 'mossbody', 'shadowhand'];
+const NEVER_WILD = [
+  'tickler',
+  'golem',
+  'robot',
+  'pinkcat',
+  'dummy',
+  'cairnroot',
+  'mossbody',
+  'shadowhand',
+  'snapling',
+];
 const WILD_NEARBY = 14;
 const NEARBY = 70;
 const FORGOTTEN = 130;

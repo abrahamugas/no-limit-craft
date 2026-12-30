@@ -15,7 +15,8 @@
  *   its goal, so walls and water never stop a task.
  *   Creatures and players that the moss has corrupted (servants.js) have an owner too and do the same jobs.
  *   Guardians with `born` climbed out of the moss by themselves (moss-golems.js).
- *   Shadow hands (shadow-hands.js) do these jobs too, but only while there is no player to go after.
+ *   Shadow hands (shadow-hands.js) do these jobs too, but only while there is no player to go after. Snaplings
+ *   (snaplings.js) stay near their owner and look for monsters by themselves.
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
  *   So do the friendly creatures of the private dimensions, for whoever told them last (natives.js).
@@ -45,6 +46,7 @@ import { trapCreature } from './moss-trap.js';
 import { HAND_DAMAGE, isHand, stepHand } from './shadow-hands.js';
 import { HELPER_STRIKE, isHelper, masterOf } from './natives.js';
 import { golemsOf, isServant, letGo, letOneGo } from './servants.js';
+import { SNAP_DAMAGE, isSnapling, seekEnemy } from './snaplings.js';
 
 /** This many can be made with X. Those out of the moss don't count. */
 export const MOST_GUARDIANS = 100;
@@ -65,9 +67,9 @@ const RING_GAP = 3.5;
 const EARTH_COLORS = ['#6f6a5e', '#5a3524', '#7f8f35'];
 
 export const isGuardian = (creature) => !!creature.t.owned;
-/** Cairnroots and servants. Shadow hands take orders separately. */
+/** Cairnroots and servants. Shadow hands take orders separately, and Snaplings take none. */
 export const guardiansOf = (owner) =>
-  E.mobs.filter((creature) => creature.owner === owner && !isHand(creature));
+  E.mobs.filter((creature) => creature.owner === owner && !isHand(creature) && !isSnapling(creature));
 
 /** Show a line to one player, wherever they are. */
 export function tellPlayer(peerId, text) {
@@ -376,7 +378,9 @@ function strike(context, enemy) {
         ? HELPER_STRIKE
         : isHand(guardian)
           ? HAND_DAMAGE
-          : (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
+          : isSnapling(guardian)
+            ? SNAP_DAMAGE
+            : (isServant(guardian) ? SERVANT_STRIKE : STRIKE) * (isGiant(guardian) ? 2 : 1),
       null,
       enemy.p.clone().sub(guardian.p).setY(0).normalize(),
     );
@@ -804,6 +808,9 @@ function helpWhenStuck(guardian, plan, dt) {
 /** One frame of a guardian's task. Fills in `plan` for creature-ai.js. */
 export function stepGuardian(guardian, dt, players, plan) {
   const jobs = (guardian.jobs = guardian.jobs || []);
+  if (isSnapling(guardian)) {
+    seekEnemy(guardian);
+  }
   const job = jobs[0] || { do: guardian.tasked ? 'wait' : 'guard' };
   const owner = players.find((player) => player.uid === masterOf(guardian));
   const context = { guardian, owner, players, plan, dt };

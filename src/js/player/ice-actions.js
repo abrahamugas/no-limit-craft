@@ -1,5 +1,5 @@
 /*
- * What the ice of a Frost Realm, or the moss of a Gloom Domain, does to those who are caught in it.
+ * What the ice of a Frost Realm, the moss of a Gloom Domain or the garden of a plant domain does to those who are caught in it.
  *
  * What: Snowcrown's owner can type orders inside their own realm. This is the part of an order that happens
  *   to creatures and players: grab, crush, throw, bring, push, free, dance, spin, shrink, grow and fight.
@@ -7,9 +7,11 @@
  *   a friend's game sends an "ice" message (net/snow-messages.js). A player who is hit gets an "iced" message
  *   and their own game does it to them, in beIced().
  *   Freezing somebody by order is the same as X, see freezeMany() in player/snowcrown.js.
- *   The moss of a Gloom Domain takes the same orders and a few more (MOSS_ONLY). It never touches the headmaster.
+ *   The moss of a Gloom Domain takes the same orders and a few more (MOSS_ONLY). A garden only holds and lets go
+ *   (GARDEN_ACTIONS). These two never touch the headmaster.
+ *   All of it works in the owner's own private dimension too (world/order-place.js).
  *   What is said comes from WORDS, by the kind of realm.
- * Exports: ICE_ACTIONS, MOSS_ONLY, matterOf, isHeadmaster, askIce, iceActs, beIced.
+ * Exports: ICE_ACTIONS, MOSS_ONLY, GARDEN_ACTIONS, KIND_CODES, matterOf, isHeadmaster, askIce, iceActs, beIced.
  * Careful: iceActs() is the check: it only reaches what stands inside the realm of `who`, never their own
  *   guardians, and at most MOST at once.
  */
@@ -19,7 +21,7 @@ import { netSend, actor, nickname } from '../net/link.js';
 import { applyEffect, hurtCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { raiseBlocks } from '../world/temp-blocks.js';
-import { realmOf } from '../world/frost-realm.js';
+import { orderPlaceOf } from '../world/order-place.js';
 import { onLand, topY } from '../world/voxels.js';
 import { ROT_SECONDS, corruptCreature } from '../entities/servants.js';
 import { say } from '../ui/log.js';
@@ -43,7 +45,10 @@ const SPIT_FAR = 150;
 const MATTERS = {
   frost: { word: 'ice', claws: 'ice', flakes: ['#ffffff', '#cfe6e0', '#a9cfc9'] },
   gloom: { word: 'moss', claws: 'moss', flakes: ['#7f8f35', '#a9b53c', '#ffb84a'] },
+  garden: { word: 'garden', claws: 'vines', flakes: ['#47762c', '#7fae3c', '#d985a8'] },
 };
+/** How a message to a friend names the kind (net/snow-messages.js). */
+export const KIND_CODES = ['frost', 'gloom', 'garden'];
 export const matterOf = (kind) => MATTERS[kind] || MATTERS.frost;
 
 export const isHeadmaster = (peerId) => (peerId === NET.me ? G.role : G.roles[peerId]) === 'headmaster';
@@ -59,6 +64,7 @@ function elsewhere(realm, from) {
     if (y > 0) {
       const found = new THREE.Vector3(x, y + 1.05, z);
       if (
+        realm.has(found) &&
         found.distanceTo(realm.p) < realm.r - 2 &&
         Math.hypot(x - from.x, z - from.z) > spot.distanceTo(from)
       ) {
@@ -118,6 +124,15 @@ const TO_CREATURE = {
 export const ICE_ACTIONS = Object.keys(TO_CREATURE);
 /** Only the moss can do these. */
 export const MOSS_ONLY = ['corrupt', 'drain', 'swallow'];
+/** All that a garden does to somebody. */
+export const GARDEN_ACTIONS = ['grab', 'free'];
+
+function obeys(place, action) {
+  if (place.kind === 'garden') {
+    return GARDEN_ACTIONS.includes(action);
+  }
+  return place.kind === 'gloom' || !MOSS_ONLY.includes(action);
+}
 
 /** A place in front of the realm's owner, a little to the side for every next one. */
 function besides(who, turn) {
@@ -127,13 +142,14 @@ function besides(who, turn) {
 
 /** Host: `who` { id, uid, p, yaw } gave this order. Returns how many it reached. */
 export function iceActs(who, name, action, creatures, peers) {
-  const realm = realmOf(who.uid);
-  const isMoss = realm?.kind === 'gloom';
-  const listens = isMoss || (realm?.kind === 'frost' && !MOSS_ONLY.includes(action));
-  if (!listens || realm.p.distanceTo(who.p) > realm.r) {
+  const realm = orderPlaceOf(who.uid, who.p);
+  if (!realm || !obeys(realm, action)) {
     return 0;
   }
-  const inside = (thing) => thing.p.distanceTo(realm.p) < realm.r;
+  const code = KIND_CODES.indexOf(realm.kind);
+  const inside = (thing) => realm.has(thing.p);
+  // Only a Gloom Domain turns players, so in a private dimension nothing would come of it.
+  const isInVain = action === 'corrupt' && realm.isPocket;
   let count = 0;
   for (const creature of creatures) {
     const untouchable = creature.owner === who.uid || (creature.k === 'tickler' && G.set.tickSafe);
@@ -144,9 +160,9 @@ export function iceActs(who, name, action, creatures, peers) {
       }
     }
   }
-  for (const id of peers) {
+  for (const id of isInVain ? [] : peers) {
     const friend = id === NET.me ? { p: P.p } : NET.others.get(id);
-    if (!friend || id === who.id || !inside(friend) || (isMoss && isHeadmaster(id))) {
+    if (!friend || id === who.id || !inside(friend) || (code && isHeadmaster(id))) {
       continue;
     }
     let spot = action === 'bring' ? besides(who, count) : who.p;
@@ -161,7 +177,7 @@ export function iceActs(who, name, action, creatures, peers) {
         to: id,
         n: name,
         a: action,
-        ...(isMoss ? { m: 1 } : {}),
+        ...(code ? { m: code } : {}),
         p: spot.toArray().map((value) => +value.toFixed(1)),
       });
     }
@@ -238,7 +254,7 @@ function iceMe(name, action, spot, kind) {
 
 /** The ice of somebody's realm comes for you. The energy eye gives you a moment to get away, unless it helps. */
 export function beIced(name, action, spot, kind = 'frost') {
-  if (kind === 'gloom' && G.role === 'headmaster') {
+  if (kind !== 'frost' && G.role === 'headmaster') {
     return;
   }
   if (action === 'free') {

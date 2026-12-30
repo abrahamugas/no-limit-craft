@@ -527,7 +527,20 @@ const hardestHit = (from) => {
 
 /** What only a power asks for. */
 const ABILITY_REQUESTS = [
-  ...['hits', 'rise', 'herbs', 'core', 'ice', 'steal', 'brew', 'foresaw', 'pound', 'mend', 'gild'],
+  ...[
+    'hits',
+    'rise',
+    'herbs',
+    'snapling',
+    'core',
+    'ice',
+    'steal',
+    'brew',
+    'foresaw',
+    'pound',
+    'mend',
+    'gild',
+  ],
   ...['twist', 'zap', 'dread', 'smite', 'hands', 'handtask', 'grow', 'task'],
 ];
 

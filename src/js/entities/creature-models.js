@@ -356,6 +356,35 @@ function buildHand(key, skin, glow, tools, group, limbs) {
   addPart(thumb, glow, 0.07, 0.08, 0.07, 0, 0.32, 0.01);
 }
 
+/** A snapping plant on a stem, walking on leaves. The two jaws are limbs that creature-draw.js opens and closes. */
+function buildSprig(key, green, pink, tools, group, limbs) {
+  const DARK = '#3f6826';
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Group();
+    leaf.rotation.y = (i / 6) * Math.PI * 2;
+    addPart(leaf, i % 2 ? '#5f9a3a' : '#4d8230', 0.24, 0.05, 0.5, 0, 0.09, 0.3).rotation.x = 0.25;
+    group.add(leaf);
+  }
+  addPart(group, DARK, 0.2, 0.45, 0.2, 0, 0.3, -0.04);
+  addPart(group, green, 0.17, 0.45, 0.17, 0, 0.7, -0.08);
+  for (const side of [-1, 1]) {
+    addPart(group, '#5f9a3a', 0.42, 0.05, 0.2, side * 0.28, 0.62, -0.02).rotation.z = side * 0.45;
+  }
+  for (const jaw of [1, -1]) {
+    const half = new THREE.Group();
+    half.position.set(0, 1.05, -0.14);
+    half.userData.jaw = jaw;
+    addPart(half, green, 0.6, 0.14, 0.6, 0, jaw * 0.09, 0.3);
+    addPart(half, DARK, 0.42, 0.09, 0.42, 0, jaw * 0.19, 0.28);
+    addPart(half, pink, 0.5, 0.04, 0.5, 0, jaw * 0.01, 0.3);
+    for (let i = 0; i < 4; i++) {
+      addPart(half, '#efe9cf', 0.05, 0.13, 0.05, -0.225 + i * 0.15, jaw * -0.05, 0.58);
+    }
+    group.add(half);
+    limbs.push(half);
+  }
+}
+
 /** A cairn that walks: no arms and no face, only three small lights in the middle stone. */
 function buildCairn(key, stone, root, tools, group, limbs) {
   const MOSS = '#7f8f35';
@@ -454,6 +483,9 @@ export function buildCreatureModel(key) {
   }
   if (type.look === 'hand') {
     buildHand(key, body, accent, tools, group, limbs);
+  }
+  if (type.look === 'sprig') {
+    buildSprig(key, body, accent, tools, group, limbs);
   }
   if (type.look === 'cairn') {
     buildCairn(key, body, accent, tools, group, limbs);

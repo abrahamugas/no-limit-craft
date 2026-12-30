@@ -24,6 +24,7 @@ const COLD_CREATURES = [
   'cairnroot',
   'mossbody',
   'shadowhand',
+  'snapling',
   'rimeling',
   'shardling',
   'frosttyrant',

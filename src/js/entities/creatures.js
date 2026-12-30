@@ -24,7 +24,7 @@
  *   dummy or a shadow hand vanishes (0 for ever).
  *   rot is how many seconds moss has worked on it, soul the name of the player inside a moss body, see
  *   entities/servants.js. An owner makes it a servant, unless it is a Cairnroot or a shadow hand.
- *   Shadow hands (entities/shadow-hands.js) are the only owned creatures that ordinary hits hurt.
+ *   Shadow hands (entities/shadow-hands.js) and Snaplings are the only owned creatures that ordinary hits hurt.
  *   gold is the hits that a gold statue still takes, 0 for a living creature (entities/gold.js).
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
@@ -59,8 +59,8 @@ import { isSteady, nativeFell } from './natives.js';
 const SPARK_HITS = 5;
 /** Too heavy, or too much stone, for these. */
 const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire', 'dread'];
-/** The only owned creature that any hit hurts. */
-const isFrail = (creature) => creature.k === 'shadowhand';
+/** The only owned creatures that any hit hurts. */
+const isFrail = (creature) => creature.k === 'shadowhand' || creature.k === 'snapling';
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
 

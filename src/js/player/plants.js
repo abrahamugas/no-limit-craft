@@ -10,17 +10,21 @@
  *     P.fx.herbs   seconds the medicine still works, P.herbRate the health it gives per second
  *   A friend's game asks the host with "core", "realm" and "herbs" messages (net/snow-messages.js and
  *   net/plant-messages.js).
- * Exports: plantLevel, poisonIvy, medicine, healForPlayer, beHealed, beBitten, plantDomain, stepPlants, clearPlants.
+ * Exports: plantLevel, poisonIvy, medicine, healForPlayer, beHealed, beBitten, growForGarden, askSnaplings, plantDomain, stepPlants, clearPlants.
  * Careful: the medicine ends poison and cold at once. Whoever was healed counts as an ally, so the plants of
  *   the domain leave them alone for two minutes.
  */
+import { clamp } from '../core/utils.js';
 import { E, G, P, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { netSend, actor, nickname } from '../net/link.js';
 import { markAlly } from '../entities/garden-plants.js';
 import { burst } from '../entities/particles.js';
+import { MOST_SNAPLINGS, growSnaplings } from '../entities/snaplings.js';
+import { tellPlayer } from '../entities/guardians.js';
 import { realmOf } from '../world/frost-realm.js';
+import { orderPlaceOf } from '../world/order-place.js';
 import { say } from '../ui/log.js';
 import { activePower, gainXp } from './abilities.js';
 import { heal } from './body.js';
@@ -126,6 +130,24 @@ function biteMe(name) {
   P.v.set(0, 0, 0);
   burst(P.p, ['#47762c', '#7fae3c', '#d985a8'], 16, 3);
   hurtPlayer(BITE, `${name}\u2019s giant plants`, 'player');
+}
+
+// ---- by order in the domain or the Plant Dimension ----
+
+/** Host: `who` { id, uid, p, yaw } told their garden to grow fighters. */
+export function growForGarden(who, wanted) {
+  if (orderPlaceOf(who.uid, who.p)?.kind === 'garden') {
+    const count = clamp(Math.round(+wanted) || 1, 1, MOST_SNAPLINGS);
+    tellPlayer(who.id, growSnaplings(who.uid, who.p, who.yaw, count));
+  }
+}
+
+export function askSnaplings(wanted) {
+  if (NET.client) {
+    netSend({ k: 'snapling', n: wanted });
+  } else {
+    growForGarden(actor(), wanted);
+  }
 }
 
 export function stepPlants(dt) {

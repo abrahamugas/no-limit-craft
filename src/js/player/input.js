@@ -24,7 +24,7 @@ import { openChat, openCommandBar, openLastCommand, closeCommandBar, closeModal 
 import { openChestOfThings } from '../ui/inventory-screen.js';
 import { openEffectBox } from '../ui/effect-box.js';
 import { openFinder } from '../ui/finder.js';
-import { openIceBox, openMossBox } from '../ui/ice-box.js';
+import { openDomainBox, openIceBox } from '../ui/ice-box.js';
 import { openPause } from '../ui/pause.js';
 import { drawPowerHud } from '../ui/power-hud.js';
 import { openSpaceBox } from '../ui/space-box.js';
@@ -39,7 +39,7 @@ import { isControlled, leaveSuit } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
 import { toggleDomainBody } from './domain-body.js';
 import { toggleSlowTime } from './eye.js';
-import { ownRealm } from './snowcrown.js';
+import { ownPlace } from '../world/order-place.js';
 import { toggleFly } from './status.js';
 
 export const keysDown = {};
@@ -216,9 +216,9 @@ function onControlPressed() {
   }
 }
 
-/** J: the energy eye slows down time or ends that. In your own Frost Realm it is for the ice, and Shift + J for the eye. */
+/** J: the energy eye slows down time or ends that. In your own Frost Realm or Frost Dimension it is for the ice, and Shift + J for the eye. */
 function pressEyeOrIce(shift) {
-  if (hasPower('eye') && (shift || !ownRealm())) {
+  if (hasPower('eye') && (shift || !(hasPower('snowcrown') && ownPlace('frost')))) {
     toggleSlowTime();
   } else {
     openIceBox();
@@ -297,7 +297,7 @@ function onKeyDown(event) {
   }
   if (code === 'KeyP') {
     event.preventDefault();
-    openMossBox();
+    openDomainBox();
   }
   if (code === 'KeyI') {
     event.preventDefault();

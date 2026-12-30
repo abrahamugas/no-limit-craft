@@ -21,7 +21,7 @@
 import { G, P, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { burst } from '../entities/particles.js';
-import { realmOf } from '../world/frost-realm.js';
+import { orderPlaceOf } from '../world/order-place.js';
 import {
   findLoot,
   forgetTaken,
@@ -85,11 +85,11 @@ const tellThief = (deal, text) => {
 
 /** Host: `who` { id, uid, p } orders the ice to steal. Returns the message to show them. */
 export function startSteal(who, name, victimId, words) {
-  const realm = realmOf(who.uid);
+  const realm = orderPlaceOf(who.uid, who.p);
   const { word } = matterOf(realm?.kind);
-  const inside = (p) => realm && p.distanceTo(realm.p) < realm.r;
+  const inside = (p) => !!realm?.has(p);
   if (!inside(who.p)) {
-    return `The ${word} only steals inside your own ${word === 'moss' ? 'Gloom Domain' : 'Frost Realm'}.`;
+    return `The ${word} only steals inside your own ${word === 'moss' ? 'Gloom Domain or Gloom Dimension' : 'Frost Realm or Frost Dimension'}.`;
   }
   const local = victimId === NET.me;
   const victim = local ? { name: nickname(), p: P.p, mode: G.mode } : NET.others.get(victimId);

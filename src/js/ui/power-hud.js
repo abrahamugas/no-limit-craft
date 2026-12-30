@@ -17,13 +17,14 @@ import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { isSlowByHand, slowText, toggleSlowTime } from '../player/eye.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
-import { ownRealm, snowcrownLevel } from '../player/snowcrown.js';
+import { ownRealm } from '../player/snowcrown.js';
+import { ownPlace } from '../world/order-place.js';
 import { sightText } from '../player/future-sight.js';
 import { vialText } from '../player/singularity.js';
 import { domainBodyWord, myPlace, toggleDomainBody } from '../player/domain-body.js';
 import { myDomain, spaceText } from '../player/private-space.js';
 import { rideText } from '../player/storm.js';
-import { openIceBox, openMossBox } from './ice-box.js';
+import { openIceBox, openMossBox, openPlantBox } from './ice-box.js';
 import { openSpaceBox } from './space-box.js';
 import { openEffectBox } from './effect-box.js';
 import { openFinder } from './finder.js';
@@ -161,8 +162,8 @@ export function drawPowerHud() {
       ...info.moves.map((move, slot) => moveButton(move, slot, owned.level)),
     );
   }
-  if (snowcrownLevel()) {
-    // Shown by updatePowerHud() while you stand in your own Frost Realm.
+  if (hasPower('snowcrown')) {
+    // Shown by updatePowerHud() while you stand in your own Frost Realm or Frost Dimension.
     const button = el(
       'button',
       { className: 'mv ice', hidden: true },
@@ -176,8 +177,11 @@ export function drawPowerHud() {
     content.push(button);
   }
   if (hasPower('gloomroot')) {
-    // Shown by updatePowerHud() inside your own Gloom Domain.
+    // Shown by updatePowerHud() inside your own Gloom Domain or Gloom Dimension, and the next one for plants.
     content.push(...touchButton('moss', 'Tell the moss', openMossBox, true));
+  }
+  if (hasPower('plant')) {
+    content.push(...touchButton('garden', 'Tell the plants', openPlantBox, true));
   }
   if (['snowcrown', 'plant', 'gloomroot'].some(hasPower)) {
     // Shown by updatePowerHud() inside your own domain, whichever power is active.
@@ -230,12 +234,19 @@ export function updatePowerHud() {
   const garden = ownRealm('garden');
   const gloom = ownRealm('gloom');
   const ice = panel.querySelector('.ice:not(.space)');
+  const around = ownPlace();
+  const obeys = { frost: 'snowcrown', garden: 'plant', gloom: 'gloomroot' }[around?.kind];
+  const listens = obeys && hasPower(obeys) ? around.kind : '';
   if (ice) {
-    ice.hidden = !realm;
+    ice.hidden = listens !== 'frost';
   }
   const moss = panel.querySelector('.moss');
   if (moss) {
-    moss.hidden = !gloom;
+    moss.hidden = listens !== 'gloom';
+  }
+  const plants = panel.querySelector('.garden');
+  if (plants) {
+    plants.hidden = listens !== 'garden';
   }
   const space = panel.querySelector('.space');
   const turn = panel.querySelector('.turn');
@@ -255,8 +266,8 @@ export function updatePowerHud() {
   }
   const see = panel.querySelector('.see');
   if (see) {
-    // In your own Frost Realm J alone is for the ice (player/input.js).
-    see.querySelector('b').textContent = realm ? 'Shift + J' : 'J';
+    // Where the ice listens J alone is for the ice (player/input.js).
+    see.querySelector('b').textContent = listens === 'frost' ? 'Shift + J' : 'J';
     see.querySelector('span').textContent = isSlowByHand() ? 'End slow time' : 'Slow down time';
     see.classList.toggle('slowing', isSlowByHand());
   }
@@ -265,6 +276,9 @@ export function updatePowerHud() {
     isCanceled() ? 'Canceled: this is somebody else\u2019s domain.' : '',
     realm ? `Frost Realm: ${minutes(realm)}` : '',
     garden ? `Plant domain: ${minutes(garden)}` : '',
+    listens === 'garden' ? 'P: tell the plants what to do.' : '',
+    around?.isPocket && listens === 'gloom' ? 'P: tell the moss what to do.' : '',
+    around?.isPocket && listens === 'frost' ? 'J: tell the ice what to do.' : '',
     gloom?.heals ? 'The cairn heals you.' : '',
     gloom ? 'Gloom Domain is open. P: tell the moss what to do. H: close it.' : '',
     spaceText(),
