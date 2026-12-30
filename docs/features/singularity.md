@@ -46,7 +46,7 @@ Guesses the owner has not confirmed: a contract is for one teleport, it starts a
 
 **Marks.** Up to 12 spots with names, saved with the world. A crystal floats over each one, and only you see it. You can only send players to spots in the dimension they are in.
 
-**Not in a domain.** Nobody can be teleported into, out of or inside a Frost Realm, Plant Domain or Gloom Domain, not even by its maker. That goes for spots, also when the contract was signed before the domain opened, for a potion of home, and for the jump of Future Sight, where hits only miss. In somebody else's domain nothing of Singularity works, like [every other ability](powers.md).
+**Not in a domain.** Nobody can be teleported into, out of or inside a Frost Realm, Plant Domain or Gloom Domain, not even by its maker. That goes for spots, also when the contract was signed before the domain opened, for a potion of home, and for the jump of Future Sight, where hits only miss. Everything else of Singularity works in there, like [every other ability](powers.md).
 
 **Future Sight.** The hit misses, you appear right behind the attacker and look at them, and they can't move for 3 seconds. Then you click to hit. Your normal hits hurt other players during those seconds, which they don't do otherwise. It works on creatures, whoever shot something, teachers in a battle and other players. An explosion just misses. With the [energy eye](energy-eye.md) both happen together: you jump, and the slow motion starts in the same moment. Not dodged: the moss trap of [Gloomroot](gloomroot.md), tornadoes, realms that close around you, potions, and poison that is in you already.
 

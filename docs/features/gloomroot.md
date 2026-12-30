@@ -9,7 +9,7 @@
 | Z      | Bloomburst: a fan of petals that hurts creatures, and players ten times as much, in front of you and throws them back. It breaks no blocks, recharges in 3 seconds, and every use fills half the level bar, also when it misses |
 | H      | The **Gloom Domain**, the huge move at level 10. It stays open until you press H again. P inside it tells the moss what to do                                                                                                   |
 
-**Who can break it.** Any player with the Gloomroot power can break all Gloomroot: moss that somebody grew, the Gloomroot and Gloomglow of the land, and blocks placed from the Items screen. Whoever grew moss with C can break their own even without the power. Nobody else can, also not the headmaster, and no tool, bomb, golem or command can. Two exceptions: a player caught in a trap can't break it, and in somebody else's domain powers don't work, so there you only break your own.
+**Who can break it.** Any player with the Gloomroot power can break all Gloomroot: moss that somebody grew, the Gloomroot and Gloomglow of the land, and blocks placed from the Items screen. Whoever grew moss with C can break their own even without the power. Nobody else can, also not the headmaster, and no tool, bomb, golem or command can. One exception: a player caught in a trap can't break it. In somebody else's Gloom Domain it works too.
 
 **Moss.** Breaking one piece of a trap opens the whole trap. A chest, door or portal comes back when its moss is broken; other blocks are gone. "clear my moss" puts everything back as it was. The moss patch grows with the power's level.
 

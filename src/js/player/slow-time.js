@@ -18,7 +18,7 @@
  */
 import { P, NET } from '../core/state.js';
 import { say } from '../ui/log.js';
-import { hasWorkingPower } from './abilities.js';
+import { hasPower } from './abilities.js';
 import { ownsPower } from './claims.js';
 
 /** A thousand times slower: things hang nearly still. */
@@ -54,7 +54,7 @@ export const speedAt = (point) => speedFrom(sources, point);
 export const sharedSpeedAt = (point) => speedFrom(sharedSources, point);
 
 /** How fast the local player's own time goes. */
-export const ownSpeed = () => (sources.length && !hasWorkingPower('eye') ? speedAt(P.p) : 1);
+export const ownSpeed = () => (sources.length && !hasPower('eye') ? speedAt(P.p) : 1);
 
 /** Every shot slows down, also those of whoever has the eye. They fly on when slow motion is over. */
 export const shotSpeed = (shot) => speedAt(shot.p);
