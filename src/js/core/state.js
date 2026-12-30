@@ -78,6 +78,7 @@ export const P = {
   form: null, // the shape taken with Mimic, see player/form.js
   domainBody: '', // the kind of your domain while you look like it, see player/domain-body.js
   passes: null, // which blocks don't stop you then, see player/domain-powers.js
+  falls: false, // while you tunnel down through them, see the same file
   blend: '', // the block you look like while you keep still, see the same file
   sunk: null, // while you are in the ground, see the same file
   still: 0, // seconds without moving, counted while in another shape

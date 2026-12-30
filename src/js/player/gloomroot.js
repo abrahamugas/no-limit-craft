@@ -52,6 +52,7 @@ import { frostRealm } from './snowcrown.js';
 import { BURST_HOLD, burstForPlayer, golemBurstText, stepGolemBurst } from './golem-burst.js';
 import { friendsNear, smite } from './smite.js';
 import { keysDown, isTyping } from './input.js';
+import { TUNNEL_RADIUS, nextToTunnel } from './domain-powers.js';
 import { raycastBlock, aimCreature, aimPlayer } from './tools.js';
 
 const REACH = 48;
@@ -71,7 +72,7 @@ export const localWho = () => ({ ...actor(), mayCommand: canUseCommands() });
 
 // ---- C: moss ----
 
-/** Do it for any player. target is { creature }, { player peer id } or { index }. */
+/** Do it for any player. target is { creature }, { player peer id } or { index, deep for a tunnel }. */
 export function growForPlayer(who, target, radius) {
   const players = everyone();
   if (target.creature) {
@@ -84,10 +85,30 @@ export function growForPlayer(who, target, radius) {
     tellPlayer(who.id, 'This world can\u2019t hold more moss. Say: clear my moss');
     return false;
   }
-  return growPatch(who.uid, target.index, radius, players) > 0;
+  return growPatch(who.uid, target.index, radius, players, target.deep) > 0;
+}
+
+/** Made of Gloomroot and inside of it: what comes next turns into moss as well, also where nobody can see it. */
+function growTunnel() {
+  const next = nextToTunnel();
+  if (!next) {
+    return false;
+  }
+  const index = voxelIndex(...next);
+  if (NET.client) {
+    netSend({ k: 'grow', i: index, r: TUNNEL_RADIUS, d: 1 });
+  } else {
+    growForPlayer(localWho(), { index, deep: true }, TUNNEL_RADIUS);
+  }
+  burst(new THREE.Vector3(...next).addScalar(0.5), MOSS_COLORS, 3, 2);
+  tone(110 + Math.random() * 40, 0.12, 'sine', 70);
+  return true;
 }
 
 function growWhereLooking(owned) {
+  if (growTunnel()) {
+    return;
+  }
   // Water is no cover: whoever is in it can be seen. But moss grows on top of it.
   const wall = raycastBlock(TRAP_REACH);
   const sight = wall ? wall.t + 0.3 : TRAP_REACH;

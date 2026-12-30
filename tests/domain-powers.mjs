@@ -108,6 +108,8 @@ await tick(2);
 check('holding it does, and you stay below', await state('!!P.sunk'));
 await hold('KeyW', 20);
 await shot('below');
+const rushed = (await state('P.p.z')) - 200.5;
+check('twice as fast as running', Math.abs(rushed - 15) < 1.2, rushed);
 const below = await state('[P.p.x, P.p.y, P.p.z, !!P.sunk]');
 check(
   'you move around below, past a stone wall',
@@ -136,6 +138,60 @@ check(
   'not out of your domain',
   await state('P.p.distanceTo(W.realms[0].p) < 312 && P.domainBody === "gloom"'),
 );
+
+// ---- tunnels: C from inside what it turned into moss ----
+await say('clear my moss');
+const hill = `for (let x = 190; x < 212; x++) for (let y = 61; y < 74; y++) for (let z = 203; z < 218; z++) W.vox[at(x, y, z)] = 3;`;
+await clean(hill + 'P.pitch = 0; P.sunk = null;');
+await tick(2);
+await hold('KeyC', 6);
+check(
+  'C covers the outside of a hill, one block deep',
+  await state(`W.vox[at(200, 62, 203)] !== 3 && W.vox[at(200, 62, 205)] === 3`),
+);
+await page.keyboard.down('KeyC');
+await page.keyboard.down('KeyW');
+await tick(40);
+await shot('tunnel');
+for (let i = 0; i < 70 && !(await state('P.p.z > 218.4')); i++) {
+  await tick(1);
+}
+await page.keyboard.up('KeyW');
+await page.keyboard.up('KeyC');
+check(
+  'from inside it you tunnel through the whole hill',
+  await state('P.p.z > 218.4 && Math.abs(P.p.y - 61) < 0.1'),
+  await state('P.p.toArray()'),
+);
+check(
+  'the rest of the hill stays',
+  await state('W.vox[at(200, 70, 210)] === 3 && W.vox[at(206, 62, 210)] === 3'),
+);
+await say('clear my moss');
+await clean(
+  'P.pitch = -1.5; for (let x = 196; x < 206; x++) for (let z = 196; z < 206; z++) for (let y = 40; y < 60; y++) W.vox[at(x, y, z)] = 3;',
+);
+await tick(2);
+await hold('KeyC', 50);
+const deep = await state('P.p.y');
+check('looking down you tunnel down', deep < 58, deep);
+await tick(20);
+check(
+  'and it carries you when you stop',
+  Math.abs((await state('P.p.y')) - deep) < 1.1,
+  await state('P.p.y'),
+);
+await run('P.pitch = 1.3;');
+await page.keyboard.down('KeyC');
+await page.keyboard.down('Space');
+await tick(120);
+await page.keyboard.up('Space');
+await page.keyboard.up('KeyC');
+check('looking up and jumping you come up again', (await state('P.p.y')) > deep + 2, [
+  deep,
+  await state('P.p.y'),
+]);
+await say('clear my moss');
 await clean();
 await key('KeyQ');
 await tick(2);
@@ -145,7 +201,11 @@ await run(wall(id('Gloomroot')) + 'P.p.set(200.5, 61, 205);');
 await tick(2);
 await key('KeyQ');
 await tick(3);
-check('turning back inside a wall lifts you out', await state('P.p.y >= 64'), await state('P.p.y'));
+check(
+  'turning back inside a wall puts you next to it',
+  await state('Math.abs(P.p.y - 61) < 0.1 && (P.p.z < 204 || P.p.z > 206) && Math.abs(P.p.z - 205) < 2.5'),
+  await state('P.p.toArray()'),
+);
 await close('KeyH');
 
 // ---- the private dimension ----

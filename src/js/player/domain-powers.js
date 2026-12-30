@@ -8,20 +8,26 @@
  *     garden   heals on grass and leaves. Shift next to a flower goes into it, and letting go comes out of the one you look at
  * How: stepDomainPowers() runs every frame.
  *     P.passes   says which blocks don't stop the player (entities/physics.js). Those under their feet still carry them.
+ *     P.falls    while a tunnel goes down, those under their feet don't carry them either.
  *     P.blend    the form key (data/forms.js) of the block they look like, or an empty text. Friends get it in presence
  *                field f, like a shape of Mimic, and creatures don't notice them (isCloaked in player/body.js).
  *     P.sunk     { down seconds below, up seconds until they are out, spot, let whether Shift was let go } while they are in the
  *                ground. Nobody sees or hurts them then, and they can't hit. P.p stays on top of the ground, where they would
  *                come out: crawl() follows the surface that is nearest in height. From a flower they come out by
  *                themselves after MOST_BELOW seconds.
+ *   C of Gloomroot only turns what can be seen into moss, one block deep. From inside of it, growTunnel() in
+ *   player/gloomroot.js takes what nextToTunnel() finds the way they look, and what is hidden around that.
  *   Whoever hurts the ice is frozen by the host: a friend's game asks with "chill" (net/snow-messages.js). A punch that
  *   does no damage freezes in the game of the one who punched (punchIce).
  * Exports: POWERS_TEXT, passesFor, startDomainPowers, endDomainPowers, stepDomainPowers, domainGuard, chillBack, chillForPlayer,
- *   punchIce, beChilled, isIceOf, CHILL_SECONDS, slideSpeed, SLIDE_GRIP, isDiving, sinkText.
+ *   punchIce, beChilled, isIceOf, CHILL_SECONDS, slideSpeed, SLIDE_GRIP, isDiving, sinkText,
+ *   nextToTunnel, TUNNEL_REACH, TUNNEL_RADIUS, TUNNEL_FALL, leaveBlocks.
  * Careful: Shift on the ground is also for sprinting, so it does that for ice, for plants without a flower near, and while flying it means down.
  */
 import { G, NET, P, W, pocketAt } from '../core/state.js';
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { playerId } from '../core/identity.js';
+import { camera } from '../core/renderer.js';
 import { tone } from '../core/audio.js';
 import {
   BERRYSNOW,
@@ -47,8 +53,10 @@ import { burst } from '../entities/particles.js';
 import { REALM_KINDS, realmOf } from '../world/frost-realm.js';
 import { getBlock, isSolid } from '../world/voxels.js';
 import { say } from '../ui/log.js';
+import { activePower } from './abilities.js';
 import { bodyHalf, bodyHeight, heal } from './body.js';
 import { isTyping, keysDown } from './input.js';
+import { runSpeed } from './movement.js';
 import { drawBox } from './selecting.js';
 import { raycastBlock } from './tools.js';
 
@@ -63,7 +71,8 @@ const DIVE_REACH = 140;
 const MOST_BELOW = 6;
 /** Shift has to be down this long, so that a tap doesn't sink. */
 const SINK_HOLD = 0.25;
-const CRAWL_SPEED = 10;
+/** Times as fast as you run. */
+const CRAWL_FAST = 2;
 /** The ground may be this much higher or lower one step on. */
 const CRAWL_CLIMB = 30;
 /** Friends see everybody a little late. This hides the way between the two places from them. */
@@ -96,6 +105,7 @@ export function startDomainPowers(kind) {
 
 export function endDomainPowers() {
   P.passes = null;
+  P.falls = false;
   P.blend = '';
   P.sunk = null;
   P.still = 0;
@@ -190,7 +200,7 @@ function crawl(dt) {
   const held = (...codes) => (codes.some((code) => keysDown[code]) ? 1 : 0);
   const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown');
   const strafe = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
-  const way = (CRAWL_SPEED * dt) / (Math.hypot(forward, strafe) || 1);
+  const way = (CRAWL_FAST * runSpeed() * dt) / (Math.hypot(forward, strafe) || 1);
   const [sin, cos] = [Math.sin(P.yaw), Math.cos(P.yaw)];
   for (const [axis, delta] of [
     ['x', (sin * forward - cos * strafe) * way],
@@ -282,6 +292,85 @@ function stepDive(dt) {
   sunk.up = RISE;
 }
 
+// ---- tunnels through what C turned into moss ----
+
+/** From the eyes to the next block that isn't Gloomroot. */
+export const TUNNEL_REACH = 5;
+/** Enough around that block for head and feet. */
+export const TUNNEL_RADIUS = 2.3;
+/** Blocks a second on the way down. */
+export const TUNNEL_FALL = 4;
+/** Looking down more steeply than this digs down. */
+const LOOKS_DOWN = -1.1;
+
+const eyes = () => P.p.clone().setY(P.p.y + bodyHeight() * 0.85);
+
+/** Made of Gloomroot and inside of it: the next cell [x, y, z] in the way they look that is something else, or null. */
+export function nextToTunnel() {
+  if (P.domainBody !== 'gloom' || P.sunk || !touches(isGloomroot, -0.05)) {
+    return null;
+  }
+  const way = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+  const point = eyes();
+  for (let far = 0; far < TUNNEL_REACH; far += 0.1) {
+    const cell = point.toArray().map(Math.floor);
+    if (isSolid(...cell) && !isGloomroot(getBlock(...cell))) {
+      return cell;
+    }
+    point.addScaledVector(way, 0.1);
+  }
+  return null;
+}
+
+/** Digging down: C held, looking down, with moss under the feet, but never out of the bottom of the world. */
+const goesDown = () =>
+  P.domainBody === 'gloom' &&
+  !P.sunk &&
+  !P.fly &&
+  !isTyping() &&
+  !!keysDown.KeyC &&
+  activePower()?.key === 'gloomroot' &&
+  P.pitch < LOOKS_DOWN &&
+  P.p.y > WORLD_BOTTOM + 3 &&
+  isGloomroot(getBlock(...underFeet()));
+
+/** The furthest open spot to look for when somebody turns back inside a block. */
+const OPEN_REACH = 24;
+
+/** Turned back inside a block: go to the nearest open spot. Returns false when there is none near. */
+export function leaveBlocks() {
+  const fits = (spot) => !collides(spot, bodyHalf(), bodyHeight());
+  if (fits(P.p)) {
+    return true;
+  }
+  const [x, y, z] = P.p.toArray().map(Math.floor);
+  let best = null;
+  let nearest = Infinity;
+  for (let reach = 1; reach <= OPEN_REACH && reach <= nearest; reach++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        const isFace = Math.abs(dx) === reach || Math.abs(dy) === reach;
+        for (let dz = -reach; dz <= reach; dz += isFace ? 1 : 2 * reach) {
+          const far = Math.hypot(dx, dy, dz);
+          if (far >= nearest || y + dy <= WORLD_BOTTOM) {
+            continue;
+          }
+          const spot = new THREE.Vector3(x + dx + 0.5, y + dy + 0.02, z + dz + 0.5);
+          if (fits(spot)) {
+            best = spot;
+            nearest = far;
+          }
+        }
+      }
+    }
+  }
+  if (best) {
+    P.p.copy(best);
+    P.v.set(0, 0, 0);
+  }
+  return !!best;
+}
+
 // ---- hits ----
 
 /** The share of a blow that is left. */
@@ -340,6 +429,7 @@ export const slideSpeed = () => (P.domainBody === 'frost' && !P.fly ? SLIDE : 1)
 
 export function stepDomainPowers(dt) {
   drawRootTrail(P.domainBody === 'gloom' && P.sunk && !P.sunk.up ? P.p : null, dt);
+  P.falls = goesDown();
   if (!P.domainBody) {
     held = shiftDown() ? held + dt : 0;
     return;

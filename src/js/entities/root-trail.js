@@ -13,7 +13,7 @@ import { pieceMaterial } from './domain-body.js';
 
 const STEP = 0.7;
 const LASTS = 5;
-const MOST = 60;
+const MOST = 120;
 
 /** Lowest first is oldest: { mesh, left, wide }. */
 const mounds = [];

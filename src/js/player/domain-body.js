@@ -16,7 +16,7 @@ import { burst } from '../entities/particles.js';
 import { REALM_KINDS } from '../world/frost-realm.js';
 import { say } from '../ui/log.js';
 import { refreshBody } from './inventory.js';
-import { POWERS_TEXT, endDomainPowers, startDomainPowers } from './domain-powers.js';
+import { POWERS_TEXT, endDomainPowers, leaveBlocks, startDomainPowers } from './domain-powers.js';
 import { myDomain } from './private-space.js';
 import { unstickPlayer } from './status.js';
 
@@ -38,7 +38,9 @@ function change(kind) {
     endDomainPowers();
     if (!P.wearer && !P.turned && G.mode !== 'spectator') {
       // They may be in the middle of a wall.
-      unstickPlayer();
+      if (!leaveBlocks()) {
+        unstickPlayer();
+      }
     }
   }
   S.handKey = '';
