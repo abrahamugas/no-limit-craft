@@ -94,7 +94,8 @@ export function handleSnowRequest(from, message) {
   }
   // Whoever has a domain rules the private space in it, whichever power is active now.
   if (message.k === 'space') {
-    if (SPACE_ACTIONS.includes(message.a) && !tooSoon(sender, 'space')) {
+    // Letting several players in goes as fast as somebody can tap, and none of it may get lost.
+    if (SPACE_ACTIONS.includes(message.a) && (message.a === 'let' || !tooSoon(sender, 'space'))) {
       const answer = spaceForPlayer({ uid: sender.uid }, message);
       if (answer) {
         netSend({ k: 'tell', to: from, t: answer });
