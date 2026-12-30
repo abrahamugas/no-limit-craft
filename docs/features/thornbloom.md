@@ -11,7 +11,7 @@
 
 **Poison ivy.** The poison takes exactly the health that is there when it starts, so healing can save you: a healing tile or the medicine twist. In creative mode a player is only slowed. Golems and safe Ticklers don't mind it.
 
-**Growing things.** The game has its own flower, tree house, hedge maze, mushroom and snapping plant. It also knows everything Snowcrown can build, such as castles, slides and a statue of every creature, and grows it out of hedge, vines and petals. On the game page Claude designs anything else. Without Claude, other words become big leaf letters. "clear my plants" puts everything back that you grew since you came into this place.
+**Growing things.** The game has its own flower, tree house, hedge maze, mushroom and snapping plant. It also knows everything Snowcrown can build, such as castles, slides and a statue of every creature, and grows it out of hedge, vines and petals. On the game page Claude designs anything else. Without Claude, other words get a [best try](builds.md), and "hello words" writes HELLO in leaves. "clear my plants" puts everything back that you grew since you came into this place.
 
 **Medicine.** It gives 8 health plus 1 for each level over 5 seconds, and ends poison ivy and Snowcrown's freeze at once.
 

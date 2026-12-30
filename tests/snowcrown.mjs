@@ -69,7 +69,7 @@ check('"melt my snow" puts everything back', (await state('hash()')) === flat, a
 for (const [text, name] of [
   ['spider', 'creature statue'],
   ['big tower', 'shape'],
-  ['hello marco', 'word nobody designed'],
+  ['hello marco words', 'word with "words" at the end'],
 ]) {
   await build(text);
   await key('KeyR');
@@ -83,6 +83,13 @@ for (const [text, name] of [
   await say('melt my snow');
   check(`and it melts (${text})`, (await state('hash()')) === flat, await said());
 }
+
+await build('zorp');
+check(
+  'something nobody designed gets a best try',
+  (await state('hash()')) === flat && /is ready/.test(await said(2)) && /best try/.test(await said()),
+  await said(),
+);
 
 // ---- X ----
 await arena(-0.15);

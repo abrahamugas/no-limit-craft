@@ -75,6 +75,19 @@ check(
     )),
   [theirs, await run(host, `return ${COUNT}`)],
 );
+await run(sam, 'P.p.set(230.5, 61, 170.5);');
+for (const [text, answer] of [
+  ['build a zorp', 'A .zorp. is ready'],
+  ['build a robot', 'Clankbot statue is ready'],
+  ['build hi words', '.hi. in letters is ready'],
+]) {
+  await say(sam, text);
+  check(
+    `a friend gets an answer to "${text}" too`,
+    await until(sam, `window.__said.some((line) => /${answer}/.test(line))`, 10000),
+    await run(sam, 'return window.__said.slice(-4)'),
+  );
+}
 check('no errors in the pages', !host.errors.length && !sam.errors.length, [host.errors, sam.errors]);
 const failed = results.filter((result) => !result.passed);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed`);

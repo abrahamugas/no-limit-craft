@@ -65,7 +65,7 @@ for (const [text, name] of [
   ['fly trap', 'Sun petals'],
   ['castle', 'Dew window'],
   ['spider', 'Living hedge'],
-  ['hello marco', 'Rose petals'],
+  ['hello marco words', 'Rose petals'],
 ]) {
   await build(text, 1);
   await key('KeyR');

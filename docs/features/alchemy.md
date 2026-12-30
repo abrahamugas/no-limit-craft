@@ -9,7 +9,7 @@
 | C   | Mending circle   | For 5 seconds a circle heals everybody in it and puts back what was broken there         | 7.2 s            |
 | H   | Golden circle    | Level 10: a circle of 24 blocks turns every creature and player it reaches into a statue | 36 s             |
 
-**Making things (Z).** It knows the same designs as [Snowcrown](snowcrown.md), and on the game page Claude draws anything else. Without Claude, a word it doesn't know is written in letters.
+**Making things (Z).** It knows the same designs as [Snowcrown](snowcrown.md), and on the game page Claude draws anything else. Without Claude, other words get a [best try](builds.md). "hello words" is written in letters.
 
 - **The price:** a castle of 2,600 blocks takes exactly 2,600 blocks out of the ground around it. The hole is a bowl, open at the top. The walls are made of whatever there was most of, the trimmings of what there was least of. Windows stay open, because the ground has no glass.
 - **What it never takes:** blocks that somebody placed, moss, trees and houses, and the ground of the school, the castles, the camps and the spawn. If there isn't enough ground, it says so and nothing happens.

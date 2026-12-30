@@ -325,10 +325,11 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `parse.js`                | The small "understanders" that the command modules share: tidy the text, find a number, a creature type, a group of creatures, a block, an item, or a list of block effects in a sentence.       |
 | `player-commands.js`      | Help, graphics, game mode, inventing, wearing, getting items, healing, flying, speed, jump and teleporting yourself.                                                                             |
 | `run.js`                  | The single entry point for everything typed into the command bar (or tapped in Help).                                                                                                            |
-| `sky-writing.js`          | In the dream world, a wish the game cannot build is spelled out in big rainbow letters.                                                                                                          |
+| `best-try.js`             | A best try at building something the game has no design for: simple drawings, the nearest known thing or a made-up creature.                                                                     |
+| `sky-writing.js`          | "build hello words" writes HELLO in blocks, and only "words" at the end does that.                                                                                                               |
 | `plant-designs.js`        | Turns typed words into a design out of plants: own designs, or a snow design with other blocks.                                                                                                  |
 | `snow-ai.js`              | Asks Claude to design something in snow.                                                                                                                                                         |
-| `snow-designs.js`         | Turns typed words into a snow design: own designs, "build" shapes, creature statues or letters.                                                                                                  |
+| `snow-designs.js`         | Turns typed words into a snow design: own designs, "build" shapes, creature statues, a best try or letters.                                                                                      |
 | `world-commands.js`       | Undo, travelling between dimensions, Tickler settings, time of day, weather, gravity, spawning, turning blocks into other blocks, building, caging and ordering creatures.                       |
 
 ### `src/js/net/`: Playing with friends
