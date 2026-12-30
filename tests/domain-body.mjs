@@ -99,9 +99,16 @@ await arena(-0.1);
 await key('KeyH');
 await tick(60);
 const REALM = 'W.realms[0]';
-const heal = async (setup = '') => {
-  await run(`E.mobs = []; P.hp = 5; P.fx.drained = 5; ${setup}`);
-  await tick(40);
+/** Health gained in two seconds with nobody caught, who would feed you too. The game counts those twice a real second. */
+const heal = async () => {
+  await run('E.mobs = [];');
+  await page.waitForTimeout(600);
+  await tick(1);
+  await run('P.hp = 5; P.fx.drained = 5;');
+  for (let i = 0; i < 40; i++) {
+    await run('E.mobs = [];');
+    await tick(1);
+  }
   return (await state('P.hp')) - 5;
 };
 check('the cairn stands and heals', await state(`${REALM}.heals && ${REALM}.cairn.length > 100`));

@@ -216,7 +216,8 @@ const wallIn = async (size) => {
   await tick(3);
   const waits = before === (await state('hash()'));
   const count = await state(`W.vox.reduce((n, b) => n + (b ? 1 : 0), 0)`);
-  await key('KeyQ');
+  // Q turns you into your domain in here.
+  await page.evaluate(async () => (await import('/js/player/tools.js')).hit());
   await tick(150, 0.1);
   const added = (await state(`W.vox.reduce((n, b) => n + (b ? 1 : 0), 0)`)) - count;
   await order('melt my snow');
