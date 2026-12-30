@@ -6,4 +6,6 @@
 
 Cairnroots are the guardians of the [Gloomroot](gloomroot.md) power. They only obey the player who raised them, no command can spawn them, and only the Sparkstone pickaxe breaks them.
 
+Friendly and hostile creatures of the private dimensions: [creatures of your dimension](dimension-creatures.md).
+
 **Limits.** At most 3,000 creatures are saved with a world. How many run smoothly depends on the computer.
