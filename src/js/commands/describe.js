@@ -121,7 +121,7 @@ function dress(design, wish, matter) {
   return { ...design, cells };
 }
 
-/** Everything is snow until here. `turnInto(design)` makes something else of it, such as plants. */
+/** Everything but moss is snow until here. `turnInto(design)` makes something else of it, such as plants. */
 export function describedMaker(base, words, matter, usual, turnInto = (design) => design) {
   const text = base.toLowerCase();
   const wish = joinWishes(castleWish(text), castleWish(words));
@@ -133,7 +133,7 @@ export function describedMaker(base, words, matter, usual, turnInto = (design) =
   if (isRoomy && wish.wantsChests && !wish.rooms.some(({ kind }) => kind === 'chest')) {
     wish.rooms.unshift({ kind: 'chest' });
   }
-  const own = matter === 'plain' ? 'plain' : 'snow';
+  const own = matter === 'plain' || matter === 'moss' ? matter : 'snow';
   const make = isRoomy
     ? (scale) => turnInto(roomDesign(style, wish, scale, own))
     : (scale) => dress(usual(scale), wish, matter);

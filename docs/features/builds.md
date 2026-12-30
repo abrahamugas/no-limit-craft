@@ -2,7 +2,7 @@
 
 **What it does.** Say "build a castle", look where you want it, and punch. A box asks how you want it. Type it in your own words, or tap the ideas, and press Enter: "dark blue walls, a gold roof, 4 floors and a chest room on the second floor". Without a word it is built the usual way. A line in the box says what the game understood and what it can't do.
 
-This works for everything you build: "build a ...", and what Snowcrown, Thornbloom and Alchemy make. Only orders in your own realm are built right after the punch.
+This works for everything you build: "build a ...", and what Snowcrown, Thornbloom and Alchemy make. In your own realm, orders to the ice (J) and the plants (P) are built right after the punch. The moss (P) asks for everything that can have rooms, and builds the rest right away.
 
 **Castles** have the shape of [the pink ones](places.md), but in gray stone with a blue roof unless you say something else: an outer wall with a gate, round towers, a courtyard, and a keep with spires. A normal one has 3 floors with stairs, bigger ones have 4. Every floor has 4 rooms. Without a description there is a throne room, a chest room, bedrooms and a few others.
 
@@ -30,7 +30,7 @@ This works for everything you build: "build a ...", and what Snowcrown, Thornblo
 - English only, and nothing is asked of Claude. What the game doesn't understand it says, and leaves out.
 - A build has at most 60,000 blocks. With all its rooms, a colossal castle is about that much (97 blocks wide), so the biggest one is the same.
 - A [selected space](commands.md) smaller than 19 x 15 is too small for rooms you can walk through. The castle is squeezed into it then, and the game says so.
-- With a power everything is made of what the power is made of, so colors don't count.
+- With a power everything is made of what the power is made of, so colors don't count. Moss builds have Gloomroot walls, and dark wood, amber windows and real bookshelves inside.
 - Alchemy pays for each block, so its castle is the small one without rooms unless you ask for floors or rooms.
 - In a chain of commands ("build a castle then ..."), and when a helper builds, it appears at once.
 

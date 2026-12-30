@@ -5,14 +5,17 @@
  * How: the library (data/block-library.js) has every material in several finishes. LOOKS lists the finishes that suit
  *   each part, the best first. Colors come after real materials, so "white marble" is marble. Other words can name any
  *   ordinary full block ("candy", "ice").
- *   snowPalette() is the same castle made of snow; the plant power swaps that for plants.
- * Exports: hasMaterial, blockFor, castlePalette, snowPalette.
+ *   snowPalette() is the same castle made of snow; the plant power swaps that for plants. mossPalette() is the one of
+ *   Gloomroot: living walls, dark wood, glowing lights and real bookshelves.
+ * Exports: hasMaterial, blockFor, castlePalette, snowPalette, mossPalette.
  * Careful: nothing here may be a block that does something, or one that isn't a whole cube.
  */
 import {
   BLOCKS,
   BERRYSNOW,
   BOOKSHELF,
+  GLOOMGLOW,
+  GLOOMROOT,
   GOLD,
   LAMP,
   LOG,
@@ -162,5 +165,32 @@ export const snowPalette = () => ({
   stove: PACKEDSNOW,
   metal: PACKEDSNOW,
   books: SNOWBRICK,
+  water: WATER,
+});
+
+/** Gloomroot outside, dark wood inside. */
+export const mossPalette = () => ({
+  wall: GLOOMROOT,
+  roof: lib('Ebony shingles'),
+  tower: GLOOMROOT,
+  trim: lib('Ebony planks'),
+  floor: lib('Walnut parquet'),
+  glass: lib('Amber stained glass'),
+  carpet: lib('Forest wool'),
+  carpetFor: (words, usual) => usual,
+  wallFor: () => lib('Ebony planks'),
+  path: lib('Raw duskstone'),
+  grass: GLOOMROOT,
+  leaf: GLOOMROOT,
+  flower: GLOOMGLOW,
+  trunk: lib('Ebony planks'),
+  light: GLOOMGLOW,
+  gold: GLOOMGLOW,
+  pillow: lib('Forest wool'),
+  wood: lib('Walnut planks'),
+  crate: lib('Walnut crate'),
+  stove: lib('Small basalt bricks'),
+  metal: lib('Riveted iron'),
+  books: BOOKSHELF,
   water: WATER,
 });

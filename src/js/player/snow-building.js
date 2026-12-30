@@ -20,7 +20,7 @@
  *   After "select" (player/selecting.js) the design fills the selected space instead: fitSelection() stretches it. It
  *   stays there wherever you look, and once it is built the space is forgotten. "build a ..." and Claude's designs wait
  *   for a punch then as well: planTyped() and holdPlain(), made of ordinary blocks (the matter "plain").
- *   A punch first opens the box for describing it (ui/describe-box.js), except in a realm. buildDescribed() then draws it
+ *   A punch first opens the box for describing it (ui/describe-box.js), except for orders to the ice and the plants. buildDescribed() then draws it
  *   again the way it was described (commands/describe.js), with its front where the picture had it.
  * Exports: planSnow, planTyped, planBestTry, planWriting, holdPlain, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, isClearBuild, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
@@ -74,7 +74,7 @@ import { findDesign, finishDesign, letterDesign, resizeDesign } from '../command
 import { wordsToWrite } from '../commands/sky-writing.js';
 import { findPlantDesign, inPlants, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
-import { isStillThere } from '../world/order-place.js';
+import { isStillThere, ownCells } from '../world/order-place.js';
 import { say } from '../ui/log.js';
 import { openDescribeBox } from '../ui/describe-box.js';
 import { activePower, gainXp, hasPower } from './abilities.js';
@@ -364,7 +364,7 @@ function fitSelection(make) {
 
 /**
  * make(scale) gives a design. Show it until the player punches, `wanted` times as big as normal, or as big as the
- * selected space. `realm` keeps it inside your own domain or dimension. Returns false when there is nothing to show.
+ * selected space. `realm` keeps it inside your own domain or dimension. With `describe` the punch asks how you want it. Returns false when there is nothing to show.
  */
 export function holdDesign(make, { matter, words, wanted = 1, realm, describe }) {
   dropPlan();
@@ -394,7 +394,7 @@ export function holdDesign(make, { matter, words, wanted = 1, realm, describe })
     clear: clamp(Math.max(wide - 1, top) / 2, ...CLEAR),
     words,
     scale: wanted,
-    describe: realm ? null : describe,
+    describe,
     isRoomy: !!make.rooms,
     isTight: filled?.isTight,
     placed: design.placed,
@@ -612,7 +612,8 @@ function describePlaced(spot) {
 }
 
 function buildDescribed(held, words, spot, way) {
-  if (!canPlace(held.matter)) {
+  const { realm } = held;
+  if (!canPlace(held.matter, realm) || (realm && !isStillThere(realm))) {
     dropPlan();
     say('You can\u2019t build here.');
     return;
@@ -640,7 +641,7 @@ function buildDescribed(held, words, spot, way) {
       fixed: { way: filled ? filled.fixed.way : way },
     },
     at,
-    () => true,
+    realm ? (make.rooms ? diggingIn(realm) : insideOf(realm)) : () => true,
   );
   if (problem) {
     say(problem);
@@ -736,6 +737,15 @@ const insideOf = (realm) => (cell, index) =>
   realm.has(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) &&
   !isSolid(...cell) &&
   !W.moss.has(index);
+
+/** The same for something with rooms: a hill may not fill them, so it makes way. The roots and the portal stay. */
+function diggingIn(realm) {
+  const kept = ownCells(realm);
+  return (cell, index) =>
+    realm.has(new THREE.Vector3(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)) &&
+    !W.moss.has(index) &&
+    !kept.has(index);
+}
 
 function stepJob(dt) {
   // "undo" took the build back while it was still growing.

@@ -169,6 +169,27 @@ await order(friend, `corrupt ${boss}`);
 check('and it corrupts them', await until(host, '!!P.turned', 6000), await said(host));
 await order(friend, `let ${boss} go`);
 check('until they are let go', await until(host, '!P.turned', 10000), await said(friend));
+// Rooms: the friend's own game digs and builds, and the host sees the same.
+await again();
+await there(friend, 'P.p.set(200.5, 61, 200.5); P.v.set(0, 0, 0); P.yaw = 0; P.pitch = -0.25;');
+await order(friend, 'make a chest room and a library');
+await friend.page.evaluate(async () => (await import('/js/player/tools.js')).hit());
+await friend.page.waitForSelector('#describe', { state: 'visible', timeout: 20000 });
+await friend.page.click('#build-it');
+const built = await until(friend, 'window.__said.some((line) => /A moss house is finished/.test(line))');
+const ROOMS = `(() => { const c = {}; for (const b of W.edits.values()) { const n = window.__nlc.BLOCKS[b]?.n;
+  if (/Storage chest|Bookshelf|Walnut|Ebony/.test(n)) c[n] = (c[n] || 0) + 1; }
+  return JSON.stringify(Object.entries(c).sort()); })()`;
+const rooms = await there(friend, `return ${ROOMS}`);
+check(
+  'a friend can make rooms in their domain, and the host sees the same',
+  built &&
+    /Storage chest/.test(rooms) &&
+    /Bookshelf/.test(rooms) &&
+    (await until(host, `${ROOMS} === ${JSON.stringify(rooms)}`, 15000)),
+  [rooms, await there(host, `return ${ROOMS}`), await said(friend)],
+);
+await order(friend, 'clear my moss');
 await tell(host, 'spawn a cow');
 await until(friend, "E.mobs.some((m) => m.k === 'cow')", 10000);
 await order(friend, 'corrupt the cow');
