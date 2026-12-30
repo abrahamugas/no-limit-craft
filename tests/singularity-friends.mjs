@@ -412,6 +412,11 @@ const toggle = () =>
     const { toggleRealm } = await import('/js/world/frost-realm.js');
     toggleRealm({ uid, p: window.__nlc.P.p }, 'gloom');
   }, hostUid);
+// On a slow computer this part takes longer than the 10 seconds after which the moss turns somebody into a servant,
+// who can't open any box. It is about teleporting only, so the moss makes no progress meanwhile.
+for (const game of [sam, alex]) {
+  await run(game, 'window.__noMoss = setInterval(() => { P.rot = 0; P.hp = 20; }, 50);');
+}
 await toggle();
 await until(sam, 'P.caught > 0');
 await until(alex, 'P.caught > 0');
@@ -439,6 +444,9 @@ check('its maker can\u2019t teleport anybody either', await said(host, '/can.t t
 await toggle();
 await until(sam, 'P.caught === 0 && !W.realms.length');
 await until(alex, 'P.caught === 0 && !W.realms.length');
+for (const game of [sam, alex]) {
+  await run(game, 'clearInterval(window.__noMoss);');
+}
 await run(alex, 'P.hp = 20;');
 await clean();
 await fill(sam, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'den' }, 'Send');
