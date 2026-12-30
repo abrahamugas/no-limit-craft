@@ -19,9 +19,10 @@ The owner answered the questions: jobs like golems, only the owner may tell them
 
 `tests/natives.mjs` in the real caves and `tests/natives-friends.mjs` with a host and a friend. Not tried: real players on two computers, and walking the whole way down by hand.
 
-## Second round: more kinds and three different bosses
+## Second round: more kinds and nine bosses
 
 - 10 kinds in each dimension, each with a builder in `entities/native-models.js`. The keys of the first round are the same, because they are saved with worlds. `frosttyrant` is now the Glacier Gorilla, `gloomtyrant` the Gloom Knight and `thorntyrant` Thornmaw.
 - To add a kind: a row in `data/creatures.js`, the key in `data/natives.js` (and TRICKS), and a builder.
 - Boss fights are in `entities/boss-moves.js`: the host decides, and "bossmove" plays the move in every game. A new move is an entry of FIGHTS and one of PLAY.
-- `prize` in `data/natives.js` is what only that boss drops: `player/boss-prizes.js`.
+- Every dimension has a gorilla, a knight and a snapping plant (Pablo's answer). `bossOf()` in `entities/natives.js` says which one waits in which cave.
+- PRIZES in `data/natives.js` is what only that boss drops: `player/boss-prizes.js`. My guesses: the names, the powers, and that each of the nine drops something else.

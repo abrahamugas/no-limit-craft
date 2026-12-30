@@ -54,7 +54,7 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { openChest } from '../ui/chest.js';
 import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
-import { afterHit, prizeDirection } from './boss-prizes.js';
+import { afterHit, prizeDirection, swingPrize } from './boss-prizes.js';
 import { useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
@@ -260,6 +260,9 @@ export function hit() {
     tone(420, 0.1, 'triangle', 200);
     return;
   }
+  if (swingPrize(weapon, direction)) {
+    return;
+  }
   const reach = (weapon && !weapon.shot ? weapon.r : 3.5) + (S.third ? 4 : 0);
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
@@ -281,7 +284,7 @@ export function hit() {
       prizeDirection(weapon, direction.clone().setY(0).normalize()),
       P.form ? 'form' : false,
     );
-    afterHit(weapon, aimed.m);
+    afterHit(weapon, aimed.m, direction);
     return;
   }
   if (!target || !canBuild()) {

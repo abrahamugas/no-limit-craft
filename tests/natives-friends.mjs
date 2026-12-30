@@ -153,16 +153,25 @@ await there(
   host,
   "part('foe').forEach((m) => creatures.removeCreature(m)); part('boss')[0].hp = 5; part('boss')[0].called = true;",
 );
-await there(friend, "const [boss] = part('boss'); creatures.hitCreature(boss, 20, null, null);");
+await there(
+  friend,
+  "const [boss] = part('boss'); window.__bossKey = boss.k; creatures.hitCreature(boss, 20, null, null);",
+);
 check(
   'whoever beats it gets what it drops',
   await until(friend, "['w:icesword', 'w:icepick', 'a:icearmor'].filter((key) => P.inv[key]).length === 1"),
   await said(friend),
 );
-check('and the one thing only this boss has', await there(friend, "return P.inv['w:apemaul'] === 1;"));
+check(
+  'and the one thing only this boss has',
+  await there(
+    friend,
+    "const { PRIZES } = await import('/js/data/natives.js'); return P.inv[PRIZES[window.__bossKey]] === 1;",
+  ),
+);
 check(
   'and the others only hear of it',
-  (await until(host, 'window.__said.some((text) => /Glacier Gorilla is beaten/.test(text))')) &&
+  (await until(host, 'window.__said.some((text) => / is beaten/.test(text))')) &&
     !(await there(host, "return !!(P.inv['w:icesword'] || P.inv['w:icepick'] || P.inv['a:icearmor'])")),
   await said(host),
 );

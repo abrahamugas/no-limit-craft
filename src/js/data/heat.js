@@ -26,9 +26,9 @@ const COLD_CREATURES = [
   'shadowhand',
   'snapling',
   // Of the private dimensions: snow, ice, plants and an empty suit of armor.
-  ...['rimeling', 'shardling', 'frostcoil', 'rimewalker'],
-  ...['mosskin', 'rootling', 'capling', 'sporecaster', 'hollowbark', 'gloomtyrant'],
-  ...['petalkin', 'thornspitter', 'bramblehound', 'burrball', 'thorntyrant'],
+  ...['rimeling', 'shardling', 'frostcoil', 'rimewalker', 'frostknight', 'frostmaw'],
+  ...['mosskin', 'rootling', 'capling', 'sporecaster', 'hollowbark', 'gloomtyrant', 'gloommaw'],
+  ...['petalkin', 'thornspitter', 'bramblehound', 'burrball', 'thornknight', 'thorntyrant'],
 ];
 const BURNING = /\b(lava|magma|fire|campfire|torch|ember)\b/i;
 

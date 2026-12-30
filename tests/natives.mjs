@@ -126,7 +126,8 @@ for (const kind of ['frost', 'gloom', 'garden']) {
       deep: foes.every((m) => m.p.y < land.pocketSurface(own, Math.floor(m.p.x), Math.floor(m.p.z)) - 5), friends: count('friend') };
     E.mobs.length = 0; go(lair.x + 8, lair.y, lair.z); steps(40);
     const bosses = E.mobs.filter((m) => m.t.part === 'boss');
-    return { hall, lair, hallFoes, boss: bosses.map((m) => [m.k, m.p.distanceTo(P.p) < 14]), wanted: NATIVES['${kind}'].boss,
+    return { hall, lair, hallFoes, boss: bosses.map((m) => [m.k, m.p.distanceTo(P.p) < 14]), wanted: natives.bossOf(own, lair), name: CREATURES[natives.bossOf(own, lair)].n,
+      turns: new Set(land.pocketLairs(own).slice(0, 40).map((place) => natives.bossOf(own, place))).size,
       bar: !document.getElementById('boss').hidden && document.querySelector('#boss b').textContent };`);
   const { hallFoes, boss, wanted, bar } = caves[kind];
   check(
@@ -136,23 +137,26 @@ for (const kind of ['frost', 'gloom', 'garden']) {
   );
   check(
     `${kind}: one boss is at the bottom, with a health bar`,
-    boss?.length === 1 &&
-      boss[0][0] === wanted &&
-      boss[0][1] &&
-      bar === { frost: 'Glacier Gorilla', gloom: 'Gloom Knight', garden: 'Thornmaw' }[kind],
+    boss?.length === 1 && boss[0][0] === wanted && boss[0][1] && bar === caves[kind].name,
     caves[kind],
   );
 }
 const bodies =
   await inPage(`const { buildCreatureModel } = await import('/js/entities/creature-models.js'); const { removeModel } = await import('/js/entities/models.js');
-  const keys = Object.values(NATIVES).flatMap(({ friends, foes, boss }) => [...friends, ...foes, boss]);
+  const keys = Object.values(NATIVES).flatMap(({ friends, foes, bosses }) => [...friends, ...foes, ...bosses]);
   const shapes = keys.map((key) => { const model = buildCreatureModel(key); const boxes = []; model.updateMatrixWorld(true); const v = new THREE.Vector3();
     model.traverse((o) => o.isMesh && boxes.push([...o.getWorldPosition(v).toArray(), ...o.scale.toArray()].map((n) => (n / CREATURES[key].s).toFixed(1)).join())); removeModel(model); return boxes.sort().join('|'); });
   return { kinds: Object.values(NATIVES).map(({ friends, foes }) => friends.length + '+' + foes.length), all: keys.length, different: new Set(shapes).size, known: keys.every((key) => CREATURES[key]) };`);
 check(
   'ten kinds live in each dimension, and all of them and the bosses have a different body',
-  bodies.kinds.join() === '5+5,5+5,5+5' && bodies.different === 33 && bodies.all === 33 && bodies.known,
+  bodies.kinds.join() === '5+5,5+5,5+5' && bodies.different === 39 && bodies.all === 39 && bodies.known,
   bodies,
+);
+
+check(
+  'all three bosses of a dimension can be met in its caves',
+  Object.values(caves).every(({ turns }) => turns === 3),
+  Object.values(caves).map(({ turns }) => turns),
 );
 
 // ---- what the hostile ones can do ----
@@ -178,17 +182,17 @@ check(
 
 // ---- the bosses ----
 /** Stand `far` blocks in front of the boss of this kind for some seconds and write down what it does. */
-const watch = (kind, far, seconds, extra = '') =>
+const watch = (kind, key, far, seconds, extra = '') =>
   inPage(`E.mobs.length = 0; E.shots.length = 0; const { lair } = ${JSON.stringify(caves[kind])}; G.mode = 'survival'; P.armor = ''; P.bar[0] = null; P.sel = 0;
   const moves = [];
-  go(lair.x, lair.y, lair.z - ${far}); const boss = creatures.spawnCreature(NATIVES['${kind}'].boss, lair.x + 0.5, lair.y + 0.05, lair.z + 0.5, { wild: 1 }); boss.cd = 1;
+  go(lair.x, lair.y, lair.z - ${far}); const boss = creatures.spawnCreature('${key}', lair.x + 0.5, lair.y + 0.05, lair.z + 0.5, { wild: 1 }); boss.cd = 1;
   let least = 20, jumped = 0, thrown = 0, walked = 0, pulled = 0; ${extra}
   for (let i = 0; i < ${seconds} * 20; i++) { E.mobs = E.mobs.filter((m) => m === boss); const before = P.p.distanceTo(boss.p); step(0.05); if (boss.move && boss.move !== moves[moves.length - 1]) moves.push(boss.move);
     least = Math.min(least, P.hp); jumped = Math.max(jumped, boss.p.y - lair.y); thrown = Math.max(thrown, E.shots.length); pulled = Math.max(pulled, before - P.p.distanceTo(boss.p));
     walked = Math.max(walked, boss.p.distanceTo(new THREE.Vector3(lair.x + 0.5, lair.y, lair.z + 0.5))); P.hp = 20;
     if (P.p.distanceTo(boss.p) < 5 || P.p.y > lair.y + 12) go(lair.x, lair.y, lair.z + (boss.p.z > lair.z ? -${far} : ${far})); }
   window.__boss = boss; return { moves: [...new Set(moves)].sort().join(), least, jumped, thrown, walked, pulled };`);
-const ape = await watch('frost', 9, 14);
+const ape = await watch('frost', 'frosttyrant', 9, 14);
 check(
   'the Glacier Gorilla jumps at you and throws boulders',
   ape.moves === 'boulder,jump' && ape.jumped > 2 && ape.thrown === 1 && ape.least < 20,
@@ -199,7 +203,7 @@ const wave =
   const at = new THREE.Vector3(lair.x + 0.5, lair.y, lair.z + 0.5); const hit = (up) => { go(lair.x + 4, lair.y + up, lair.z); playBossMove(boss, 'slam', at, new THREE.Vector3(0, 0, 1), []); return 20 - P.hp; };
   return { standing: hit(0), jumping: hit(1.2) };`);
 check('you can jump over its shock wave', wave.standing >= 6 && wave.jumping === 0, wave);
-const knight = await watch('gloom', 9, 14);
+const knight = await watch('gloom', 'gloomtyrant', 9, 14);
 check(
   'the Gloom Knight runs at you, swings its sword and makes roots break out',
   /charge/.test(knight.moves) && /rift/.test(knight.moves) && knight.walked > 3 && knight.least < 20,
@@ -213,7 +217,7 @@ check(
   shield.front === 3 && shield.back === 20 && shield.open === 20 && shield.broken === 20,
   shield,
 );
-const plant = await watch('garden', 12, 16);
+const plant = await watch('garden', 'thorntyrant', 12, 16);
 check(
   'Thornmaw stays where it is, and uses vines, a pull and seeds',
   plant.moves === 'pull,seeds,vines' && plant.walked < 6 && plant.thrown >= 5 && plant.least < 20,
@@ -223,25 +227,51 @@ const pull =
   await inPage(`const { playBossMove } = await import('/js/entities/boss-moves.js'); const boss = window.__boss; const { lair } = ${JSON.stringify(caves.garden)}; E.mobs = [boss]; boss.st = {}; boss.move = ''; boss.cd = 9;
   boss.p.set(lair.x + 0.5, lair.y + 0.05, lair.z + 0.5); go(lair.x, lair.y, lair.z - 14); P.fx = {}; steps(2); const far = P.p.distanceTo(boss.p); playBossMove(boss, 'pull', boss.p.clone(), new THREE.Vector3(0, 0, 1), [P.p.clone()]); steps(20); return [far, P.p.distanceTo(boss.p)];`);
 check('its pull drags you most of the way to its mouth', pull[0] > 13 && pull[1] < 8 && pull[1] > 0.5, pull);
+for (const [kind, key, name, far, moves] of [
+  ['gloom', 'gloomape', 'the Rotback Gorilla', 9, 'jump,spores'],
+  ['garden', 'thornape', 'the Bramble Gorilla', 9, 'jump,punches'],
+  ['frost', 'frostknight', 'the Rime Knight', 10, 'charge,hail'],
+  ['garden', 'thornknight', 'the Rose Knight', 12, 'charge,thrust'],
+  ['frost', 'frostmaw', 'Frostmaw', 9, 'breath,seeds,vines'],
+  ['gloom', 'gloommaw', 'Gloommaw', 12, 'dive,pull,spores'],
+]) {
+  const seen = await watch(kind, key, far, 16);
+  const all = moves.split(',').every((move) => seen.moves.split(',').includes(move));
+  check(`${name} fights in its own way (${moves}) and hurts`, all && seen.least < 20, seen);
+}
+const dive =
+  await inPage(`const { lair } = ${JSON.stringify(caves.gloom)}; go(lair.x + 9, lair.y, lair.z); const boss = creatures.spawnCreature('gloommaw', lair.x - 6, lair.y + 0.05, lair.z, { wild: 1 }); E.mobs = [boss]; boss.cd = 0;
+  const far = P.p.distanceTo(boss.p); P.fx = {}; let near = 99, least = 20; for (let i = 0; i < 40; i++) { step(0.05); near = Math.min(near, boss.p.distanceTo(new THREE.Vector3(lair.x + 9.5, lair.y, lair.z + 0.5))); least = Math.min(least, P.hp); } return { far, near, taken: 20 - least };`);
+check(
+  'Gloommaw dives and comes up right where you stood',
+  dive.far > 13 && dive.near < 3 && dive.taken >= 8,
+  dive,
+);
+const cold =
+  await inPage(`const { playBossMove } = await import('/js/entities/boss-moves.js'); const { lair } = ${JSON.stringify(caves.frost)}; E.mobs.length = 0; const out = [];
+  for (const side of [1, -1]) { go(lair.x, lair.y, lair.z + 6); const boss = creatures.spawnCreature('frostmaw', lair.x + 0.5, lair.y, lair.z + 0.5); E.mobs = [boss]; G.set.mobsBite = false; playBossMove(boss, 'breath', boss.p.clone(), new THREE.Vector3(0, 0, side), []); steps(8); out.push([20 - P.hp > 3.5, P.fx.freeze > 0]); E.mobs.length = 0; }
+  G.set.mobsBite = true; return out;`);
+check(
+  'the breath of Frostmaw hurts and freezes who is in front of it, and nobody behind',
+  JSON.stringify(cold) === '[[true,true],[false,false]]',
+  cold,
+);
 const half =
-  await inPage(`const out = {}; for (const kind of ['frost', 'gloom', 'garden']) { const { lair } = ${JSON.stringify(caves)}[kind]; E.mobs.length = 0; go(lair.x + 9, lair.y, lair.z);
-    const boss = creatures.spawnCreature(NATIVES[kind].boss, lair.x, lair.y, lair.z, { wild: 1 }); boss.cd = 5; creatures.applyEffect(boss, 'freeze'); creatures.applyEffect(boss, 'shrink');
-    const steady = !(boss.st.freeze > 0) && boss.s === 1; const before = count('foe'); boss.hp = boss.t.hp / 2 - 1; G.mode = 'survival'; step(0.05); out[kind] = [steady, count('foe') - before, boss.fast || 1]; }
+  await inPage(`const out = {}; for (const kind of ['frost', 'gloom', 'garden']) for (const key of NATIVES[kind].bosses) { const { lair } = ${JSON.stringify(caves)}[kind]; E.mobs.length = 0; go(lair.x + 9, lair.y, lair.z);
+    const boss = creatures.spawnCreature(key, lair.x, lair.y, lair.z, { wild: 1 }); boss.cd = 5; creatures.applyEffect(boss, 'freeze'); creatures.applyEffect(boss, 'shrink');
+    const steady = !(boss.st.freeze > 0) && boss.s === 1; const before = count('foe'); boss.hp = boss.t.hp / 2 - 1; G.mode = 'survival'; step(0.05); out[key] = [steady, count('foe') - before >= 3, (boss.fast || 1) > 1]; }
   return out;`);
 check(
-  'no boss can be frozen or shrunk. Half beaten, the first two get faster and Thornmaw grows helpers',
-  half.frost[0] &&
-    half.gloom[0] &&
-    half.garden[0] &&
-    half.frost[1] < 2 &&
-    half.garden[1] >= 3 &&
-    half.frost[2] > 1 &&
-    half.gloom[2] > 1 &&
-    half.garden[2] === 1,
+  'no boss can be frozen or shrunk. Half beaten, gorillas and knights get faster and plants grow helpers',
+  Object.keys(half).length === 9 &&
+    Object.entries(half).every(([key, [steady, helpers, faster]]) => {
+      const isPlant = ['frostmaw', 'gloommaw', 'thorntyrant'].includes(key);
+      return steady && helpers === isPlant && faster === !isPlant;
+    }),
   half,
 );
 await inPage(
-  `const { lair } = ${JSON.stringify(caves.frost)}; E.mobs.length = 0; go(lair.x + 9, lair.y, lair.z); steps(10);`,
+  `const { lair } = ${JSON.stringify(caves.frost)}; E.mobs.length = 0; go(lair.x + 9, lair.y, lair.z); steps(25);`,
 );
 const drops =
   await inPage(`const boss = E.mobs.find((m) => m.t.part === 'boss'); P.bar[0] = null; P.sel = 0; const { gear } = NATIVES.frost; const got = [];
@@ -263,11 +293,11 @@ const luck =
 check('the others only sometimes', luck > 60 && luck < 145, luck);
 
 const prizes =
-  await inPage(`const out = {}; for (const { boss, prize } of Object.values(NATIVES)) { delete P.inv[prize]; for (let i = 0; i < 2; i++) { const m = creatures.spawnCreature(boss, P.p.x, P.p.y, P.p.z); creatures.hitCreature(m, 9999, null, null); } out[prize] = P.inv[prize]; }
+  await inPage(`const out = {}; const { PRIZES } = await import('/js/data/natives.js'); for (const [boss, prize] of Object.entries(PRIZES)) { delete P.inv[prize]; for (let i = 0; i < 2; i++) { const m = creatures.spawnCreature(boss, P.p.x, P.p.y, P.p.z); creatures.hitCreature(m, 9999, null, null); } out[prize] = P.inv[prize]; }
   E.mobs.length = 0; return out;`);
 check(
   'each boss also drops one thing that no other boss has',
-  JSON.stringify(prizes) === '{"w:apemaul":1,"w:knightshield":1,"w:snapjaw":1}',
+  Object.keys(prizes).length === 9 && Object.values(prizes).every((many) => many === 1),
   prizes,
 );
 const powers =
@@ -291,6 +321,18 @@ check(
   'the Knight\u2019s shield stops most of a hit',
   powers.guard[0] === 10 && Math.abs(powers.guard[1] - 3) < 0.01,
   powers,
+);
+
+const spread =
+  await inPage(`const [x, y, z] = land.pocketMiddle(pocket('frost')); G.mode = 'survival'; G.set.mobsBite = false; P.armor = ''; P.sel = 0; const { hit } = await import('/js/player/tools.js'); const out = {};
+  for (const [key, first, second] of [['halberdice', [0, 4], [2, 7]], ['rotfist', [0, 3], [2, 4]], ['bramblefists', [0, 3], [0, 8]], ['roselance', [0, 6], [-2, -2]], ['breathbloom', [1, 6], [-1, 8]], ['mawbulb', [1, 9], [-2, 15]]]) {
+    E.mobs.length = 0; go(x, y, z); P.yaw = 0; P.pitch = -0.15; steps(5); const put = ([dx, dz], kind = 'gloomcrawler') => { const m = creatures.spawnCreature(kind, x + 0.5 + dx, P.p.y, z + 0.5 + dz); m.hp = 200; m.order = { do: 'stay' }; return m; };
+    const a = put(first), b = put(second), cow = put([-1, 5], 'cow'); P.bar[0] = 'w:' + key; P.cool = 0; step(0.01); hit(); for (let i = 0; i < 90; i++) { step(0.05); P.hp = 20; } out[key] = [200 - a.hp, 200 - b.hp, 200 - cow.hp].map((n) => Math.round(n)); }
+  G.set.mobsBite = true; P.bar[0] = null; E.mobs.length = 0; return out;`);
+check(
+  'the prizes of the six others reach a second monster too, each in its own way, and never a cow',
+  Object.values(spread).every(([a, b, cow]) => a >= 7 && b >= 5 && cow === 0),
+  spread,
 );
 
 // ---- the gear ----

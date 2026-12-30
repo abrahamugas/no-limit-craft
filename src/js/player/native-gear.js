@@ -18,7 +18,7 @@ import { G, P, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
 import { tone } from '../core/audio.js';
 import { CREATURES } from '../data/creatures.js';
-import { NATIVES } from '../data/natives.js';
+import { NATIVES, PRIZES } from '../data/natives.js';
 import { SUITS } from '../data/suits.js';
 import { WEAPONS } from '../data/weapons.js';
 import { everyone, netSend, nickname } from '../net/link.js';
@@ -27,6 +27,7 @@ import { hitCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
 import { wornSuit } from './body.js';
+import { prizeNote } from './boss-prizes.js';
 import { stowItem } from './inventory.js';
 import { hurtPlayer } from './status.js';
 
@@ -43,22 +44,17 @@ const COLORS = {
   prick: ['#d63a68', '#4c7a34'],
 };
 
-/** What only a boss drops, once, as long as you have it: player/boss-prizes.js. */
-const PRIZE_NOTES = {
-  'w:apemaul': 'the Avalanche maul! A hit throws every monster around it into the air.',
-  'w:knightshield': 'the Knight\u2019s shield! Hold it, and most of every hit is stopped.',
-  'w:snapjaw': 'the Snapjaw! It bites far away, drags monsters to you and heals you.',
-};
-
 const nameOf = (key) => (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n;
 
 /** A creature of this kind dropped something for the local player. */
 export function receiveTreasure(creatureKey) {
   const { native, n, part } = CREATURES[creatureKey];
-  const { gear, prize } = NATIVES[native];
+  const { gear } = NATIVES[native];
+  const prize = PRIZES[creatureKey];
+  // Once, as long as you have it.
   if (part === 'boss' && !P.inv[prize]) {
     stowItem(prize);
-    say(`Only the ${n} has this: ${PRIZE_NOTES[prize]} It is in your bag.`);
+    say(`Only the ${n} has this: the ${nameOf(prize)}! ${prizeNote(prize)} It is in your bag.`);
   }
   const missing = gear.filter((key) => !P.inv[key]);
   const key = pick(missing.length ? missing : gear);

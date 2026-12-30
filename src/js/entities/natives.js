@@ -15,7 +15,7 @@
  *   Each boss fights in its own way: entities/boss-moves.js. TRICKS in data/natives.js are done in tryTrick() and nativeFell().
  *   "bossbar" tells them how much health a boss has left (creature.share).
  * Exports: HELPER_STRIKE, NATIVE_SLOW, isHelper, hasTask, masterOf, tellHelpers, stepHelper, chaseAsNative, stepNatives, isSteady,
- *   nativeFell, spitAt, hoverInCave, biteOf, biteReach, shareLeft.
+ *   nativeFell, spitAt, hoverInCave, bossOf, biteOf, biteReach, shareLeft.
  * Careful: only natural caves count: a cellar or a mine that somebody dug stays quiet. Never search a whole dimension here,
  *   and never make all the bosses at once, because there are hundreds of lairs.
  */
@@ -51,6 +51,8 @@ const TELL_REACH = 40;
 const LONGEST_JOB = 120;
 
 const LAIR_NEAR = 70;
+/** There is one cave in every square of this many blocks (world/pocket-land.js). */
+const CAVE_APART = 160;
 /** Milliseconds until a boss is back. */
 const BOSS_AWAY = 600000;
 const BOSS_SEES = 30;
@@ -181,7 +183,7 @@ function spit(creature, prey, count) {
   });
 }
 
-/** Half beaten, Thornmaw grows helpers out of the ground. */
+/** Half beaten, a snapping plant grows helpers out of the ground. */
 function callForHelp(boss) {
   floatWord(boss.p, 'help me!');
   for (let i = 0; i < BOSS_CALLS; i++) {
@@ -327,6 +329,13 @@ function addFriend(pocket, position) {
 /** When a boss fell, by the key of its lair. Not saved: they are all back after loading. */
 const fallen = new Map();
 
+/** Which of its three bosses waits in this lair: always the same one, and a different one in the next cave. */
+export function bossOf(pocket, lair) {
+  const { bosses } = NATIVES[pocket.kind];
+  const cave = Math.floor(lair.x / CAVE_APART) + Math.floor(lair.z / CAVE_APART);
+  return bosses[((cave % bosses.length) + bosses.length) % bosses.length];
+}
+
 function addBoss(pocket, position) {
   const [lair] = pocketLairs(pocket, position.x, position.z);
   if (!lair) {
@@ -340,7 +349,7 @@ function addBoss(pocket, position) {
   const isThere = ({ t, p }) => t.part === 'boss' && p.distanceTo(middle) < lair.r + BOSS_LEASH * 2;
   let boss = E.mobs.find(isThere);
   if (!boss && performance.now() - (fallen.get(key) ?? -Infinity) > BOSS_AWAY) {
-    boss = spawnCreature(NATIVES[pocket.kind].boss, middle.x, middle.y, middle.z, { wild: 1 });
+    boss = spawnCreature(bossOf(pocket, lair), middle.x, middle.y, middle.z, { wild: 1 });
   }
   if (boss && !boss.lair) {
     // Also after loading, which doesn't keep this.

@@ -35,7 +35,7 @@ import {
 import { WEAPONS } from '../data/weapons.js';
 import { SUITS, isFreeSuit } from '../data/suits.js';
 import { CREATURES } from '../data/creatures.js';
-import { NATIVES } from '../data/natives.js';
+import { NATIVES, PRIZES } from '../data/natives.js';
 
 const NUMBER_WORDS = {
   a: 1,
@@ -233,7 +233,8 @@ export function parseBlockPowers(text) {
 /** The item key of gear or a boss's prize that only drops in the private dimensions and that a sentence names, or null. */
 export const findTreasure = (text) =>
   Object.values(NATIVES)
-    .flatMap(({ gear, prize }) => [...gear, prize])
+    .flatMap(({ gear }) => gear)
+    .concat(Object.values(PRIZES))
     .find((key) => hasWord(text, (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n.toLowerCase())) || null;
 
 /** The item key a sentence asks for ("w:sword", "a:max", "b:14", "m:cow"), or null. */

@@ -12,7 +12,7 @@
  *     slither     a piece of a long body that winds along. The number is which piece
  *     w           a wing
  *     jaw, gape   half of a mouth. `gape` opens it wide before a strike instead of closing it
- *     guard       the shield of the Gloom Knight, which is lowered after a strike and gone when it is half beaten
+ *     guard       the shield of a knight, which is lowered after a strike and gone when it is half beaten
  * Exports: BODIES.
  * Careful: sizes are in blocks before the size of the creature (s). Front is +z. A body should be about 1.5 tall, or the
  *   crosshair misses it (aimCreature in player/tools.js).
@@ -856,107 +856,361 @@ function burrball(k, husk, hook) {
 
 // ---- the bosses ----
 
-/** A gorilla: knuckles on the ground, a silver back, and ice on its shoulders. */
-function frosttyrant(k, fur, ice) {
-  const SKIN = '#33475a';
+/*
+ * Each dimension has a gorilla, a knight and a snapping plant, in its own style. What they share is built by gorilla(), knight()
+ * and maw(). Each boss has a function of its own below that says what is different.
+ */
+
+/** A row of mushrooms or flowers on a shoulder or back: [x, y, z, size]. */
+function mushrooms(k, cap, places, parent = k.group) {
+  for (const [x, y, z, size] of places) {
+    addPart(parent, IVORY, size * 0.35, size * 0.8, size * 0.35, x, y, z);
+    addPart(parent, cap, size, size * 0.35, size, x, y + size * 0.5, z);
+    k.glow('#ffd36a', size * 0.3, 0.03, size * 0.3, x + size * 0.15, y + size * 0.69, z, parent);
+  }
+}
+
+function flower(k, color, x, y, z, size, turnX = 0, parent = k.group) {
+  const bloom = k.still(x, y, z, turnX, 0, 0, parent);
+  for (let i = 0; i < 6; i++) {
+    const petal = k.still(0, 0, 0, 0, 0, (i / 6) * TURN, bloom);
+    addPart(
+      petal,
+      i % 2 ? color : '#f7b3cd',
+      size * 0.44,
+      size * 0.52,
+      0.05,
+      0,
+      size * 0.4,
+      i % 2 ? 0 : -0.03,
+    );
+  }
+  addPart(bloom, '#ffd75e', size * 0.5, size * 0.5, 0.12, 0, 0, 0.03);
+}
+
+/** Knuckles on the ground and a head low between the shoulders. */
+function gorilla(k, fur, { skin, back, lamp, onArm, onBody }) {
   for (const side of [-1, 1]) {
     const leg = k.limb(side * 0.24, 0.42, -0.2);
     addPart(leg, fur, 0.3, 0.38, 0.36, 0, -0.14, 0);
-    addPart(leg, SKIN, 0.28, 0.12, 0.44, 0, -0.36, 0.07);
+    addPart(leg, skin, 0.28, 0.12, 0.44, 0, -0.36, 0.07);
   }
   for (const side of [-1, 1]) {
     const arm = k.limb(side * 0.54, 1.06, 0.2, { raise: 1 });
     addPart(arm, fur, 0.36, 0.52, 0.38, side * 0.05, -0.22, 0);
     addPart(arm, fur, 0.42, 0.44, 0.42, side * 0.09, -0.62, 0.05);
-    addPart(arm, SKIN, 0.36, 0.22, 0.4, side * 0.09, -0.94, 0.08);
-    for (let i = 0; i < 3; i++) {
-      k.spike(ice, side * 0.24, -0.5 - i * 0.12, -0.02, 0.34, 0.12, -0.2, -side * 1.1, arm);
-    }
-    // Ice grew on the shoulders.
-    k.spike(ice, side * 0.42, 1.18, 0.02, 0.5, 0.2, -0.3, -side * 0.5);
-    k.spike('#8fd0ee', side * 0.56, 1.14, 0.12, 0.34, 0.17, 0.2, -side * 0.9);
-    k.spike('#8fd0ee', side * 0.3, 1.2, -0.12, 0.36, 0.16, -0.8, -side * 0.2);
+    addPart(arm, skin, 0.36, 0.22, 0.4, side * 0.09, -0.94, 0.08);
+    onArm(k, arm, side);
   }
   k.part(fur, 0.64, 0.4, 0.5, 0, 0.52, -0.18);
   k.still(0, 0.84, 0, 0.35).add(k.part(fur, 0.86, 0.72, 0.62, 0, 0.06, 0));
-  k.part(SKIN, 0.62, 0.42, 0.1, 0, 0.86, 0.33);
-  k.part('#dfe9ef', 0.7, 0.5, 0.12, 0, 0.94, -0.34).rotation.x = 0.35;
-  // The head sits low between the shoulders.
+  k.part(skin, 0.62, 0.42, 0.1, 0, 0.86, 0.33);
+  k.part(back, 0.7, 0.5, 0.12, 0, 0.94, -0.34).rotation.x = 0.35;
   k.part(fur, 0.46, 0.44, 0.44, 0, 1.32, 0.34);
   k.part(fur, 0.26, 0.2, 0.34, 0, 1.58, 0.28);
-  k.part(SKIN, 0.38, 0.3, 0.1, 0, 1.28, 0.56);
-  k.part(SKIN, 0.44, 0.09, 0.14, 0, 1.44, 0.56);
-  k.lamps('#7df3ff', 1.36, 0.62, 0.075, 0.1);
-  k.part(SKIN, 0.34, 0.2, 0.2, 0, 1.18, 0.62);
+  k.part(skin, 0.38, 0.3, 0.1, 0, 1.28, 0.56);
+  k.part(skin, 0.44, 0.09, 0.14, 0, 1.44, 0.56);
+  k.lamps(lamp, 1.36, 0.62, 0.075, 0.1);
+  k.part(skin, 0.34, 0.2, 0.2, 0, 1.18, 0.62);
   k.part(DARK, 0.05, 0.04, 0.03, -0.05, 1.27, 0.68);
   k.part(DARK, 0.05, 0.04, 0.03, 0.05, 1.27, 0.68);
   k.part('#120c10', 0.26, 0.06, 0.03, 0, 1.15, 0.72);
   for (const side of [-1, 1]) {
     k.spike(IVORY, side * 0.09, 1.12, 0.73, 0.12, 0.05);
-    k.part(SKIN, 0.06, 0.12, 0.1, side * 0.25, 1.36, 0.36);
+    k.part(skin, 0.06, 0.12, 0.1, side * 0.25, 1.36, 0.36);
   }
+  onBody(k);
 }
 
-/** A knight in plates of black bark, with a great sword and a shield as tall as itself. */
-function gloomtyrant(k, plate, trim) {
-  const STEEL = '#59636b';
+/** Ice grew on its shoulders and arms. */
+const frosttyrant = (k, fur, ice) =>
+  gorilla(k, fur, {
+    skin: '#33475a',
+    back: '#dfe9ef',
+    lamp: '#7df3ff',
+    onArm: (_, arm, side) => {
+      for (let i = 0; i < 3; i++) {
+        k.spike(ice, side * 0.24, -0.5 - i * 0.12, -0.02, 0.34, 0.12, -0.2, -side * 1.1, arm);
+      }
+    },
+    onBody: () => {
+      for (const side of [-1, 1]) {
+        k.spike(ice, side * 0.42, 1.18, 0.02, 0.5, 0.2, -0.3, -side * 0.5);
+        k.spike('#8fd0ee', side * 0.56, 1.14, 0.12, 0.34, 0.17, 0.2, -side * 0.9);
+        k.spike('#8fd0ee', side * 0.3, 1.2, -0.12, 0.36, 0.16, -0.8, -side * 0.2);
+      }
+    },
+  });
+
+/** Overgrown and rotten: mushrooms on its back, moss that hangs down, and one arm that is a tree trunk. */
+const gloomape = (k, fur, moss) =>
+  gorilla(k, fur, {
+    skin: '#3b2f28',
+    back: moss,
+    lamp: '#ffb84a',
+    onArm: (_, arm, side) => {
+      for (let i = 0; i < 3; i++) {
+        const strip = k.limb(side * (0.22 + i * 0.03), -0.3, 0.14 - i * 0.14, { sway: i }, arm);
+        addPart(strip, i % 2 ? moss : '#a9b53c', 0.05, 0.5 - i * 0.08, 0.12, 0, -0.22, 0);
+      }
+      if (side > 0) {
+        addPart(arm, '#5a3f2c', 0.56, 0.7, 0.56, 0.1, -0.6, 0.05);
+        addPart(arm, '#c79a63', 0.44, 0.06, 0.44, 0.1, -0.97, 0.05);
+        k.spike('#5a3f2c', 0.34, -0.42, 0.05, 0.4, 0.12, 0, -1, arm);
+      }
+      k.glow('#ffb84a', 0.05, 0.3, 0.04, side * 0.05, -0.2, 0.2, arm);
+    },
+    onBody: () => {
+      mushrooms(k, '#c9622e', [
+        [-0.36, 1.34, -0.08, 0.4],
+        [0.06, 1.36, -0.24, 0.52],
+        [0.42, 1.3, -0.04, 0.32],
+        [-0.14, 1.2, -0.42, 0.3],
+      ]);
+      k.glow('#ffb84a', 0.05, 0.34, 0.03, -0.12, 0.86, 0.39);
+      k.glow('#ffb84a', 0.22, 0.05, 0.03, -0.02, 0.92, 0.39);
+      k.part(moss, 0.5, 0.1, 0.4, 0, 1.68, 0.26);
+      k.part(moss, 0.26, 0.2, 0.06, 0, 1.0, 0.66);
+    },
+  });
+
+/** Vines wound around its arms, thorns on its knuckles, a mane of leaves and a flower behind its ear. */
+const thornape = (k, fur, red) =>
+  gorilla(k, fur, {
+    skin: '#5a4030',
+    back: '#8cc763',
+    lamp: '#ff6a8a',
+    onArm: (_, arm, side) => {
+      for (let i = 0; i < 4; i++) {
+        addPart(arm, '#6cb95c', 0.46, 0.06, 0.48, side * 0.07, -0.08 - i * 0.22, 0.03).rotation.z =
+          side * 0.25;
+      }
+      for (let i = -1; i <= 1; i++) {
+        k.spike(red, side * 0.09 + i * 0.12, -0.92, 0.26, 0.4, 0.11, 1.57, 0, arm);
+      }
+      k.spike(red, side * 0.28, -0.34, 0, 0.36, 0.12, 0, -side * 1.3, arm);
+    },
+    onBody: () => {
+      for (let i = 0; i < 11; i++) {
+        const around = (i / 11) * TURN;
+        const leaf = k.still(0, 1.34, 0.2, 0, 0, around);
+        addPart(leaf, i % 2 ? '#6cb95c' : '#3f7a35', 0.17, 0.4, 0.06, 0, 0.36, 0).rotation.x = -0.4;
+      }
+      flower(k, red, 0.3, 1.58, 0.42, 0.34);
+      flower(k, red, -0.36, 1.22, -0.36, 0.4, 2.6);
+      flower(k, '#ffb35c', 0.2, 1.0, -0.44, 0.3, 2.9);
+    },
+  });
+
+/** Legs, plates, a helmet with a slit, and the two arms. What it wears and holds comes from its style. */
+function knight(k, plate, trim, { metal, lamp, cloak, crest, shield, weapon }) {
   for (const side of [-1, 1]) {
     const leg = k.limb(side * 0.17, 0.62, 0);
     addPart(leg, plate, 0.24, 0.34, 0.28, 0, -0.14, 0);
-    addPart(leg, STEEL, 0.22, 0.14, 0.32, 0, -0.32, 0.02);
+    addPart(leg, metal, 0.22, 0.14, 0.32, 0, -0.32, 0.02);
     addPart(leg, plate, 0.26, 0.24, 0.42, 0, -0.5, 0.05);
   }
   k.part('#2a2320', 0.5, 0.2, 0.34, 0, 0.66, 0);
   for (const x of [-0.2, 0, 0.2]) {
-    k.part(STEEL, 0.18, 0.28, 0.42, x, 0.62, 0);
+    k.part(metal, 0.18, 0.28, 0.42, x, 0.62, 0);
   }
   k.part(plate, 0.66, 0.5, 0.44, 0, 1.0, 0);
-  k.part(STEEL, 0.5, 0.36, 0.5, 0, 1.04, 0);
+  k.part(metal, 0.5, 0.36, 0.5, 0, 1.04, 0);
   k.part(trim, 0.7, 0.07, 0.5, 0, 0.8, 0);
-  k.glow('#ffb84a', 0.12, 0.2, 0.05, 0, 1.06, 0.26);
-  k.part(trim, 0.06, 0.34, 0.06, 0.1, 1.04, 0.25);
-  // The helmet has a slit, a crest of roots and no neck.
+  k.glow(lamp, 0.12, 0.2, 0.05, 0, 1.06, 0.26);
   k.part(plate, 0.42, 0.44, 0.44, 0, 1.46, 0);
-  k.part(STEEL, 0.46, 0.12, 0.48, 0, 1.6, 0);
-  k.part(STEEL, 0.1, 0.4, 0.06, 0, 1.44, 0.23);
+  k.part(metal, 0.46, 0.12, 0.48, 0, 1.6, 0);
+  k.part(metal, 0.1, 0.4, 0.06, 0, 1.44, 0.23);
   k.part('#120c10', 0.36, 0.08, 0.05, 0, 1.48, 0.22);
-  k.lamps('#ffb84a', 1.48, 0.25, 0.07, 0.1);
-  for (let i = 0; i < 4; i++) {
-    k.spike(trim, 0, 1.62, 0.16 - i * 0.12, 0.42 - i * 0.05, 0.1, -0.3 - i * 0.35);
-  }
+  k.lamps(lamp, 1.48, 0.25, 0.07, 0.1);
   for (const side of [-1, 1]) {
     k.part(plate, 0.34, 0.24, 0.42, side * 0.44, 1.24, 0);
-    k.part(STEEL, 0.36, 0.07, 0.46, side * 0.45, 1.14, 0);
-    k.spike(STEEL, side * 0.48, 1.32, 0, 0.3, 0.12, 0, -side * 0.5);
+    k.part(metal, 0.36, 0.07, 0.46, side * 0.45, 1.14, 0);
   }
-  // A torn cloak.
   for (let i = 0; i < 4; i++) {
     const strip = k.limb(-0.24 + i * 0.16, 1.2, -0.24, { sway: i });
-    addPart(strip, i % 2 ? '#4a5a24' : '#3b481d', 0.17, 0.86 - (i % 2) * 0.16, 0.05, 0, -0.42, -0.04);
+    addPart(strip, cloak[i % 2], 0.17, 0.86 - (i % 2) * 0.16, 0.05, 0, -0.42, -0.04);
   }
+  crest(k);
   const shieldArm = k.limb(-0.46, 1.16, 0.04, { guard: 1 });
   addPart(shieldArm, plate, 0.2, 0.5, 0.22, 0, -0.22, 0.04);
-  const shield = k.still(-0.02, -0.34, 0.34, 0, 0, 0, shieldArm);
-  shield.userData.breaks = true;
-  addPart(shield, plate, 0.7, 1.06, 0.1, 0, 0, 0);
-  addPart(shield, STEEL, 0.78, 0.1, 0.13, 0, 0.5, 0);
-  addPart(shield, STEEL, 0.5, 0.2, 0.1, 0, -0.6, 0);
-  addPart(shield, trim, 0.09, 1.1, 0.14, 0, 0, 0.01);
-  addPart(shield, trim, 0.66, 0.09, 0.14, 0, 0.12, 0.01);
-  k.glow('#ffb84a', 0.2, 0.2, 0.1, 0, 0.12, 0.06, shield);
-  k.spike(STEEL, 0, 0.12, 0.08, 0.26, 0.12, 1.57, 0, shield);
-  const swordArm = k.limb(0.48, 1.18, 0, { raise: 1 });
-  addPart(swordArm, plate, 0.2, 0.56, 0.24, 0, -0.24, 0);
-  addPart(swordArm, STEEL, 0.24, 0.18, 0.28, 0, -0.52, 0.02);
-  const sword = k.still(0.02, -0.54, 0.1, 1.15, 0, 0, swordArm);
-  addPart(sword, '#4a3021', 0.08, 0.3, 0.08, 0, -0.06, 0);
-  addPart(sword, trim, 0.42, 0.09, 0.14, 0, 0.12, 0);
-  addPart(sword, STEEL, 0.19, 1.0, 0.07, 0, 0.64, 0);
-  addPart(sword, '#aeb9bf', 0.07, 1.0, 0.09, 0, 0.64, 0);
-  k.spike(STEEL, 0, 1.1, 0, 0.3, 0.15, 0, 0, sword);
+  const held = k.still(-0.02, -0.34, 0.34, 0, 0, 0, shieldArm);
+  held.userData.breaks = true;
+  shield(k, held);
+  const weaponArm = k.limb(0.48, 1.18, 0, { raise: 1 });
+  addPart(weaponArm, plate, 0.2, 0.56, 0.24, 0, -0.24, 0);
+  addPart(weaponArm, metal, 0.24, 0.18, 0.28, 0, -0.52, 0.02);
+  weapon(k, k.still(0.02, -0.54, 0.1, 1.15, 0, 0, weaponArm));
 }
 
-/** A giant snapping plant: a head that is all mouth, on a bent stem, with vines that whip around. */
+/** Black bark, a torn cloak, a crest of roots, a great sword and a shield as tall as itself. */
+const gloomtyrant = (k, plate, trim) => {
+  const STEEL = '#59636b';
+  knight(k, plate, trim, {
+    metal: STEEL,
+    lamp: '#ffb84a',
+    cloak: ['#3b481d', '#4a5a24'],
+    crest: () => {
+      for (let i = 0; i < 4; i++) {
+        k.spike(trim, 0, 1.62, 0.16 - i * 0.12, 0.42 - i * 0.05, 0.1, -0.3 - i * 0.35);
+      }
+      for (const side of [-1, 1]) {
+        k.spike(STEEL, side * 0.48, 1.32, 0, 0.3, 0.12, 0, -side * 0.5);
+      }
+    },
+    shield: (_, held) => {
+      addPart(held, plate, 0.7, 1.06, 0.1, 0, 0, 0);
+      addPart(held, STEEL, 0.78, 0.1, 0.13, 0, 0.5, 0);
+      addPart(held, STEEL, 0.5, 0.2, 0.1, 0, -0.6, 0);
+      addPart(held, trim, 0.09, 1.1, 0.14, 0, 0, 0.01);
+      addPart(held, trim, 0.66, 0.09, 0.14, 0, 0.12, 0.01);
+      k.glow('#ffb84a', 0.2, 0.2, 0.1, 0, 0.12, 0.06, held);
+      k.spike(STEEL, 0, 0.12, 0.08, 0.26, 0.12, 1.57, 0, held);
+    },
+    weapon: (_, hand) => {
+      addPart(hand, '#4a3021', 0.08, 0.3, 0.08, 0, -0.06, 0);
+      addPart(hand, trim, 0.42, 0.09, 0.14, 0, 0.12, 0);
+      addPart(hand, STEEL, 0.19, 1.0, 0.07, 0, 0.64, 0);
+      addPart(hand, '#aeb9bf', 0.07, 1.0, 0.09, 0, 0.64, 0);
+      k.spike(STEEL, 0, 1.1, 0, 0.3, 0.15, 0, 0, hand);
+    },
+  });
+};
+
+/** Blue steel and white fur, two long horns, a halberd, and a shield that is one block of ice. */
+const frostknight = (k, plate, ice) =>
+  knight(k, plate, WHITE, {
+    metal: '#a9c4d6',
+    lamp: '#7df3ff',
+    cloak: ['#e4eef4', '#c6d8e4'],
+    crest: () => {
+      for (const side of [-1, 1]) {
+        k.part(ice, 0.24, 0.13, 0.13, side * 0.3, 1.58, 0);
+        k.spike(ice, side * 0.4, 1.56, 0, 0.6, 0.14, 0.15, -side * 0.35);
+        // A collar of fur, and icicles under the shoulders.
+        k.part(WHITE, 0.44, 0.16, 0.54, side * 0.36, 1.36, 0);
+        k.spike(ice, side * 0.54, 1.12, 0.12, 0.3, 0.09, Math.PI);
+        k.spike(ice, side * 0.54, 1.12, -0.1, 0.24, 0.09, Math.PI);
+      }
+      for (let i = -1; i <= 1; i++) {
+        k.spike(ice, i * 0.1, 1.24, 0.24, 0.26, 0.08, Math.PI);
+      }
+    },
+    shield: (_, held) => {
+      addPart(held, ice, 0.62, 0.62, 0.12, 0, 0, 0).rotation.z = Math.PI / 4;
+      addPart(held, '#8fd0ee', 0.44, 0.44, 0.18, 0, 0, 0.02).rotation.z = Math.PI / 4;
+      k.glow('#dffbff', 0.2, 0.2, 0.1, 0, 0, 0.09, held);
+      for (let i = 0; i < 8; i++) {
+        const ray = k.still(0, 0, 0, 0, 0, (i / 8) * TURN, held);
+        k.spike(ice, 0, 0.3, 0, i % 2 ? 0.36 : 0.56, 0.16, 0, 0, ray);
+      }
+    },
+    weapon: (_, hand) => {
+      addPart(hand, '#5b7486', 0.08, 1.7, 0.08, 0, 0.36, 0);
+      addPart(hand, ice, 0.1, 0.5, 0.4, 0, 1.0, 0.24);
+      addPart(hand, ice, 0.08, 0.66, 0.16, 0, 1.0, 0.46);
+      k.spike(ice, 0, 1.0, -0.04, 0.4, 0.13, -1.57, 0, hand);
+      k.spike(ice, 0, 1.18, 0, 0.5, 0.14, 0, 0, hand);
+    },
+  });
+
+/** Green and slender, with a skirt and a plume of petals, a lance, and a flower for a shield. */
+const thornknight = (k, plate, red) =>
+  knight(k, plate, '#ffd75e', {
+    metal: '#86b85a',
+    lamp: '#ffe28a',
+    cloak: [red, '#f0709a'],
+    crest: () => {
+      for (let i = 0; i < 5; i++) {
+        const plume = k.limb(0, 1.62, 0.1 - i * 0.09, { sway: i * 0.4 });
+        addPart(
+          plume,
+          i % 2 ? red : '#f7b3cd',
+          0.1,
+          0.56 - i * 0.05,
+          0.16,
+          0,
+          0.22,
+          -0.05 - i * 0.05,
+        ).rotation.x = -0.3 - i * 0.25;
+      }
+      for (let i = 0; i < 9; i++) {
+        const petal = k.still(0, 0.76, 0, 0, (i / 9) * TURN, 0);
+        addPart(petal, i % 2 ? red : '#f0709a', 0.24, 0.42, 0.05, 0, -0.14, 0.34).rotation.x = -0.35;
+      }
+      for (const side of [-1, 1]) {
+        flower(k, red, side * 0.46, 1.36, 0.12, 0.3, -0.7);
+        k.spike(IVORY, side * 0.6, 1.24, 0, 0.26, 0.08, 0, -side * 1.3);
+      }
+    },
+    shield: (_, held) => {
+      for (let i = 0; i < 8; i++) {
+        const petal = k.still(0, 0, 0, 0, 0, (i / 8) * TURN, held);
+        addPart(petal, i % 2 ? red : '#f7809f', 0.32, 0.38, 0.08, 0, 0.36, i % 2 ? 0 : -0.04);
+      }
+      addPart(held, '#ffd75e', 0.42, 0.42, 0.14, 0, 0, 0.02);
+      addPart(held, '#b4552d', 0.22, 0.22, 0.16, 0, 0, 0.04);
+    },
+    weapon: (_, hand) => {
+      addPart(hand, '#4d8230', 0.1, 0.6, 0.1, 0, -0.1, 0);
+      addPart(hand, red, 0.36, 0.16, 0.36, 0, 0.22, 0);
+      addPart(hand, IVORY, 0.24, 0.5, 0.24, 0, 0.5, 0);
+      addPart(hand, IVORY, 0.17, 0.5, 0.17, 0, 0.96, 0);
+      addPart(hand, IVORY, 0.09, 0.4, 0.09, 0, 1.36, 0);
+      for (let i = 0; i < 5; i++) {
+        addPart(hand, '#4d8230', 0.3 - i * 0.045, 0.05, 0.3 - i * 0.045, 0, 0.36 + i * 0.2, 0).rotation.z =
+          0.35;
+      }
+    },
+  });
+
+/** A mouth of two halves full of teeth. Its hinge is where `head` is, and it opens to the front. */
+function maw(k, head, { skin, rim, inside, teeth, lamp }) {
+  for (const jaw of [1, -1]) {
+    const half = k.limb(0, 0, 0, { jaw, gape: 1 }, head);
+    addPart(half, skin, 0.86, 0.2, 0.8, 0, jaw * 0.12, 0.42);
+    addPart(half, rim, 0.62, 0.16, 0.6, 0, jaw * 0.27, 0.38);
+    addPart(half, inside, 0.72, 0.05, 0.68, 0, jaw * 0.01, 0.42);
+    const down = jaw > 0 ? Math.PI : 0;
+    for (let i = 0; i < 6; i++) {
+      k.spike(teeth, -0.36 + i * 0.144, 0, 0.78, 0.24, 0.09, down, 0, half);
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        k.spike(teeth, side * 0.4, 0, 0.62 - i * 0.2, 0.18, 0.08, down, 0, half);
+      }
+      if (jaw > 0) {
+        addPart(half, rim, 0.2, 0.18, 0.2, side * 0.26, 0.38, 0.46);
+        k.glow(lamp, 0.14, 0.12, 0.05, side * 0.26, 0.4, 0.57, half);
+        addPart(half, DARK, 0.05, 0.12, 0.04, side * 0.26, 0.4, 0.6);
+      }
+    }
+    if (jaw < 0) {
+      addPart(half, '#e94f7f', 0.24, 0.05, 0.6, 0, 0.05, 0.5);
+    }
+  }
+}
+
+/** Four arms, each in three joints that wave after each other. */
+function whips(k, colors, thorn, tip, lean = 1.1) {
+  for (let i = 0; i < 4; i++) {
+    const around = (i / 4) * TURN + 0.8;
+    const root = k.still(Math.sin(around) * 0.2, 0.2, Math.cos(around) * 0.2, lean, around, 0);
+    let joint = k.limb(0, 0, 0, { sway: i * 1.7, whip: 1 }, root);
+    for (let step = 0; step < 3; step++) {
+      const wide = 0.12 - step * 0.025;
+      addPart(joint, colors[step % 2], wide, 0.44, wide, 0, 0.2, 0);
+      k.spike(thorn, 0, 0.24, 0.03, 0.16, 0.06, 1.3, 0, joint);
+      if (step < 2) {
+        joint = k.limb(0, 0.4, 0, { sway: i * 1.7 + step + 1, whip: 1 }, joint);
+      } else {
+        addPart(joint, tip, 0.2, 0.26, 0.06, 0, 0.5, 0);
+      }
+    }
+  }
+}
+
+/** One head with a collar of petals, on a bent stem. */
 function thorntyrant(k, green, red) {
   const STEM = '#3f6826';
   for (let i = 0; i < 9; i++) {
@@ -975,58 +1229,105 @@ function thorntyrant(k, green, red) {
   ]) {
     k.spike(red, side * 0.1, y, z, 0.26, 0.1, 0, -side * 1.3);
   }
-  // A collar of petals behind the head.
   for (let i = 0; i < 9; i++) {
     const petal = k.still(0, 1.14, 0.02, 0, 0, (i / 9) * TURN);
     addPart(petal, i % 2 ? red : '#f0709a', 0.28, 0.4, 0.07, 0, 0.46, i % 2 ? 0 : -0.04).rotation.x = -0.35;
   }
-  for (const jaw of [1, -1]) {
-    const half = k.limb(0, 1.14, 0, { jaw, gape: 1 });
-    addPart(half, green, 0.86, 0.2, 0.8, 0, jaw * 0.12, 0.42);
-    addPart(half, STEM, 0.62, 0.16, 0.6, 0, jaw * 0.27, 0.38);
-    addPart(half, '#a81f45', 0.72, 0.05, 0.68, 0, jaw * 0.01, 0.42);
-    for (let i = 0; i < 6; i++) {
-      k.spike(IVORY, -0.36 + i * 0.144, 0, 0.78, 0.24, 0.09, jaw > 0 ? Math.PI : 0, 0, half);
-    }
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        k.spike(IVORY, side * 0.4, 0, 0.62 - i * 0.2, 0.18, 0.08, jaw > 0 ? Math.PI : 0, 0, half);
-      }
-      if (jaw > 0) {
-        addPart(half, STEM, 0.2, 0.18, 0.2, side * 0.26, 0.38, 0.46);
-        k.glow('#ffe28a', 0.14, 0.12, 0.05, side * 0.26, 0.4, 0.57, half);
-        addPart(half, DARK, 0.05, 0.12, 0.04, side * 0.26, 0.4, 0.6);
-      }
-    }
-    if (jaw < 0) {
-      addPart(half, '#e94f7f', 0.24, 0.05, 0.6, 0, 0.05, 0.5);
-    }
+  maw(k, k.still(0, 1.14, 0), {
+    skin: green,
+    rim: STEM,
+    inside: '#a81f45',
+    teeth: IVORY,
+    lamp: '#ffe28a',
+  });
+  whips(k, [STEM, '#5f9a3a'], red, '#8cc763');
+}
+
+/** Frozen stiff: a mouth of four petals that opens like a star, on a stem of ice between crystals. */
+function frostmaw(k, blue, ice) {
+  for (let i = 0; i < 10; i++) {
+    const around = (i / 10) * TURN;
+    const far = i % 2 ? 0.52 : 0.34;
+    const crystal = k.still(Math.sin(around) * far, 0, Math.cos(around) * far, 0, around, 0);
+    k.spike(i % 3 ? ice : '#8fd0ee', 0, 0, 0, i % 2 ? 0.44 : 0.62, 0.2, 0.5, 0, crystal);
   }
-  // Four vines, each in three joints that wave after each other.
+  k.part('#3f6f96', 0.36, 0.3, 0.36, 0, 0.16, 0);
+  k.part(blue, 0.26, 0.5, 0.26, 0, 0.5, -0.08).rotation.x = -0.2;
+  k.part('#3f6f96', 0.22, 0.4, 0.24, 0, 0.86, -0.1);
+  for (let i = 0; i < 3; i++) {
+    k.spike(ice, 0, 0.5 + i * 0.2, -0.2, 0.32, 0.1, -1.2);
+  }
+  k.part('#3f6f96', 0.4, 0.4, 0.22, 0, 1.1, 0);
+  k.glow('#7df3ff', 0.26, 0.26, 0.1, 0, 1.1, 0.14);
   for (let i = 0; i < 4; i++) {
-    const around = (i / 4) * TURN + 0.8;
-    const root = k.still(Math.sin(around) * 0.2, 0.2, Math.cos(around) * 0.2, 1.1, around, 0);
-    let joint = k.limb(0, 0, 0, { sway: i * 1.7, whip: 1 }, root);
-    for (let step = 0; step < 3; step++) {
-      const wide = 0.12 - step * 0.025;
-      addPart(joint, step % 2 ? '#5f9a3a' : STEM, wide, 0.44, wide, 0, 0.2, 0);
-      k.spike(red, 0, 0.24, 0.03, 0.16, 0.06, 1.3, 0, joint);
-      if (step < 2) {
-        joint = k.limb(0, 0.4, 0, { sway: i * 1.7 + step + 1, whip: 1 }, joint);
-      } else {
-        addPart(joint, '#8cc763', 0.2, 0.26, 0.06, 0, 0.5, 0);
-      }
+    const turned = k.still(0, 1.1, 0.04, 0, 0, (i / 4) * TURN + Math.PI / 4);
+    const petal = k.limb(0, 0.1, 0, { jaw: 1, gape: 1 }, turned);
+    addPart(petal, blue, 0.5, 0.14, 0.5, 0, 0.1, 0.3);
+    addPart(petal, blue, 0.32, 0.12, 0.36, 0, 0.1, 0.68);
+    addPart(petal, '#cfeefa', 0.36, 0.05, 0.7, 0, 0.02, 0.42);
+    k.spike(ice, 0, 0.08, 0.82, 0.34, 0.12, 1.57, 0, petal);
+    for (const side of [-1, 1]) {
+      k.spike(WHITE, side * 0.16, 0, 0.72, 0.22, 0.08, Math.PI, 0, petal);
+      k.spike(WHITE, side * 0.21, 0, 0.5, 0.22, 0.08, Math.PI, 0, petal);
     }
+    k.glow('#7df3ff', 0.1, 0.05, 0.1, 0, 0.18, 0.5, petal);
+  }
+  for (const side of [-1, 1]) {
+    k.spike(ice, side * 0.12, 0.72, -0.04, 0.6, 0.13, 0.3, -side * 1.2);
+  }
+}
+
+/** Three heads on three roots, between mushrooms. The middle one is the biggest. */
+function gloommaw(k, bark, moss) {
+  const ROOT = '#5a3f2c';
+  for (let i = 0; i < 8; i++) {
+    const root = k.still(0, 0, 0, 0, (i / 8) * TURN + 0.2, 0);
+    addPart(root, ROOT, 0.16, 0.16, 0.5, 0, 0.1, 0.34).rotation.x = 0.25;
+    addPart(root, '#4a3021', 0.1, 0.09, 0.4, 0, 0.04, 0.72);
+  }
+  k.part(ROOT, 0.6, 0.34, 0.5, 0, 0.2, 0);
+  k.part(moss, 0.64, 0.08, 0.54, 0, 0.38, 0);
+  mushrooms(k, '#c9622e', [
+    [-0.42, 0.3, 0.3, 0.26],
+    [0.46, 0.28, 0.24, 0.3],
+    [0.3, 0.46, -0.3, 0.34],
+  ]);
+  for (const [x, y, z, size, turn, sway] of [
+    [0, 1.12, 0.02, 0.74, 0, 0],
+    [-0.58, 0.74, 0.12, 0.52, -0.5, 1],
+    [0.58, 0.84, 0.08, 0.52, 0.5, 2],
+  ]) {
+    const neck = k.limb(x * 0.25, 0.34, -0.06, { sway });
+    const tall = Math.hypot(x * 0.75, y - 0.34);
+    const stem = k.still(0, 0, 0, 0, 0, -Math.atan2(x * 0.75, y - 0.34), neck);
+    addPart(stem, ROOT, 0.2, tall, 0.2, 0, tall / 2, 0);
+    addPart(stem, moss, 0.23, 0.08, 0.23, 0, tall * 0.4, 0);
+    addPart(stem, moss, 0.22, 0.07, 0.22, 0, tall * 0.75, 0);
+    const head = k.still(x * 0.75, y - 0.34, z, 0, turn, 0, neck);
+    head.scale.setScalar(size);
+    addPart(head, ROOT, 0.44, 0.4, 0.3, 0, 0, -0.06);
+    maw(k, head, { skin: bark, rim: moss, inside: '#6a3a1c', teeth: IVORY, lamp: '#ffb84a' });
   }
 }
 
 const BUILDERS = {
   ...{ rimeling, frosthorn, waddlefrost, floekin, snowback },
-  ...{ icefang, shardling, frostcoil, hailback, rimewalker, frosttyrant },
+  ...{ icefang, shardling, frostcoil, hailback, rimewalker },
   ...{ mosskin, rootling, capling, lanternsnail, stumpback },
-  ...{ gloomcrawler, sporecaster, mudmaw, hollowbark, rotwing, gloomtyrant },
+  ...{ gloomcrawler, sporecaster, mudmaw, hollowbark, rotwing },
   ...{ petalkin, fernback, dewbug, hopleaf, stemstrider },
-  ...{ bramblehound, thornspitter, vinecoil, stingbloom, burrball, thorntyrant },
+  ...{ bramblehound, thornspitter, vinecoil, stingbloom, burrball },
+  ...{
+    frosttyrant,
+    frostknight,
+    frostmaw,
+    gloomape,
+    gloomtyrant,
+    gloommaw,
+    thornape,
+    thornknight,
+    thorntyrant,
+  },
 };
 
 /** key -> (group, limbs, body colour, second colour) => void */
