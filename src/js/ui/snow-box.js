@@ -91,7 +91,7 @@ export function openSnowBox(matter = 'snow', typed = '') {
       textContent:
         (canAskForSnow()
           ? 'Type anything you can think of. You see it first, and if you like it, punch to build it.'
-          : `Type one of these, any creature in the game, or a word to write in ${letters} letters. You see it first, and if you like it, punch to build it.`) +
+          : `Type one of these, any creature in the game, or something else for a best try. To write something in ${letters} letters, put \u201cwords\u201d at the end, like: hello words. You see it first, and if you like it, punch to build it.`) +
         more,
     }),
     el(

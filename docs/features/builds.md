@@ -17,6 +17,10 @@ This works for everything you build: "build a ...", and what Snowcrown, Thornblo
 
 **Other builds.** Houses, igloos, pyramids and towers get floors and rooms too, as soon as you ask for some. Everything else, such as a ship, can have other colors and chests: "red, with 3 chests".
 
+**Words.** Put "words" at the end to write something in blocks: "build hello words". Without it nothing is ever spelled out.
+
+**Things the game doesn't know** get a best try, in `commands/best-try.js`: a simple drawing (car, plane, rocket, table, bed, sword, lamp, star, arch, animal), the nearest thing it knows (a shop is a house, "castel" is a castle), or for a word like "zorp" a made-up creature that is the same every time. On the Claude game page Claude is asked first.
+
 **Chests** in builds always start empty, whatever you ask for. You can put your things in, and everybody sees them. "private chests" asks for [private ones](chests.md), which belong to whoever builds. When you take a build away, what was shared in its chests is in the next chest you open.
 
 **How it works.** `commands/castle-words.js` turns the words into a wish, `commands/castle-materials.js` finds the blocks, and `commands/castle-plan.js` draws castles and everything else with rooms. `commands/describe.js` decides which of the two ways to build is used and changes the colors of ready-made designs. `ui/describe-box.js` is the box, and `describePlaced()` in `player/snow-building.js` builds the answer. The chests are a block of their own, "Storage chest", because an ordinary chest fills itself with treasure.
@@ -24,7 +28,7 @@ This works for everything you build: "build a ...", and what Snowcrown, Thornblo
 **Limits.**
 
 - English only, and nothing is asked of Claude. What the game doesn't understand it says, and leaves out.
-- A build has at most 30,000 blocks. With all its rooms, a giant castle is nearly that much, so colossal and biggest ones are hardly bigger.
+- A build has at most 60,000 blocks. With all its rooms, a colossal castle is about that much (97 blocks wide), so the biggest one is the same.
 - A [selected space](commands.md) smaller than 19 x 15 is too small for rooms you can walk through. The castle is squeezed into it then, and the game says so.
 - With a power everything is made of what the power is made of, so colors don't count.
 - Alchemy pays for each block, so its castle is the small one without rooms unless you ask for floors or rooms.

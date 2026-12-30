@@ -2,7 +2,7 @@
  * Shadow, Energy and Gloomroot against players: a host and a friend.
  *
  * What: attacks of these powers do ten times as much to a player as to a creature, C traps whoever is in sight, also
- *   high up and in creative mode, and shadow hands go after players, take orders and do 40 times as much to them.
+ *   high up and in creative mode, and shadow hands go after players, take orders and do 40 times as much to them as golems.
  * How: two pages in real time through tests/fake-room.mjs, like tests/servants-friends.mjs. Players get a lot of
  *   health, so that the damage can be read. Run with `node tests/strong-attacks-friends.mjs`.
  * Careful: checks build on each other.
@@ -194,6 +194,8 @@ await friend.page.evaluate('clearInterval(window.__aim)');
 await tell(friend, 'clear my moss');
 
 // ---- shadow hands ----
+/** One hit of a hand is 16,000. */
+const PLENTY = 1e6;
 const HANDS = "E.mobs.filter((m) => m.k === 'shadowhand')";
 await there(
   host,
@@ -206,24 +208,46 @@ await stand(friend, 200.5, 61, 200.5, { pitch: -0.12 });
 // The move comes up at what is in the crosshair, so the friend has to see the bear first.
 await until(friend, "E.mobs.some((m) => m.k === 'bear' && Math.hypot(m.p.x - 200.5, m.p.z - 212) < 2)");
 await use(friend, 'shadow', 'KeyZ');
-check('Z raises a crowd of hands', await until(host, `${HANDS}.length === 8`), await said(friend));
-check('the friend sees them', await until(friend, `${HANDS}.length === 8`));
+check('Z raises three hands', await until(host, `${HANDS}.length === 3`), await said(friend));
+check('the friend sees them', await until(friend, `${HANDS}.length === 3`));
 const BEAR = "E.mobs.find((m) => m.k === 'bear')";
 await until(host, `${BEAR}.hp < ${LOTS} - 40`);
 const bearLost = await value(host, `${LOTS} - ${BEAR}.hp`);
 check('they fight the creature they came up around', bearLost > 40, bearLost);
+await there(
+  host,
+  `E.mobs.filter((m) => m.k === 'bear').forEach((m) => (m.gone = true)); E.mobs = ${HANDS};
+  const cow = window.__nlc.spawn('cow', 200.5, 61, 232); cow.hp = ${LOTS}; cow.order = { do: 'stay' };
+  window.__golem = window.__nlc.spawn('cairnroot', 202, 61, 214, { owner: other.uid });`,
+);
+check(
+  'then they go for the nearest creature by themselves',
+  await until(host, `E.mobs.find((m) => m.k === 'cow').hp < ${LOTS}`),
+  await value(host, `${HANDS}.map((m) => [m.p, m.jobs.length])`),
+);
+check(
+  'but not for the golems of their owner',
+  await value(host, `${HANDS}.every((m) => m.jobs[0]?.enemy !== window.__golem)`),
+);
+await there(host, 'E.mobs = E.mobs.filter((m) => m !== window.__golem)');
 await tell(friend, 'hands, come back');
 check(
   'they come when they are called',
   await until(friend, `${HANDS}.every((m) => m.p.distanceTo(P.p) < 7)`),
 );
+await pause(1500);
+check(
+  'and then stay, whatever creature is around',
+  await value(friend, `${HANDS}.length === 3 && ${HANDS}.every((m) => m.p.distanceTo(P.p) < 9)`),
+);
 await tell(friend, 'hands, dance');
 check('and do what they are told', await until(host, `${HANDS}.some((m) => m.jobs[0]?.do === 'dance')`), [
   await said(friend),
 ]);
-await there(host, "G.mode = 'survival'; P.hp = 9000; P.fx = {};");
-check('but go after a player first', await until(host, `P.hp < ${LOTS}`), await value(host, 'P.p'));
-check('and do 40 times as much to them', near(await lost(host), 320), await lost(host));
+await there(host, `G.mode = 'survival'; P.hp = ${PLENTY}; P.fx = {};`);
+check('but go after a player first', await until(host, `P.hp < ${PLENTY}`), await value(host, 'P.p'));
+const taken = await value(host, `${PLENTY} - P.hp`);
+check('and do 40 times as much to them as a golem', near(taken, 16000), taken);
 check('never after their owner', (await lost(friend)) === 0);
 await there(host, `const hand = ${HANDS}[0]; window.__hand = hand.id; P.p.copy(hand.p); hand.p.x += 1;`);
 await host.page.evaluate(async () => {
@@ -239,6 +263,34 @@ await host.page.evaluate(async () => {
 check('anybody can beat a hand', await value(host, `!E.mobs.some((m) => m.id === window.__hand)`));
 await tell(friend, 'send my hands away');
 check('they can be sent away', await until(host, `!${HANDS}.length`), await said(friend));
+
+// The other way round: the damage goes over the connection.
+await tell(host, 'give me shadow powers level 10');
+await until(host, "P.powers.some((p) => p.key === 'shadow')");
+await stand(host, 200.5, 61, 200.5, { pitch: -0.12 });
+await stand(friend, 200.5, 61, 214.5);
+await there(friend, `P.hp = ${PLENTY};`);
+await use(host, 'shadow', 'KeyZ');
+await until(host, `${HANDS}.length === 3`);
+check('a friend feels all of it too', await until(friend, `P.hp < ${PLENTY} - 100`), await said(host));
+const felt = await value(friend, `${PLENTY} - P.hp`);
+check('which is as much', near(felt, 16000), felt);
+const firstHands = await value(host, `${HANDS}.map((m) => m.id)`);
+await stand(host, 200.5, 61, 200.5, { pitch: -0.12 });
+await pause(5500);
+await use(host, 'shadow', 'KeyZ');
+check(
+  'new hands take the place of the old ones',
+  await until(
+    host,
+    `${HANDS}.length === 3 && ${HANDS}.every((m) => !${JSON.stringify(firstHands)}.includes(m.id))`,
+  ),
+  [firstHands, await value(host, `${HANDS}.map((m) => m.id)`)],
+);
+check(
+  'and sink back after ten minutes',
+  await value(host, `${HANDS}.every((m) => m.life > 580 && m.life <= 600)`),
+);
 
 for (const [name, game] of Object.entries({ host, friend })) {
   check(`no errors in the page of the ${name}`, !game.errors.length, game.errors);

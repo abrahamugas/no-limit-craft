@@ -8,7 +8,8 @@
  *     3. split the text into parts ("spawn a cow then make it dance"),
  *     4. for each part try, in order: rank commands about other players, commands about yourself,
  *        world commands (run here when we are the host, sent to the host when we are a client),
- *        then Claude, and finally sky writing in the dream world or an "I didn't understand".
+ *        then Claude, then a best try at something to build (commands/best-try.js), or an "I didn't understand".
+ *   "build hello words" is looked for before those, because the words can be anything (commands/sky-writing.js).
  *   "send hello" is chat (net/chat.js) and comes before everything else: everybody may write.
  *   "clear my moss", "melt my snow", "clear my plants", "clear my alchemy", "free sam" and Mimic's "turn me into a fox" come before the permission check too
  *   (player/gloomroot.js, player/snow-building.js, player/form.js).
@@ -26,16 +27,18 @@
 import { G, P, W, NET } from '../core/state.js';
 import { netSend, otherPlayers, actor } from '../net/link.js';
 import { chatWords, sendChat } from '../net/chat.js';
-import { canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
+import { canBuild, canUseCommands, setOwnRole, setRank, setCommandsAllowed } from '../ranks.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
+import { wantsSpawn } from './creature-commands.js';
 import { stripSize } from './build-size.js';
-import { normalize, splitCommands } from './parse.js';
+import { buildBestTry, canPlan } from './builder.js';
+import { findCreatureKey, normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
 import { runSpaceOrder } from './space-orders.js';
 import { isLocalCommand, runWorldCommand } from './world-commands.js';
-import { writeWordInSky } from './sky-writing.js';
+import { wordsToWrite, writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
 import { hasPower } from '../player/abilities.js';
@@ -49,7 +52,9 @@ import {
   isClearPlants,
   isMeltSnow,
   meltSnow,
+  planBestTry,
   planTyped,
+  planWriting,
 } from '../player/snow-building.js';
 import { isFreeCommand, runFreeCommand } from '../player/golden.js';
 import {
@@ -68,7 +73,14 @@ const RANK_NAMES = '(visitor|member|operator|headmaster)';
 const OWN_RANK = new RegExp('\\b(?:make|set|turn) me (?:to |into |an? |the )*' + RANK_NAMES + '\\b');
 const OWN_RANK_SHORT = new RegExp('^' + RANK_NAMES + '$');
 const OTHER_RANK = new RegExp('^(?:make|set|turn) (.+?) (?:to |into |an? |the )*' + RANK_NAMES + '$');
-const FILLER_WORDS = /\b(i|imagine|dream|make|build|create|a|an|the|want|of|some|please|give|me)\b/g;
+
+const ASKS_TO_BUILD =
+  /^(?:please )?(?:build|create|imagine|dream|make (?:me )?(?:an?|some)|i want an?)\b(?!.*\b(?:called|named|blocks?|weapons?|powers?)\b)/;
+/** A friend's game sends its orders to the host, who could only answer "I didn't understand" to these. "build a robot" is a statue. */
+const ONLY_A_BUILD =
+  /^(?:please )?build\b(?!.*\b(?:trap|cage|lock|day|night|called|named|blocks?|weapons?|mobs?|all)\b)/;
+const ASKS_TO_WRITE =
+  /^(?:please )?(?:build|make|create|write|spell|put|place|add|imagine|dream|give me|i want)\b(?!.*\b(?:called|named)\b)/;
 
 /** "make sam operator", "let sam use commands", "stop sam using commands". Returns a message or null. */
 function runRankCommand(text) {
@@ -91,13 +103,16 @@ function runRankCommand(text) {
   return null;
 }
 
-function notUnderstood(text) {
-  if (W.terrain !== 'dream') {
+/** Nobody understood it. Something to build gets a best try. Returns a message, or '' when that has said it all. */
+function notUnderstood(text, isAlone, noAI) {
+  if (noAI || !ASKS_TO_BUILD.test(text) || !canBuild()) {
     return 'I didn\u2019t understand that. Type help for ideas.';
   }
-  const word = stripSize(text).replace(FILLER_WORDS, '').trim() || text;
-  writeWordInSky(word, actor());
-  return `I don\u2019t know how to build \u201c${word}\u201d, so I wrote it in the sky.`;
+  if (isAlone || selection()) {
+    planBestTry(text);
+    return '';
+  }
+  return buildBestTry(text, actor());
 }
 
 export async function runCommand(raw, noAI) {
@@ -246,6 +261,17 @@ export async function runCommand(raw, noAI) {
   for (const part of parts) {
     const text = normalize(part);
     let message = null;
+    const written = !noAI && ASKS_TO_WRITE.test(text) ? wordsToWrite(text) : null;
+    if (written) {
+      if (!canBuild()) {
+        say('You can\u2019t build here.');
+      } else if (isAlone || selection()) {
+        planWriting(written);
+      } else {
+        writeWordInSky(stripSize(written) || written, actor());
+      }
+      continue;
+    }
     if (mayOnlyHere && !isLocalCommand(text)) {
       say(
         'That would change more than your own dimension, so you need the headmaster\u2019s permission for it.',
@@ -275,6 +301,11 @@ export async function runCommand(raw, noAI) {
     if (!message && !noAI && (isAlone || selection()) && planTyped(text)) {
       continue;
     }
+    const isStrange = !message && !noAI && isAlone && ONLY_A_BUILD.test(text) && !canPlan(text) && canBuild();
+    if (isStrange && (findCreatureKey(text) ? !wantsSpawn(text) : NET.client)) {
+      planBestTry(text);
+      continue;
+    }
     if (!message) {
       if (NET.client) {
         netSend({ k: 'cmd', t: part.slice(0, 200) });
@@ -287,7 +318,7 @@ export async function runCommand(raw, noAI) {
       if (!noAI && (await askAI(part))) {
         continue;
       }
-      message = notUnderstood(text);
+      message = notUnderstood(text, isAlone, noAI);
     }
     if (message) {
       say(message);
