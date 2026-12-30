@@ -356,4 +356,87 @@ check(
 await say('melt my snow');
 check('and melts', (await state('hash()')) === empty);
 
+// ---- a box is a box, and words only when asked ----
+const written = await page.evaluate(async () => {
+  const { wordsToWrite } = await import('/js/commands/sky-writing.js');
+  return [
+    'build a box words',
+    'build hello world words',
+    'write good night in letters',
+    'build the word box',
+    'build a box',
+    'build a sword',
+    'build words',
+    'build the words',
+  ].map(wordsToWrite);
+});
+check('only "words" writes words', written.join() === 'box,hello world,good night,box,,,,', written);
+for (const terrain of ['home', 'dream']) {
+  await arena();
+  await run(
+    `window.__terrain ??= W.terrain; W.terrain = '${terrain}' === 'dream' ? 'dream' : window.__terrain`,
+  );
+  const flat = await state('hash()');
+  await say('build a box');
+  check(
+    `"build a box" is a box (${terrain})`,
+    /^A box is ready, 7 blocks wide and 5 high/.test(await said()),
+    await said(),
+  );
+  await punch('2 chests');
+  check(
+    'open at the top, with chests in it',
+    (await count('Planks')) === 49 + 24 * 4 && (await count('Storage chest')) === 2,
+    await standing(),
+  );
+  await say('undo');
+  await say('build a zorp');
+  check(
+    'something unknown gets a best try',
+    (await state('hash()')) === flat && /A .zorp. is ready.*best try.*zorp words/.test(await said(2)),
+    await said(2),
+  );
+  await punch('');
+  check('and it is built', Object.keys(await standing()).length > 2, await standing());
+  await say('undo');
+  await say('build box words');
+  check(
+    '"build box words" writes it',
+    /\u201cbox\u201d in letters is ready/i.test(await said()),
+    await said(),
+  );
+  await punch('blue');
+  check('in the color you say', (await state('hash()')) !== flat && !(await count('Red')), await standing());
+  await say('undo');
+  await say('build a box then build hi words');
+  check(
+    'both in a chain too',
+    (await state('hash()')) !== flat && !/know how/.test(await said(3)),
+    await said(3),
+  );
+}
+await run('W.terrain = window.__terrain');
+for (const [text, answer] of [
+  ['build a red car', /^A car is ready/],
+  ['make me a rocket', /^A rocket is ready/],
+  ['build a shop', /A house is ready.*no shop yet, so this is a house/],
+  ['build a castel', /A castle is ready/],
+  ['build a big robot', /A Clankbot statue is ready|A .*Clankbot statue is ready/],
+]) {
+  await arena();
+  const flat = await state('hash()');
+  await say(text);
+  check(`"${text}"`, answer.test(await said(/shop/.test(text) ? 2 : 1)), await said(2));
+  await punch('');
+  check('is built', (await state('hash()')) !== flat, await said(2));
+}
+await arena();
+const before = await state('hash()');
+await say('build a car then build a zorp');
+check(
+  'in a chain they appear at once',
+  (await state('hash()')) !== before && /zorp. appeared/.test(await said()),
+  await said(2),
+);
+
 await finish();

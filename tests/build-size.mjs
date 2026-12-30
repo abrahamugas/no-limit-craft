@@ -85,12 +85,12 @@ await choose('Snowcrown');
 
 /** A floor at y 10 with nothing above it, 200 blocks wide. */
 const low = () =>
-  run(`E.mobs.length = 0; for (let x = 60; x < 341; x++) for (let z = 150; z < 341; z++) for (let y = 10; y < 80; y++)
+  run(`E.mobs.length = 0; for (let x = 60; x < 341; x++) for (let z = 80; z < 341; z++) for (let y = 10; y < 80; y++)
       W.vox[at(x, y, z)] = y === 10 ? 3 : 0;
     P.p.set(200.5, 11, 200.5); P.v.set(0, 0, 0); P.yaw = 0; P.pitch = -0.3; P.fx = {}; P.hp = 20; P.bar[0] = null; P.sel = 0;`);
 /** How far the blocks above the floor reach. */
 const extent = () =>
-  run(`let x0 = 999, x1 = -1, z0 = 999, top = 0, n = 0; for (let x = 60; x < 341; x++) for (let z = 150; z < 341; z++)
+  run(`let x0 = 999, x1 = -1, z0 = 999, top = 0, n = 0; for (let x = 60; x < 341; x++) for (let z = 80; z < 341; z++)
     for (let y = 11; y < 80; y++) if (W.vox[at(x, y, z)]) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); top = Math.max(top, y - 10); }
     return { wide: x1 - x0 + 1, top, z0, n };`);
 
@@ -109,9 +109,10 @@ for (const what of ['house', 'castle', 'pyramid', 'wall']) {
     `a giant ${what} is about twice as big, a colossal one even bigger`,
     giant.wide > normal.wide * 1.7 &&
       giant.top > normal.top * 1.6 &&
-      // A giant castle with all its rooms already has nearly as many blocks as a build may have.
-      colossal.wide > giant.wide * (what === 'castle' ? 1 : 1.3) &&
-      colossal.top > giant.top * (what === 'castle' ? 1 : 1.3),
+      // A castle with all its rooms soon has as many blocks as a build may have.
+      colossal.wide > giant.wide * (what === 'castle' ? 1.2 : 1.3) &&
+      // Nothing above y 79 is counted here.
+      (what === 'castle' || colossal.top > giant.top * 1.3),
     [normal, giant, colossal],
   );
 }
@@ -193,7 +194,8 @@ for (const size of ['', 'giant ', 'biggest ']) {
 check(
   'giant is bigger than normal and biggest is bigger than giant',
   heights['giant '].top > heights[''].top * 1.7 &&
-    heights['biggest '].top > heights['giant '].top &&
+    heights['biggest '].top >= heights['giant '].top &&
+    heights['biggest '].n > heights['giant '].n &&
     heights['biggest '].wide > heights['giant '].wide,
   heights,
 );

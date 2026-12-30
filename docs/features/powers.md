@@ -48,11 +48,12 @@ It counts where the player stands who uses the ability. Somebody outside can sti
 
 **Ten times as strong against players.** Every attack of Shadow, Energy and Gloomroot does ten times as much to a player as to a creature: Total eclipse, Chain lightning, Force field, Overload beam, Bloomburst, the burst of golems, the golems of a Gloom Domain, and its moss when told to crush or drain. Most of them knock out a player with one hit, armour or not. A word that means the same as one of these powers, such as "dark", counts too. Players in creative mode, ghosts and gold statues feel nothing, and nobody else is hit while you battle a teacher. Golems never burst creatures, so their 30 each is ten times what it was. What drains slowly inside a Gloom Domain, and the extra damage of your punches after a burst, are as before. The rules are in `player/smite.js`.
 
-**Shadow hands.** Z calls eight dark hands out of the ground where you look, up to 24 in all. They sink back after a minute.
+**Shadow hands.** Z calls three dark hands out of the ground where you look. They sink back after ten minutes, or when you call new ones.
 
 - **Players first.** They go for the nearest other player within 64 blocks who can be hurt, whatever you told them, and reach six blocks up. You are safe from your own.
-- **Orders.** Without a player around they do what golems do: "hands, attack the zombies", "hands, get me 10 wood", "hands, come back", "send my hands away". Or punch one. "hands, attack sam" says who comes first. They can't grow moss.
-- **Damage.** 8 to a creature and 40 times that, 320, to a player. The ten times above isn't added.
+- **Then creatures.** Without a player around they go for the nearest creature that belongs to nobody, also within 64 blocks. Golems and servants are left alone. After "hands, come back" they stay with you instead.
+- **Orders.** They do what golems do: "hands, attack the zombies", "hands, get me 10 wood", "hands, come back", "send my hands away". Or punch one. "hands, attack sam" says who comes first. They can't grow moss.
+- **Damage.** 8 to a creature. To a player 40 times what a golem does: 400 times 40, so 16,000. The ten times above isn't added.
 - Anybody can beat a hand, with 20 health. They are not saved and don't travel.
 - Coming up, they grab the creatures that stand there, and fight those first.
 

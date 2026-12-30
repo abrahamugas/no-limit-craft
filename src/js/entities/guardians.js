@@ -18,7 +18,7 @@
  *   Shadow hands (shadow-hands.js) do these jobs too, but only while there is no player to go after.
  *   When everybody travels to another dimension, takeAlong() and arriveWith() bring them too.
  *   st.work and st.rise are short timers that only drive the animation (flag bits 64 and 128).
- * Exports: standingSpot, riseAt, sendOff, walkTo, work, creaturesToGrab, nameFor, hasEnemy, MOST_GUARDIANS, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
+ * Exports: standingSpot, riseAt, sendOff, walkTo, work, creaturesToGrab, nameFor, hasEnemy, MOST_GUARDIANS, HUNT_DAMAGE, isGuardian, guardiansOf, raiseGuardians, raiseFromMoss, callGuardians,
  *   raiseHunter, raiseGiant, isGiant, dismissGuardians, takeAlong, arriveWith, stepGuardian, tellPlayer.
  * Careful: host only. X makes at most MOST_GUARDIANS per owner, but the moss has no limit. Anything done
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
@@ -54,7 +54,7 @@ const TRAP_REACH = 40;
 /** A short wind-up, so that you see who does it. */
 const WIND_UP = 0.25;
 /** What the golems of a Gloom Domain do to a player with one hit: ten times STRIKE (player/smite.js), and seconds between two hits. */
-const HUNT_DAMAGE = 400;
+export const HUNT_DAMAGE = 400;
 const HUNT_PAUSE = 1.6;
 const GROUP_WIND_UP = 0.8;
 /** Guardians near their owner stand on rings, this far from the owner and from each other. */

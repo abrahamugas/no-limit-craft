@@ -143,6 +143,8 @@ import { GOLD_FLAG } from '../entities/gold.js';
 import { noteBroken } from '../world/broken.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
 
+/** The hardest hit there is, that of a shadow hand (entities/shadow-hands.js). */
+const MOST_STRUCK = 16000;
 const ABILITY_ACTIONS = ['give', 'take', 'change', 'level', 'every'];
 const isNumber = (value) => Number.isFinite(value);
 const isNumberList = (value) => Array.isArray(value) && value.every(isNumber);
@@ -346,7 +348,7 @@ function handleHostMessage(message) {
     beThorny(message.x);
   }
   if (message.k === 'struck' && message.to === NET.me && isNumber(message.d)) {
-    beStruck(clamp(message.d, 0, 1000), String(message.c).slice(0, 24));
+    beStruck(clamp(message.d, 0, MOST_STRUCK), String(message.c).slice(0, 24));
   }
   if (message.k === 'tell' && message.to === NET.me) {
     say(String(message.t).slice(0, 200));

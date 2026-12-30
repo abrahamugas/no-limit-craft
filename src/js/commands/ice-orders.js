@@ -49,6 +49,8 @@ import { freezeMany, freezePlayer, frostRealm, ownRealm } from '../player/snowcr
 import { say } from '../ui/log.js';
 import { askForSnow } from './snow-ai.js';
 import { sizeFrom, stripSize } from './build-size.js';
+import { wildNote } from './best-try.js';
+import { wordsToWrite } from './sky-writing.js';
 import { findDesign, letterDesign, resizeDesign } from './snow-designs.js';
 import { normalize, findCreatureKey, selectCreatures } from './parse.js';
 import { wantsSpawn } from './creature-commands.js';
@@ -198,13 +200,19 @@ async function buildInIce(text, kind, size) {
     .trim();
   const wanted = sizeFrom(typed) || size;
   const words = stripSize(typed) || typed;
-  const own = findDesign(typed);
-  let make = own?.exact ? (scale) => findDesign(typed, scale) : null;
+  const written = wordsToWrite(words);
+  const own = written ? null : findDesign(typed);
+  let make = written
+    ? (scale) => resizeDesign(letterDesign(written), scale)
+    : own?.exact
+      ? (scale) => findDesign(typed, scale)
+      : null;
+  let isGuess = false;
   if (!make) {
     say(`The ${word} is thinking about \u201c${words}\u201d\u2026`);
     const dreamed = await askForSnow(words);
-    make = (scale) =>
-      dreamed || !own ? resizeDesign(dreamed || letterDesign(words), scale) : findDesign(typed, scale);
+    isGuess = !dreamed && own?.isWild;
+    make = (scale) => (dreamed ? resizeDesign(dreamed, scale) : findDesign(typed, scale));
   }
   const realm = ownRealm(kind);
   if (!realm) {
@@ -222,6 +230,8 @@ async function buildInIce(text, kind, size) {
   };
   if (!holdDesign(inIce, { matter: kind === 'gloom' ? 'moss' : 'snow', wanted, realm })) {
     say(`Say what the ${word} should make, like: make a wall`);
+  } else if (isGuess) {
+    say(wildNote(words));
   }
 }
 
@@ -413,7 +423,8 @@ export async function runIceOrder(raw, size = 1, isAnswer = false) {
     say(answer);
     return;
   }
-  if (findDesign(text)) {
+  const design = findDesign(text);
+  if (design && !design.isGuess) {
     await buildInIce(text, kind, size);
     return;
   }

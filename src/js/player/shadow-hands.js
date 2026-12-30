@@ -1,7 +1,7 @@
 /*
  * The shadow hands of the shadow power, and what you can tell them.
  *
- * What: Z calls a crowd of dark hands out of the ground where you look. "hands, attack the zombies", "hands, come
+ * What: Z calls three dark hands out of the ground where you look. "hands, attack the zombies", "hands, come
  *   back" and "send my hands away" give them orders, and so does punching one (ui/task-box.js).
  * How: the host or single player does it at once; a friend's game asks with a message (net/shadow-messages.js). The
  *   ...ForPlayer() functions do the work for anybody. Orders are read with the patterns for golems
