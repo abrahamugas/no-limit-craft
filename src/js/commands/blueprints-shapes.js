@@ -20,6 +20,7 @@ import {
   GOLD,
   LAMP,
   LOG,
+  PLANK,
   LEAF,
   CANDY,
   NIGHT,
@@ -194,12 +195,37 @@ function cubeOrPlatform(c) {
   for (let x = -radius; x <= radius; x++) {
     for (let z = -radius; z <= radius; z++) {
       for (let y = 0; y < height; y++) {
-        c.set(x, y, z, c.block);
+        c.set(x, y, z, c.block || STONE);
       }
     }
   }
-  return 'A shape';
+  return height > 1 ? 'A cube' : 'A platform';
 }
+
+/** Hollow and open at the top, so that you see it is a box. */
+function box(c) {
+  c.anchorAhead(4);
+  const radius = Math.max(1, Math.round(3 * c.scale));
+  const height = Math.max(2, Math.round(5 * c.scale));
+  const away = c.axis[0] || c.axis[1];
+  for (let across = -radius; across <= radius; across++) {
+    for (let depth = 0; depth <= 2 * radius; depth++) {
+      for (let y = 0; y < height; y++) {
+        const isSide = Math.abs(across) === radius || depth === 0 || depth === 2 * radius;
+        c.facing(across, y, depth * away, isSide || y === 0 ? c.block || PLANK : 0);
+      }
+    }
+  }
+  return 'A box';
+}
+
+/** "build a big gold box with chests": the thing itself, and not something in, on or called one. */
+const itself = (name) =>
+  new RegExp(
+    `^(?:(?!(?:in|into|on|onto|to|like|from|under|behind|called|named)\\b)[a-z0-9'-]+ ){0,7}(?:${name})(?: (?:here|there|with|that|made|of|for|in|out|please)\\b.*)?$`,
+  );
+const BOX = itself('box');
+const CUBE = itself('cube');
 
 /** [matches(text, context), blueprint]. builder.js decides the order they are tried in. */
 export const SHAPES = {
@@ -213,6 +239,10 @@ export const SHAPES = {
   cake: [word(/\bcake\b/), cake],
   heart: [word(/\bheart\b/), heart],
   sphere: [word(/\b(ball|sphere|moon|planet|globe)\b/), sphere],
-  // A plain cube or platform is only built when the sentence names a block to make it from.
-  cube: [(text, context) => /\b(cube|box|platform|floor)\b/.test(text) && !!context.block, cubeOrPlatform],
+  box: [(text) => BOX.test(text), box],
+  // A platform or floor is only built when the sentence names a block to make it from.
+  cube: [
+    (text, context) => CUBE.test(text) || (/\b(cube|box|platform|floor)\b/.test(text) && !!context.block),
+    cubeOrPlatform,
+  ],
 };

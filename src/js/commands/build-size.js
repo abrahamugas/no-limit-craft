@@ -26,7 +26,7 @@ export const SIZES = [
 const NORMAL = 1;
 const TOP = SIZES.length - 1;
 
-export const MOST_BLOCKS = 30000;
+export const MOST_BLOCKS = 60000;
 
 const AS_BIG_AS =
   'as (?:big|large|huge|tall) as (?:possible|it gets|it can(?: be)?|you can|an? (?:mountain|planet|city|world))';

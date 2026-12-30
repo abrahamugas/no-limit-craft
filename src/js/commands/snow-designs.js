@@ -2,14 +2,14 @@
  * What the Snowcrown power can build without asking Claude.
  *
  * What: turns typed words into a design made of snow: the power's own designs (castle, igloo, throne, ...),
- *   the shapes of the "build" command, a statue of any creature in the game, or the words in snow letters.
+ *   the shapes of the "build" command, a statue of any creature in the game, or a best try. letterDesign() writes words in snow letters.
  * How: a design is { name, cells: [[x, y, z, block]] } around the spot it stands on, y 0 is the first
  *   layer above the ground. It is drawn for somebody looking towards +z, so its front faces -z, and
  *   player/snow-building.js turns it. Block 0 clears a cell (rooms).
  *     own designs   functions in DESIGNS that call set(x, y, z, block) or box(...)
  *     blueprints    planBuild() from builder.js, with every block swapped for a kind of snow
  *     statues       the creature's own box model, sampled on a grid
- * Exports: makePen, findDesign, letterDesign, finishDesign, resizeDesign, MAX_CELLS.
+ * Exports: makePen, findDesign, letterDesign, finishDesign, resizeDesign, plainStatue, MAX_CELLS.
  * Careful: designs are original to this game. Don't add places or characters from films, shows or other
  *   games.
  */
@@ -25,12 +25,21 @@ import {
   BRICK,
   RED,
   PINK,
+  WHITE,
   GOLD,
+  BLACK,
+  BROWN,
+  ORANGE,
+  YELLOW,
+  GREEN,
+  BLUE,
+  PURPLE,
 } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { buildCreatureModel } from '../entities/creature-models.js';
 import { removeModel } from '../entities/models.js';
 import { cellKey, resizeCells, stripSize } from './build-size.js';
+import { bestTry, closest, hasDrawing } from './best-try.js';
 import { planBuild } from './builder.js';
 import { letterPixels } from './sky-writing.js';
 import { findCreatureKey } from './parse.js';
@@ -38,6 +47,7 @@ import { findCreatureKey } from './parse.js';
 /** The most blocks one design of normal size may have. */
 export const MAX_CELLS = 9000;
 const STATUE_HEIGHT = 13;
+const PLAIN_COLORS = [WHITE, STONE, BLACK, BROWN, RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK];
 
 /** A pen that collects cells. Later blocks replace earlier ones. */
 export function makePen() {
@@ -299,8 +309,23 @@ export function snowFor(id) {
   return [STONE, BRICK].includes(id) ? SNOWBRICK : SNOW;
 }
 
+/** Dark details such as eyes stand out in berry snow, everything else is two shades of white. */
+function snowOf({ r, g, b }, isSmall) {
+  const light = r * 0.3 + g * 0.6 + b * 0.1;
+  return light < 0.04 && isSmall ? BERRYSNOW : light < 0.18 ? PACKEDSNOW : SNOW;
+}
+
+/** The ordinary block with the nearest color. */
+function plainOf(color) {
+  const off = (block) => {
+    const { r, g, b } = new THREE.Color(BLOCKS[block].c);
+    return Math.hypot(r - color.r, g - color.g, b - color.b);
+  };
+  return PLAIN_COLORS.reduce((best, block) => (off(block) < off(best) ? block : best));
+}
+
 /** Sample the creature's box model on a grid and turn it around, because models face +z. */
-function statue(key, scale) {
+function statue(key, scale, blockFor = snowOf) {
   const model = buildCreatureModel(key);
   const pen = makePen();
   model.updateMatrixWorld(true);
@@ -317,11 +342,8 @@ function statue(key, scale) {
     const box = new THREE.Box3().setFromObject(part);
     inverse.copy(part.matrixWorld).invert();
     part.getWorldScale(size);
-    const { r, g, b } = part.material.color || { r: 1, g: 1, b: 1 };
-    const light = r * 0.3 + g * 0.6 + b * 0.1;
-    // Dark details such as eyes stand out in berry snow, everything else is two shades of white.
     const small = Math.max(size.x, size.y, size.z) < 0.4;
-    const block = light < 0.04 && small ? BERRYSNOW : light < 0.18 ? PACKEDSNOW : SNOW;
+    const block = blockFor(part.material.color || { r: 1, g: 1, b: 1 }, small);
     color[block] = 1;
     const from = box.min.clone().divideScalar(cell).floor();
     const to = box.max.clone().divideScalar(cell).ceil();
@@ -343,6 +365,12 @@ function statue(key, scale) {
   const { n } = CREATURES[key];
   return { name: `A snow ${n.replace(/^The /, '')}`, cells: [...pen.cells.values()] };
 }
+
+/** A statue of the creature in its own colors, for "build a robot" without a power. */
+export const plainStatue = (key, scale) => ({
+  ...finishDesign(statue(key, scale, plainOf), scale),
+  name: `A ${CREATURES[key].n.replace(/^The /, '')} statue`,
+});
 
 /** Only the blocks with a free side. Nobody sees the others, and there are very many of them in something big. */
 function hollow(cells) {
@@ -379,10 +407,29 @@ export const resizeDesign = (design, scale) =>
 const FILLERS =
   /\b(a|an|the|my|me|some|please|make|build|create|want|i|of|out|in|from|made|with|and|snow|snowy|ice|icy|statue|princess)\b/g;
 
+/** Nobody designed it: the nearest thing, a simple drawing or a made-up creature, see commands/best-try.js. */
+function guess(words, scale) {
+  const near = hasDrawing(words) ? null : closest(words);
+  const found = near && findDesign(near.text, scale);
+  if (found) {
+    return { ...found, exact: false, isGuess: true };
+  }
+  const drawn = bestTry(words, scale);
+  return (
+    drawn && {
+      ...drawn,
+      name: drawn.isWild ? drawn.name : drawn.name.replace(/^An? /, 'A snow '),
+      cells: drawn.cells.map(([x, y, z, block]) => [x, y, z, snowFor(block)]),
+      exact: false,
+      isGuess: true,
+    }
+  );
+}
+
 /**
  * The best design for the words, or null, `scale` times as big as normal. Words for a size are skipped: see
  * commands/build-size.js. `exact` says that the words ask for nothing more than this
- * design, so that "castle" is built at once while "castle riding a whale" is worth a question to Claude.
+ * design, so that "castle" is built at once while "castle riding a whale" is worth a question to Claude. `isGuess` marks a best try at something that nobody designed.
  */
 export function findDesign(text, scale = 1) {
   const words = stripSize(text.toLowerCase());
@@ -409,11 +456,12 @@ export function findDesign(text, scale = 1) {
     const named = words.match(CREATURES[key].re)[1];
     return { ...finishDesign(statue(key, scale), scale), exact: oneThing || left === named };
   }
-  return null;
+  return guess(words, scale);
 }
 
-/** The words themselves in snow letters on a low wall, at most four lines. */
-export function letterDesign(text) {
+/** The words themselves in letters on a low wall, at most four lines. `inSnow` false makes them of ordinary blocks. */
+export function letterDesign(text, inSnow = true) {
+  const [front, back, base] = inSnow ? [SNOW, BERRYSNOW, PACKEDSNOW] : [RED, RED, WHITE];
   const { cells, set, box } = makePen();
   const lines = [];
   for (const word of text.split(/\s+/).filter(Boolean)) {
@@ -428,13 +476,16 @@ export function letterDesign(text) {
     for (const [across, up] of letterPixels(line)) {
       // Somebody looking towards +z has -x on their right.
       for (const z of [0, 1]) {
-        set(-across, up + 1 + (shown.length - 1 - i) * 12, z, z ? BERRYSNOW : SNOW);
+        set(-across, up + 1 + (shown.length - 1 - i) * 12, z, z ? back : front);
       }
     }
   });
   const xs = [...cells.values()].map(([x]) => x);
   if (xs.length) {
-    box(Math.min(...xs) - 1, 0, -1, Math.max(...xs) + 1, 0, 2, PACKEDSNOW);
+    box(Math.min(...xs) - 1, 0, -1, Math.max(...xs) + 1, 0, 2, base);
   }
-  return finishDesign({ name: `\u201c${shown.join(' ')}\u201d in snow`, cells: cells.values() });
+  return finishDesign({
+    name: `\u201c${shown.join(' ')}\u201d in ${inSnow ? 'snow' : 'letters'}`,
+    cells: cells.values(),
+  });
 }

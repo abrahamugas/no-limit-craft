@@ -5,7 +5,7 @@
  *   and a punch (or a right click) starts it building itself out of snow, layer by layer. "melt my snow" takes your builds away.
  * How: planSnow(text) finds a design: the game's own (commands/snow-designs.js) when it is exactly what the
  *   words ask for, otherwise one from Claude (commands/snow-ai.js), otherwise the nearest own design, and
- *   as a last resort the words in snow letters. stepSnow() moves the picture and, while something is being
+ *   when nobody knows it, a best try (commands/best-try.js). "castle words" writes the words in snow letters (planWriting() without a power). stepSnow() moves the picture and, while something is being
  *   built, places the next blocks ten times a second. A higher level builds faster.
  *   Every build is remembered as { index, before, after } for each block, so that melting and "undo" put
  *   back exactly what was there.
@@ -22,7 +22,7 @@
  *   for a punch then as well: planTyped() and holdPlain(), made of ordinary blocks (the matter "plain").
  *   A punch first opens the box for describing it (ui/describe-box.js), except in a realm. buildDescribed() then draws it
  *   again the way it was described (commands/describe.js), with its front where the picture had it.
- * Exports: planSnow, planTyped, holdPlain, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, isClearBuild, meltSnow.
+ * Exports: planSnow, planTyped, planBestTry, planWriting, holdPlain, holdDesign, waitingDesign, dropDesign, placeSnow, stepSnow, forgetSnow, isMeltSnow, isClearPlants, isClearAlchemy, isClearBuild, meltSnow.
  * Careful: the builder's own game places the blocks with setBlocks(), like any other building, so the host's
  *   rank checks apply. Nothing is put where a player stands. Chests, doors, moss and blocks that do something are never replaced. What can be
  *   melted is forgotten when you leave the world or travel; "undo" is the host's list and only works there.
@@ -65,11 +65,13 @@ import {
   sizeFrom,
   stripSize,
 } from '../commands/build-size.js';
+import { bestTry, closest, hasDrawing, wildNote } from '../commands/best-try.js';
 import { describedMaker, aboutPlan, notesFor } from '../commands/describe.js';
 import { whereRooms } from '../commands/castle-plan.js';
 import { canPlan, planBuild } from '../commands/builder.js';
 import { findCreatureKey } from '../commands/parse.js';
 import { findDesign, finishDesign, letterDesign, resizeDesign } from '../commands/snow-designs.js';
+import { wordsToWrite } from '../commands/sky-writing.js';
 import { findPlantDesign, inPlants, plantLetters } from '../commands/plant-designs.js';
 import { askForSnow, canAskForSnow } from '../commands/snow-ai.js';
 import { isCanceled } from '../world/domain-rule.js';
@@ -374,8 +376,11 @@ export function holdDesign(make, { matter, words, wanted = 1, realm, describe })
   }
   const [wide, , deep] = bounds.size;
   const top = bounds.from[1] + bounds.size[1];
-  // The biggest castle is less than twice the usual one, but nobody would call it anything but giant.
-  const name = sizedName(design.name, make.rooms && wanted >= 2 && scale > 1.6 ? 2 : scale);
+  // Big castles have so many rooms that they grow less than other things. They are called what they look like.
+  const name = sizedName(
+    design.name,
+    make.rooms && wanted >= 2 && scale > 1.6 ? (scale > 2.5 ? 3 : 2) : scale,
+  );
   plan = {
     name,
     cells: design.cells,
@@ -433,6 +438,32 @@ export function planTyped(text) {
   return holdDescribed(text, 'plain', (scale) => planBuild(text, scale) || findDesign(text, scale));
 }
 
+/** Hold a best try at something that nobody designed. `text` is a whole order: "build a car". */
+export function planBestTry(text) {
+  const near = hasDrawing(text) ? null : closest(text);
+  if (near && planTyped(near.text)) {
+    if (!near.isTypo) {
+      say(
+        `I have no ${near.said} yet, so this is a ${near.instead}. After the punch you can say how you want it.`,
+      );
+    }
+    return;
+  }
+  if (!holdDescribed(text, 'plain', (scale) => bestTry(text, scale))) {
+    say('Say what to build, like: build a castle');
+  } else if (bestTry(text)?.isWild && plan) {
+    say(wildNote(text));
+  }
+}
+
+/** Hold words in letters of ordinary blocks, for "build hello words". */
+export function planWriting(typed) {
+  const words = stripSize(typed) || typed;
+  // Without a base, because "castle" written in letters has no rooms.
+  const make = (scale) => resizeDesign(letterDesign(words, false), scale);
+  holdDescribed('', 'plain', make, { wanted: sizeFrom(typed) || 1 });
+}
+
 /** Hold a design that can be described after the punch. `usual(scale)` is what it is without any description. */
 function holdDescribed(text, matter, usual, { words, wanted } = {}) {
   const turnInto = matter === 'plants' ? inPlants : matter === 'alchemy' ? outOfGround : undefined;
@@ -462,10 +493,15 @@ export async function planSnow(text, matter = 'snow', size = 1) {
     return;
   }
   const wanted = sizeFrom(typed) || size;
-  // Only "giant" and nothing else is written in letters.
   const words = stripSize(typed) || typed;
   const mine = ++wish;
   dropPlan();
+  const written = wordsToWrite(words);
+  if (written) {
+    const make = (scale) => resizeDesign(letters(written), scale);
+    holdDescribed('', matter, make, { words, wanted });
+    return;
+  }
   const item = matter === 'alchemy' && wanted === 1 && realItem(words);
   if (item) {
     say(makeItem(item));
@@ -482,9 +518,12 @@ export async function planSnow(text, matter = 'snow', size = 1) {
     }
     make = dreamed && ((scale) => resizeDesign(dreamed, scale));
   }
-  make ||= own?.cells ? (scale) => find(typed, scale) : (scale) => resizeDesign(letters(words), scale);
-  if (!holdDescribed(words, matter, make, { words, wanted })) {
-    say('Type something with letters in it, like: castle');
+  const isGuess = !make && own?.isWild;
+  make ||= own?.cells && ((scale) => find(typed, scale));
+  if (!make || !holdDescribed(words, matter, make, { words, wanted })) {
+    say('Type what it should become, like: castle');
+  } else if (isGuess) {
+    say(wildNote(words));
   }
 }
 

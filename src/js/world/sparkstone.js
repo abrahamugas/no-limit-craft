@@ -13,7 +13,7 @@
  *   hash2() has only 32 bits, far too coarse for odds like these, so two have to be lucky at once.
  *   player/tools.js asks before it breaks a block by hand, and calls takeSparkstone() for the glowing one.
  *   What the pickaxe does to a Cairnroot is in hurtCreature() (entities/creatures.js).
- * Exports: SPARK_PICK, spellSparkstone, wantsSparkstone, wantsSparkTool, luckySparkstones, SPARK_PLACE, sparkReport,
+ * Exports: SPARK_PICK, lettersOff, spellSparkstone, wantsSparkstone, wantsSparkTool, luckySparkstones, SPARK_PLACE, sparkReport,
  *   hidesSparkstone, showSparkstone, takeSparkstone.
  * Careful: only rock that has never been changed counts, so building walls and breaking them is no way to
  *   find it. Nothing else may give the ore or the tools away: `found` in data/weapons.js and `hide` in
@@ -32,7 +32,7 @@ import { hash2 } from './noise.js';
 /** 1 in 440 million, and at the same time 1 in 500 million: together 1 in 220,000 trillion. */
 const ODDS = [1 / 440e6, 1 / 500e6];
 /** How many letters have to be changed, added or left out to turn one word into the other. */
-function lettersOff(word, other) {
+export function lettersOff(word, other) {
   let row = [...Array(other.length + 1).keys()];
   for (let i = 1; i <= word.length; i++) {
     const next = [i];
