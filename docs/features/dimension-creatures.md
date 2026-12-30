@@ -16,17 +16,22 @@
 
 **The gear.** The boss always drops a piece, the others about one time in six. It goes straight into the bag of whoever beat them, first a piece they don't have. Nobody can ask for it, find it in a chest or pick it in creative mode. It works everywhere.
 
-- **Ice** freezes whoever you hit, and the armor freezes whoever hits you.
-- **Gloomroot** does the same, but slows them down.
-- **Thornbloom** has the strongest sword. The armor, and holding the sword, hurts whoever hits you.
-- The **pickaxes** break blocks eight times as fast as a bare hand.
+|                | Sword                                                                           | Pickaxe breaks at once                         | Armor, to whoever hits you         | G, with the armor on                   |
+| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------- | -------------------------------------- |
+| **Ice**        | Freezes                                                                         | Ice of every kind                              | Freezes them                       | A wall of ice behind them, then spikes |
+| **Gloomroot**  | Infects for 6 seconds: slow and losing health. It jumps to one other monster    | Duskstone, Nightstone, Gloomroot you may break | Traps them in Gloomroot            | Pulls them into the ground             |
+| **Thornbloom** | The strongest. Every hit heals you by 1, and holding it pricks whoever hits you | Earth, trunks, leaves, vines and flowers       | Hurts them and wraps them in vines | A cage of thorns                       |
 
-Friends are frozen for 2 seconds or slowed for 3, and are then safe from it for 6. A hit takes none of their health, as with other weapons.
+Everything else the pickaxes break eight times as fast as a bare hand.
 
-**How it works.** `data/natives.js` lists who lives where. `entities/natives.js` makes them appear, moves the hostile ones and decides what drops. The jobs are those of golems (`entities/guardians.js`, `commands/guardian-tasks.js`), with `chief` for whoever told them. `player/native-gear.js` is what the gear does, `net/native-messages.js` the messages, `ui/native-box.js` the box and `ui/boss-bar.js` the bar.
+**The G move.** Look at a player or creature within 30 blocks and press G. They can't move from that moment. When it has closed around them a card asks you: K kills, N spares. Without an answer in 12 seconds they are spared. Then the armor needs 30 seconds. Killed players go back to the start, as always. It doesn't work on bosses, golems and servants, players in creative mode, or in somebody else's domain.
 
-**Guesses, easy to change.** Names and looks, two minutes, ten minutes, one in six.
+**Friends.** They are frozen for 2 seconds, held for 2.5 or infected for 5, and are then safe from it for 6. A hit takes none of their health, as with other weapons, but thorns do, and the infection does down to 3. None of the gear works on the headmaster.
+
+**How it works.** `data/natives.js` lists who lives where. `entities/natives.js` makes them appear, moves the hostile ones and decides what drops. The jobs are those of golems (`entities/guardians.js`, `commands/guardian-tasks.js`), with `chief` for whoever told them. `player/native-gear.js` is what the gear does, `player/gear-moves.js` the G moves with their look in `entities/gear-trap-look.js` (only a picture: no block changes), `ui/judge-card.js` and `net/gear-messages.js`, `net/native-messages.js` the messages, `ui/native-box.js` the box and `ui/boss-bar.js` the bar.
+
+**Guesses, easy to change.** The powers of Gloomroot and Thornbloom that weren't asked for (both pickaxes, the Thornbloom sword and both G moves), all the seconds, the headmaster being safe, names and looks, two minutes, ten minutes, one in six.
 
 **Limits.** Beaten bosses are back when the world is loaded again. One hit with Sparkstone beats a boss, like everything else.
 
-**Tests.** `npm run test:natives`.
+**Tests.** `npm run test:natives` and `npm run test:gear`.

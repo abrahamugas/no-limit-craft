@@ -5,6 +5,7 @@
  * How: each suit record names a power in `pw`. usePower() checks the cooldown (P.fx.pw, seconds), then
  *   runs it: blast (three bolts), dash, blink (teleport ahead until something is in the way), shield,
  *   heal, or one of the area powers that hit every creature within 8 blocks with an effect.
+ *   The three suits from the private dimensions trap somebody instead (gear-moves.js).
  * Exports: usePower.
  * Careful: the default cooldown is 2 s; blast, shield and heal set their own. Spectators and visitors
  *   cannot use powers, and nobody can in somebody else's domain. Area powers go through hitCreature() so they also work for clients.
@@ -21,6 +22,7 @@ import { shoot } from '../entities/projectiles.js';
 import { CANCELED, isCanceled } from '../world/domain-rule.js';
 import { say } from '../ui/log.js';
 import { bodyHalf, bodyHeight, heal, wornSuit } from './body.js';
+import { isGearMove, isGripped, startGearMove } from './gear-moves.js';
 import { relay } from './living-suit.js';
 import { isGolden } from './golden.js';
 
@@ -80,11 +82,19 @@ export function usePower() {
     say('Put on a power suit first. Look in Items, then Suits.');
     return;
   }
-  if (isGolden() || P.fx.pw > 0 || G.mode === 'spectator' || G.role === 'visitor') {
+  if (isGearMove(suit.pw) && P.fx.pw > 1 && !isGripped()) {
+    say(`Your ${suit.n} needs ${Math.ceil(P.fx.pw)} more seconds.`);
+    return;
+  }
+  if (isGolden() || isGripped() || P.fx.pw > 0 || G.mode === 'spectator' || G.role === 'visitor') {
     return;
   }
   if (isCanceled()) {
     say(CANCELED);
+    return;
+  }
+  if (isGearMove(suit.pw)) {
+    startGearMove();
     return;
   }
   const direction = camera.getWorldDirection(new THREE.Vector3());

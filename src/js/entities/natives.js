@@ -66,7 +66,7 @@ export const masterOf = (guardian) => guardian.owner || guardian.chief;
 
 const TOO_BIG_FOR = [
   ...['freeze', 'launch', 'shove', 'shrink', 'dread', 'dance', 'spin', 'morph', 'scare', 'charm'],
-  ...['fan', 'bounce', 'grow', 'tickle', 'pie'],
+  ...['fan', 'bounce', 'grow', 'tickle', 'pie', 'wrap', 'snare'],
 ];
 /** A boss is too big for these effects. */
 export const isSteady = (creature, effect) => creature.t.part === 'boss' && TOO_BIG_FOR.includes(effect);

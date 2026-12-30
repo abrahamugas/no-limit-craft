@@ -30,6 +30,7 @@ import { alchemyLevel } from '../player/alchemy.js';
 import { wearPresence } from '../player/living-suit.js';
 import { isGolden } from '../player/golden.js';
 import { isSlowing } from '../player/slow-time.js';
+import { boundBy } from '../player/native-gear.js';
 import { nickname } from './link.js';
 import { voicePresence } from './voice.js';
 import { stepSteals } from './steal-messages.js';
@@ -77,6 +78,7 @@ function publishPresence() {
         x: isGolden() ? 1 : 0,
         o: Object.keys(P.effects),
         v: voicePresence(),
+        gb: boundBy(),
         ...wearPresence(),
       })
       .catch(() => {});

@@ -2,15 +2,18 @@
  * Ice, Gloomroot and Thornbloom gear: getting it, and what it does to players.
  *
  * What: the weapons and suits that the creatures of the private dimensions drop (data/natives.js).
- *     ice         freezes whoever you hit, and whoever hits you while you wear it
- *     Gloomroot   slows them down
- *     Thornbloom  hurts whoever hits you, also while you only hold the sword
+ *     ice         the sword freezes whoever you hit, the armor whoever hits you
+ *     Gloomroot   the sword infects: slower, and losing health for a while. The armor traps whoever hits you in Gloomroot
+ *     Thornbloom  every hit with the sword heals you, and holding it pricks whoever hits you. The armor pricks them too and
+ *                 wraps them in vines
+ *   The pickaxes break the blocks of their own kind at once (`melts` in data/weapons.js), and G is player/gear-moves.js.
  * How: what a weapon does to a creature is its `fx`, like that of any weapon. This file does the rest:
  *     receiveTreasure()  one piece goes into the bag, first one that this player doesn't have yet
  *     biteBack()         a creature hurt you, so your suit or sword does something to it
  *     pokeFriend()       you hit a friend. The host passes "poke" on to them, and their suit bites you in your own game
- * Exports: receiveTreasure, biteBack, pokeFriend, pokeForPlayer, bePoked.
- * Careful: a hit on a friend still takes none of their health, as always. Whoever was frozen or slowed is safe from it for
+ * Exports: POKES, receiveTreasure, biteBack, pokeFriend, pokeForPlayer, bePoked, sipLife, boundBy, stepNativeGear.
+ * Careful: nothing here works on the headmaster. A hit on a friend still takes none of their health, as always, but the
+ *   infection does, down to INFECT_LEAST. Whoever was held or infected is safe from it for
  *   SAFE seconds, or nobody could ever get away.
  */
 import { pick } from '../core/utils.js';
@@ -26,20 +29,27 @@ import { mayReach } from '../world/private-space.js';
 import { hitCreature } from '../entities/creatures.js';
 import { burst } from '../entities/particles.js';
 import { say } from '../ui/log.js';
-import { wornSuit } from './body.js';
+import { heal, wornSuit } from './body.js';
 import { stowItem } from './inventory.js';
-import { hurtPlayer } from './status.js';
+import { drainPlayer, hurtPlayer } from './status.js';
 
 const PRICK_CREATURE = 6;
 const PRICK_PLAYER = 4;
 const FREEZE_SECONDS = 2;
-const SLOW_SECONDS = 3;
+const HOLD_SECONDS = 2.5;
+const INFECT_SECONDS = 5;
+/** Health a second, and what it always leaves. */
+const INFECT_DRAIN = 0.8;
+const INFECT_LEAST = 3;
 const SAFE = 6;
 const POKE_REACH = 14;
-const POKES = ['freeze', 'slow'];
+/** What a weapon can do to a player. */
+export const POKES = ['freeze', 'infect'];
 const COLORS = {
   freeze: ['#e9fbff', '#8fdcf5'],
-  slow: ['#8a9a35', '#5a3f2c'],
+  infect: ['#8a9a35', '#ffb84a'],
+  snare: ['#8a9a35', '#5a3f2c'],
+  wrap: ['#4c7a34', '#d63a68'],
   prick: ['#d63a68', '#4c7a34'],
 };
 
@@ -61,7 +71,10 @@ export function receiveTreasure(creatureKey) {
   tone(520, 0.35, 'triangle', 1040);
 }
 
-/** What happens to whoever hits the local player: 'freeze', 'slow', 'prick' or nothing. */
+/** Thorns hurt. */
+const isSharp = (bite) => bite === 'prick' || bite === 'wrap';
+
+/** What happens to whoever hits the local player: 'freeze', 'snare', 'wrap', 'prick' or nothing. */
 function ownBite() {
   const held = P.bar[P.sel];
   return wornSuit()?.bites || (held?.[0] === 'w' && WEAPONS[held.slice(2)]?.bites) || '';
@@ -72,21 +85,20 @@ export function biteBack(creature) {
   const bite = creature && !creature.gone && ownBite();
   if (bite) {
     burst(creature.p, COLORS[bite], 10, 3);
-    hitCreature(creature, bite === 'prick' ? PRICK_CREATURE : 1, bite === 'prick' ? null : bite, null, true);
+    hitCreature(creature, isSharp(bite) ? PRICK_CREATURE : 1, bite === 'prick' ? null : bite, null, true);
   }
 }
 
-/** Something freezes, slows or pricks the local player. `cause` is a player's name. */
+/** Something freezes, infects, traps, wraps or pricks the local player. `cause` is a player's name. */
 export function bePoked(bite, cause) {
-  if (G.mode === 'spectator' || P.gold || P.turned) {
+  if (G.mode === 'spectator' || G.role === 'headmaster' || P.gold || P.turned) {
     return;
   }
-  if (bite === 'prick') {
+  if (isSharp(bite)) {
     burst(P.p, COLORS.prick, 10, 3);
     hurtPlayer(PRICK_PLAYER, `${cause}\u2019s thorns`, 'player');
-    return;
   }
-  if (P.fx.pokeSafe > 0) {
+  if (bite === 'prick' || P.fx.pokeSafe > 0) {
     return;
   }
   P.fx.pokeSafe = SAFE;
@@ -95,10 +107,38 @@ export function bePoked(bite, cause) {
     P.fx.freeze = Math.max(P.fx.freeze || 0, FREEZE_SECONDS);
     tone(1100, 0.3, 'sine', 300);
     say(`${cause}\u2019s ice froze you.`);
-  } else {
-    P.fx.slowed = SLOW_SECONDS;
+  } else if (bite === 'infect') {
+    P.fx.infect = INFECT_SECONDS;
+    P.fx.slowed = INFECT_SECONDS;
     tone(140, 0.4, 'triangle', 80);
-    say(`${cause}\u2019s Gloomroot slows you down.`);
+    say(`${cause}\u2019s Gloomroot infects you.`);
+  } else {
+    P.fx[bite] = HOLD_SECONDS;
+    P.fx.freeze = Math.max(P.fx.freeze || 0, HOLD_SECONDS);
+    tone(140, 0.4, 'triangle', 80);
+    say(
+      bite === 'wrap'
+        ? `${cause}\u2019s vines wrap around you.`
+        : `You are trapped in ${cause}\u2019s Gloomroot.`,
+    );
+  }
+}
+
+/** What friends should see on the local player: 'wrap', 'snare', 'infect' or nothing. */
+export const boundBy = () => ['wrap', 'snare', 'infect'].find((name) => P.fx[name] > 0) || '';
+
+/** Every frame: the infection. */
+export function stepNativeGear(dt) {
+  if (P.fx.infect > 0 && (P.form || P).hp > INFECT_LEAST) {
+    drainPlayer(INFECT_DRAIN * dt, 'Gloomroot');
+  }
+}
+
+/** The local player hit somebody with this weapon. The Thornbloom sword gives them a little health. */
+export function sipLife(weapon) {
+  if (weapon?.sips) {
+    heal(weapon.sips);
+    burst(P.p, ['#d63a68', '#ffe28a'], 3, 2);
   }
 }
 

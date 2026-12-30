@@ -22,6 +22,7 @@
     "test:break-gloom": "node tests/gloomroot-blocks.mjs && node tests/gloomroot-friends.mjs",
     "test:domain": "node tests/gloom-domain.mjs",
     "test:private-space": "node tests/private-space.mjs && node tests/private-space-friends.mjs",
+    "test:gear": "node tests/gear-moves.mjs && node tests/gear-moves-friends.mjs",
     "test:natives": "node tests/natives.mjs && node tests/natives-friends.mjs",
     "test:private-dimension": "node tests/private-dimension.mjs && node tests/private-dimension-friends.mjs && node tests/private-land.mjs",
     "test:domain-body": "node tests/domain-body.mjs && node tests/domain-body-friends.mjs",

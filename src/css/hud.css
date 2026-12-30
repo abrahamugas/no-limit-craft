@@ -210,8 +210,9 @@
 #effects .bad {
   color: #ffc0b8;
 }
-/* Somebody with Singularity wants to teleport you. */
-#contract {
+/* Somebody with Singularity wants to teleport you, and whoever you trapped with your armor. */
+#contract,
+#judge {
   position: absolute;
   left: 50%;
   top: 84px;
@@ -223,10 +224,15 @@
   background: #1c102ae6;
   overflow-wrap: anywhere;
 }
-#contract p {
+#judge {
+  border-color: #8fdcf5;
+}
+#contract p,
+#judge p {
   margin: 4px 0 8px;
 }
-#contract output {
+#contract output,
+#judge output {
   min-width: 3em;
 }
 #hurt {

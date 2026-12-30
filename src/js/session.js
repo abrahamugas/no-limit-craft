@@ -61,6 +61,7 @@ import { forgetSelection } from './player/selecting.js';
 import { forgetSnow } from './player/snow-building.js';
 import { stopCasting } from './player/casting.js';
 import { clearContracts } from './player/contracts.js';
+import { clearGearMoves } from './player/gear-moves.js';
 import { cleanMarks } from './player/singularity.js';
 import { cleanWins, stopDuel } from './player/duel.js';
 import { clearStorm } from './player/storm.js';
@@ -135,6 +136,7 @@ function leavePlace() {
   P.rot = 0;
   P.fx.core = 0;
   clearPlants();
+  clearGearMoves();
   clearSprouts();
   S.target = null;
   clearDanger();

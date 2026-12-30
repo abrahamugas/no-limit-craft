@@ -45,6 +45,7 @@
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   The creatures of the private dimensions and their gear: net/native-messages.js.
+ *   The G moves of that gear: net/gear-messages.js.
  *   What is in chests: net/chest-messages.js.
  *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, and
  *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
@@ -135,6 +136,7 @@ import {
   handleSingularityRequest,
 } from './singularity-messages.js';
 import { NATIVE_REQUESTS, handleNativeAnswer, handleNativeRequest } from './native-messages.js';
+import { GEAR_REQUESTS, handleGearAnswer, handleGearRequest } from './gear-messages.js';
 import { SHADOW_REQUESTS, handleShadowRequest } from './shadow-messages.js';
 import {
   ALCHEMY_REQUESTS,
@@ -247,7 +249,7 @@ function applyCreatureRows(message) {
     creature.to = [x, y, z];
     creature.yaw = yaw;
     creature.s = clamp(size, 0.2, 5);
-    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | 2048 | GOLD_FLAG);
+    creature.flags = flags & (31 | 64 | 128 | 256 | 512 | 2048 | 4096 | 8192 | 16384 | GOLD_FLAG);
     creature.owner = owner || 0;
     creature.soul = typeof soul === 'string' ? soul.slice(0, 16) : '';
     creature.mad = flags & 32 ? 1 : 0;
@@ -340,6 +342,7 @@ function handleHostMessage(message) {
   handleAlchemyAnswer(message);
   handleCopyAnswer(message);
   handleNativeAnswer(message);
+  handleGearAnswer(message);
   if (message.to === NET.me) {
     handleChestAnswer(message);
   }
@@ -540,6 +543,7 @@ const ABILITY_REQUESTS = [
     'pound',
     'mend',
     'gild',
+    'gear',
   ],
   ...['twist', 'zap', 'dread', 'smite', 'hands', 'handtask', 'grow', 'task'],
 ];
@@ -613,6 +617,9 @@ function handleClientRequest(from, message, role) {
   }
   if (NATIVE_REQUESTS.includes(message.k)) {
     handleNativeRequest(from, message, role);
+  }
+  if (GEAR_REQUESTS.includes(message.k)) {
+    handleGearRequest(from, message);
   }
   if (SHADOW_REQUESTS.includes(message.k)) {
     handleShadowRequest(from, message, role, hardestHit(from));

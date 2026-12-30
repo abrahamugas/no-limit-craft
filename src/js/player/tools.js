@@ -68,7 +68,7 @@ import { drawMineFrame, mineCells } from './mining-size.js';
 import { openMineBox } from '../ui/mine-box.js';
 import { openNativeBox } from '../ui/native-box.js';
 import { isHelper } from '../entities/natives.js';
-import { pokeFriend } from './native-gear.js';
+import { pokeFriend, sipLife } from './native-gear.js';
 import { makeTable } from './crafting.js';
 import { bodyHalf, bodyHeight } from './body.js';
 import { pickBlock } from './selecting.js';
@@ -266,6 +266,7 @@ export function hit() {
   if (friend) {
     punchIce(friend.m);
     pokeFriend(friend.m, weapon?.fx);
+    sipLife(weapon);
     bash(friend.m);
     const splashed = splash(friend.m);
     if (chipFriend(friend.m) || strikePlayer(friend.m, weapon ? weapon.dmg : 2, weapon?.fx) || splashed) {
@@ -280,6 +281,7 @@ export function hit() {
       direction.clone().setY(0).normalize(),
       P.form ? 'form' : false,
     );
+    sipLife(weapon);
     return;
   }
   if (!target || !canBuild()) {
@@ -594,9 +596,13 @@ export function use(held = false) {
 
 /** Survival mining progress: { i voxel index, t seconds held }. */
 let mining = null;
+/** Seconds between two blocks that a pickaxe breaks at once (`melts` in data/weapons.js). */
+const MELT_PAUSE = 0.15;
+let meltPause = 0;
 
 /** Survival: holding the hit button on a block breaks it after a while (faster with an axe or hammer). */
 export function stepMining(dt, typing) {
+  meltPause -= dt;
   const holding = buttonsDown[0] || keysDown.KeyQ;
   if (
     typing ||
@@ -625,7 +631,15 @@ export function stepMining(dt, typing) {
   const hardness = HARD_BLOCKS.includes(target.b) ? 1 : 0.35;
   const held = P.bar[P.sel];
   const goodTool = held && held[0] === 'w' && /axe|hammer|hatchet|multitool/.test(held);
-  const digs = held?.[0] === 'w' && WEAPONS[held.slice(2)]?.digs;
+  const { digs, melts } = (held?.[0] === 'w' && WEAPONS[held.slice(2)]) || {};
+  if (melts?.test(BLOCKS[target.b].n)) {
+    if (meltPause <= 0) {
+      meltPause = MELT_PAUSE;
+      breakBlockAt(target);
+    }
+    mining = null;
+    return;
+  }
   if (mining.t > hardness * (digs ? 1 / digs : goodTool ? 0.35 : 1)) {
     breakBlockAt(target);
     mining = null;

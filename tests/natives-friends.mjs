@@ -178,6 +178,8 @@ const hitWith = (key) =>
     `P.bar[0] = '${key}'; P.inv['${key}'] = 1; P.sel = 0; P.cool = 0; P.fx = {}; P.yaw = 0; P.pitch = 0;
      await new Promise((done) => setTimeout(done, 200)); P.cool = 0; (await import('/js/player/tools.js')).hit();`,
   );
+// Gear does nothing to a headmaster.
+await there(host, "G.role = 'member';");
 await hitWith('w:icesword');
 check('the ice sword freezes a friend', await until(friend, 'P.fx.freeze > 0', 5000), await said(friend));
 check('without taking health', (await there(friend, 'return P.hp')) > 19);
@@ -185,15 +187,11 @@ await there(friend, "P.fx = {}; P.armor = 'rootarmor';");
 await until(host, "other.a === 'rootarmor'");
 await hitWith('w:rootsword');
 check(
-  'the Gloomroot sword slows them down',
-  await until(friend, 'P.fx.slowed > 0', 5000),
+  'the Gloomroot sword infects them',
+  await until(friend, 'P.fx.infect > 0 && P.fx.slowed > 0', 5000),
   await said(friend),
 );
-check(
-  'and their Gloomroot armor does it to you',
-  await until(host, 'P.fx.slowed > 0', 5000),
-  await said(host),
-);
+check('and their Gloomroot armor traps you', await until(host, 'P.fx.snare > 0', 5000), await said(host));
 
 for (const [name, game] of [
   ['host', host],

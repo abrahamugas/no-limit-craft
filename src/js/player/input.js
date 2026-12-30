@@ -32,6 +32,7 @@ import { isTouch } from '../ui/touch-words.js';
 import { hit, use } from './tools.js';
 import { toggleMic } from '../net/voice.js';
 import { answerContract } from './contracts.js';
+import { answerJudge } from './gear-moves.js';
 import { usePower } from './powers.js';
 import { useMove } from './moves.js';
 import { canCopySelf, copySelf } from './copies.js';
@@ -315,7 +316,9 @@ function onKeyDown(event) {
     toggleMic();
   }
   if (code === 'KeyK' || code === 'KeyN') {
-    answerContract(code === 'KeyK');
+    if (!answerJudge(code === 'KeyK')) {
+      answerContract(code === 'KeyK');
+    }
   }
   if (code === 'KeyQ') {
     // Punching a guardian opens a text box, which should not start with this letter.

@@ -29,6 +29,8 @@
  *   was is the type a creature had before Bunny burst made it a rabbit (st.morph counts down).
  *   A teacher you are battling has the same fields and `foe` set, but is never in E.mobs. targets() is every
  *   creature plus that teacher: use it for whatever the local player aims at or hits.
+ *   st.wrap, st.snare and st.infect: what the gear of player/native-gear.js does. caughtIt is 1 for an infection that
+ *   came from another creature and spreads no further. st.grip: held by player/gear-moves.js, home0 is where.
  *   hitBy is the peer id of the player who hit it last. chief, home and lair are used by entities/natives.js.
  * Exports: targets, spawnCreature, removeCreature, clearCreatures, applyEffect, changeKind, hurtCreature,
  *   hitCreature, hitCreatures, nearest, isAngry.
@@ -63,6 +65,9 @@ const NOT_ON_GUARDIANS = ['launch', 'shove', 'fan', 'bounce', 'shrink', 'fire', 
 const isFrail = (creature) => creature.k === 'shadowhand' || creature.k === 'snapling';
 const CHARM_SECONDS = 15;
 const MORPH_SECONDS = 12;
+/** Wrapped in vines (wrap) or trapped in Gloomroot (snare) by armor, and infected by the Gloomroot sword. */
+const HOLD_SECONDS = 3;
+const INFECT_SECONDS = 6;
 
 /** What the local player can hit: the creatures, and the teacher they are battling. */
 export const targets = () => (E.duel ? [...E.mobs, E.duel.foe] : E.mobs);
@@ -204,6 +209,20 @@ export function applyEffect(creature, effect, direction) {
       floatWord(creature.p, 'so slow...');
     }
     status.slow = 4;
+  }
+  if (effect === 'wrap' || effect === 'snare') {
+    if (!(status[effect] > 0)) {
+      floatWord(creature.p, effect === 'wrap' ? 'tangled!' : 'stuck!');
+    }
+    status[effect] = HOLD_SECONDS;
+  }
+  if (effect === 'infect') {
+    if (!(status.infect > 0)) {
+      floatWord(creature.p, 'infected!');
+    }
+    status.infect = INFECT_SECONDS;
+    status.slow = Math.max(status.slow || 0, INFECT_SECONDS);
+    creature.caughtIt = 0;
   }
   if (effect === 'dread') {
     status.freeze = Math.max(status.freeze || 0, DREAD_SECONDS);

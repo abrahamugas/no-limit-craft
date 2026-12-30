@@ -217,7 +217,8 @@ export const SUITS = {
     trim: 'spikes',
     found: 1,
     bites: 'freeze',
-    note: 'freezes whoever hits you',
+    pw: 'icecage',
+    note: 'freezes whoever hits you, power: trap somebody in ice, then spare or kill them',
   },
   rootarmor: {
     n: 'Gloomroot armor',
@@ -227,8 +228,9 @@ export const SUITS = {
     def: 0.82,
     trim: 'spikes',
     found: 1,
-    bites: 'slow',
-    note: 'slows down whoever hits you',
+    bites: 'snare',
+    pw: 'rootcage',
+    note: 'traps whoever hits you in Gloomroot, power: pull somebody into the ground, then spare or kill them',
   },
   thornarmor: {
     n: 'Thornbloom armor',
@@ -238,8 +240,9 @@ export const SUITS = {
     def: 0.78,
     trim: 'spikes',
     found: 1,
-    bites: 'prick',
-    note: 'hurts whoever hits you',
+    bites: 'wrap',
+    pw: 'thorncage',
+    note: 'hurts whoever hits you and wraps them in vines, power: trap somebody in a cage of thorns, then spare or kill them',
   },
 };
 
