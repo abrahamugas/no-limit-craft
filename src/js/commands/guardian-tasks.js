@@ -53,8 +53,10 @@ function findCells(block, position, count) {
   const x0 = Math.floor(position.x);
   const z0 = Math.floor(position.z);
   const [low, high] = heightsNear(position.y, SEARCH);
-  for (let x = onLand(x0 - SEARCH); x <= onLand(x0 + SEARCH); x++) {
-    for (let z = onLand(z0 - SEARCH); z <= onLand(z0 + SEARCH); z++) {
+  const [fromX, fromZ] = onLand(x0 - SEARCH, z0 - SEARCH);
+  const [toX, toZ] = onLand(x0 + SEARCH, z0 + SEARCH);
+  for (let x = fromX; x <= toX; x++) {
+    for (let z = fromZ; z <= toZ; z++) {
       for (let y = low; y <= high; y++) {
         if (getBlock(x, y, z) !== block) {
           continue;

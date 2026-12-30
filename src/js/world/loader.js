@@ -29,6 +29,7 @@ import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
 import { addFarEdit, startFarLand } from './far-land.js';
 import { openDeep, setTallBlock, startTallLand } from './tall-land.js';
+import { pocketDeepBlock, startPocketLand } from './pocket-land.js';
 import { cleanPockets } from './pockets.js';
 import { deepBlock, generate, generatePiece } from './terrain.js';
 
@@ -54,8 +55,9 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   customs.forEach(addCustomBlock);
   W.farSites = farSitesFor();
   W.pockets = cleanPockets(options.pockets);
+  startPocketLand();
   startFarLand(generatePiece);
-  startTallLand(W.terrain === 'dream' ? null : deepBlock);
+  startTallLand(W.terrain === 'dream' ? null : deepBlock, pocketDeepBlock);
   generate();
   clearTempBlocks();
   W.edits = new Map();

@@ -38,8 +38,7 @@ export function spawnWildCreature(hostile, anywhere) {
   }
   const angle = rnd(0, 7);
   const distance = anywhere ? rnd(8, 40) : rnd(14, 26);
-  const x = onLand(P.p.x + Math.cos(angle) * distance, 3);
-  const z = onLand(P.p.z + Math.sin(angle) * distance, 3);
+  const [x, z] = onLand(P.p.x + Math.cos(angle) * distance, P.p.z + Math.sin(angle) * distance, 3);
   const school = schoolSite();
   const y = groundY(x, z);
   if (

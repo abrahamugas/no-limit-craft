@@ -93,8 +93,11 @@ function makeContext(text, origin, forwardX, forwardZ, onTheSpot, scale = 1, gro
       if (onTheSpot) {
         distance = 0;
       }
-      const x = onLand(Math.floor(origin.x + axis[0] * distance * grow), 6);
-      const z = onLand(Math.floor(origin.z + axis[1] * distance * grow), 6);
+      const [x, z] = onLand(
+        Math.floor(origin.x + axis[0] * distance * grow),
+        Math.floor(origin.z + axis[1] * distance * grow),
+        6,
+      );
       const y = onTheSpot || isIndoors(origin) ? Math.floor(origin.y + 0.1) : buildingLevel(x, z, origin);
       context.anchor = { x, y: Math.max(WORLD_BOTTOM + 1, y), z };
       context.base = { ...context.anchor };

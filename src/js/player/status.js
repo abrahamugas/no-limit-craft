@@ -70,8 +70,11 @@ export function goToSpawn() {
   for (let radius = 0; radius < 44; radius++) {
     let found = false;
     for (let step = 0; step < 16; step++) {
-      const x = onLand(Math.round(startX + Math.cos(step * 0.4) * radius), 2);
-      const z = onLand(Math.round(startZ + Math.sin(step * 0.4) * radius), 2);
+      const [x, z] = onLand(
+        Math.round(startX + Math.cos(step * 0.4) * radius),
+        Math.round(startZ + Math.sin(step * 0.4) * radius),
+        2,
+      );
       const y = topY(x, z);
       const block = getBlock(x, y, z);
       if (y > 0 && block !== WATER && block !== LAVA && block !== ICE) {

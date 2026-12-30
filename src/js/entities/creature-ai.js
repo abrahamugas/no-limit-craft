@@ -183,8 +183,7 @@ function reactToTouchedBlocks(creature, touched, dt) {
     }
     if (effect === 'tele' && !(status.tp > 0)) {
       status.tp = 2;
-      const x = onLand(creature.p.x + rnd(-40, 40), 4);
-      const z = onLand(creature.p.z + rnd(-40, 40), 4);
+      const [x, z] = onLand(creature.p.x + rnd(-40, 40), creature.p.z + rnd(-40, 40), 4);
       creature.p.set(x, groundY(x, z) + 1, z);
     }
     if (effect === 'heal') {

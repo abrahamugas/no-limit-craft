@@ -18,7 +18,8 @@
  *   of the import graph. Short field names (p, v, hp, ...) are shared with creatures and other players
  *   so that physics and "nearest" helpers work on all of them.
  */
-import { WORLD_X, WORLD_Y, WORLD_Z, POCKET_X, POCKET_Z, POCKET_SIDE, POCKET_STEP } from './constants.js';
+import { WORLD_X, WORLD_Y, WORLD_Z, POCKET_X } from './constants.js';
+import { pocketNumberAt } from './pocket-map.js';
 import { store, persist } from './storage.js';
 
 export const DEFAULT_SETTINGS = {
@@ -175,14 +176,7 @@ export function saveSettings() {
 export const isNight = () => G.time > 0.6 && G.time < 0.97;
 
 /** The private dimension around a place { x, z }, or null. */
-export function pocketAt({ x, z }) {
-  if (x < POCKET_X || z < POCKET_Z || z >= POCKET_Z + POCKET_SIDE) {
-    return null;
-  }
-  const along = x - POCKET_X;
-  const number = Math.floor(along / POCKET_STEP);
-  return along - number * POCKET_STEP < POCKET_SIDE ? W.pockets[number] || null : null;
-}
+export const pocketAt = ({ x, z }) => (x < POCKET_X ? null : W.pockets[pocketNumberAt(x, z)] || null);
 
 /** Gravity multiplier at a place: the command setting, lowered in the dream world. Private dimensions have their own. */
 export function gravityScale(position = P.p) {
