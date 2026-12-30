@@ -153,7 +153,7 @@ export const CLASSES = [
     n: 'Shadow class',
     who: 'Professor Duskery',
     hello: 'You found me. Most people walk past twice.',
-    tip: 'Call Shadow hands where they stand, then Shadow step away. Punch a hand to tell the crowd what to do.',
+    tip: 'Call Shadow hands where they stand, then Shadow step away. Punch a hand to tell them what to do.',
     look: {
       skin: '#6b4436',
       hair: '#17131f',
@@ -544,7 +544,7 @@ export const CLASSES = [
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
 export const OWN_MOVE_SAYS = {
   hands:
-    'a crowd of dark hands reaches out of the ground, does what you tell it, and goes after players first',
+    'three dark hands reach out of the ground, go after players first and then creatures, and do what you tell them',
   bloom: 'a wide blast that throws everything in front of you back',
   raise: 'two stone guardians come out of the ground and do what you tell them',
   moss: 'hold the key and moss grows over whatever you look at, and traps any creature or player you can see',
