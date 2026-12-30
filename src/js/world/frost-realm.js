@@ -14,6 +14,8 @@
  *   A realm ends when its time is up, its maker presses C again, is knocked out or leaves, or when anybody
  *   uses or breaks the glowing heart in the castle. The Gloom Domain has no heart and no end: only its maker can
  *   close it, or leave the world.
+ *   Its cairn heals the maker as long as it stands: `heals` is true until CAIRN_BREAKS of its stones are broken. The
+ *   host watches the stones (`cairn`), and friends get the ids of realms that heal in field c of "realms".
  * Exports: REALM_KINDS, REALM_SECONDS, REALM_SLOW, realmAt, realmOf, toggleRealm, endRealm, endRealmByHeart, stepRealms, clearBlocksIn,
  *   holdsSomebody, sendRealms, applyRealmRows, editsWithoutRealms.
  * Careful: the castle only fills empty cells, but its portal also takes the place of plain ground. Every cell is put back at the end. It is never saved:
@@ -33,10 +35,12 @@ import {
   GARDENHEART,
   VINEWOOD,
   GLOOMROOT,
+  GLOOMGLOW,
 } from '../data/blocks.js';
 import { playerId } from '../core/identity.js';
 import { netSend, everyone, nickname, otherPlayers } from '../net/link.js';
 import { stepGardenFight } from '../entities/garden-plants.js';
+import { tellPlayer } from '../entities/guardians.js';
 import { sendGolemsAway, stepGloomFight } from '../entities/gloom-golems.js';
 import { gardenCells } from './garden-plan.js';
 import { gloomCells } from './gloom-plan.js';
@@ -66,12 +70,15 @@ const PORTAL_AWAY = 8;
 const PORTAL_CLIMB = 10;
 /** Share of a creature's full health that it loses per second. */
 const CREATURE_DRAIN = 0.025;
+/** So many stones have to be broken before the cairn of a Gloom Domain dies. Fewer if a hill has swallowed most of it. */
+const CAIRN_BREAKS = 10;
+const CAIRN_LOOK = 0.25;
 const GROW_STEPS = 32;
 const STEP_SECONDS = 0.1;
 const FLAKES = ['#ffffff', '#cfe6e0', '#e0607f'];
 
 /**
- * The kinds of realm. `n` is its name, `home` where the heart is, `drains` whether it slows and wears down
+ * The kinds of realm. `n` is its name, `made` what its maker turns into with Q (player/domain-body.js), `home` where the heart is, `drains` whether it slows and wears down
  * everybody inside. In a garden the plants fight instead (entities/garden-plants.js), and in the Gloom Domain golems
  * as well (entities/gloom-golems.js). `sealed` means that there is no way out: no heart, no end, and whoever gets
  * away by other means is pulled back.
@@ -79,6 +86,7 @@ const FLAKES = ['#ffffff', '#cfe6e0', '#e0607f'];
 export const REALM_KINDS = {
   frost: {
     n: 'Frost Realm',
+    made: 'snow and ice',
     home: 'ice castle',
     key: 'C',
     drains: true,
@@ -90,6 +98,7 @@ export const REALM_KINDS = {
   },
   garden: {
     n: 'Plant Domain',
+    made: 'leaves and petals',
     home: 'garden',
     key: 'H',
     drains: false,
@@ -101,6 +110,7 @@ export const REALM_KINDS = {
   },
   gloom: {
     n: 'Gloom Domain',
+    made: 'dark and glowing Gloomroot',
     home: 'roots',
     key: 'H',
     r: REALM_RADIUS * 2,
@@ -213,6 +223,7 @@ export const sendRealms = (to) =>
     r: W.realms.map(rowOf),
     b: W.realms.filter(({ space }) => space).map(spaceRowOf),
     s: W.realms.map(({ id, door }) => [id, door.x, door.y, door.z, door.axis === 'z' ? 1 : 0]),
+    c: W.realms.filter(({ heals }) => heals).map(({ id }) => id),
   });
 
 /** The portal of the realm with this id, or null. */
@@ -224,8 +235,11 @@ function readDoor(rows, realmId) {
   return { x: row[1], y: row[2], z: row[3], axis: row[4] ? 'z' : 'x' };
 }
 
-/** Client: the host's list, that of the private spaces in them, and that of their portals. */
-export function applyRealmRows(rows, spaces, doors) {
+/**
+ * Client: the host's list, that of the private spaces in them, the ids of those with a living cairn, and the list of
+ * their portals.
+ */
+export function applyRealmRows(rows, spaces, healing, doors) {
   if (!Array.isArray(rows)) {
     return;
   }
@@ -243,6 +257,7 @@ export function applyRealmRows(rows, spaces, doors) {
         left: clamp(left, 0, secondsOf(kind)),
         space: readSpaceRow(spaces, id),
         door: readDoor(doors, id),
+        heals: Array.isArray(healing) && healing.includes(id),
       };
     });
 }
@@ -283,7 +298,7 @@ function isPlain(x, y, z) {
 }
 
 function openRealm(who, kind) {
-  const { n, cells, foot, key, sealed, heart: heartBlock } = REALM_KINDS[kind];
+  const { n, made, cells, foot, key, sealed, heart: heartBlock } = REALM_KINDS[kind];
   if (pocketAt(who.p)) {
     return `A ${n} can\u2019t be opened in a private dimension. There you rule everything already.`;
   }
@@ -304,9 +319,12 @@ function openRealm(who, kind) {
     }
     return false;
   };
-  for (const [dx, dy, dz, block] of cells()) {
+  const cairn = [];
+  for (const [dx, dy, dz, block, isCairn] of cells()) {
     const [x, y, z] = [Math.floor(p.x) + dx, p.y + dy, Math.floor(p.z) + dz];
-    add(x, y, z, block);
+    if (add(x, y, z, block) && isCairn) {
+      cairn.push(voxelIndex(x, y, z));
+    }
     // On a slope the lowest blocks grow down to the ground.
     for (let deeper = 1; dy === 0 && deeper < 12 && add(x, y - deeper, z, foot); deeper++);
   }
@@ -353,12 +371,15 @@ function openRealm(who, kind) {
     space: null,
     door,
     portal,
+    cairn,
+    cairnTimer: 0,
+    heals: cairn.length > 0,
   });
   sendRealms();
   if (sealed) {
-    return `Your ${n} is open, and nobody inside can get out. Press ${key} again to close it.`;
+    return `Your ${n} is open, and nobody inside can get out. Press ${key} again to close it. Press Q in it to turn into ${made}. The swirling portal leads to your own dimension.`;
   }
-  return `Your ${n} is open for ${REALM_SECONDS / 60} minutes. Press ${key} again to close it.`;
+  return `Your ${n} is open for ${REALM_SECONDS / 60} minutes. Press ${key} again to close it. Press Q in it to turn into ${made}. The swirling portal leads to your own dimension.`;
 }
 
 /** Host: take the blocks of the domain, grown or still to grow, and all moss out of what becomes its private space. */
@@ -500,6 +521,35 @@ function grow(realm, dt) {
   tone(180 + (1 - realm.queue.length / (realm.perStep * GROW_STEPS)) * 500, 0.12, 'triangle', 700);
 }
 
+/** Host: does the cairn of a Gloom Domain still stand? When it dies, its light goes out for good. */
+function stepCairn(realm, dt) {
+  realm.cairnTimer -= dt;
+  if (!realm.heals || realm.queue.length || realm.cairnTimer > 0) {
+    return;
+  }
+  realm.cairnTimer = CAIRN_LOOK;
+  // What never grew, or made way for a private space, isn't broken.
+  const cells = realm.cairn.filter((index) => realm.before.has(index));
+  const broken = cells.filter((index) => readCell(index) !== realm.before.get(index).block);
+  if (cells.length && broken.length < Math.min(CAIRN_BREAKS, Math.ceil(cells.length / 3))) {
+    return;
+  }
+  realm.heals = false;
+  const lights = cells.filter((index) => readCell(index) === GLOOMGLOW);
+  putBack(lights.map((index) => [index, GLOOMROOT]));
+  // This is what has to be there when the domain ends and everything is put back.
+  lights.forEach((index) => (realm.before.get(index).block = GLOOMROOT));
+  if (cells.length) {
+    burst(middleOf(cells[cells.length >> 1]), REALM_KINDS[realm.kind].flakes, 60, 6);
+  }
+  tone(300, 0.9, 'triangle', 60);
+  sendRealms();
+  const maker = everyone().find(({ uid }) => uid === realm.uid);
+  if (maker) {
+    tellPlayer(maker.id, 'Your cairn is broken. It doesn\u2019t heal you any more.');
+  }
+}
+
 /** Every frame, for everybody. Friends only count the time; the host does the rest. */
 export function stepRealms(dt) {
   if (!W.realms.length) {
@@ -520,6 +570,7 @@ export function stepRealms(dt) {
       endRealm(realm);
       continue;
     }
+    stepCairn(realm, dt);
     stepCaught(realm, dt);
   }
   stepGloomFight(

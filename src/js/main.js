@@ -29,6 +29,8 @@ import { rebuildDirtyChunks, updateRooms } from './world/chunks.js';
 import { loadWorld } from './world/loader.js';
 import { updateSky } from './world/sky.js';
 import { setGraphics } from './world/graphics.js';
+import { buildDomainBody, whirlAround } from './entities/domain-body.js';
+import { removeModel } from './entities/models.js';
 import { buildPersonModel } from './entities/person-model.js';
 import { stepParticles } from './entities/particles.js';
 import { spawnCreature, nearest } from './entities/creatures.js';
@@ -82,6 +84,7 @@ import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
 import { stepPockets } from './player/pockets.js';
 import { drawPortals } from './entities/portal-look.js';
+import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
 import { wearGauntlets } from './entities/gauntlets.js';
@@ -218,6 +221,7 @@ function animateFriends(dt) {
       drawGold(friend.g, friend.gold);
       continue;
     }
+    whirlAround(friend.g, clockAround);
     wearCrown(friend.g, friend.crown > 0);
     wearGauntlets(friend.g, friend.rockets > 0 ? friend.fists : null);
     const wound = friend.frost > 0 && friend.ivy ? 'ivy' : friend.herbs ? 'herbs' : '';
@@ -236,10 +240,16 @@ function animateFriends(dt) {
 
 /** The player's own body, as long as they have not changed shape (entities/form-model.js draws shapes). */
 function drawOwnBody(dt) {
+  if (S.me && P.domainBody && S.me.userData.gfx !== S.gfx) {
+    removeModel(S.me);
+    S.me = null;
+  }
   if (!S.me) {
     const suit = wornSuit();
-    S.me = buildPersonModel(suit ? suit.col : '#74b8c9', suit);
+    S.me = P.domainBody ? buildDomainBody(P.domainBody) : buildPersonModel(suit ? suit.col : '#74b8c9', suit);
+    S.me.userData.gfx = S.gfx;
   }
+  whirlAround(S.me, S.clock);
   wearCrown(S.me, snowcrownLevel() > 0);
   wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
   const poisoned = P.fx.core > 0 && P.coreIvy;
@@ -351,6 +361,7 @@ function step(dt) {
     stepPlants(own);
     stepAlchemy(dt);
     stepRealms(dt);
+    stepDomainBody();
     stepCrownfalls(own, around);
     stepRocketFists();
     stepRockets(dt);

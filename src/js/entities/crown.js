@@ -68,7 +68,11 @@ export function wearCrown(model, on) {
     crown.scale.setScalar(0.5);
     crown.position.y = 1.8;
     const outfit = new THREE.Group();
-    outfit.add(crown, buildCloak());
+    outfit.add(crown);
+    if (!model.userData.whirl) {
+      // It would cover the snow and ice of somebody who turned into their domain (entities/domain-body.js).
+      outfit.add(buildCloak());
+    }
     model.add(outfit);
     model.userData.crown = outfit;
   } else if (!on && worn) {

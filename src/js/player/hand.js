@@ -20,6 +20,7 @@ import { CREATURES } from '../data/creatures.js';
 import { addPart, modelParts } from '../entities/models.js';
 import { buildWeaponMesh } from '../entities/weapon-art.js';
 import { buildBlockMesh, disposeOwnMesh } from '../entities/block-model.js';
+import { limbMaterial } from '../entities/domain-body.js';
 import { buildGauntlet } from '../entities/gauntlets.js';
 import { rocketSlot } from './rocket-fists.js';
 import { wornSuit, wornSuitKey } from './body.js';
@@ -78,7 +79,7 @@ function raiseFists(group, slot) {
 export function refreshHand() {
   const itemKey = P.bar[P.sel] || '';
   const slot = rocketSlot();
-  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '') + '/' + slot;
+  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '') + '/' + slot + P.domainBody;
   if (cacheKey === S.handKey) {
     return;
   }
@@ -89,7 +90,10 @@ export function refreshHand() {
   });
   const group = new THREE.Group();
   handGroup.add(group);
-  addPart(group, wornSuit()?.col || BARE_ARM, 0.13, 0.13, 0.5, 0, -0.05, 0.12);
+  const arm = addPart(group, wornSuit()?.col || BARE_ARM, 0.13, 0.13, 0.5, 0, -0.05, 0.12);
+  if (P.domainBody) {
+    arm.material = limbMaterial(P.domainBody);
+  }
   if (slot >= 0) {
     raiseFists(group, slot);
     return;

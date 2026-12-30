@@ -55,6 +55,8 @@ const REALM_REST = { frost: 60, garden: 60, gloom: 0 };
 /** Health per second that a Gloom Domain gives its maker for everybody in it, and how many count. */
 const GLOOM_HEAL = 0.25;
 const GLOOM_MOST = 8;
+/** Health per second that the cairn of a Gloom Domain gives its maker while it stands: 1 every two seconds. */
+const CAIRN_HEAL = 0.5;
 /** Seconds without draining after a knock-out in a domain that nobody gets out of. */
 const BREATH_SECONDS = 15;
 /** Health per second that Snowcrown gives its owner, everywhere: 1 every two seconds. */
@@ -358,8 +360,9 @@ export function stepSnowcrown(dt) {
   if (hasWorkingPower('snowcrown') && G.mode !== 'spectator') {
     heal(HEAL * dt);
   }
-  if (ownRealm('gloom')) {
-    heal(GLOOM_HEAL * Math.min(GLOOM_MOST, caughtBy(realmOf(playerId()))) * dt);
+  const gloom = ownRealm('gloom');
+  if (gloom) {
+    heal((GLOOM_HEAL * Math.min(GLOOM_MOST, caughtBy(gloom)) + (gloom.heals ? CAIRN_HEAL : 0)) * dt);
   }
   if (P.fx.core > 0) {
     drainPlayer(P.coreRate * dt, `${P.coreBy}\u2019s ${P.coreIvy ? 'poison ivy' : 'cold'}`);
