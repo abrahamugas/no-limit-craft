@@ -45,6 +45,8 @@
  *   alchemy in net/alchemy-messages.js. Players in moss: net/moss-messages.js. Shadow hands and
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   What is in chests: net/chest-messages.js.
+ *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, and
+ *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
  *   Mimic's copies and living suits: net/mimic-messages.js.
  *   From anyone:
  *     chat { t text }   shown to everybody (net/chat.js)
@@ -60,14 +62,14 @@
  *   only send door changes, and a door change may only swap one door block for another. Keep these
  *   checks in step with ranks.js.
  */
-import { RANK, SMALL_WORLD, BIG_WORLD } from '../core/constants.js';
+import { RANK, SMALL_WORLD, BIG_WORLD, FIRST_POCKET_CELL } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
-import { G, W, E, NET } from '../core/state.js';
+import { G, W, E, NET, pocketAt } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { CREATURES } from '../data/creatures.js';
 import { TERRAINS } from '../data/terrains.js';
 import { onBehalfOf } from '../world/edits.js';
-import { writeBlock, isCell, readCell } from '../world/voxels.js';
+import { writeBlock, isCell, middleOf, readCell } from '../world/voxels.js';
 import { addCustomBlock } from '../world/custom-blocks.js';
 import { loadWorld } from '../world/loader.js';
 import {
@@ -103,7 +105,7 @@ import { receiveVoice } from './voice.js';
 import { isDemon, sendDemons } from '../player/demon.js';
 import { checkPowers, holderFor, losePower, readClaims, sendClaims } from '../player/claims.js';
 import { normalize } from '../commands/parse.js';
-import { runWorldCommand } from '../commands/world-commands.js';
+import { isLocalCommand, runWorldCommand } from '../commands/world-commands.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { isAbilityCommand, runAbilityCommand, applyAbilityChange } from '../commands/ability-commands.js';
@@ -139,6 +141,8 @@ import {
 } from './alchemy-messages.js';
 import { COPY_REQUESTS, handleCopyAnswer, handleCopyRequest, sendCopiesTo } from './mimic-messages.js';
 import { handleSteer, handleWear } from '../player/living-suit.js';
+import { handlePocketAnswer, handlePocketRequest, mayRuleHere } from '../player/pockets.js';
+import { applyPocketRows, mayBeIn, sendPockets } from '../world/pockets.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { noteBroken } from '../world/broken.js';
 import { SNOW_REQUESTS, handleSnowAnswer, handleSnowRequest, showFriendsCrownfall } from './snow-messages.js';
@@ -192,6 +196,8 @@ export function sendWorldTo(peerId) {
     n: G.world.name,
     m: G.mode === 'spectator' ? 'creative' : G.mode,
   });
+  // Before the blocks that were placed there.
+  sendPockets(peerId);
   W.customs.forEach((description) => netSend({ k: 'cust', to: peerId, d: description }));
   const edits = [...W.edits];
   for (let start = 0; start < edits.length; start += 250) {
@@ -282,6 +288,12 @@ function handleHostMessage(message) {
   if (message.k === 'out') {
     handleOut(message.p);
     return;
+  }
+  if (message.k === 'pockets') {
+    applyPocketRows(message.l, message.g);
+  }
+  if (message.to === NET.me) {
+    handlePocketAnswer(message);
   }
   if (message.k === 'ed') {
     applyEdits(message.e);
@@ -389,7 +401,12 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
   if (message.k === 'set' && mayBuild) {
     const forPlayer = fromHost && Number.isSafeInteger(message.u) ? message.u : 0;
     const uid = forPlayer || NET.others.get(from)?.uid || 0;
-    applyEdits(message.e, message.b ? noteAndAllow : null, { id: from, uid }, !!message.b);
+    const mayChange = (index) => {
+      const pocket = NET.hosting && index >= FIRST_POCKET_CELL && pocketAt(middleOf(index));
+      return !pocket || mayBeIn(pocket, uid, G.roles[from] === 'headmaster');
+    };
+    const allowed = (index, block) => mayChange(index) && (!message.b || noteAndAllow(index, block));
+    applyEdits(message.e, allowed, { id: from, uid }, !!message.b);
   }
   if (message.k === 'door') {
     applyEdits(message.e, (index, block) => BLOCKS[readCell(index)]?.door && BLOCKS[block]?.door);
@@ -592,8 +609,14 @@ function handleClientRequest(from, message, role) {
     explode(new THREE.Vector3(...message.p), 4.5, clamp(+message.d || 0, 0, 20));
   }
   const isBoss = RANK[role] >= 2;
-  if (message.k === 'cmd' && (isBoss || (role === 'member' && G.allow[from]))) {
-    const sender = NET.others.get(from);
+  const sender = NET.others.get(from);
+  const isAllowed = isBoss || (role === 'member' && G.allow[from]);
+  // In your own dimension everything you type happens, as long as it stays in there.
+  const isOwnPlace = () =>
+    !!sender &&
+    mayRuleHere({ ...sender, role }) &&
+    isLocalCommand(normalize(String(message.t).slice(0, 200)));
+  if (message.k === 'cmd' && (isAllowed || isOwnPlace())) {
     if (!sender) {
       return;
     }
@@ -669,6 +692,11 @@ export function handleMessage(from, message) {
   }
   if (NET.hosting && isTurned(from)) {
     // A servant of the moss can only watch.
+    return;
+  }
+  // Visitors can be invited to a private dimension too.
+  if (NET.hosting && ['pocket', 'letin'].includes(message.k)) {
+    handlePocketRequest(from, message, role);
     return;
   }
   if (NET.hosting && handleStealAnswer(from, message)) {

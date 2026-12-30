@@ -18,7 +18,7 @@
 import { $ } from './core/utils.js';
 import { playerId } from './core/identity.js';
 import { store, persist } from './core/storage.js';
-import { G, P, W, E, S, NET, isNight } from './core/state.js';
+import { G, P, W, E, S, NET, isNight, pocketAt } from './core/state.js';
 import { scene, camera, renderer, resizeView, setRenderScale } from './core/renderer.js';
 import { BLOCKS } from './data/blocks.js';
 import { WEAPONS } from './data/weapons.js';
@@ -82,6 +82,8 @@ import { stepRealms } from './world/frost-realm.js';
 import { drawSpaces } from './entities/space-look.js';
 import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
+import { stepPockets } from './player/pockets.js';
+import { drawPortals } from './entities/portal-look.js';
 import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
@@ -206,6 +208,10 @@ function animateMenuCreatures(dt) {
 function animateFriends(dt) {
   for (const friend of NET.others.values()) {
     const blend = Math.min(1, dt * 10);
+    if (pocketAt(friend.p) !== pocketAt(friend.to)) {
+      // Into a private dimension or out of it is a jump, not a flight across the map.
+      friend.p.copy(friend.to);
+    }
     const distance = friend.p.distanceTo(friend.to);
     friend.p.lerp(friend.to, blend);
     if (friend.body) {
@@ -350,6 +356,7 @@ function step(dt) {
     stepSnow(own);
     stepSnowcrown(own);
     stepPrivateSpace();
+    stepPockets();
     stepCorruption(own);
     stepPlants(own);
     stepAlchemy(dt);
@@ -388,6 +395,7 @@ function step(dt) {
   stepFists(seen);
   drawRealms(dt);
   drawSpaces(dt);
+  drawPortals(dt);
   drawStorms(seen);
   drawMarks(S.clock);
   if (G.on) {

@@ -13,6 +13,7 @@
  *   be inside the world and outside the land. WORLD_Y is always a multiple of 16, so no section is half land.
  */
 import { CHUNK_SIZE, LAND_FROM, LAND_TO, WORLD_BOTTOM } from '../core/constants.js';
+import { columnNumber, columnStart } from './columns.js';
 
 const CELLS = CHUNK_SIZE ** 3;
 
@@ -23,12 +24,10 @@ let deepBlock = null;
 let lastNumber = -1;
 let last;
 
-const numberOf = (x, z) =>
-  ((x - LAND_FROM) >> 4) + ((z - LAND_FROM) >> 4) * ((LAND_TO - LAND_FROM) / CHUNK_SIZE);
 const placeOf = (x, y, z) => (x & 15) + (z & 15) * CHUNK_SIZE + (y & 15) * CHUNK_SIZE * CHUNK_SIZE;
 
 function columnAt(x, z) {
-  const number = numberOf(x, z);
+  const number = columnNumber(x, z);
   if (number !== lastNumber) {
     lastNumber = number;
     last = columns.get(number);
@@ -103,10 +102,8 @@ export const sectionsAt = (x, z) => [...(columnAt(x, z)?.keys() || [])];
 
 /** visit(data, x, y, z) for every kept section, with its first cell. A place in data is x + z * 16 + y * 256. */
 export function eachSection(visit) {
-  const across = (LAND_TO - LAND_FROM) / CHUNK_SIZE;
   for (const [number, column] of columns) {
-    const x = LAND_FROM + (number % across) * CHUNK_SIZE;
-    const z = LAND_FROM + Math.floor(number / across) * CHUNK_SIZE;
+    const [x, z] = columnStart(number);
     column.forEach((data, section) => visit(data, x, section * CHUNK_SIZE, z));
   }
 }

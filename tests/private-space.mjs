@@ -240,8 +240,8 @@ check(
   (await mossIn()) === 0 && (await state('W.moss.size')) > 0,
   await mossIn(),
 );
-// The wall of the castle is 13 blocks from its middle.
-await stand(208.5, 200.5);
+// The wall of the castle is 13 blocks from its middle, and the portal to your own dimension 8.
+await stand(211.5, 200.5);
 await key('KeyO');
 await press('Choose new corners');
 const ice = await state(

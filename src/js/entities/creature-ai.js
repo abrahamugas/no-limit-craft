@@ -209,7 +209,7 @@ function stepStatue(creature, dt) {
   creature.st.chip = Math.max(0, (creature.st.chip || 0) - dt);
   creature.v.x = 0;
   creature.v.z = 0;
-  creature.v.y -= 24 * gravityScale() * dt;
+  creature.v.y -= 24 * gravityScale(creature.p) * dt;
   const size = creature.t.s * creature.s;
   moveAndSlide(creature, dt, Math.min(0.45, 0.32 * size), Math.min(2.6, 1.2 * size), [], null);
   if (creature.p.y < WORLD_BOTTOM - 6) {
@@ -351,7 +351,7 @@ export function stepCreature(creature, dt, players) {
     creature.v.y += ((hoverHeight - creature.p.y) * 1.5 - creature.v.y) * Math.min(1, dt * 2);
   } else {
     // Creatures float upwards in liquid instead of sinking.
-    creature.v.y -= (inLiquid ? -6 : 24) * gravityScale() * dt;
+    creature.v.y -= (inLiquid ? -6 : 24) * gravityScale(creature.p) * dt;
   }
   if (inLiquid && !hovers) {
     creature.v.y = clamp(creature.v.y, -2, 2.5);
@@ -371,7 +371,7 @@ export function stepCreature(creature, dt, players) {
   moveAndSlide(creature, dt, halfWidth, height, shapes, box);
   // Jump over a one-block step when walking into it.
   if (creature.wall && creature.ground && (moveX || moveZ)) {
-    creature.v.y = 8.4 * Math.sqrt(gravityScale());
+    creature.v.y = 8.4 * Math.sqrt(gravityScale(creature.p));
   }
   if (creature.p.y < WORLD_BOTTOM - 6) {
     creature.p.set(creature.p.x, WORLD_Y - 2, creature.p.z);

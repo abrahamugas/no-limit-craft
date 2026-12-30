@@ -76,6 +76,9 @@ export function changeOwner(world, from, to) {
     if (Array.isArray(place.moss?.o)) {
       place.moss.o = place.moss.o.map(swap);
     }
+    for (const pocket of Array.isArray(place.pockets) ? place.pockets : []) {
+      pocket[1] = swap(pocket[1]);
+    }
     for (const lock of Object.values(place.locks || {})) {
       lock[0] = swap(lock[0]);
     }

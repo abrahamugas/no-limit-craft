@@ -9,6 +9,7 @@
  *     options.dimension  a key of DIMENSIONS; "home" when missing
  *     options.castles    false leaves the pink castles out
  *     options.school     version of the PowerSchool; 1, the small one, when missing
+ *     options.pockets    the private dimensions, see world/pockets.js
  * Exports: loadWorld.
  * Careful: edits come from saved files, so indices and block ids are range-checked and bad entries are
  *   skipped silently. Unknown terrain names fall back to "isles". This does not touch creatures or the
@@ -28,6 +29,7 @@ import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
 import { addFarEdit, startFarLand } from './far-land.js';
 import { openDeep, setTallBlock, startTallLand } from './tall-land.js';
+import { cleanPockets } from './pockets.js';
 import { deepBlock, generate, generatePiece } from './terrain.js';
 
 export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options = {}) {
@@ -51,6 +53,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   resetTiles();
   customs.forEach(addCustomBlock);
   W.farSites = farSitesFor();
+  W.pockets = cleanPockets(options.pockets);
   startFarLand(generatePiece);
   startTallLand(W.terrain === 'dream' ? null : deepBlock);
   generate();

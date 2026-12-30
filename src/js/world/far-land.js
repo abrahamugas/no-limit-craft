@@ -11,7 +11,8 @@
  * Careful: use getBlock() and writeBlock() from world/voxels.js, which know where a cell is kept. Positions here
  *   must be inside the world and outside its middle.
  */
-import { CHUNK_SIZE, LAND_FROM, LAND_TO, WORLD_Y } from '../core/constants.js';
+import { CHUNK_SIZE, WORLD_Y } from '../core/constants.js';
+import { columnNumber } from './columns.js';
 
 const MOST_PIECES = 1200;
 /** Drop down to this many, so that it does not happen all the time. */
@@ -26,8 +27,6 @@ let clock = 0;
 let lastNumber = -1;
 let last = null;
 
-const numberOf = (x, z) =>
-  ((x - LAND_FROM) >> 4) + ((z - LAND_FROM) >> 4) * ((LAND_TO - LAND_FROM) / CHUNK_SIZE);
 const placeOf = (x, y, z) => (x & 15) + (z & 15) * CHUNK_SIZE + y * CHUNK_SIZE * CHUNK_SIZE;
 
 /** Begin with no far land. `make(x, z, data)` fills in the piece whose first column is (x, z). */
@@ -52,7 +51,7 @@ function dropOldPieces() {
 }
 
 function pieceAt(x, z) {
-  const number = numberOf(x, z);
+  const number = columnNumber(x, z);
   if (number === lastNumber) {
     return last;
   }
@@ -92,7 +91,7 @@ export function setFarBlock(x, y, z, block) {
 
 /** A saved change, while a world loads. Costs nothing until somebody comes near. */
 export function addFarEdit(x, y, z, block) {
-  const number = numberOf(x, z);
+  const number = columnNumber(x, z);
   if (!waiting.has(number)) {
     waiting.set(number, []);
   }

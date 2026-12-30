@@ -6,7 +6,7 @@
  *   then sends them to friends in batches of 250. placeWithUndo() first records what was there so the
  *   "undo" command can put it back, and keeps the last 20 such records.
  *   Moss from the Gloomroot power is left alone here (world/moss.js).
- *   So is every other Gloomroot block, from the land or placed by hand. Only putBack() replaces it, for a
+ *   So is every other Gloomroot block outside a private dimension of your own, from the land or placed by hand. Only putBack() replaces it, for a
  *   player with the Gloomroot power who breaks it (player/tools.js), and for what goes away by itself or by its
  *   maker's word: a Gloom Domain, raised blocks, builds and "undo".
  *   With `broken` the blocks were hit or blown up: everybody notes them in world/broken.js, for the mending circle.
@@ -18,11 +18,13 @@
  * Careful: big builds can bury the player, so `liftPlayer` moves them up out of solid blocks.
  *   Opening a door deliberately bypasses setBlocks (see player/tools.js) because visitors may do it.
  */
-import { G, W, NET } from '../core/state.js';
+import { FIRST_POCKET_CELL } from '../core/constants.js';
+import { G, W, NET, pocketAt } from '../core/state.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import { unstickPlayer } from '../player/status.js';
 import { writeBlock, isCell, middleOf, readCell } from './voxels.js';
 import { flushMoss } from './moss.js';
+import { mayRule } from './pockets.js';
 import { mayReach } from './private-space.js';
 import { playerId } from '../core/identity.js';
 import { isGloomroot } from '../data/blocks.js';
@@ -46,8 +48,14 @@ export function onBehalfOf(uid, work) {
   }
 }
 
+/** In their own private dimension Gloomroot is ground like any other. */
+function isOwnGround(index) {
+  const pocket = index >= FIRST_POCKET_CELL && pocketAt(middleOf(index));
+  return !!pocket && mayRule(pocket, author || playerId(), !author && G.role === 'headmaster');
+}
+
 const mayChange = (index) =>
-  !isGloomroot(readCell(index)) &&
+  (!isGloomroot(readCell(index)) || isOwnGround(index)) &&
   (!W.realms.length || !isCell(index) || mayReach(author || playerId(), middleOf(index)));
 
 export const setBlocks = (edits, liftPlayer, broken) =>

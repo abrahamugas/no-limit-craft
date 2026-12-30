@@ -135,6 +135,10 @@ export function strike(peerId, damage, cause) {
 }
 
 export function beStruck(damage, cause) {
+  if (P.fx.knock > 0) {
+    // They wait at the portal of a domain to be let in (player/pockets.js).
+    return;
+  }
   seeComing(cause, () => {
     burst(P.p, THORN_COLORS, 14, 4);
     hurtPlayer(damage, cause, 'player');

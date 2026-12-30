@@ -17,7 +17,7 @@
  *   darkening next to walls), so a block change must mark neighbouring chunks dirty too; markDirty() in
  *   voxels.js does that. There is one material set per graphics mode; graphics.js swaps them.
  */
-import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM, LAND_TO } from '../core/constants.js';
+import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM } from '../core/constants.js';
 import { S } from '../core/state.js';
 import { scene } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
@@ -463,7 +463,7 @@ function rebuildChunks(limit, distanceOf) {
   for (const [, key] of waiting.slice(0, limit)) {
     dirtyChunks.delete(key);
     const [chunkX, chunkZ] = key.split(',').map(Number);
-    if (chunkX * CHUNK_SIZE < LAND_TO && chunkZ * CHUNK_SIZE < LAND_TO) {
+    if (inWorld(chunkX * CHUNK_SIZE, 0, chunkZ * CHUNK_SIZE)) {
       buildChunk(chunkX, chunkZ);
     }
     if (performance.now() - started > FRAME_BUDGET_MS && limit < 30) {

@@ -5,12 +5,13 @@
  * How: created once at load. updateSky() runs every frame: it blends the sky dome between night, day
  *   (tinted per terrain) and dusk colours, matches the fog to the horizon, moves the sun or moon and
  *   the shadow light around the camera, drifts the clouds and animates rain or snow.
+ *   A private dimension (world/pockets.js) has its own time, weather and colours.
  * Exports: sunLight, updateSky.
  * Careful: the sky dome, sun and rain follow the camera so they never get closer. Rain shows as snow in
  *   the frost terrain. Light strengths differ per graphics mode because storybook mode tone-maps.
  */
 import { clamp, rnd } from '../core/utils.js';
-import { G, W, S } from '../core/state.js';
+import { G, P, W, S, pocketAt } from '../core/state.js';
 import { WORLD_Y } from '../core/constants.js';
 import { DIMENSIONS } from '../data/dimensions.js';
 import { scene, camera } from '../core/renderer.js';
@@ -64,6 +65,11 @@ const TERRAIN_DAY_SKY = {
   ember: ['#6a2c50', '#ff9a66'],
   dream: ['#7f6be0', '#ffd0ec'],
 };
+const POCKET_SKY = {
+  frost: ['#5f9fd0', '#e6f3f7'],
+  garden: ['#d47fae', '#ffe9c4'],
+  gloom: ['#3a2a5c', '#7f8f3a'],
+};
 const scratchZenith = new THREE.Color();
 const scratchHorizon = new THREE.Color();
 const scratchMatrix = new THREE.Matrix4();
@@ -91,12 +97,12 @@ function driftClouds(clock, eye) {
   }
 }
 
-function updateWeather(dt, eye) {
-  raindrops.visible = !!G.rain && G.on;
+function updateWeather(dt, eye, pocket) {
+  raindrops.visible = !!(pocket || G).rain && G.on;
   if (!raindrops.visible) {
     return;
   }
-  const snowing = W.terrain === 'frost';
+  const snowing = pocket ? pocket.kind === 'frost' : W.terrain === 'frost';
   dropOffsets.forEach((offset, i) => {
     offset.y -= (snowing ? 4 : 22) * dt;
     if (offset.y < -8) {
@@ -112,11 +118,17 @@ function updateWeather(dt, eye) {
 
 /** Returns how light it is, 0 to 1. */
 export function updateSky(dt, clock) {
-  const sunAngle = G.time * Math.PI * 2 - 0.6;
+  const pocket = G.on ? pocketAt(P.p) : null;
+  const sunAngle = (pocket || G).time * Math.PI * 2 - 0.6;
   const sunHeight = Math.sin(sunAngle);
-  // It never gets brighter than dusk in Umbra.
-  const daylight = clamp(sunHeight * 3 + 0.35, 0, W.terrain === 'umbra' ? 0.35 : 1);
-  const daySky = DIMENSIONS[W.dimension]?.sky || TERRAIN_DAY_SKY[W.terrain] || SKY.day;
+  // It never gets brighter than dusk in Umbra, and in a Gloom Dimension.
+  const isGloomy = pocket ? pocket.kind === 'gloom' : W.terrain === 'umbra';
+  const daylight = clamp(sunHeight * 3 + 0.35, 0, isGloomy ? 0.35 : 1);
+  const daySky =
+    (pocket && POCKET_SKY[pocket.kind]) ||
+    DIMENSIONS[W.dimension]?.sky ||
+    TERRAIN_DAY_SKY[W.terrain] ||
+    SKY.day;
   const duskAmount = clamp(1 - Math.abs(sunHeight) * 3.2, 0, 1) * 0.8;
   const uniforms = skyDome.material.uniforms;
   uniforms.a.value
@@ -154,6 +166,6 @@ export function updateSky(dt, clock) {
   sunOrMoon.material.color.set(side > 0 ? '#fff3c0' : '#cfd6ff');
   driftClouds(clock, eye);
 
-  updateWeather(dt, eye);
+  updateWeather(dt, eye, pocket);
   return light;
 }

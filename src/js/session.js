@@ -9,6 +9,8 @@
  *   friends and rebuilds the menu backdrop.
  *   travelTo() moves everybody to another dimension. Each dimension keeps its own edits, chests, creatures
  *   and position: home's are fields of the record itself, the others are in record.dims[key].
+ *   Private dimensions (world/pockets.js) are loaded along with every dimension, and have a place of their own in the
+ *   record. Whoever is in one when the world is saved starts next time where they came from.
  * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, resizeSchool,
  *   saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
@@ -20,9 +22,9 @@
  *   beginPlaying() is also used when joining a friend, with a minimal { name, mode } record.
  */
 import { $ } from './core/utils.js';
-import { RANK } from './core/constants.js';
+import { PRIVATE, RANK } from './core/constants.js';
 import { store, persist } from './core/storage.js';
-import { G, P, W, E, S, NET } from './core/state.js';
+import { G, P, W, E, S, NET, pocketAt } from './core/state.js';
 import { WEAPONS } from './data/weapons.js';
 import { STARTER_ITEMS } from './data/recipes.js';
 import { DIMENSIONS } from './data/dimensions.js';
@@ -45,6 +47,7 @@ import { withoutTempBlocks } from './world/temp-blocks.js';
 import { editsWithoutRealms } from './world/frost-realm.js';
 import { chooseSchool, growSchool, shrinkSchool } from './world/school-version.js';
 import { SCHOOL_VERSION } from './world/sites.js';
+import { isPocketCell, packPockets, splitPockets, withPockets } from './world/pockets.js';
 import { packMoss, unpackMoss } from './world/moss.js';
 import { packLocks, unpackLocks } from './world/chests.js';
 import { splitChests } from './core/world-parts.js';
@@ -92,10 +95,15 @@ function placeOf(world, dimension) {
   return world.dims[dimension];
 }
 
-function useChests(place) {
+function useChests(place, pockets) {
   place.kept = place.kept || {};
-  G.chests = place.chests || {};
-  G.kept = place.kept;
+  G.chests = { ...withPockets(place, pockets).chests };
+  // The same object goes on, because things on their way to a friend may still be put back into it. So it also holds
+  // what is in the private dimensions, and that may be out of date.
+  Object.keys(place.kept)
+    .filter(isPocketCell)
+    .forEach((index) => delete place.kept[index]);
+  G.kept = Object.assign(place.kept, pockets?.kept);
 }
 
 /** Clear everything that belongs to the place being left. */
@@ -121,6 +129,8 @@ function leavePlace() {
   clearItems();
   P.caught = 0;
   P.freed = 0;
+  P.back = null;
+  P.sheltered = 0;
   P.moss = null;
   P.rot = 0;
   P.fx.core = 0;
@@ -142,7 +152,7 @@ export function beginPlaying(world) {
   G.rain = 0;
   G.g = 1;
   G.mode = world.mode;
-  useChests(placeOf(world, W.dimension));
+  useChests(placeOf(world, W.dimension), world.dims?.[PRIVATE]);
   if (!NET.client) {
     startClaims();
   }
@@ -211,26 +221,30 @@ export function beginPlaying(world) {
 
 function loadPlace(world, dimension) {
   const place = placeOf(world, dimension);
-  loadWorld(world.seed, world.terrain, place.edits, world.custom, {
+  const pockets = world.dims?.[PRIVATE];
+  const saved = withPockets(place, pockets);
+  loadWorld(world.seed, world.terrain, saved.edits, world.custom, {
     size: world.size,
     grown: true,
     dimension,
     // A friend who plays it while the owner is away needs the owner's land, not their own setting.
     castles: world.away ? world.castles !== false : G.set.castles,
     school: world.school,
+    pockets: pockets?.pockets,
   });
-  unpackMoss(place.moss);
-  unpackLocks(place.locks);
+  unpackMoss(saved.moss);
+  unpackLocks(saved.locks);
   return place;
 }
 
 function populate(place) {
-  if (place.mobs) {
-    for (const [key, x, y, z, size, wild, trap, owner, born, gold] of place.mobs) {
-      const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
-      spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born, gold });
-    }
-  } else {
+  const pockets = G.world.dims?.[PRIVATE];
+  for (const row of withPockets(place, pockets).mobs || pockets?.mobs || []) {
+    const [key, x, y, z, size, wild, trap, owner, born, gold] = row;
+    const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
+    spawnCreature(key, x, y, z, { s: size, wild, home, trap, owner, born, gold });
+  }
+  if (!place.mobs) {
     for (let i = 0; i < STARTING_WILD_CREATURES; i++) {
       spawnWildCreature(false, true);
     }
@@ -290,7 +304,7 @@ export function travelTo(dimension) {
   saveWorld();
   const place = loadPlace(G.world, dimension);
   G.world.where = dimension;
-  useChests(place);
+  useChests(place, G.world.dims?.[PRIVATE]);
   arrive();
   populate(place);
   arriveWith(guardians, P.p);
@@ -330,7 +344,7 @@ function reloadHome(change) {
   change?.(G.world);
   const place = loadPlace(G.world, 'home');
   if (change) {
-    useChests(place);
+    useChests(place, G.world.dims?.[PRIVATE]);
     P.p.fromArray(place.pos);
   }
   leavePlace();
@@ -393,13 +407,13 @@ export function saveWorld() {
     marks: P.marks,
     where: W.dimension,
   });
-  Object.assign(placeOf(world, W.dimension), {
+  const place = placeOf(world, W.dimension);
+  const { land, pockets } = splitPockets({
     edits: editsWithoutRealms(withoutTempBlocks()),
     chests: G.chests,
     kept: G.kept,
     locks: packLocks(),
     moss: packMoss(),
-    pos: P.p.toArray().map((value) => +value.toFixed(2)),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
       // Those of a Gloom Domain go with it, and the domain isn't saved. Shadow hands don't stay either. Players in a moss body are free next time.
@@ -417,6 +431,14 @@ export function saveWorld() {
       ...(creature.gold ? [creature.gold] : []),
     ]),
   });
+  const position = pocketAt(P.p) ? P.back?.p : P.p;
+  Object.assign(place, land, {
+    kept: G.kept,
+    pos: position?.toArray().map((value) => +value.toFixed(2)) ?? place.pos,
+  });
+  if (W.pockets.some(Boolean)) {
+    Object.assign(placeOf(world, PRIVATE), pockets, { pockets: packPockets() });
+  }
   if (!persist() && !G.warned) {
     G.warned = 1;
     say('This browser couldn\u2019t save your world. It will be gone when you close the page.');

@@ -16,6 +16,8 @@
  *   "mine 8 x 8" (player/mining-size.js) sets your own pickaxe and needs no permission either.
  *   "select" (player/selecting.js) neither: it only marks a space.
  *   "contracts always on" (player/contracts.js) works for everybody too, servants of the moss included.
+ *   In your own private dimension (player/pockets.js) world commands need no permission, as long as they only change
+ *   something in there. "go home" leads out of it.
  * Exports: runCommand.
  * Careful: step 1 comes before the permission check on purpose, so a creator who made themselves a
  *   visitor can always get back. A client gets its answer to a world command later as a "tell"
@@ -35,7 +37,7 @@ import { findCreatureKey, normalize, splitCommands } from './parse.js';
 import { runPlayerCommand } from './player-commands.js';
 import { isAbilityCommand, runAbilityCommand } from './ability-commands.js';
 import { runSpaceOrder } from './space-orders.js';
-import { runWorldCommand } from './world-commands.js';
+import { isLocalCommand, runWorldCommand } from './world-commands.js';
 import { wordsToWrite, writeWordInSky } from './sky-writing.js';
 import { askAI } from './ai.js';
 import { runFormCommand } from '../player/form.js';
@@ -64,6 +66,7 @@ import {
   taskForAll,
   sendTask,
 } from '../player/gloomroot.js';
+import { isLeaving, leavePocket, ownPocket } from '../player/pockets.js';
 import { giveHandOrder, handOrder, handTask, sendHandTask } from '../player/shadow-hands.js';
 
 const RANK_NAMES = '(visitor|member|operator|headmaster)';
@@ -132,6 +135,10 @@ export async function runCommand(raw, noAI) {
     say(
       `You are ${P.turned.name}\u2019s servant. You can only watch until you are free. To leave the world, press M.`,
     );
+    return;
+  }
+  if (isLeaving(whole)) {
+    leavePocket();
     return;
   }
   const ownRank = whole.match(OWN_RANK) || whole.match(OWN_RANK_SHORT);
@@ -239,7 +246,8 @@ export async function runCommand(raw, noAI) {
       return;
     }
   }
-  if (!canUseCommands()) {
+  const mayOnlyHere = !canUseCommands();
+  if (mayOnlyHere && (G.role === 'visitor' || !ownPocket())) {
     say(
       G.role === 'visitor'
         ? 'Visitors can only open doors.'
@@ -264,6 +272,12 @@ export async function runCommand(raw, noAI) {
       }
       continue;
     }
+    if (mayOnlyHere && !isLocalCommand(text)) {
+      say(
+        'That would change more than your own dimension, so you need the headmaster\u2019s permission for it.',
+      );
+      continue;
+    }
     if (isAbilityCommand(text)) {
       if (NET.client) {
         netSend({ k: 'cmd', t: part.slice(0, 200) });
@@ -275,13 +289,13 @@ export async function runCommand(raw, noAI) {
       }
       continue;
     }
-    if (/^(?:make|set|turn|let|allow|block|stop|kick)\s+(.+)/.test(text)) {
+    if (!mayOnlyHere && /^(?:make|set|turn|let|allow|block|stop|kick)\s+(.+)/.test(text)) {
       message = runRankCommand(text);
     }
     if (!message) {
       message = runFormCommand(text);
     }
-    if (!message) {
+    if (!message && !mayOnlyHere) {
       message = runPlayerCommand(part, text);
     }
     if (!message && !noAI && (isAlone || selection()) && planTyped(text)) {
