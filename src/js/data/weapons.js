@@ -102,7 +102,7 @@ const FOUND = {
   // Dropped in the private dimensions: data/natives.js.
   icesword: ['Ice sword', 10, 4.6, 0.35, 'icesword', '#8fdcf5', 'freeze'],
   icepick: ['Ice pickaxe', 7, 4.2, 0.35, 'icepick', '#8fdcf5'],
-  rootsword: ['Gloomroot sword', 12, 4.6, 0.42, 'rootsword', '#8a9a35', 'slow'],
+  rootsword: ['Gloomroot sword', 12, 4.6, 0.42, 'rootsword', '#8a9a35', 'infect'],
   rootpick: ['Gloomroot pickaxe', 7, 4.2, 0.35, 'rootpick', '#8a9a35'],
   thornsword: ['Thornbloom sword', 13, 4.6, 0.38, 'thornsword', '#5f8f3c'],
   thornpick: ['Thornbloom pickaxe', 7, 4.2, 0.35, 'thornpick', '#5f8f3c'],
@@ -131,6 +131,17 @@ for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
 for (const [key, digs] of Object.entries(DIGGERS)) {
   WEAPONS[key].digs = digs;
 }
+/** Blocks whose name fits break at once, however hard they are. */
+const MELTS = {
+  icepick: /\b(ice|icicle)\b/i,
+  rootpick: /gloomroot|duskstone|nightstone/i,
+  thornpick: /turf|soil|trunk|\blog\b|bark|leaves|leaf|hedge|petals|vine|blossom/i,
+};
+for (const [key, melts] of Object.entries(MELTS)) {
+  WEAPONS[key].melts = melts;
+}
+/** Every hit with it gives you this much health. */
+WEAPONS.thornsword.sips = 1;
 /** What they do besides hitting. */
 WEAPONS.apemaul.prize = 'quake';
 WEAPONS.knightshield.prize = 'guard';

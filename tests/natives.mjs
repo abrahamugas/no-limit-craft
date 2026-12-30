@@ -341,15 +341,18 @@ const gear =
   const cow = creatures.spawnCreature('cow', x + 3, y, z); cow.hp = 500;
   const { WEAPONS } = await import('/js/data/weapons.js'); const { hurtPlayer } = await import('/js/player/status.js');
   creatures.hitCreature(cow, 1, WEAPONS.icesword.fx, null); const frozen = cow.st.freeze > 0;
-  creatures.hitCreature(cow, 1, WEAPONS.rootsword.fx, null); const slowed = cow.st.slow > 0;
+  creatures.hitCreature(cow, 1, WEAPONS.rootsword.fx, null); const slowed = cow.st.slow > 0 && cow.st.infect > 0;
   const bitten = {}; for (const suit of ['icearmor', 'rootarmor', 'thornarmor']) { const m = creatures.spawnCreature('zombie', x + 2, y, z); P.armor = suit; P.fx = {}; P.hp = 20; const hp = m.hp;
-    hurtPlayer(3, 'a zombie', 'hit', m); bitten[suit] = [m.st.freeze > 0, m.st.slow > 0, hp - m.hp]; }
+    hurtPlayer(3, 'a zombie', 'hit', m); bitten[suit] = [m.st.freeze > 0, m.st.snare > 0, hp - m.hp, m.st.wrap > 0]; }
   P.armor = ''; const m = creatures.spawnCreature('zombie', x + 2, y, z); P.bar[0] = 'w:thornsword'; P.sel = 0; P.fx = {}; const hp = m.hp; hurtPlayer(3, 'a zombie', 'hit', m);
   return { frozen, slowed, bitten, sword: hp - m.hp };`);
-check('the ice sword freezes and the Gloomroot sword slows down', gear.frozen && gear.slowed, gear);
+check('the ice sword freezes and the Gloomroot sword infects', gear.frozen && gear.slowed, gear);
 check(
-  'ice armor freezes, Gloomroot armor slows, and Thornbloom armor hurts whoever hits you',
-  gear.bitten.icearmor[0] && gear.bitten.rootarmor[1] && gear.bitten.thornarmor[2] >= 5,
+  'ice armor freezes, Gloomroot armor traps, and Thornbloom armor hurts and wraps whoever hits you',
+  gear.bitten.icearmor[0] &&
+    gear.bitten.rootarmor[1] &&
+    gear.bitten.thornarmor[2] >= 5 &&
+    gear.bitten.thornarmor[3],
   gear,
 );
 check('so does holding the Thornbloom sword', gear.sword >= 5, gear);

@@ -84,6 +84,9 @@ import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
 import { stepPockets } from './player/pockets.js';
 import { drawPortals } from './entities/portal-look.js';
+import { stepGearMoves } from './player/gear-moves.js';
+import { boundBy, stepNativeGear } from './player/native-gear.js';
+import { stepGearTraps } from './entities/gear-trap-look.js';
 import { stepDomainPowers } from './player/domain-powers.js';
 import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
@@ -212,6 +215,9 @@ function animateMenuCreatures(dt) {
   }
 }
 
+/** How much moss there is on somebody whom Gloomroot gear holds or infects. */
+const mossOf = (bound) => (bound === 'snare' ? 1 : bound === 'infect' ? 0.6 : 0);
+
 function animateFriends(dt) {
   for (const friend of NET.others.values()) {
     const blend = Math.min(1, dt * 10);
@@ -231,11 +237,18 @@ function animateFriends(dt) {
     whirlAround(friend.g, clockAround);
     wearCrown(friend.g, friend.crown > 0);
     wearGauntlets(friend.g, friend.rockets > 0 ? friend.fists : null);
-    const wound = friend.frost > 0 && friend.ivy ? 'ivy' : friend.herbs ? 'herbs' : '';
+    const wound =
+      friend.frost > 0 && friend.ivy
+        ? 'ivy'
+        : friend.bound === 'wrap'
+          ? 'thorns'
+          : friend.herbs
+            ? 'herbs'
+            : '';
     friend.vines = wound ? (friend.vines || 0) + dt : 0;
     drawVines(friend.g, wound, friend.vines);
     drawCore(friend.g, friend.frost > 0 && !friend.ivy ? 1.05 - friend.frost / CORE_SECONDS : 0);
-    drawMoss(friend.g, friend.moss || 0);
+    drawMoss(friend.g, Math.max(friend.moss || 0, mossOf(friend.bound)));
     drawEffects(friend.g, isDemon(friend.uid), friend.effects, clockAround);
     drawGold(friend.g, friend.gold);
     friend.g.position.copy(friend.p);
@@ -260,9 +273,9 @@ function drawOwnBody(dt) {
   wearCrown(S.me, snowcrownLevel() > 0);
   wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
   const poisoned = P.fx.core > 0 && P.coreIvy;
-  drawVines(S.me, poisoned ? 'ivy' : P.fx.herbs > 0 ? 'herbs' : '');
+  drawVines(S.me, poisoned ? 'ivy' : P.fx.wrap > 0 ? 'thorns' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
-  drawMoss(S.me, mossGrowth());
+  drawMoss(S.me, Math.max(mossGrowth(), mossOf(boundBy())));
   drawEffects(S.me, isDemon(playerId()), Object.keys(P.effects), S.clock);
   drawGold(S.me, !!P.gold);
   S.me.position.copy(P.p);
@@ -371,6 +384,8 @@ function step(dt) {
     stepRealms(dt);
     stepDomainBody();
     stepDomainPowers(own);
+    stepNativeGear(own);
+    stepGearMoves(dt);
     stepCrownfalls(own, around);
     stepRocketFists();
     stepRockets(dt);
@@ -400,6 +415,7 @@ function step(dt) {
   stepRootbursts(ownSeen);
   stepLooks(ownSeen, seen);
   stepSprouts(seen);
+  stepGearTraps(dt);
   stepCircles(dt);
   stepFists(seen);
   drawRealms(dt);

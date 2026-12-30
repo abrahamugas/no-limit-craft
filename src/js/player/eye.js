@@ -289,7 +289,7 @@ function angryNeighbour() {
 /** Is this creature in the mood and able to bite players? */
 export function canBite(creature) {
   const obeying = creature.order && creature.order.do !== 'fight';
-  const helpless = creature.flags & 13; // tickled, frozen or dancing
+  const helpless = creature.flags & (13 | 4096 | 16384); // tickled, frozen, dancing, wrapped in vines or in Gloomroot
   return isAngry(creature) && G.set.mobsBite && !obeying && !helpless;
 }
 

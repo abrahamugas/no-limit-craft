@@ -195,15 +195,11 @@ await there(friend, "P.fx = {}; P.armor = 'rootarmor';");
 await until(host, "other.a === 'rootarmor'");
 await hitWith('w:rootsword');
 check(
-  'the Gloomroot sword slows them down',
-  await until(friend, 'P.fx.slowed > 0', 5000),
+  'the Gloomroot sword infects them',
+  await until(friend, 'P.fx.infect > 0 && P.fx.slowed > 0', 5000),
   await said(friend),
 );
-check(
-  'and their Gloomroot armor does it to you',
-  await until(host, 'P.fx.slowed > 0', 5000),
-  await said(host),
-);
+check('and their Gloomroot armor traps you', await until(host, 'P.fx.snare > 0', 5000), await said(host));
 
 for (const [name, game] of [
   ['host', host],

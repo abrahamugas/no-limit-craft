@@ -59,6 +59,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:private-space`     | The private space in a domain, alone and with a friend                                             |
 | `npm run test:private-dimension` | The portal in a domain, your own dimension, its land and caves, saving, a friend                   |
 | `npm run test:natives`           | The creatures of the private dimensions, telling them what to do, bosses, what they drop, a friend |
+| `npm run test:gear`              | The powers of the ice, Gloomroot and Thornbloom gear and their G moves, alone and with a friend    |
 | `npm run test:snowcrown`         | Snow building, freezing, boosts, healing, Crownfall                                                |
 | `npm run test:size`              | Words for sizes, the size buttons, previews and punching to build                                  |
 | `npm run test:select`            | "select", two corners, and builds that fill the space                                              |
@@ -209,6 +210,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 | File                  | What it does                                                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `gear-trap-look.js`   | The ice spikes, roots and thorn cage of the G moves of the dimension armor.                                                                                              |
 | `bloom.js`            | The look and sound of Bloomburst.                                                                                                                                        |
 | `rootburst.js`        | The look and sound of a Cairnroot that bursts.                                                                                                                           |
 | `bumping.js`          | Makes a player who changed shape with Mimic solid to creatures and other players.                                                                                        |
@@ -286,6 +288,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `living-suit.js`      | A player who is a suit or weapon and whoever has it: abilities, control, effects, durability.                                                                                                                  |
 | `form.js`             | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |
 | `frost-rush.js`       | The one-minute boosts for freezing somebody.                                                                                                                                                                   |
+| `gear-moves.js`       | The G moves of ice, Gloomroot and Thornbloom armor: trap somebody, then spare or kill them.                                                                                                                    |
 | `native-gear.js`      | Getting ice, Gloomroot and Thornbloom gear, and what it does to players and creatures.                                                                                                                         |
 | `boss-prizes.js`      | The nine weapons that only one boss each drops, and what they do.                                                                                                                                              |
 | `gloomroot.js`        | The Gloomroot power: moss on C, guardians on X, Bloomburst on Z.                                                                                                                                               |
@@ -381,6 +384,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `storm-messages.js`       | The messages of the storm power, and the checks on them.                                                    |
 | `singularity-messages.js` | The messages of Singularity, and the checks on them.                                                        |
 | `shadow-messages.js`      | The messages of the shadow hands and of attacks on players, and the checks on them.                         |
+| `gear-messages.js`        | The messages of the G moves of the dimension armor.                                                         |
 | `native-messages.js`      | The messages of the creatures of the private dimensions and their gear, and the checks on them.             |
 | `alchemy-messages.js`     | The messages of Alchemy, and the checks on them.                                                            |
 | `voice.js`                | Talking to the other players: turning it on, the links between browsers, muting and silencing.              |
@@ -420,6 +424,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `menu.js`              | What is shown before a world is entered: Worlds, New world, Join a friend, Settings, and the Invite friends button. Fetches the online copy before a world with invitations starts.                                                                                                                  |
 | `mine-box.js`          | The box for choosing how much the Sparkstone pickaxe mines at once.                                                                                                                                                                                                                                  |
 | `modal.js`             | The one pop-up panel that every screen (Items, chest, pause, help) is shown in, and the text box for typing commands.                                                                                                                                                                                |
+| `judge-card.js`        | The card that asks whether you spare or kill whoever you trapped with your armor.                                                                                                                                                                                                                    |
 | `contract-card.js`     | The card in the HUD that asks whether you sign a teleport contract.                                                                                                                                                                                                                                  |
 | `pause.js`             | Game mode buttons, the list of players with their ranks, opening the world to friends, settings, help, and saving and quitting.                                                                                                                                                                      |
 | `portal-screen.js`     | Choose which dimension to travel to.                                                                                                                                                                                                                                                                 |

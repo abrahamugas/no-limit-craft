@@ -66,12 +66,25 @@ export function drawCreature(creature, dt, clock) {
   const upright = look === 'biped' || look === 'tickler';
   const ivy = flags & 512;
   drawCore(group, ivy ? 0 : coldFor / CORE_SECONDS, upright ? 0.5 : 0.7, upright ? 1.6 : 0.9);
-  drawVines(group, ivy ? 'ivy' : '', coldFor / 2, upright ? 0.45 : 0.75, upright ? 1.6 : 0.9);
+  const wrapped = flags & 4096;
+  group.userData.wrapped = wrapped ? (group.userData.wrapped || 0) + dt : 0;
+  drawVines(
+    group,
+    ivy ? 'ivy' : wrapped ? 'thorns' : '',
+    ivy ? coldFor / 2 : group.userData.wrapped * 1.5,
+    upright ? 0.45 : 0.75,
+    upright ? 1.6 : 0.9,
+  );
 
   const data = group.userData;
   data.rot = flags & 2048 ? Math.min(1, (data.rot || 0) + dt / ROT_SECONDS) : 0;
   if (look !== 'cairn') {
-    drawMoss(group, isServant(creature) ? 1 : data.rot, upright ? 0.34 : 0.42, upright ? 1.6 : 1);
+    drawMoss(
+      group,
+      isServant(creature) || flags & 16384 ? 1 : Math.max(data.rot, flags & 8192 ? 0.6 : 0),
+      upright ? 0.34 : 0.42,
+      upright ? 1.6 : 1,
+    );
     nameServant(group, creature.soul);
   }
   // Nobody sees the body they look out of.
