@@ -7,6 +7,7 @@
 | [Snowcrown](snowcrown.md)                             | Building in snow, freezing, the Frost Realm           |
 | [Thornbloom](thornbloom.md)                           | Poison ivy, growing things, healing, a domain         |
 | [Turning into your domain](domain-body.md)            | Q in your own domain, what it looks like and can do   |
+| [Typed traps](typed-traps.md)                         | "make a trap that sucks them in, then explodes"       |
 | [Private space](private-space.md)                     | A part of your domain that only you can go into       |
 | [Your own dimension](private-dimension.md)            | A portal in every domain to a place that you control  |
 | [Immune to your domain](immunity.md)                  | K on a player: your next domain leaves them alone     |

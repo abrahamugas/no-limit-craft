@@ -27,6 +27,7 @@ import { addCustomBlock, clearCustomBlocks } from './custom-blocks.js';
 import { farSitesFor, schoolSite, sitesFor } from './sites.js';
 import { roomsOf } from './landmarks/big-school-plan.js';
 import { clearTempBlocks } from './temp-blocks.js';
+import { clearOrderTraps } from '../player/order-traps.js';
 import { addFarEdit, startFarLand } from './far-land.js';
 import { openDeep, setTallBlock, startTallLand } from './tall-land.js';
 import { pocketDeepBlock, startPocketLand } from './pocket-land.js';
@@ -60,6 +61,7 @@ export function loadWorld(seed, terrain, savedEdits, savedCustomBlocks, options 
   startTallLand(W.terrain === 'dream' ? null : deepBlock, pocketDeepBlock);
   generate();
   clearTempBlocks();
+  clearOrderTraps();
   W.edits = new Map();
   W.special = new Set();
   W.moss = new Map();

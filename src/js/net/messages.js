@@ -46,6 +46,7 @@
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   The creatures of the private dimensions and their gear: net/native-messages.js.
  *   The G moves of that gear: net/gear-messages.js.
+ *   Typed traps: net/trap-messages.js.
  *   What is in chests: net/chest-messages.js.
  *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, "immune" is in player/immunity.js, and
  *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
@@ -135,6 +136,7 @@ import {
 } from './singularity-messages.js';
 import { NATIVE_REQUESTS, handleNativeAnswer, handleNativeRequest } from './native-messages.js';
 import { GEAR_REQUESTS, handleGearAnswer, handleGearRequest } from './gear-messages.js';
+import { TRAP_REQUESTS, handleTrapAnswer, handleTrapRequest } from './trap-messages.js';
 import { SHADOW_REQUESTS, handleShadowRequest } from './shadow-messages.js';
 import {
   ALCHEMY_REQUESTS,
@@ -342,6 +344,7 @@ function handleHostMessage(message) {
   handleCopyAnswer(message);
   handleNativeAnswer(message);
   handleGearAnswer(message);
+  handleTrapAnswer(message);
   if (message.to === NET.me) {
     handleChestAnswer(message);
   }
@@ -585,6 +588,9 @@ function handleClientRequest(from, message, role) {
   }
   if (GEAR_REQUESTS.includes(message.k)) {
     handleGearRequest(from, message);
+  }
+  if (TRAP_REQUESTS.includes(message.k)) {
+    handleTrapRequest(from, message);
   }
   if (SHADOW_REQUESTS.includes(message.k)) {
     handleShadowRequest(from, message, role, hardestHit(from));

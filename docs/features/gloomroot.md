@@ -49,6 +49,7 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 
 - **Everything the ice can:** grab, throw, crush, push, bring, free, dance, spin, shrink, grow and fight, building ("make a wall", out of moss, and "clear my moss" takes it away), stealing, "heal me" and "shield me". Moss doesn't freeze, so "freeze sam" holds them.
 - **Rooms:** "make a chest room", "make a library", "make a castle with a library and 2 chest rooms". Everything from [describing what you build](builds.md) works, and the punch asks how you want it. A room without a building comes in a small house. The walls are Gloomroot, with dark wood, glowing lights, real bookshelves and chests that work. A hill makes way for rooms, but the domain's own roots, cairn and portal stay. The rooms stay when the domain closes, until "clear my moss". That works until you leave the world or travel.
+- **Traps:** "make a trap that sucks them in, then explodes, then burns them". See [typed traps](typed-traps.md).
 - **Corrupt:** "corrupt sam" or "turn the cow into my servant" makes a servant at once, without the 10 seconds.
 - **Crush:** 14 damage to a creature and 140 to a player.
 - **Giant golem:** "grow a giant golem". It hits for 80 and takes ten hits with the Sparkstone pickaxe. You can have 5.

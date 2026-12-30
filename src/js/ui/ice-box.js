@@ -78,7 +78,7 @@ export function openDomainBox() {
 function openBox(word, ideas, hint, typed = '') {
   const input = el('input', {
     id: word,
-    maxLength: 120,
+    maxLength: 240,
     placeholder: `What should the ${word} do?`,
     'aria-label': `What should the ${word} do?`,
     autocomplete: 'off',

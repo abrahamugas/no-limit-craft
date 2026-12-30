@@ -83,6 +83,7 @@ import { keepCreaturesOut } from './world/private-space.js';
 import { stepPrivateSpace } from './player/private-space.js';
 import { stepPockets } from './player/pockets.js';
 import { drawPortals } from './entities/portal-look.js';
+import { stepOrderTraps } from './player/order-traps.js';
 import { stepGearMoves } from './player/gear-moves.js';
 import { boundBy, stepNativeGear } from './player/native-gear.js';
 import { stepGearTraps } from './entities/gear-trap-look.js';
@@ -384,6 +385,7 @@ function step(dt) {
     stepDomainPowers(own);
     stepNativeGear(own);
     stepGearMoves(dt);
+    stepOrderTraps(around);
     stepCrownfalls(own, around);
     stepRocketFists();
     stepRockets(dt);

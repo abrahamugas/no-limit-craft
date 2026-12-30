@@ -24,7 +24,7 @@
 - It also ends when its owner is knocked out, leaves or travels. The next one can be opened after 60 seconds.
 - The garden only fills empty space. When it ends everything is as before, and it is never saved.
 
-**Tell the plants: P.** Inside your own open plant domain, or in your own [Plant Dimension](private-dimension.md), P opens a box to type an order. On a touch screen there is a button, Tell the plants.
+**Tell the plants: P.** Inside your own open plant domain, or in your own [Plant Dimension](private-dimension.md), P opens a box to type an order. On a touch screen there is a button, Tell the plants. It also makes [typed traps](typed-traps.md).
 
 - **Hold and let go:** "grab the zombie", "wrap sam in vines", "let them go". It holds the headmaster too, except in creative mode.
 - **Build:** "make a wall", "make a giant flower". You see it first, and a punch grows it. "clear my plants" takes it away.

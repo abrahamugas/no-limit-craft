@@ -17,7 +17,7 @@
  *     realms { r rows, b spaces, c, s doors, i immune }   the open realms, the private spaces, living cairns and portals in them, and who is immune, see world/frost-realm.js
  *   core, realm and cored with `v: 1` are poison ivy and the domain of the plant power (player/plants.js).
  *   from anyone: crownfall { p, s reach }, only the look of it.
- * Exports: SNOW_REQUESTS, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
+ * Exports: SNOW_REQUESTS, mayOrderIn, handleSnowRequest, handleSnowAnswer, showFriendsCrownfall.
  * Careful: a request only counts from somebody whose active power is Snowcrown, or the plant power for `v: 1` (seen in their presence), when
  *   nobody else in the world has claimed it (player/claims.js), who is not spectating, near enough, and not faster than the power allows. messages.js has already checked that
  *   the sender is at least a member, and that answers come from the host.
@@ -80,6 +80,9 @@ const mayOrder = {
   garden: (sender) => ownsPower(sender, 'plant'),
   gloom: mayUseMoss,
 };
+
+/** May this friend tell a place of this kind what to do? */
+export const mayOrderIn = (kind, sender) => mayOrder[kind](sender);
 
 /** Their surroundings do something or steal. */
 function handleRealmOrder(from, sender, who, message) {

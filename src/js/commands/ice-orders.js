@@ -4,6 +4,7 @@
  *
  * What: "make a wall", "grab that zombie", "throw everyone", "freeze sam", "heal me", "close the realm".
  * How: runIceOrder() reads the words in the game of whoever typed them:
+ *     0. a trap to put down (commands/trap-orders.js),
  *     1. closing the realm, melting builds, healing and shielding yourself,
  *     2. stealing: "steal sam's sword", "take the gold from sam". What is left after the verb and the name
  *        says what, and the victim's game looks for it (net/steal-messages.js),
@@ -54,6 +55,7 @@ import { wantsSparkstone } from '../world/sparkstone.js';
 import { runCommand } from './run.js';
 import { holdDesign, isClearPlants, isMeltSnow, meltSnow } from '../player/snow-building.js';
 import { runSpaceOrder } from './space-orders.js';
+import { TRAP_IDEAS, runTrapOrder } from './trap-orders.js';
 import { freezeMany, freezePlayer, frostRealm } from '../player/snowcrown.js';
 import { isSafeHeadmaster } from '../ranks.js';
 import { say } from '../ui/log.js';
@@ -70,6 +72,7 @@ import { normalize, findCount, findCreatureKey, selectCreatures } from './parse.
 import { wantsSpawn } from './creature-commands.js';
 
 export const ICE_IDEAS = [
+  ...TRAP_IDEAS,
   'make a wall',
   'make a throne',
   'grab the nearest creature',
@@ -86,6 +89,7 @@ export const ICE_IDEAS = [
 ];
 
 export const MOSS_IDEAS = [
+  ...TRAP_IDEAS,
   'corrupt the nearest creature',
   'grow a giant golem',
   'drain everyone',
@@ -107,6 +111,7 @@ export const MOSS_IDEAS = [
 ];
 
 export const PLANT_IDEAS = [
+  ...TRAP_IDEAS,
   'grow a plant fighter',
   'grab the nearest creature',
   'let them go',
@@ -475,7 +480,7 @@ function runOtherOrder(raw, text, kind) {
 
 /** The order goes to the domain or dimension of yours that you stand in. `size` is for something to build. */
 export async function runIceOrder(raw, size = 1, isAnswer = false) {
-  const text = normalize(raw.slice(0, 120)).replace(/^(ice|moss|plants|garden)[, ]+/, '');
+  const text = normalize(raw.slice(0, 240)).replace(/^(ice|moss|plants|garden)[, ]+/, '');
   const realm = ownPlace();
   if (!realm) {
     const { word } = matterOf({ plant: 'garden', gloomroot: 'gloom' }[activePower()?.key]);
@@ -496,7 +501,7 @@ export async function runIceOrder(raw, size = 1, isAnswer = false) {
     return;
   }
   P.fx.ice = 1;
-  if (runSpaceOrder(text)) {
+  if (runSpaceOrder(text) || runTrapOrder(text)) {
     return;
   }
   const plain = raw.trim().replace(/^(ice|moss|plants|garden)[, ]+/i, '');

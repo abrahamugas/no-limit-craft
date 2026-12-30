@@ -33,7 +33,7 @@
 - It also ends when its owner is knocked out, leaves or travels. The next one can be opened after 60 seconds.
 - The castle only fills empty space. When it ends, everything is as before, and it is never saved.
 
-**Orders for the ice (J).**
+**Orders for the ice (J).** It also makes [typed traps](typed-traps.md).
 
 - Make something: "make a wall", "make a giant throne". You see it first, and a punch builds it, only as far as the realm reaches, and stays until "melt my snow".
 - Do something to somebody: grab, freeze, crush, throw, bring, push, let go, dance, spin, shrink, grow, fight. "grab that zombie", "throw everyone", "freeze sam". Without a name it takes the one you look at, or the nearest.
