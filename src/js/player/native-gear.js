@@ -131,7 +131,7 @@ export function pokeFriend(friend, effect) {
       pokeForPlayer({ id: NET.me, uid: playerId(), p: P.p, name: nickname() }, friend.id, effect);
     }
   }
-  const bite = SUITS[friend.armor]?.bites;
+  const bite = SUITS[friend.a]?.bites;
   if (bite) {
     bePoked(bite, friend.name);
   }

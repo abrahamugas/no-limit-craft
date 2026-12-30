@@ -268,10 +268,10 @@
   min-height: 1.3em;
 }
 
-/* The boss of a cave (ui/boss-bar.js). */
+/* The boss of a cave (ui/boss-bar.js), below the buttons at the top. */
 #boss {
   position: absolute;
-  top: 14px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   width: min(360px, 42vw);

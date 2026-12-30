@@ -24,8 +24,8 @@ import { NATIVES } from '../data/natives.js';
 import { netSend, otherPlayers } from '../net/link.js';
 import { assignTask } from '../commands/guardian-tasks.js';
 import { receiveTreasure } from '../player/native-gear.js';
-import { isSolid, topY, voxelIndex } from '../world/voxels.js';
-import * as land from '../world/pocket-land.js';
+import { isSolid, voxelIndex } from '../world/voxels.js';
+import { pocketLairs, pocketSurface } from '../world/pocket-land.js';
 import { nearest, removeCreatures, spawnCreature } from './creatures.js';
 import { ENDLESS, stepGuardian, tellPlayer } from './guardians.js';
 import { burst, floatWord } from './particles.js';
@@ -226,7 +226,6 @@ export function chaseAsNative(creature, players, plan) {
 
 // ---- where they appear ----
 
-const surfaceAt = (pocket, x, z) => (land.pocketSurface ? land.pocketSurface(pocket, x, z) : topY(x, z));
 /** Nobody built or dug here. */
 const isNatural = (x, y, z) => !W.edits.has(voxelIndex(x, y, z));
 
@@ -252,7 +251,7 @@ function caveSpot(position, from, to, height) {
   for (let attempt = 0; attempt < 10; attempt++) {
     const [x, z] = columnNear(position, from, to);
     const pocket = pocketAt({ x, z });
-    const surface = pocket && surfaceAt(pocket, x, z);
+    const surface = pocket && pocketSurface(pocket, x, z);
     if (!pocket || surface === null) {
       continue;
     }
@@ -283,7 +282,7 @@ function addFriend(pocket, position) {
     return;
   }
   const [x, z] = columnNear(position, 12, 45);
-  const surface = pocketAt({ x, z }) === pocket ? surfaceAt(pocket, x, z) : null;
+  const surface = pocketAt({ x, z }) === pocket ? pocketSurface(pocket, x, z) : null;
   const spot = surface !== null && floorIn(x, z, surface + 1, surface + 1);
   if (spot && Math.abs(spot.y - position.y) < FRIENDS_NEAR) {
     spawnCreature(pick(NATIVES[pocket.kind].friends), spot.x, spot.y, spot.z, { wild: 1 });
@@ -294,7 +293,7 @@ function addFriend(pocket, position) {
 const fallen = new Map();
 
 function addBoss(pocket, position) {
-  const [lair] = land.pocketLairs?.(pocket, position.x, position.z) || [];
+  const [lair] = pocketLairs(pocket, position.x, position.z);
   if (!lair) {
     return;
   }
@@ -358,7 +357,7 @@ export function stepNatives(dt, players) {
     if (!pocket || !NATIVES[pocket.kind]) {
       continue;
     }
-    const surface = surfaceAt(pocket, Math.floor(p.x), Math.floor(p.z));
+    const surface = pocketSurface(pocket, Math.floor(p.x), Math.floor(p.z));
     if (surface !== null && p.y < surface - DEEP) {
       addFoe(pocket, p);
       addBoss(pocket, p);
