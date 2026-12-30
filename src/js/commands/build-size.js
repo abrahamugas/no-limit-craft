@@ -7,11 +7,13 @@
  *   colossal, biggest. Saying more than one of them, or "super" and "really" before one, goes a step further.
  *   resizeCells() repeats or merges blocks, so everything grows in all three directions, walls and doorways too.
  *   largest() tries the wanted size and goes down until it fits under the sky and has at most MOST_BLOCKS.
- * Exports: SIZES, MOST_BLOCKS, sizeFrom, stripSize, sizedName, cellKey, resizeCells, largest.
+ *   buildingLevel() says how high to put it.
+ * Exports: SIZES, MOST_BLOCKS, sizeFrom, stripSize, sizedName, cellKey, resizeCells, buildingLevel, largest.
  * Careful: every block of a build is saved with the world and sent to friends, which is what MOST_BLOCKS is for.
  *   A cell is [x, y, z, block], and block 0 clears the cell.
  */
 import { BLOCKS } from '../data/blocks.js';
+import { groundY } from '../world/voxels.js';
 
 export const SIZES = [
   { name: 'Small', scale: 0.6 },
@@ -130,6 +132,16 @@ function shrinkCells(cells, factor) {
     const solid = blocks.filter(Boolean);
     return [...cell, solid.length * 2 >= blocks.length ? solid[0] : 0];
   });
+}
+
+/** Further than this above or below the ground, builds appear at your own height. */
+const FAR_FROM_GROUND = 70;
+
+/** The height to build at in this column for somebody at `p`: on the ground, or level with them when that is far away. */
+export function buildingLevel(x, z, p) {
+  const ground = groundY(x, z);
+  const isFar = ground < 1 || p.y < 0 || Math.abs(p.y - ground) > FAR_FROM_GROUND;
+  return isFar ? Math.floor(p.y + 0.1) : ground;
 }
 
 /**

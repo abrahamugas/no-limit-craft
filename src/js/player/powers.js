@@ -9,6 +9,7 @@
  * Careful: the default cooldown is 2 s; blast, shield and heal set their own. Spectators and visitors
  *   cannot use powers, and nobody can in somebody else's domain. Area powers go through hitCreature() so they also work for clients.
  */
+import { WORLD_BOTTOM } from '../core/constants.js';
 import { G, P, S } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { camera } from '../core/renderer.js';
@@ -62,7 +63,7 @@ function blink(suit, direction) {
   const probe = P.p.clone();
   for (let i = 0; i < 48; i++) {
     probe.addScaledVector(direction, 0.25);
-    if (probe.y < 1 || collides(probe, bodyHalf(), bodyHeight())) {
+    if (probe.y < WORLD_BOTTOM + 1 || collides(probe, bodyHalf(), bodyHeight())) {
       break;
     }
     P.p.copy(probe);

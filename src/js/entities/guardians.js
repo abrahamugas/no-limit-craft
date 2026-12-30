@@ -24,7 +24,7 @@
  *   for each guardian can run a thousand times, so keep it cheap and quiet (thud, dustFor). They never hurt players or each
  *   other, except the hunters of a Gloom Domain (raiseHunter), who go after everybody caught in it. Digging and gathering go through world/edits.js, so moss stays whole and undo works.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { clamp, rnd } from '../core/utils.js';
 import { G, P, W, E, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
@@ -80,7 +80,7 @@ export function standingSpot(x, y, z) {
   x = onLand(x, 2);
   z = onLand(z, 2);
   const free = (cy) => !isSolid(Math.floor(x), cy, Math.floor(z));
-  for (let cy = Math.min(WORLD_Y, Math.floor(y) + 3); cy > 0; cy--) {
+  for (let cy = Math.min(WORLD_TOP, Math.floor(y) + 3); cy > WORLD_BOTTOM; cy--) {
     if (!free(cy - 1) && free(cy) && free(cy + 1)) {
       return new THREE.Vector3(x, cy + 0.02, z);
     }
@@ -153,7 +153,7 @@ function getOutOfBlocks(guardian) {
   if (!isSolid(x, y, z) && !isSolid(x, y + 1, z)) {
     return;
   }
-  for (let cy = y; cy < WORLD_Y; cy++) {
+  for (let cy = y; cy < WORLD_TOP; cy++) {
     if (isSolid(x, cy - 1, z) && !isSolid(x, cy, z) && !isSolid(x, cy + 1, z)) {
       riseAt(guardian, new THREE.Vector3(guardian.p.x, cy + 0.02, guardian.p.z));
       return;

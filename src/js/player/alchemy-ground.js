@@ -13,7 +13,7 @@
  * Careful: never take what somebody built, moss, or anything in or under the school, castles and camps. Columns whose
  *   top is not natural ground, such as trees and houses, are left standing, and the lowest layer of the world too.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_BOTTOM, WORLD_TOP } from '../core/constants.js';
 import { W } from '../core/state.js';
 import {
   BLOCKS,
@@ -85,7 +85,7 @@ function isLandmark(x, z) {
 
 /** The blocks that may be taken from one column, from the top: [[index, block], ...] */
 function columnFrom(x, z, level) {
-  let y = Math.min(WORLD_Y - 1, level + LEVEL);
+  let y = Math.min(WORLD_TOP - 1, level + LEVEL);
   // Something stands higher than that: a hill, or a tall building.
   if (getBlock(x, y + 1, z)) {
     return [];
@@ -94,7 +94,7 @@ function columnFrom(x, z, level) {
     y--;
   }
   const blocks = [];
-  for (; y > 0 && blocks.length < DEEPEST; y--) {
+  for (; y > WORLD_BOTTOM && blocks.length < DEEPEST; y--) {
     const block = getBlock(x, y, z);
     const index = voxelIndex(x, y, z);
     const untouched = !W.edits.has(index) || takenBefore.get(index) === block;

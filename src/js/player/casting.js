@@ -70,7 +70,7 @@ export function spotAhead(reach) {
   }
   const ahead = camera.getWorldDirection(new THREE.Vector3()).setY(0);
   const spot = P.p.clone().addScaledVector(ahead.lengthSq() ? ahead.normalize() : ahead, reach * 0.6);
-  spot.y = Math.max(0, Math.min(P.p.y + 6, groundY(spot.x, spot.z)));
+  spot.y = Math.min(P.p.y + 6, Math.max(0, groundY(spot.x, spot.z)));
   if (isIndoors(P.p)) {
     while (spot.y > 1 && !isSolid(Math.floor(spot.x), Math.floor(spot.y) - 1, Math.floor(spot.z))) {
       spot.y = Math.floor(spot.y) - 1;

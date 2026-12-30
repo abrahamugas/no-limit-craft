@@ -11,11 +11,10 @@
  *   a headmaster transforms a wider area of blocks than everyone else.
  *   Only a headmaster or the world's creator may change whether the Tickler is invincible.
  */
-import { WORLD_Y } from '../core/constants.js';
 import { G, E, W, saveSettings } from '../core/state.js';
 import { BLOCKS } from '../data/blocks.js';
 import { syncEnvironment } from '../net/link.js';
-import { voxelIndex, inWorld, getBlock, topY } from '../world/voxels.js';
+import { voxelIndex, inWorld, getBlock, heightsNear, topY } from '../world/voxels.js';
 import { placeWithUndo, undoLast } from '../world/edits.js';
 import { DIMENSIONS, findDimension } from '../data/dimensions.js';
 import { travelTo } from '../session.js';
@@ -101,11 +100,12 @@ function transformBlocks(match, origin, isHeadmaster) {
   }
   const fromBlock = /ground|floor/.test(match[1]) ? 0 : findBlock(match[1]);
   const radius = isHeadmaster ? 22 : 10;
+  const [low, high] = heightsNear(origin.y, radius);
   const edits = [];
   for (let x = Math.floor(origin.x) - radius; x <= origin.x + radius; x++) {
     for (let z = Math.floor(origin.z) - radius; z <= origin.z + radius; z++) {
       if (fromBlock) {
-        for (let y = 0; y < WORLD_Y; y++) {
+        for (let y = low; y <= high; y++) {
           if (getBlock(x, y, z) === fromBlock) {
             edits.push([voxelIndex(x, y, z), toBlock]);
           }
@@ -113,7 +113,7 @@ function transformBlocks(match, origin, isHeadmaster) {
       } else {
         // No source block named: change the surface.
         const y = topY(x, z);
-        if (inWorld(x, y, z) && y >= 0) {
+        if (inWorld(x, y, z) && getBlock(x, y, z)) {
           edits.push([voxelIndex(x, y, z), toBlock]);
         }
       }

@@ -303,7 +303,7 @@ function placeMenuCamera() {
 /** Advance the whole game by dt seconds and draw it. */
 function step(dt) {
   const view = G.on ? P.p : camera.position;
-  rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z);
+  rebuildDirtyChunks(G.on ? 6 : 36, view.x, view.z, view.y);
   updateRooms(view);
   refreshShapes();
   stepKeepPowers();

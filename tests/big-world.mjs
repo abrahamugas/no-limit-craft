@@ -105,7 +105,7 @@ const cells = await inPage(`${load('isles')}
     if (String(back) !== String([x, y, z])) wrong.push([x, y, z, back]);
   }
   return { wrong, old: vox.voxelIndex(10, 3, 20) === 10 + 20 * 384 + 3 * 384 * 384,
-    out: [[-1729, 1, 0], [0, 80, 0], [0, -1, 0], [2112, 1, 1]].map((c) => vox.voxelIndex(...c)) };`);
+    out: [[-1729, 1, 0], [0, 580, 0], [0, -201, 0], [2112, 1, 1]].map((c) => vox.voxelIndex(...c)) };`);
 check('every cell has a number of its own', !cells.wrong.length, cells.wrong);
 check('old cells keep the number that old saves use', cells.old);
 check(
@@ -211,7 +211,8 @@ check(
   old[0] === 960 && old[1] && old[2] === 40,
   old,
 );
-const trip = await inPage(`runCommand('travel to umbra'); tick(); runCommand('teleport to 700 60 -600'); tick(3);
+const trip =
+  await inPage(`runCommand('travel to umbra'); tick(); runCommand('teleport to 700 60 -600'); tick(3);
   const spot = [703, 60, -600]; setBlocks([[vox.voxelIndex(...spot), id('Gold')]]);
   for (let i = 0; i < 80; i++) step(0.05);
   const there = { x: P.p.x, z: P.p.z, y: P.p.y, ground: vox.groundY(P.p.x, P.p.z), drawn: [...chunkMeshes.keys()].filter((k) => k.startsWith('43,')).length };
@@ -220,7 +221,10 @@ const trip = await inPage(`runCommand('travel to umbra'); tick(); runCommand('te
   return { there, home, where: W.dimension, kept: getB(...spot) === id('Gold') };`);
 check(
   'you can go far out in another dimension',
-  trip.where === 'umbra' && trip.there.x === 700.5 && trip.there.y >= trip.there.ground - 0.1 && trip.there.drawn > 3,
+  trip.where === 'umbra' &&
+    trip.there.x === 700.5 &&
+    trip.there.y >= trip.there.ground - 0.1 &&
+    trip.there.drawn > 3,
   trip,
 );
 check('home keeps its own size', trip.home[0] === 'home' && trip.home[1] === 960, trip);

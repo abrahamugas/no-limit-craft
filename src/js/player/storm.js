@@ -21,7 +21,7 @@
  *   beZapped, beScared, cantBeLifted, isFullCloud, DREAD_REACH.
  * Careful: creative and spectating players lose no health. Tornadoes and lightning never change a block.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_TOP } from '../core/constants.js';
 import { clamp } from '../core/utils.js';
 import { G, P, S, W, NET } from '../core/state.js';
 import { playerId } from '../core/identity.js';
@@ -256,7 +256,7 @@ export function rideVelocity(forward, strafe) {
   if (wanted.lengthSq()) {
     wanted.normalize().multiplyScalar(CLOUD_SPEED);
   }
-  const height = Math.min(WORLD_Y + 14, Math.max(0, groundY(P.p.x, P.p.z)) + CLOUD_HEIGHT);
+  const height = Math.min(WORLD_TOP + 14, groundY(P.p.x, P.p.z) + CLOUD_HEIGHT);
   // Slowly, so that the cloud doesn't jump over every tree.
   ride.y += (height - ride.y) * 0.02;
   wanted.y = clamp((ride.y - P.p.y) * 2, -10, 14);
@@ -366,7 +366,7 @@ export function rideHit() {
   const block = raycastBlock(110);
   const spot = block
     ? new THREE.Vector3(block.x + 0.5, block.y + 1, block.z + 0.5)
-    : spotAhead(60).setY(Math.max(0, groundY(P.p.x, P.p.z)));
+    : spotAhead(60).setY(groundY(P.p.x, P.p.z));
   // Out of the cloud around you, not out of your own eyes.
   const side = Math.random() < 0.5 ? 7 : -7;
   const from = new THREE.Vector3(P.p.x - Math.cos(P.yaw) * side, P.p.y + 2, P.p.z + Math.sin(P.yaw) * side);
@@ -395,7 +395,7 @@ export function rideUse() {
   const block = raycastBlock(110);
   const spot = block ? new THREE.Vector3(block.x + 0.5, block.y + 1, block.z + 0.5) : P.p.clone();
   if (!block) {
-    spot.y = Math.max(0, groundY(spot.x, spot.z));
+    spot.y = groundY(spot.x, spot.z);
   }
   // It starts a little in front of the spot and sweeps over it.
   if (sendTwist(spot.addScaledVector(flat, -12), flat, true)) {

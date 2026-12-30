@@ -8,7 +8,7 @@
  * Exports: queueSpawn, stepSpawnQueue, stopSpawning, waitingToSpawn.
  * Careful: only the host or single player calls these. The queue is emptied when the world changes.
  */
-import { WORLD_Y } from '../core/constants.js';
+import { WORLD_TOP } from '../core/constants.js';
 import { isSolid, groundY, onLand } from '../world/voxels.js';
 import { burst, CONFETTI } from './particles.js';
 import { spawnCreature } from './creatures.js';
@@ -26,7 +26,7 @@ function spawnOne(request) {
   const x = onLand(request.x + Math.cos(angle) * reach, 2);
   const z = onLand(request.z + Math.sin(angle) * reach, 2);
   let y = Math.floor(request.y);
-  while (y < WORLD_Y && isSolid(Math.floor(x), y, Math.floor(z))) {
+  while (y < WORLD_TOP && isSolid(Math.floor(x), y, Math.floor(z))) {
     y++;
   }
   if (groundY(x, z) < 1) {
