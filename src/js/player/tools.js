@@ -54,6 +54,7 @@ import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { openChest } from '../ui/chest.js';
 import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
+import { afterHit, prizeDirection } from './boss-prizes.js';
 import { useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
 import { openChallenges } from '../ui/challenge-screen.js';
@@ -277,9 +278,10 @@ export function hit() {
       aimed.m,
       weapon ? weapon.dmg : 2,
       weapon?.fx,
-      direction.clone().setY(0).normalize(),
+      prizeDirection(weapon, direction.clone().setY(0).normalize()),
       P.form ? 'form' : false,
     );
+    afterHit(weapon, aimed.m);
     return;
   }
   if (!target || !canBuild()) {

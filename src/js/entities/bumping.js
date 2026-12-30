@@ -34,6 +34,8 @@ const MODEL_SIZES = {
   fly: [0.6, 1.15],
   tickler: [0.5, 2.1],
   cairn: [0.7, 1.6],
+  hand: [0.3, 1.5],
+  sprig: [0.4, 1.4],
 };
 const PERSON = [0.3, 1.7];
 const WEAPON = [0.35, 1];

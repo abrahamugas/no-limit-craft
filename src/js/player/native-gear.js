@@ -6,7 +6,7 @@
  *     Gloomroot   slows them down
  *     Thornbloom  hurts whoever hits you, also while you only hold the sword
  * How: what a weapon does to a creature is its `fx`, like that of any weapon. This file does the rest:
- *     receiveTreasure()  one piece goes into the bag, first one that this player doesn't have yet
+ *     receiveTreasure()  one piece goes into the bag, first one that this player doesn't have yet, and the boss's own prize
  *     biteBack()         a creature hurt you, so your suit or sword does something to it
  *     pokeFriend()       you hit a friend. The host passes "poke" on to them, and their suit bites you in your own game
  * Exports: receiveTreasure, biteBack, pokeFriend, pokeForPlayer, bePoked.
@@ -43,12 +43,23 @@ const COLORS = {
   prick: ['#d63a68', '#4c7a34'],
 };
 
+/** What only a boss drops, once, as long as you have it: player/boss-prizes.js. */
+const PRIZE_NOTES = {
+  'w:apemaul': 'the Avalanche maul! A hit throws every monster around it into the air.',
+  'w:knightshield': 'the Knight\u2019s shield! Hold it, and most of every hit is stopped.',
+  'w:snapjaw': 'the Snapjaw! It bites far away, drags monsters to you and heals you.',
+};
+
 const nameOf = (key) => (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n;
 
 /** A creature of this kind dropped something for the local player. */
 export function receiveTreasure(creatureKey) {
-  const { native, n } = CREATURES[creatureKey];
-  const { gear } = NATIVES[native];
+  const { native, n, part } = CREATURES[creatureKey];
+  const { gear, prize } = NATIVES[native];
+  if (part === 'boss' && !P.inv[prize]) {
+    stowItem(prize);
+    say(`Only the ${n} has this: ${PRIZE_NOTES[prize]} It is in your bag.`);
+  }
   const missing = gear.filter((key) => !P.inv[key]);
   const key = pick(missing.length ? missing : gear);
   stowItem(key);

@@ -106,6 +106,10 @@ const FOUND = {
   rootpick: ['Gloomroot pickaxe', 7, 4.2, 0.35, 'rootpick', '#8a9a35'],
   thornsword: ['Thornbloom sword', 13, 4.6, 0.38, 'thornsword', '#5f8f3c'],
   thornpick: ['Thornbloom pickaxe', 7, 4.2, 0.35, 'thornpick', '#5f8f3c'],
+  // Only the bosses drop these: player/boss-prizes.js.
+  apemaul: ['Avalanche maul', 18, 4.6, 0.95, 'apemaul', '#8fdcf5', 'launch'],
+  knightshield: ['Knight\u2019s shield', 7, 3.8, 0.45, 'shield', '#54473d', 'shove'],
+  snapjaw: ['Snapjaw', 10, 9, 0.45, 'snapjaw', '#5c9a35'],
 };
 /** These break blocks this much faster than a bare hand (stepMining in player/tools.js). */
 const DIGGERS = { icepick: 8, rootpick: 8, thornpick: 8 };
@@ -121,6 +125,10 @@ for (const [key, row] of Object.entries({ ...WEAPON_TABLE, ...FOUND })) {
 for (const [key, digs] of Object.entries(DIGGERS)) {
   WEAPONS[key].digs = digs;
 }
+/** What they do besides hitting. */
+WEAPONS.apemaul.prize = 'quake';
+WEAPONS.knightshield.prize = 'guard';
+WEAPONS.snapjaw.prize = 'bite';
 /** Whoever hits you while you hold it is pricked, see player/native-gear.js. */
 WEAPONS.thornsword.bites = 'prick';
 

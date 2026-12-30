@@ -35,7 +35,7 @@ import { burst } from './particles.js';
 import { applyEffect, changeKind, hurtCreature, removeCreature, nearest, isAngry } from './creatures.js';
 import { shoot, explode } from './projectiles.js';
 import { stepGuardian } from './guardians.js';
-import { NATIVE_SLOW, chaseAsNative, hasTask, stepHelper } from './natives.js';
+import { NATIVE_SLOW, chaseAsNative, hasTask, hoverInCave, stepHelper } from './natives.js';
 import { rot } from './servants.js';
 import { CORE_SLOW, stepCore } from './core-frost.js';
 import { GOLD_FLAG } from './gold.js';
@@ -361,7 +361,9 @@ export function stepCreature(creature, dt, players) {
   creature.v.z += (moveZ * speed - creature.v.z) * steering;
   const inLiquid = BLOCKS[blockAt(creature.p, 0.3)]?.liquid;
   if (hovers) {
-    const hoverHeight = groundY(creature.p.x, creature.p.z) + (type.look === 'fly' ? 2.5 : 0.6);
+    const hoverHeight = type.native
+      ? hoverInCave(creature)
+      : groundY(creature.p.x, creature.p.z) + (type.look === 'fly' ? 2.5 : 0.6);
     creature.v.y += ((hoverHeight - creature.p.y) * 1.5 - creature.v.y) * Math.min(1, dt * 2);
   } else {
     // Creatures float upwards in liquid instead of sinking.

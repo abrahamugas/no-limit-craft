@@ -230,10 +230,10 @@ export function parseBlockPowers(text) {
   return result;
 }
 
-/** The item key of gear that only drops in the private dimensions and that a sentence names, or null. */
+/** The item key of gear or a boss's prize that only drops in the private dimensions and that a sentence names, or null. */
 export const findTreasure = (text) =>
   Object.values(NATIVES)
-    .flatMap(({ gear }) => gear)
+    .flatMap(({ gear, prize }) => [...gear, prize])
     .find((key) => hasWord(text, (key[0] === 'w' ? WEAPONS : SUITS)[key.slice(2)].n.toLowerCase())) || null;
 
 /** The item key a sentence asks for ("w:sword", "a:max", "b:14", "m:cow"), or null. */

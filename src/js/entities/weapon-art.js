@@ -394,6 +394,102 @@ const DRAW = {
     pen.ball('#e56f9c', 50, 20, 8);
     pen.ball('#ffe28a', 50, 20, 4);
   },
+  /** A fist of ice on a bone, bound with fur. */
+  apemaul(pen, c) {
+    pen.rod('#d9cfb4', 50, 40, 97, 9);
+    pen.ball('#d9cfb4', 50, 95, 7);
+    pen.context.fillStyle = '#56697a';
+    pen.context.fillRect(40, 44, 20, 12);
+    pen.metal(c, [
+      [18, 18],
+      [32, 8],
+      [68, 8],
+      [82, 18],
+      [84, 36],
+      [70, 48],
+      [30, 48],
+      [16, 36],
+    ]);
+    for (const x of [26, 42, 58, 74]) {
+      pen.ball(mix(c, '#ffffff', 0.35), x, 20, 9);
+    }
+    for (const [x, y] of [
+      [14, 6],
+      [50, 0],
+      [86, 6],
+    ]) {
+      pen.metal('#e9fbff', [
+        [x, y],
+        [x + 6, y + 18],
+        [x - 6, y + 18],
+      ]);
+    }
+  },
+  shield(pen, c) {
+    const outline = (inset) => [
+      [16 + inset, 8 + inset],
+      [50, 2 + inset],
+      [84 - inset, 8 + inset],
+      [84 - inset, 56],
+      [50, 98 - inset * 1.4],
+      [16 + inset, 56],
+    ];
+    pen.metal('#8f979f', outline(0));
+    pen.metal(c, outline(7));
+    pen.rod('#8a9a35', 50, 10, 84, 7);
+    pen.context.fillStyle = '#8a9a35';
+    pen.context.fillRect(23, 34, 54, 7);
+    pen.ball('#ffb84a', 50, 38, 11);
+    for (const [x, y] of [
+      [24, 16],
+      [76, 16],
+      [24, 54],
+      [76, 54],
+    ]) {
+      pen.ball('#8f979f', x, y, 4);
+    }
+  },
+  /** Two jaws on a stem with leaves. */
+  snapjaw(pen, c) {
+    pen.curve('#3f6826', 8, (p) => {
+      p.moveTo(50, 97);
+      p.bezierCurveTo(40, 80, 60, 66, 50, 46);
+    });
+    for (const side of [-1, 1]) {
+      pen.metal('#5f9a3a', [
+        [50, 80],
+        [50 + side * 14, 64],
+        [50 + side * 32, 66],
+        [50 + side * 18, 78],
+      ]);
+      pen.metal(c, [
+        [50, 54],
+        [50 + side * 26, 44],
+        [50 + side * 38, 22],
+        [50 + side * 30, 3],
+        [50 + side * 16, 24],
+        [50, 42],
+      ]);
+      pen.metal('#d63a68', [
+        [50, 50],
+        [50 + side * 20, 36],
+        [50 + side * 28, 10],
+        [50 + side * 13, 28],
+        [50, 41],
+      ]);
+      for (const [x, y] of [
+        [25, 12],
+        [18, 24],
+        [10, 34],
+      ]) {
+        pen.metal('#efe9d2', [
+          [50 + side * (x + 3), y - 4],
+          [50 + side * (x - 9), y + 1],
+          [50 + side * (x + 1), y + 6],
+        ]);
+      }
+    }
+  },
   axe(pen, c) {
     pen.rod(WOOD, 46, 8, 96, 8);
     pen.metal(c, [
@@ -718,6 +814,9 @@ const PLAIN = [
   'rootpick',
   'thornsword',
   'thornpick',
+  'apemaul',
+  'shield',
+  'snapjaw',
   'tool',
   'paddle',
   'fish',

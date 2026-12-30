@@ -54,6 +54,7 @@ import { DREAD_SECONDS } from '../player/dread.js';
 import { hitFoe } from '../player/duel.js';
 import { GOLD_FLAG, chipGold } from './gold.js';
 import { isSteady, nativeFell } from './natives.js';
+import { shieldFactor } from './boss-moves.js';
 
 /** This many hits with the Sparkstone pickaxe break a Cairnroot. Nothing else can. */
 const SPARK_HITS = 5;
@@ -279,6 +280,7 @@ export function hurtCreature(creature, damage, effect, direction, byPlayer) {
       floatWord(creature.p, 'can\u2019t hurt me!');
     }
   } else {
+    damage *= shieldFactor(creature, direction);
     creature.hp -= damage;
     if (damage > 0) {
       creature.st.hit = 0.2;
