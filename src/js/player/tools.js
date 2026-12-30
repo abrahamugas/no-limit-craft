@@ -178,8 +178,12 @@ export function aimCreature(maxDistance, loose = 0) {
   return best && { m: best, t: bestDistance };
 }
 
-/** The nearest visible friend under the crosshair within `maxDistance`, as aimCreature(): { m friend, t distance } or null. */
-export function aimPlayer(maxDistance, loose = 0) {
+/**
+ * The nearest visible friend under the crosshair within `maxDistance`, as aimCreature(): { m friend, t distance } or null.
+ * `lead` allows for people who move: you may miss by this much more for each block that they are ahead of where they
+ * are drawn. `accept(friend, distance)` can turn somebody down.
+ */
+export function aimPlayer(maxDistance, loose = 0, lead = 0, accept = () => true) {
   const origin = camera.getWorldPosition(new THREE.Vector3());
   const direction = camera.getWorldDirection(new THREE.Vector3());
   let best = null;
@@ -191,8 +195,9 @@ export function aimPlayer(maxDistance, loose = 0) {
       continue;
     }
     const miss = origin.clone().addScaledVector(direction, along).sub(centre);
-    const spare = along * loose;
-    if (Math.hypot(miss.x, miss.z) < 0.6 + spare && Math.abs(miss.y) < 1.1 + spare) {
+    const spare = along * loose + Math.min(1.2, friend.p.distanceTo(friend.to) * lead);
+    const isHit = Math.hypot(miss.x, miss.z) < 0.6 + spare && Math.abs(miss.y) < 1.1 + spare;
+    if (isHit && accept(friend, along)) {
       best = { m: friend, t: along };
     }
   }

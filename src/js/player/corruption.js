@@ -11,7 +11,7 @@
  *     P.turned  null, or { id of your body among the creatures, name of your master }
  *   While P.turned is set the player's position follows the body, playerIsTarget() is false, and friends see
  *   a spectator (net/sync.js), so nothing aims at you. player/input.js and commands/run.js stop your actions.
- * Exports: beSnared, beMossed, beTurned, beFree, stepCorruption, mossGrowth.
+ * Exports: beMossed, beTurned, beFree, stepCorruption, mossGrowth.
  *   The seconds go by the clock, because a frame counts for at most 0.05 seconds: on a slow computer it took longer.
  * Careful: health and being caught are always worked out in the player's own game, so this is too. The host still
  *   checks that moss holds you before it makes a body.
@@ -20,7 +20,7 @@ import { E, G, P, W, NET } from '../core/state.js';
 import { tone } from '../core/audio.js';
 import { netSend } from '../net/link.js';
 import { burst } from '../entities/particles.js';
-import { ROT_SECONDS, holdPlayer, rotShare, turnPlayer } from '../entities/servants.js';
+import { ROT_SECONDS, rotShare, turnPlayer } from '../entities/servants.js';
 import { isSheltered } from '../world/private-space.js';
 import { isSafeHeadmaster } from '../ranks.js';
 import { say } from '../ui/log.js';
@@ -39,23 +39,14 @@ const CAGE_GRACE = 5;
 const BODY_GRACE = 8;
 const REST_SECONDS = 15;
 
-/** Moss touches you, and closes around you where you are now. This doesn't ask player/eye.js: nobody can dodge it. */
-export function beSnared(name) {
-  if (G.mode === 'spectator' || P.turned || P.moss) {
+/** A cage has grown around you. This doesn't ask player/eye.js: nobody can dodge it. The host may say it twice. */
+export function beMossed({ cell, trap, pin, name }) {
+  if (G.mode === 'spectator' || P.turned || P.moss?.trap === trap) {
     return;
   }
   if (isDemonNamed(name)) {
     beCursed(name);
   }
-  if (NET.client) {
-    netSend({ k: 'snared' });
-  } else {
-    holdPlayer(NET.me, P.p);
-  }
-}
-
-/** The cage has grown. */
-export function beMossed({ cell, trap, pin, name }) {
   // Out of a storm cloud or off a serpent first.
   clearStorm();
   P.fly = false;

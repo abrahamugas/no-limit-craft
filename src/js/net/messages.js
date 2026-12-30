@@ -712,7 +712,7 @@ export function handleMessage(from, message) {
     checkPowers(NET.others.get(from), message.l);
     return;
   }
-  if (NET.hosting && ['snared', 'turned'].includes(message.k)) {
+  if (NET.hosting && message.k === 'turned') {
     handleMossReport(from, message);
     return;
   }

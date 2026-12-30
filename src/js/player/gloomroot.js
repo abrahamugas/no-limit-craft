@@ -61,6 +61,10 @@ const REACH = 48;
 export const TRAP_REACH = 128;
 /** See aimCreature(). Somebody who flies far away is tiny and never keeps still. */
 const LOOSE = 0.015;
+/** See aimPlayer(). Somebody who runs is drawn a little behind where they are, and you look a little behind that. */
+const LEAD = 1.5;
+/** What you can see through: glass, but not ice or clouds. */
+const CLEAR_ALPHA = 0.7;
 const GROW_EVERY = 0.12;
 const MOSS_COLORS = ['#a9b53c', '#7f8f35', '#ffb84a'];
 
@@ -106,6 +110,19 @@ function growTunnel() {
   return true;
 }
 
+function isSeeThrough(cell) {
+  const { alpha = 1, box, door, cut } = BLOCKS[getBlock(...cell)] || {};
+  return !isSolid(...cell) || alpha <= CLEAR_ALPHA || !!cut || (!!box && !door);
+}
+
+/** Can you see the feet, the middle or the head of this friend? Plants, water and glass hide nobody. */
+function canSee(friend) {
+  const eye = camera.getWorldPosition(new THREE.Vector3());
+  return [0.3, 0.9, 1.6].some((height) =>
+    clearPath(eye, friend.p.clone().setY(friend.p.y + height), isSeeThrough),
+  );
+}
+
 function growWhereLooking(owned) {
   if (growTunnel()) {
     return;
@@ -116,8 +133,8 @@ function growWhereLooking(owned) {
   const aimed = aimCreature(sight, LOOSE);
   const creature = aimed?.m;
   const mine = creature?.owner === playerId();
-  // Your own golems and servants crowd around you, and don't get in the way of your moss.
-  const friend = aimPlayer(aimed && !mine ? aimed.t : sight, LOOSE);
+  // A player comes before any creature, or one in between that is trapped already would keep them safe.
+  const friend = aimPlayer(TRAP_REACH, LOOSE, LEAD, (one, distance) => distance <= sight || canSee(one));
   if (friend) {
     if (NET.client) {
       netSend({ k: 'grow', p: friend.m.id });
@@ -441,15 +458,19 @@ export function gloomDomain({ owned }) {
 
 // ---- Z: Bloomburst ----
 
-/** Nothing solid between the two points. Moss lets the blast through. */
-function clearPath(from, to) {
+/** A blast goes through moss and around small things. */
+const letsBlastThrough = (cell) =>
+  !isSolid(...cell) || W.moss.has(voxelIndex(...cell)) || !!BLOCKS[getBlock(...cell)]?.box;
+
+/** Nothing in the way between the two points. */
+function clearPath(from, to, isOpen = letsBlastThrough) {
   const direction = to.clone().sub(from);
   const steps = Math.ceil(direction.length() / 0.3);
   direction.divideScalar(steps || 1);
   const point = from.clone();
   for (let i = 0; i < steps; i++) {
     const cell = point.toArray().map(Math.floor);
-    if (isSolid(...cell) && !W.moss.has(voxelIndex(...cell)) && !BLOCKS[getBlock(...cell)]?.box) {
+    if (!isOpen(cell)) {
       return false;
     }
     point.add(direction);
