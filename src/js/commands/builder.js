@@ -20,7 +20,8 @@
  *   Most blueprints are drawn at normal size and then enlarged for giant and up (growthOf), so that walls and
  *   doorways grow too. A build that would not fit under the sky gets as big as it can.
  *   planBuild() runs a blueprint without placing it, for the Snowcrown power (commands/snow-designs.js).
- * Exports: build, planBuild, canPlan.
+ * buildBestTry() places something that has no blueprint (commands/best-try.js) at once.
+ * Exports: build, buildBestTry, planBuild, canPlan.
  * Careful: BLUEPRINTS is ordered and the first match wins, so "trap house" builds a house and
  *   "rainbow wall" builds a wall. Add new blueprints with that in mind. Coordinates are rounded and
  *   anything outside the world or at bedrock level (y 0) is dropped.
@@ -31,7 +32,8 @@ import { voxelIndex, inWorld, onLand } from '../world/voxels.js';
 import { isIndoors, openSide } from '../world/indoors.js';
 import { placeWithUndo } from '../world/edits.js';
 import { burst, CONFETTI } from '../entities/particles.js';
-import { buildingLevel, cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
+import { boundsOf, buildingLevel, cellKey, largest, resizeCells, sizedName, sizeFrom } from './build-size.js';
+import { bestTry, closest, hasDrawing } from './best-try.js';
 import { BIGGEST_CASTLE } from './castle-plan.js';
 import { findBlock } from './parse.js';
 import { BUILDINGS } from './blueprints-buildings.js';
@@ -59,6 +61,7 @@ const BLUEPRINTS = [
   BUILDINGS.tower,
   BUILDINGS.wall,
   BUILDINGS.statue,
+  SHAPES.box,
   SHAPES.cube,
 ];
 
@@ -187,6 +190,39 @@ export function build(text, origin, forwardX, forwardZ, onTheSpot = false) {
   placeWithUndo(edits);
   burst(new THREE.Vector3(context.anchor.x, context.anchor.y + 2, context.anchor.z), CONFETTI, 30, 8);
   return `${scale >= 2 ? sizedName(name, scale) : name} appeared. Type undo to take it back.`;
+}
+
+/** At once, in front of the speaker, for a chain of commands. Returns the message to show. */
+export function buildBestTry(text, speaker) {
+  const [forwardX, forwardZ] = [Math.sin(speaker.yaw), Math.cos(speaker.yaw)];
+  const near = hasDrawing(text) ? null : closest(text);
+  const built = near && build(near.text, speaker.p, forwardX, forwardZ);
+  if (built) {
+    return built;
+  }
+  const { made } = largest(sizeFrom(text) || 1, WORLD_TOP - Math.floor(speaker.p.y), (size) =>
+    bestTry(text, size),
+  );
+  if (!made?.cells) {
+    return 'Say what to build, like: build a castle';
+  }
+  const front = Math.min(0, boundsOf(made.cells).from[2]);
+  const plan = (x, z) => {
+    const { axis } = makeContext(text, speaker.p, x, z);
+    const base = [0, 1].map((i) => Math.floor([speaker.p.x, speaker.p.z][i]) + axis[i] * (6 - front));
+    const level = isIndoors(speaker.p) ? Math.floor(speaker.p.y + 0.1) : buildingLevel(...base, speaker.p);
+    const edits = made.cells
+      .map(([cx, cy, cz, block]) => [
+        base[0] + cx * axis[1] + cz * axis[0],
+        level + cy,
+        base[1] - cx * axis[0] + cz * axis[1],
+        block,
+      ])
+      .filter(([cx, cy, cz]) => inWorld(cx, cy, cz) && cy > WORLD_BOTTOM);
+    return { edits: edits.map(([cx, cy, cz, block]) => [voxelIndex(cx, cy, cz), block]) };
+  };
+  placeWithUndo(openSide(speaker.p, forwardX, forwardZ, plan).edits);
+  return `${made.name} appeared. Type undo to take it back.`;
 }
 
 /**

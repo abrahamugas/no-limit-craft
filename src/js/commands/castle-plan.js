@@ -66,8 +66,8 @@ const STYLES = {
   },
   tower: { words: /\btower\b/, half: [9, 8], floors: 6, least: [17, 13] },
 };
-/** Something bigger has more blocks than one build may have. */
-export const BIGGEST_CASTLE = 2.4;
+/** Something bigger has more blocks than one build may have (MOST_BLOCKS in commands/build-size.js). */
+export const BIGGEST_CASTLE = 2.8;
 const MOAT = 3;
 const ROOMS_PER_FLOOR = 4;
 const USUAL_CHESTS = 6;

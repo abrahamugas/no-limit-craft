@@ -14,13 +14,13 @@
 
 **Boosts.** Every freeze gives 2% more damage, 5% more speed and 10% higher jumps for one minute. They add up, and each has its own minute. At most 20 count at once.
 
-**Building in snow.** The game has its own designs for castle, igloo, snowman, throne, slide, crown and fountain, the shapes of the "build" command, and a statue of every creature. On the game page Claude designs anything else. Without Claude, such as in `npm run dev`, other words are written in big snow letters. "melt my snow" puts everything back that you built since you came into this place. The host can also say "undo".
+**Building in snow.** The game has its own designs for castle, igloo, snowman, throne, slide, crown and fountain, the shapes of the "build" command, and a statue of every creature. On the game page Claude designs anything else. Without Claude, as at the game's own address, other things get a [best try](builds.md). "hello words" writes HELLO in big snow letters. "melt my snow" puts everything back that you built since you came into this place. The host can also say "undo".
 
 **Sizes and the preview.** The same for Snowcrown, Thornbloom and Alchemy, and for "make a ..." in your own Frost Realm or Gloom Domain.
 
 - Choose Small, Normal, Big, Giant, Colossal or Biggest, or type it: "giant castle", "super mega giant castle", "3 times bigger castle". [All the words](commands.md).
 - A see-through picture shows where you look. Something big stands in front of you, far enough away to see it. Punch, [say how you want it](builds.md) if you like, and it is built. Z again changes the words or the size, or throws it away. In a realm, give the order again.
-- Nothing can go through the top of the world, which is 580 blocks high at home and 564 in other dimensions, and one build has at most 30,000 blocks. Something that would be bigger gets as big as it can, and the game says so.
+- Nothing can go through the top of the world, which is 580 blocks high at home and 564 in other dimensions, and one build has at most 60,000 blocks. Something that would be bigger gets as big as it can, and the game says so.
 - Alchemy still needs enough loose ground for it.
 
 **Being frozen.** The freeze takes exactly the health that is there when it starts, so healing can save you: a healing tile gives more than the cold takes. In creative mode a player is only slowed.
