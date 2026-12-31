@@ -137,7 +137,9 @@ export function stepPlayer(dt) {
     P.fly = true;
   }
   if (P.sunk) {
-    // player/domain-powers.js moves whoever is in the ground.
+    // player/domain-powers.js moves whoever is in the ground. They can mine there.
+    stepMining(dt, isTyping());
+    stepHeldButtons(dt, isTyping());
     return;
   }
   if (P.wearer) {
