@@ -1,7 +1,7 @@
 /*
  * The buttons for playing without a keyboard, made for an iPad.
  *
- * What: four arrows to move on the left, with Run (Down while flying), Fly and View above them. On the right the three
+ * What: four arrows to move on the left, with Run (Down while flying), Fly, View and Drop above them. On the right the three
  *   moves of the active power, the ultimate above them, and Use, Hit and Jump below. A suit with a power adds a button, and so does Mimic.
  * How: the buttons are in index.html and look as css/touch.css says. They write into keysDown and buttonsDown
  *   (player/input.js) or call the same functions as the keys, so the rest of the game doesn't know the difference.
@@ -29,6 +29,7 @@ import {
   startLooking,
 } from '../player/input.js';
 import { canCopySelf, copySelf } from '../player/copies.js';
+import { dropOne } from '../player/dropping.js';
 import { sinkText } from '../player/domain-powers.js';
 import { leaveSuit } from '../player/living-suit.js';
 import { usePower } from '../player/powers.js';
@@ -68,6 +69,7 @@ const ACTIONS = {
   run: [() => (keysDown.ShiftLeft = 1), () => delete keysDown.ShiftLeft],
   fly: [toggleFly],
   view: [() => (S.third = !S.third)],
+  drop: [dropOne],
   suit: [usePower],
   // One button for M and L of Mimic, see updateTouchControls().
   mimic: [
@@ -253,6 +255,7 @@ export function updateTouchControls() {
   write(button('jump'), flying ? 'Up' : 'Jump');
   write(button('fly'), P.fly ? 'Land' : 'Fly');
   button('fly').style.visibility = mayFly() && G.mode !== 'spectator' ? '' : 'hidden';
+  button('drop').style.visibility = P.bar[P.sel] && G.mode !== 'spectator' ? '' : 'hidden';
   button('suit').hidden = !wornSuit()?.pw;
   button('mimic').hidden = !(P.worn || P.wearer || canCopySelf());
   write(button('mimic'), P.worn ? 'Take off' : P.wearer ? 'Let go' : 'Copy');

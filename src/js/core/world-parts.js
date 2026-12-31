@@ -8,7 +8,7 @@
  *   sharedPart() copies the fields below. takeIn() merges three versions: `base`, which the owner last
  *   saved online, `mine`, the owner's record now, and `theirs`, what friends made of `base`. Blocks and
  *   chests come from friends, except those the owner changed since `base`: these stay the owner's.
- *   What players keep in chests is merged for every player by itself.
+ *   What players keep in chests is merged for every player by itself, and what was dropped one by one.
  *   Creatures, moss, time, power claims and Demons come from friends. replaceShared() goes back to an older version.
  * Exports: splitChests, sharedPart, takeIn, cleanDemons, replaceShared, buildText.
  * Careful: `theirs` was written by another browser. cleanPlace() lets only well-formed values through, and
@@ -24,7 +24,7 @@ const WORLD_FIELDS = [
   ...['name', 'terrain', 'mode', 'seed', 'size', 'school', 'schoolHoles', 'custom', 'weapons', 'time'],
   ...['where', 'claims', 'revoked', 'gloom', 'demons', 'ranked', 'castles', 'split'],
 ];
-const PLACE_FIELDS = ['edits', 'chests', 'kept', 'locks', 'moss', 'mobs', 'pockets'];
+const PLACE_FIELDS = ['edits', 'chests', 'kept', 'locks', 'moss', 'mobs', 'pockets', 'drops'];
 
 const pickFields = (from, fields) =>
   Object.fromEntries(fields.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
@@ -87,7 +87,7 @@ export const buildText = (shared) =>
     placesOf(shared).map(([key, place]) => [
       ...[key, place.edits, place.chests, place.moss?.c],
       // Only when there is something, so that this text stays the same for worlds without.
-      ...[place.kept, place.locks].filter((part) => part && Object.keys(part).length),
+      ...[place.kept, place.locks, place.drops].filter((part) => part && Object.keys(part).length),
     ]),
     ...['claims', 'where', 'custom', 'school', 'castles'].map((field) => shared[field]),
   ]);
@@ -135,6 +135,22 @@ const lockRows = (locks) =>
     Object.entries(isObject(locks) ? locks : {})
       .filter(([index, lock]) => /^\d+$/.test(index) && Array.isArray(lock) && Number.isSafeInteger(lock[0]))
       .map(([index, [uid, name]]) => [index, [uid, String(name ?? '').slice(0, 16)]]),
+  );
+
+/** What was dropped, by its id, so that picking up and dropping are merged one by one. */
+const dropRows = (drops) =>
+  new Map(
+    list(drops)
+      .filter(
+        (row) =>
+          Array.isArray(row) &&
+          /^[\w-]{1,60}$/.test(row[0]) &&
+          cleanItems([[row[1], row[2]]], 1).length &&
+          row.length === 6 &&
+          row.slice(2).every(Number.isFinite),
+      )
+      .slice(0, 300)
+      .map((row) => [row[0], row]),
   );
 
 function cleanPlace(place) {
@@ -243,6 +259,9 @@ export function takeIn(mine, base, theirs) {
     place.locks = Object.fromEntries(
       mergeMaps(lockRows(basePlace?.locks), lockRows(place.locks), lockRows(theirPlace.locks)),
     );
+    place.drops = [
+      ...mergeMaps(dropRows(basePlace?.drops), dropRows(place.drops), dropRows(theirPlace.drops)).values(),
+    ];
     if (key === PRIVATE) {
       place.pockets = [
         ...mergeMaps(pocketRows(basePlace), pocketRows(place), pocketRows(theirPlace)).values(),
@@ -261,7 +280,8 @@ export function takeIn(mine, base, theirs) {
 /** Go back to an earlier shared part, keeping the owner's own things. */
 export function replaceShared(world, shared) {
   splitChests(shared);
-  Object.assign(world, pickFields(shared, WORLD_FIELDS), pickFields(shared, PLACE_FIELDS));
+  // Versions from before things could be dropped have none.
+  Object.assign(world, { drops: [] }, pickFields(shared, WORLD_FIELDS), pickFields(shared, PLACE_FIELDS));
   for (const key of Object.keys(world.dims || {})) {
     PLACE_FIELDS.forEach((field) => delete world.dims[key][field]);
   }

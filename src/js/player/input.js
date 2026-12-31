@@ -37,6 +37,7 @@ import { usePower } from './powers.js';
 import { useMove } from './moves.js';
 import { letInOrSpare } from './immunity.js';
 import { canCopySelf, copySelf } from './copies.js';
+import { dropOne } from './dropping.js';
 import { isControlled, leaveSuit, lendControl } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
 import { toggleDomainBody } from './domain-body.js';
@@ -228,7 +229,7 @@ function pressEyeOrIce(shift) {
 }
 
 /** What somebody still can press while a living suit controls them. */
-const FREE_KEYS = ['KeyL', 'KeyM', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'KeyV', 'Slash', 'Enter'];
+const FREE_KEYS = ['KeyL', 'KeyM', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'KeyV', 'Slash', 'Enter'];
 const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyH'];
 
 function onKeyDown(event) {
@@ -249,7 +250,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyY', 'KeyU', 'KeyK', 'KeyN', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -316,7 +317,10 @@ function onKeyDown(event) {
   if (code === 'KeyU') {
     toggleMic();
   }
-  if (code === 'KeyK' || code === 'KeyN') {
+  if (code === 'KeyN') {
+    dropOne();
+  }
+  if (code === 'KeyK' || code === 'Digit0') {
     // The cards on the screen go first.
     const isYes = code === 'KeyK';
     if (!answerJudge(isYes) && !answerContract(isYes) && isYes) {

@@ -2,7 +2,7 @@
  * The G moves of ice, Gloomroot and Thornbloom armor: trap one player or creature, then spare or kill them.
  *
  * What: look at somebody within REACH blocks and press G. The target can't move from that moment on. After the look
- *   (entities/gear-trap-look.js) has reached them, whoever did it has CHOOSE seconds for K (kill) or N (spare). No answer
+ *   (entities/gear-trap-look.js) has reached them, whoever did it has CHOOSE seconds for K (kill) or 0 (spare). No answer
  *   spares them. Then the suit has to wait WAIT seconds.
  * How: the host (or single player) decides and holds. gripForPlayer() checks the request and tells everybody with
  *   receiveGrip(), stepGrips() keeps a creature in its place, and judgeForPlayer() ends it. A trapped player is

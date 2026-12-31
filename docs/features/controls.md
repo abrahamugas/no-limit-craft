@@ -18,7 +18,8 @@
 | U                                             | Mute yourself while [voice](voice.md) is on                                                                         |
 | K, looking at who waits at your portal        | Let them into your [own dimension](private-dimension.md)                                                            |
 | K, looking at any other player                | They are [immune](immunity.md) to your next domain. K again takes it back                                           |
-| K or N                                        | Sign or refuse a teleport contract                                                                                  |
+| K or 0                                        | Sign or refuse a teleport contract                                                                                  |
+| N                                             | [Drop one](dropping.md) of what you hold. Whoever walks over it gets it                                             |
 | Tab                                           | Last command. Tab again goes further back, Shift+Tab goes forward                                                   |
 | E                                             | Your chest. Click it to see your things                                                                             |
 | I                                             | Ask the energy eye, or open Items without the eye                                                                   |
@@ -39,7 +40,7 @@
 | P, with Thornbloom                            | Tell the plants what to do, inside your own plant domain or Plant Dimension                                         |
 | Z, X, C, with Rocket Fists                    | Load a rocket. Left click or Q shoots it, 1 to 9 lowers the fists                                                   |
 | Hit your own guardian                         | Give it a task                                                                                                      |
-| G                                             | Suit power. With ice, Gloomroot or Thornbloom armor it traps whoever you look at, then K kills and N spares         |
+| G                                             | Suit power. With ice, Gloomroot or Thornbloom armor it traps whoever you look at, then K kills and 0 spares         |
 | V, M or Esc, 1 to 9                           | See yourself, menu, pick a slot                                                                                     |
 
 ## On an iPad
@@ -51,6 +52,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Four arrows, bottom left                      | Move. A thumb can slide between them, and a corner means both arrows next to it   |
 | Up arrow twice, hold the second               | Sprint. Holding Run does it too                                                   |
 | Run, Fly, View, above the arrows              | Run is Down while flying. View shows yourself                                     |
+| Drop, next to View                            | N. Only there while you hold something                                            |
 | Drag anywhere                                 | Look around. A finger on a button on the right can drag as well, to aim           |
 | Three power buttons, on the right             | The moves of Z, X and C, with their names and the seconds still to wait           |
 | The round button above them                   | The ultimate, H, from level 10                                                    |
@@ -66,7 +68,7 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Turn into ..., below the name of the power    | Q. Only there inside your own domain                                              |
 | Run, made of Gloomroot or next to a flower    | It says Sink: hold it. In the ground it says Come out                             |
 | Private space, below the name of the power    | O. Only there inside your own domain                                              |
-| Sign, Refuse, on a teleport contract          | K and N                                                                           |
+| Sign, Refuse, on a teleport contract          | K and 0                                                                           |
 | Last and Close, in the command bar            | Tab and Esc                                                                       |
 | Hold Run and tap Use on lone wood             | Build against it instead of making a crafting table                               |
 

@@ -1,7 +1,7 @@
 /*
  * The powers of the ice, Gloomroot and Thornbloom gear, alone: infection, vines, pickaxes and the G moves.
  *
- * What: the G move of each suit traps the creature you look at, and K or N kills or spares it. No answer spares it. Bosses
+ * What: the G move of each suit traps the creature you look at, and K or 0 kills or spares it. No answer spares it. Bosses
  *   are too strong. The infection hurts and spreads once. Each pickaxe breaks its own kind of block at once.
  * How: see tests/snow-arena.mjs. Run with `node tests/gear-moves.mjs`. Exits with code 1 if any check failed. With
  *   friends: tests/gear-moves-friends.mjs.
@@ -40,12 +40,12 @@ for (const [suit, name] of [
   );
   check(`${name}: then you can choose`, await cardOpen());
   if (suit === 'rootarmor') {
-    await key('KeyN');
+    await key('Digit0');
     await tick(3);
     const free = await state(
       '({ gone: !!window.__m.gone, y: window.__m.p.y, grip: window.__m.st.grip > 0 })',
     );
-    check('N spares it', !free.gone && free.y > 60.9 && !free.grip, [free, await said()]);
+    check('0 spares it', !free.gone && free.y > 60.9 && !free.grip, [free, await said()]);
   } else {
     await key('KeyK');
     await tick(3);

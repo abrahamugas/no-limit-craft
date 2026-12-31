@@ -14,7 +14,7 @@
  * Exports: beginPlaying, playWorld, arrive, travelTo, reloadCastles, resizeSchool,
  *   saveWorld, quitToMenu, startAutosave.
  * Careful: the saved record's field names and value shapes are the save format (see core/storage.js):
- *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner, born]], moss as in world/moss.js, pos as [x, y, z]. Old saves may
+ *   edits as [[voxelIndex, blockId]], mobs as [[key, x, y, z, size, wild, trap, owner, born]], moss as in world/moss.js, drops as in entities/dropped-items.js, pos as [x, y, z]. Old saves may
  *   lack any field, so every read has a default. A client saves only its own powers and marked spots, under the world's id
  *   in store.visits, because the world belongs to the host. At most MAX_SAVED_CREATURES are saved, and all
  *   guardians.
@@ -38,6 +38,7 @@ import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
 import { spawnWildCreature, spawnResidents, spawnMenuCreatures } from './entities/population.js';
 import { goToSpawn, unstickPlayer } from './player/status.js';
+import { clearDropped, packDropped } from './entities/dropped-items.js';
 import { clearItems } from './entities/lying-items.js';
 import { isGoneItem, wearSuit } from './player/inventory.js';
 import { inventoryToSave } from './player/ice-steal.js';
@@ -75,6 +76,7 @@ import { leaveWorld, welcomeGuests } from './net/connection.js';
 import { endRun } from './net/away.js';
 import { isLoggedIn } from './net/account.js';
 import { noteChange } from './net/own-worlds.js';
+import { loadDrops } from './net/chest-messages.js';
 import { sendWorldTo } from './net/messages.js';
 import { say } from './ui/log.js';
 import { drawHud } from './ui/hud.js';
@@ -132,6 +134,7 @@ function leavePlace() {
   forgetSnow();
   forgetSelection();
   clearItems();
+  clearDropped();
   P.caught = 0;
   P.freed = 0;
   P.back = null;
@@ -248,8 +251,10 @@ function loadPlace(world, dimension) {
   return place;
 }
 
+/** Everything that isn't a block: the creatures, and what was dropped. */
 function populate(place) {
   const pockets = G.world.dims?.[PRIVATE];
+  loadDrops(withPockets(place, pockets).drops);
   for (const row of withPockets(place, pockets).mobs || pocketCreatures(pockets)) {
     const [key, x, y, z, size, wild, trap, owner, born, gold] = row;
     const home = key === 'pinkcat' ? new THREE.Vector3(x, y, z) : null;
@@ -425,6 +430,7 @@ export function saveWorld() {
     kept: G.kept,
     locks: packLocks(),
     moss: packMoss(),
+    drops: packDropped(),
     mobs: [
       ...E.mobs.filter((creature) => !creature.life && !creature.owner).slice(0, MAX_SAVED_CREATURES),
       // Those of a Gloom Domain go with it, and the domain isn't saved. Shadow hands don't stay either. Players in a moss body are free next time.
