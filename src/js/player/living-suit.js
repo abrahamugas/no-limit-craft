@@ -14,17 +14,19 @@
  *   one. Lava, fire, poison, cold and falling out of the world still do what they always do. Once broken, the wearer
  *   is free for FREE_SECONDS and can press L. If they don't, it is whole again and holds them as before.
  *   The living item lets go with L or by changing back.
- * How: P.worn = { id, n, key form key, suit, control, hits left, free seconds, known } belongs to the wearer, P.wearer =
- *   { id, n, key, control } to the item.
+ *   A suit in control can give the wearer control back with T and stay on them, and take it again with T. All else
+ *   stays as it is meanwhile: it takes their hits, gives effects, and can't be taken off.
+ * How: P.worn = { id, n, key form key, suit, control, lent, hits left, free seconds, known } belongs to the wearer, P.wearer =
+ *   { id, n, key, control, lent } to the item. lent: control is with the wearer for now.
  *   They agree with "wear" messages (net/mimic-messages.js):
  *     take   "I put you on", to the suit        on    "I am on you", to the wearer, who alone decides
  *     yes    { c 1 if it controls } and no, the answer   off   it is over, from either
  *     fx     { e effect key }, from the item             bash  "I hit you", from any player to the wearer
- *     broke  the item is broken, to the item
+ *     broke  the item is broken, to the item             lend  { c 1 or 0 } the wearer has control for now, or no longer
  *   What the suit's keys say travels in its presence (field j), what happens once in "steer" messages.
  *   relay(action) stands at the start of hit(), use(), usePower() and toggleFly(): the suit's own go to the wearer,
  *   and those of a controlled wearer do nothing.
- * Exports: relay, isControlled, steering, isBound, wearPresence, useFriend, leaveSuit, handleWear, handleSteer,
+ * Exports: relay, isControlled, steering, isBound, wearPresence, useFriend, leaveSuit, lendControl, handleWear, handleSteer,
  *   stepLivingSuit, asSuit, bash, suitTakes, knockedOut, sendEffect, livingText.
  * Careful: everything the wearer does happens in their own browser with their own rank and permissions, so a suit
  *   can't do anything through them that they may not do. Commands, moves of powers and the hotbar stay theirs.
@@ -73,7 +75,9 @@ let acting = false;
 
 /** Held by a living item that can't be taken off now. */
 export const isBound = () => !!P.worn?.bound && !(P.worn.free > 0);
-export const isControlled = () => isBound() && P.worn.control;
+export const isControlled = () => isBound() && P.worn.control && !P.worn.lent;
+/** I am a suit that moves its wearer just now. */
+const isDriving = () => !!P.wearer?.control && !P.wearer.lent;
 
 /** Run something of a controlled wearer on behalf of the suit. */
 export function asSuit(action) {
@@ -88,7 +92,7 @@ export function asSuit(action) {
 /** True when `action` is not for this player to do now. */
 export function relay(action) {
   if (P.wearer) {
-    if (P.wearer.control) {
+    if (isDriving()) {
       netSend({ k: 'steer', to: P.wearer.id, a: action });
     }
     return true;
@@ -105,7 +109,7 @@ export function wearPresence() {
     return { j: 0, k: worn ? [worn.id, worn.hits, Math.ceil(Math.max(0, worn.free))] : 0 };
   }
   const row = [P.wearer.id];
-  if (P.wearer.control) {
+  if (isDriving()) {
     const held = (...codes) => (!isTyping() && codes.some((code) => keysDown[code]) ? 1 : 0);
     const bits =
       (held('Space') && UP) |
@@ -266,6 +270,40 @@ export function leaveSuit() {
   }
 }
 
+/** T: as a suit in control of its wearer, give them control or take it back. Nothing for anybody else. */
+export function lendControl() {
+  const { wearer } = P;
+  if (!wearer?.control) {
+    return;
+  }
+  wearer.lent = !wearer.lent;
+  netSend({ k: 'wear', to: wearer.id, a: 'lend', c: wearer.lent ? 1 : 0 });
+  tone(wearer.lent ? 520 : 320, 0.2, 'sine', 700);
+  drawHud();
+  say(
+    wearer.lent
+      ? `${wearer.n} is in control now. You are still on them. Press T to take control back.`
+      : `You control ${wearer.n} again. Press T to give control back.`,
+  );
+}
+
+/** My suit gave me control, or took it back. */
+function takeLoan(lent) {
+  const { worn } = P;
+  if (!worn.control || !!worn.lent === lent) {
+    return;
+  }
+  worn.lent = lent;
+  // Neither what the suit held nor what I held may go on by itself.
+  releaseInput();
+  tone(lent ? 520 : 320, 0.2, 'sine', 700);
+  say(
+    lent
+      ? `${worn.n} lets you move: you are in control. The suit is still on you, and ${worn.n} can take control back.`
+      : `${worn.n} controls you again.`,
+  );
+}
+
 // ---- breaking it ----
 
 /** Another player hit the living item that holds me. */
@@ -354,7 +392,7 @@ export function livingText() {
   }
   const [hits, free] = NET.others.get(wearer.id)?.durability || [DURABILITY, 0];
   const state = free ? `broken for ${free} s` : `${hits} of ${DURABILITY} hits left`;
-  return `With ${wearer.n}${wearer.bound ? ', ' + state : ''}\nO: give an effect`;
+  return `With ${wearer.n}${wearer.bound ? ', ' + state : ''}\nO: give an effect${wearer.control ? `\nT: ${wearer.lent ? 'take' : 'give back'} control` : ''}`;
 }
 
 /** A "wear" message for me. */
@@ -369,6 +407,9 @@ export function handleWear(from, { a: action, c: control, e: effect }) {
   }
   if (action === 'fx' && P.worn?.id === from) {
     takeEffect(effect);
+  }
+  if (action === 'lend' && P.worn?.id === from) {
+    takeLoan(!!control);
   }
   if (action === 'broke' && P.wearer?.id === from) {
     say(`You broke! ${friend.name} can get away for ${FREE_SECONDS} seconds.`);
@@ -414,7 +455,7 @@ export function handleWear(from, { a: action, c: control, e: effect }) {
       isWeapon
         ? `${friend.name} picked you up! You are in their things now. Press O to give them an effect. Press L to let go.`
         : control
-          ? `${friend.name} put you on, and now you control them! Walk, look, jump, hit and use things as always. Press O to give them an effect. Press L to let go.`
+          ? `${friend.name} put you on, and now you control them! Walk, look, jump, hit and use things as always. Press T to give them control and stay on them, and T again to take it back. Press O to give them an effect. Press L to let go.`
           : `${friend.name} is wearing you and can do what you can. Press O to give them an effect. Press L to let go.`,
     );
   }
@@ -482,7 +523,7 @@ function stepWorn(dt) {
     }
     return;
   }
-  if (!worn.control || !friend.steer) {
+  if (!isControlled() || !friend.steer) {
     return;
   }
   const [, , bits, yaw, pitch] = friend.steer;

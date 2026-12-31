@@ -58,7 +58,7 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 - **The headmaster too,** except in creative mode. Then a friend's moss orders do nothing to them, but the domain itself still holds them.
 - The [energy eye](energy-eye.md) gives its owner time to step away from an order.
 
-**Say it with T.** This needs no permission for commands, and the task box has a button for each.
+**Say it as a command.** This needs no permission for commands, and the task box has a button for each.
 
 | Say                  | What happens                                                     |
 | -------------------- | ---------------------------------------------------------------- |
@@ -85,7 +85,7 @@ It is a third kind of realm in `world/frost-realm.js`, with its roots in `world/
 - It isn't in the Items screen or in chests, and no command gives it. Mimic can't copy the pickaxe.
 - The story: when lightning strikes a lava lake, the splinter cools from the outside in and the lightning never finds its way out. A Cairnroot is only stones that roots hold on to, and that shock is what makes roots let go.
 
-**One command for all golems.** Press T and name them: "golems, get me 100 gold", "tell all my golems to dance". Or punch one (left click or Q) to open the task box, where "All 12 do it" is the normal choice and "Only this one" the other. In the box you can also say "make them dance" or "golems dance". Without any words it says what is missing. Golems that climb out of the moss later join in while the others are still busy.
+**One command for all golems.** Press / or Enter and name them: "golems, get me 100 gold", "tell all my golems to dance". Or punch one (left click or Q) to open the task box, where "All 12 do it" is the normal choice and "Only this one" the other. In the box you can also say "make them dance" or "golems dance". Without any words it says what is missing. Golems that climb out of the moss later join in while the others are still busy.
 
 - A group shares the work: whoever is free takes the next block or creature. They bring up to 999 blocks from up to 48 blocks away and say so when that was all there is. When there is only work for a few, the others go along and help.
 - Something like "make it night" or "spawn 3 cows" is carried out once, by one of them, while the others work along.

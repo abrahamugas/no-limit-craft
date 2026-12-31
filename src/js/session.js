@@ -296,7 +296,7 @@ export function playWorld(world) {
     say(schoolNews);
   }
   if (isNew && !W.sites.length) {
-    say('Press T to type a command, E for items, M for the menu.');
+    say('Press / or Enter to type a command, E for items, M for the menu.');
   }
   welcomeGuests(world);
 }

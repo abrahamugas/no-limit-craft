@@ -88,7 +88,7 @@ await run(`for (const type of ['keydown', 'keyup', 'keydown', 'keyup']) {
 check('Control twice opens commands', await page.isVisible('#say'));
 await page.fill('#cmd', 'make it day');
 await key('Enter');
-await key('KeyT');
+await key('Enter');
 await page.fill('#cmd', 'make it rain');
 await key('Enter');
 await key('Tab');
