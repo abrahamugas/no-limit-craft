@@ -91,6 +91,7 @@ import { stepGearTraps } from './entities/gear-trap-look.js';
 import { stepDomainPowers } from './player/domain-powers.js';
 import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
+import { stepBalls } from './entities/flying-balls.js';
 import { stepRockets } from './entities/rockets.js';
 import { wearEnergyBall } from './entities/energy-ball.js';
 import { wearGauntlets } from './entities/gauntlets.js';
@@ -395,6 +396,7 @@ function step(dt) {
     stepRocketFists();
     stepEnergyBall();
     stepRockets(dt);
+    stepBalls(dt);
     stepShots(dt);
     if (!NET.client) {
       stepSpawnQueue(dt);

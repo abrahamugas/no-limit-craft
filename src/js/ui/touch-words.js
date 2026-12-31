@@ -74,6 +74,8 @@ const WORDS = [
   [/keep the key down/gi, 'keep your finger down'],
   [/left[- ]clicking/gi, 'tapping Hit'],
   [/left[- ]click(?: or Q)?/gi, 'Hit'],
+  [/throw it with a right click/gi, 'throw it with Use'],
+  [/right click throws/gi, 'Use throws'],
   [/right[- ]click(?= sends| tornado)/gi, 'Use'],
   [/right[- ]click(?= (?:it|the|a|an|one)\b)/gi, 'tap Use on'],
   [/right[- ]click/gi, 'tap Use'],

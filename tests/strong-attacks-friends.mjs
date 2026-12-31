@@ -143,6 +143,30 @@ check('it hurts only what it touches', ballBear > 0 && (await lost(host)) === 0,
 await strike(200.5);
 const ballHost = await lost(host);
 check('Energy ball does ten times as much to a player', near(ballHost, ballBear * 10), [ballHost, ballBear]);
+// Thrown from further away. The bear next to the host is not in its way.
+await stand(host, 200.5, 61, 220.5, { yaw: Math.PI });
+await stand(friend, 200.5, 61, 200.5);
+await use(friend, 'energy', 'KeyZ');
+await until(host, 'other.ball');
+await friend.page.keyboard.press('KeyR');
+check(
+  'everybody sees a ball that is thrown',
+  await host.page
+    .waitForFunction(async () => (await import('/js/entities/flying-balls.js')).flying().length > 0, null, {
+      timeout: 5000,
+      polling: 20,
+    })
+    .then(() => true)
+    .catch(() => false),
+);
+await until(host, `P.hp < ${LOTS}`, 5000);
+await pause(300);
+check('and it does as much as a punch', near(await lost(host), ballHost), [await lost(host), ballHost]);
+check('and hurts whoever threw it not at all', (await lost(friend)) === 0);
+await stand(host, 200.5, 61, 206.5, { yaw: Math.PI });
+await stand(friend, 200.5, 61, 203.5);
+await use(friend, 'energy', 'KeyZ');
+await until(host, 'other.ball');
 await friend.page.keyboard.press('Digit3');
 check('and see it go when another slot is picked', await until(host, 'other.ball === false'));
 await friend.page.keyboard.press('Digit1');

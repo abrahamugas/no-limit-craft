@@ -108,8 +108,8 @@ export const MOVE_KINDS = {
   bastion: { big: 1, dmg: 6, reach: 9, time: 12, fx: 'shove', block: 'stone', says: 'a fort that heals you' },
   rally: { big: 1, dmg: 0, reach: 24, time: 18, fx: 'charm', says: 'every creature nearby fights for you' },
 
-  // The ball lasts two minutes, and the next one can be made 30 seconds after that.
-  energyball: { own: 1, wait: 150, fixed: 1, dmg: 10, reach: 4, time: 120 },
+  // The ball lasts two minutes, and the next one can be made `rest` seconds after it fades or is thrown.
+  energyball: { own: 1, wait: 150, rest: 30, fixed: 1, dmg: 10, reach: 4, time: 120 },
   hands: { own: 1, wait: 5, dmg: 4, reach: 4.5, fx: 'freeze' },
   bloom: { own: 1, wait: 3, dmg: 12, reach: 13 },
   raise: { own: 1, wait: 0 },

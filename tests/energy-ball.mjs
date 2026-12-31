@@ -184,6 +184,86 @@ for (const level of [1, 10]) {
   check(`level ${level}: but after that`, /Energy ball: \d/.test(await panel()), await panel());
 }
 
+// ---- throwing ----
+const balls = () =>
+  page.evaluate(async () => (await import('/js/entities/flying-balls.js')).flying().length).catch(() => -1);
+/** Hold two bears still at these places while time goes on. */
+const fly = async (places, ticks = 20) => {
+  for (let i = 0; i < ticks; i++) {
+    await run(
+      `E.mobs = E.mobs.filter((m) => m.k === 'bear'); E.mobs.forEach((m, i) => { const [x, z] = ${JSON.stringify(places)}[i]; m.p.set(x, 61, z); m.v.set(0, 0, 0); });`,
+    );
+    await tick(1);
+  }
+};
+const FAR = [
+  [200.5, 215],
+  [200.5, 218],
+];
+const ready = async (level = 10) => {
+  await start(level);
+  await run('P.pitch = -0.05;');
+  await key('KeyZ');
+  await tick(1, 0.02);
+};
+await ready();
+await key('KeyR');
+check('right click throws it', (await balls()) === 1, await balls());
+await tick(1, 0.02);
+check(
+  'and it leaves your hand',
+  !(await ballSeen()) && !/Energy ball: \d/.test(await panel()),
+  await panel(),
+);
+await fly(FAR);
+check('it does as much as a punch with it', Math.abs((await lost())[0] - 20) < 0.5, await lost());
+check('to the first it meets only', (await lost())[1] === 0, await lost());
+check('and is gone', (await balls()) === 0, await balls());
+await hit();
+check('after that a hit is an ordinary one', (await lost())[0] < 30, await lost());
+await wait(25);
+await key('KeyZ');
+await tick(1, 0.02);
+check('no new one within 30 seconds of the throw', !/Energy ball: \d/.test(await panel()), await panel());
+await wait(5);
+await key('KeyZ');
+await tick(1, 0.02);
+check('but after that', /Energy ball: \d/.test(await panel()), await panel());
+
+await ready();
+await run('E.mobs = []; P.pitch = 0.5;');
+await key('KeyR');
+await tick(80);
+check('one that hits nobody is used up too', (await balls()) === 0 && !/Energy ball: \d/.test(await panel()));
+
+await ready();
+const thickWall = `(() => { let n = 0; for (let x = 196; x < 206; x++) for (let y = 61; y < 66; y++) n += W.vox[at(x, y, 208)] === 3; return n; })()`;
+await run('for (let x = 196; x < 206; x++) for (let y = 61; y < 66; y++) W.vox[at(x, y, 208)] = 3;');
+await key('KeyR');
+await fly(FAR);
+check('it bursts on a wall', (await lost()).every((hp) => hp === 0) && (await balls()) === 0, await lost());
+check('and leaves the wall alone', (await state(thickWall)) === 50, await state(thickWall));
+
+// A block in the slot behind the ball must not be placed by the same press.
+await start();
+await run("E.mobs = []; P.bar[2] = 'b:3'; P.sel = 2; P.pitch = -0.9;");
+await key('KeyZ');
+await tick(1, 0.02);
+await page.evaluate(async () => {
+  const { buttonsDown } = await import('/js/player/input.js');
+  buttonsDown[2] = 1;
+  buttonsDown.t = 0.3;
+  (await import('/js/player/tools.js')).use();
+});
+await tick(20);
+const placed = `(() => { let n = 0; for (let x = 190; x < 210; x++) for (let z = 190; z < 215; z++) for (let y = 61; y < 66; y++) n += W.vox[at(x, y, z)] > 0; return n; })()`;
+check('holding the button on places no block', (await state(placed)) === 0, await state(placed));
+
+await ready();
+await key('Digit2');
+await key('KeyR');
+check('in another slot right click is as usual', (await balls()) === 0, await balls());
+
 check('no errors in the page', !game.errors.length, game.errors);
 await game.close();
 const failed = results.filter((passed) => !passed).length;

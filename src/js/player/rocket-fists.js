@@ -11,7 +11,7 @@
  *   any other move, and digs a hole where you may build.
  *   Friends get a "rocket" message { t kind, p, v direction } and fly their own copy. If that explodes next to
  *   them, their own game hurts and throws them, as strongly as the level of the shooter says.
- * Exports: loadRocket, shootRocket, giantRocket, rocketSlot, rocketLevel, rocketText, rocketReload, stepRocketFists,
+ * Exports: loadRocket, shootRocket, giantRocket, muzzle, aimFrom, rocketSlot, rocketLevel, rocketText, rocketReload, stepRocketFists,
  *   friendsRocket.
  * Careful: your own explosions never hurt or move you. A "rocket" message only counts from somebody who is seen
  *   with the power, near where they stand, and not more often than the power allows.
@@ -74,7 +74,7 @@ export function loadRocket({ move }) {
 }
 
 /** Where rockets leave the fists: just in front of the player, left and right in turn. */
-function muzzle(direction, sideways) {
+export function muzzle(direction, sideways) {
   const right = new THREE.Vector3(-direction.z, 0, direction.x);
   if (right.lengthSq() > 0.001) {
     right.normalize();
@@ -85,7 +85,7 @@ function muzzle(direction, sideways) {
 }
 
 /** From the fists to what is under the crosshair, which is not quite where the camera looks. */
-function aimFrom(from, direction) {
+export function aimFrom(from, direction) {
   const distance = Math.min(aimCreature(FAR)?.t ?? FAR, raycastBlock(FAR)?.t ?? FAR);
   const way = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, distance).sub(from);
   return way.length() > 2.5 && way.dot(direction) > 0 ? way.normalize() : direction;

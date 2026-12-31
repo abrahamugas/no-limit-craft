@@ -53,7 +53,7 @@
  *   From anyone:
  *     chat { t text }   shown to everybody (net/chat.js)
  *     voice { n, t, f, o } or { n, a }   sets up talking with one player (net/voice.js)
- *     set { e edits, b they were broken, u from the host: the player number of whose command it was }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour }
+ *     set { e edits, b they were broken, u from the host: the player number of whose command it was }   door { e edits }   cust { d description }   shot { p, v, s speed, c colour, e 1 for an energy ball }
  *     bloom { p, v, s reach }   the look of a Bloomburst
  *     crownfall { p, s reach }   the look of Snowcrown's huge move
  *     rocket { t kind, p, v direction }   somebody shot a rocket with Rocket Fists
@@ -82,6 +82,7 @@ import {
   changeKind,
   curseIfDemon,
 } from '../entities/creatures.js';
+import { showThrownBall } from '../entities/flying-balls.js';
 import { shoot, explode } from '../entities/projectiles.js';
 import { isTrapped, isTurned } from '../entities/servants.js';
 import { showBloom } from '../entities/bloom.js';
@@ -460,7 +461,9 @@ function handleSharedMessage(from, message, mayBuild, fromHost) {
     [...message.p, ...message.v, message.s].every(isNumber) &&
     message.p.length === 3 &&
     message.v.length === 3;
-  if (isShot) {
+  if (isShot && message.e === 1) {
+    showThrownBall(message.p, message.v);
+  } else if (isShot) {
     shoot(new THREE.Vector3(...message.p), new THREE.Vector3(...message.v), clamp(message.s, 1, 60), {
       ghost: 1,
       threat: message.x === 1,
