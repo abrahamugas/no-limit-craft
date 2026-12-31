@@ -244,7 +244,47 @@ check(
     [200, 59, 200],
   ])) && (await state('W.vox[at(200, 60, 201)] === 3')),
 );
+await ground('P.pitch = 1.5;');
+await tick(1);
+await mine(1);
+check(
+  'and up from the ground, starting with the block you are in',
+  (await holes([
+    [199, 60, 199],
+    [201, 60, 201],
+    [200, 60, 200],
+  ])) && (await state('!!P.sunk && P.p.y > 60.9 && W.vox[at(200, 59, 200)] === 3')),
+);
+const tower = `for (let x = 196; x < 206; x++) for (let z = 202; z < 209; z++) for (let y = 61; y < 70; y++)
+    W.vox[at(x, y, z)] = y < 64 ? ${id('Gloomroot')} : 3;
+  P.p.set(200.5, 61, 205.5); P.pitch = 1.5; P.sunk = null;`;
+await ground(tower);
+await tick(1);
+await mine(1);
+check(
+  'inside a wall it takes its whole size up',
+  (await holes([
+    [199, 62, 204],
+    [200, 62, 205],
+    [201, 62, 206],
+  ])) && (await state('W.vox[at(200, 63, 205)] !== 0 && W.vox[at(200, 61, 205)] !== 0')),
+);
 await say('mine 1 x 1');
+await ground(`${tower} P.bar[0] = null; G.mode = 'survival';`);
+await tick(1);
+const stonesBefore = await have(3);
+await mine(45);
+check(
+  'by hand you mine up block after block, into the stone above',
+  (await holes([
+    [200, 62, 205],
+    [200, 63, 205],
+    [200, 64, 205],
+  ])) &&
+    (await have(3)) > stonesBefore &&
+    (await state('W.vox[at(201, 62, 205)] !== 0 && P.domainBody === "gloom"')),
+  await state('[62, 63, 64, 65].map((y) => W.vox[at(200, y, 205)])'),
+);
 await run('P.bar[0] = null; P.sunk = null;');
 await run("G.mode = 'survival'; P.sunk = null;");
 
