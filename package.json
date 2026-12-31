@@ -17,6 +17,7 @@
     "test:features": "node tests/features.mjs",
     "test:crafting": "node tests/crafting.mjs",
     "test:chests": "node tests/chests.mjs && node tests/chests-friends.mjs",
+    "test:inventory": "node tests/inventory.mjs",
     "test:dropping": "node tests/dropping.mjs && node tests/dropping-friends.mjs",
     "test:eye": "node tests/energy-eye.mjs",
     "test:gloomroot": "node tests/gloomroot.mjs && node tests/gloomroot-traps-friends.mjs",
