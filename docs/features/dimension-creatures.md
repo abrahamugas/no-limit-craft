@@ -42,7 +42,7 @@ You get the special thing on top of the gear, as long as you don't have it yet.
 
 Everything else the pickaxes break eight times as fast as a bare hand.
 
-**The G move.** Look at a player or creature within 30 blocks and press G. They can't move from that moment. When it has closed around them a card asks you: K kills, N spares. Without an answer in 12 seconds they are spared. Then the armor needs 30 seconds. Killed players go back to the start, as always. It doesn't work on bosses, golems and servants, players in creative mode, or in somebody else's domain.
+**The G move.** Look at a player or creature within 30 blocks and press G. They can't move from that moment. When it has closed around them a card asks you: K kills, 0 spares. Without an answer in 12 seconds they are spared. Then the armor needs 30 seconds. Killed players go back to the start, as always. It doesn't work on bosses, golems and servants, players in creative mode, or in somebody else's domain.
 
 **Friends.** They are frozen for 2 seconds, held for 2.5 or infected for 5, and are then safe from it for 6. A hit takes none of their health, as with other weapons, but thorns do, and the infection does down to 3. The headmaster can be hit too in survival, but not in creative mode.
 

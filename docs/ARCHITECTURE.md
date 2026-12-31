@@ -70,6 +70,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:plants`            | Thornbloom: ivy, growing things, medicine, the plant domain                                        |
 | `npm run test:swimming`          | Climbing out of the water onto its edge                                                            |
 | `npm run test:chests`            | Shared and private chests, older worlds, a host and two friends, lost messages                     |
+| `npm run test:dropping`          | N: what falls where, picking it up, saving, a host and two friends, lost messages                  |
 | `npm run test:steal`             | The ice stealing between players, also with lost messages                                          |
 | `npm run test:storm`             | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone                           |
 | `npm run test:storm-friends`     | The storm between a host and two friends, with Mimic and energy eye                                |
@@ -217,6 +218,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `bloom.js`            | The look and sound of Bloomburst.                                                                                                                                        |
 | `rootburst.js`        | The look and sound of a Cairnroot that bursts.                                                                                                                           |
 | `bumping.js`          | Makes a player who changed shape with Mimic solid to creatures and other players.                                                                                        |
+| `dropped-items.js`    | What somebody dropped with N: where it lies, its small model, how it falls.                                                                                              |
 | `lying-items.js`      | Weapons and suits that lie in the world: the copies Mimic makes.                                                                                                         |
 | `block-model.js`      | One textured block as a model, for the hand and for Mimic.                                                                                                               |
 | `core-frost.js`       | Freezing from the inside out: health per second, and the ice that grows out of the middle.                                                                               |
@@ -286,6 +288,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `class-travel.js`     | Takes you to a class, from the class board or by command.                                                                                                                                                      |
 | `eye.js`              | Warns of danger in slow motion, and points the way to anything you ask it to find.                                                                                                                             |
 | `slow-time.js`        | Slow motion within 30 blocks of whoever has the energy eye and is in danger or pressed J, shared between friends.                                                                                              |
+| `dropping.js`         | Dropping one of what you hold (N), and picking up what you walk over.                                                                                                                                          |
 | `copies.js`           | Making more of yourself with Mimic (M).                                                                                                                                                                        |
 | `living-suit.js`      | A player who is a suit or weapon and whoever has it: abilities, control, effects, durability.                                                                                                                  |
 | `form.js`             | The Mimic power: copying, typing a shape, changing back, and lending powers.                                                                                                                                   |

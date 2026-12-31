@@ -79,11 +79,12 @@ const KEYS =
   'T or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'With the energy eye: press I and type "gloomroot portal", "ice portal" or "plant portal" to find the portal of that dimension from far away\n' +
+  'N: drop one of what you hold. Whoever walks over it picks it up\n' +
   'V: see yourself    1 to 9: pick a slot    Esc: menu\n' +
   'Crafting: put down one piece of wood and right click it for a crafting table. Shift and right click puts a block against the wood instead\n' +
   'In your own dimension: right click a friendly creature, also with a block in your hand, to tell it what to do. Those in the caves attack you and drop gear\n' +
   'A friend who right-clicked the portal of your domain: look at them and press K to let them into your own dimension. K on any other player makes them immune to your next domain, and K again takes it back\n' +
-  'Ice, Gloomroot or Thornbloom armor: G traps whoever you look at. Then K kills and N spares\n' +
+  'Ice, Gloomroot or Thornbloom armor: G traps whoever you look at. Then K kills and 0 spares\n' +
   'Sparkstone pickaxe: right click with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 
 /** The same for touch screens (ui/touch-controls.js). */
@@ -91,6 +92,7 @@ const TOUCH =
   'Arrows: move. Slide your thumb between them    Tap up twice and hold it, or hold Run: sprint    Drag anywhere: look\n' +
   'Hit: hit or break. Drag while you hold it to aim    Use: place, open, wear or eat    Jump, or Up while flying\n' +
   'Fly: start or stop flying    Down: while flying    View: see yourself\n' +
+  'Drop: drop one of what you hold. Whoever walks over it picks it up\n' +
   'The three buttons above Use, Hit and Jump: power moves    The round one on top: your ultimate, from level 10\n' +
   'Chat, then Voice: talk to everybody here who turned it on too\n' +
   'With the energy eye: tap Find and type "gloomroot portal", "ice portal" or "plant portal" to find the portal of that dimension from far away\n' +
@@ -111,7 +113,7 @@ const POWERS =
   'Thornbloom: Z winds poison ivy around whoever you look at, X lets you type what to grow and choose how big, then punch to build it, C heals your friends and you, H at level 10 opens a garden whose plants fight for you. Inside it P tells the plants what to do\n' +
   'Rocket Fists: Z, X and C load a rocket, left click or Q shoots it, 1 to 9 puts your fists down\n' +
   'Singularity: Z brews any potion, for you or for somebody within 30 blocks, whom you then touch or punch, X marks a spot or sends somebody to one if they sign the contract, C makes every hit miss for a minute and puts you behind them, H at level 10 makes anybody a Demon\n' +
-  'Teleport contracts: K signs, N refuses. In Settings you can choose always on, always off, or on or off for the next one\n' +
+  'Teleport contracts: K signs, 0 refuses. In Settings you can choose always on, always off, or on or off for the next one\n' +
   'Alchemy: Z lets you type what to make out of the ground and choose how big. You see it first, then punch to build it. X brings fists out of the ground, C heals and mends what was broken, H at level 10 turns everybody around you to gold until another player hits them three times\n' +
   'PowerSchool: right-click a teacher to see moves, take a challenge, ask something or battle';
 

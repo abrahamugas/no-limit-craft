@@ -281,7 +281,7 @@ check(
 );
 await fill(host, 'KeyX', { 'mark-who': 'Alex', 'mark-where': 'hall' }, 'Send');
 check('the headmaster asks everybody else', await until(alex, cardShown));
-await alex.page.keyboard.press('KeyN');
+await alex.page.keyboard.press('Digit0');
 await run(host, `G.role = 'operator'; G.set.contracts = 'ask';`);
 await stand(host, 240.5, 240.5);
 await fill(sam, 'KeyX', { 'mark-who': hostName, 'mark-where': 'den' }, 'Send');

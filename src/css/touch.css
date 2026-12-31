@@ -53,6 +53,8 @@ body.touch #touch .on {
   gap: 8px;
 }
 .walk {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 8px 0;
   left: 16px;
   width: calc(var(--key) * 3 + 16px);
 }
@@ -61,7 +63,10 @@ body.touch #touch .on {
   width: calc(var(--act) * 3 + 16px);
 }
 .walk > button {
+  grid-column: span 3;
+  margin: 0 3px;
   height: 50px;
+  font-size: 14px;
 }
 
 /* The pad catches every finger itself, so that a thumb can slide from one arrow to the next. */
@@ -250,7 +255,9 @@ body.touch #say-close {
   }
   body.touch .walk > button {
     height: 40px;
-    font-size: 13px;
+    margin: 0 1px;
+    padding: 0;
+    font-size: 11px;
   }
   body.touch #touch .power {
     padding: 0;

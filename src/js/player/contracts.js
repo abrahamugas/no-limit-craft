@@ -8,7 +8,7 @@
  *   (net/singularity-messages.js), receiveContract() for the host. Their own game answers with settleContract().
  *   G.set.contracts says what your game answers for you, see CONTRACT_RULES. "on" and "off" are for the next contract
  *   only and then go back to "ask". The setting belongs to the browser, not to the world.
- *   The card with the question is ui/contract-card.js. K signs and N refuses (player/input.js).
+ *   The card with the question is ui/contract-card.js. K signs and 0 refuses (player/input.js).
  * Exports: SIGN_SECONDS, CONTRACT_RULES, contractRule, setContractRule, isContractCommand, runContractCommand,
  *   hasStandingContract, offerContract, settleContract, receiveContract, answerContract, stepContracts, clearContracts.
  * Careful: only the host decides that somebody is teleported, and only the player whom a contract is for can sign it.

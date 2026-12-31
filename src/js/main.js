@@ -48,6 +48,8 @@ import { isDemon, stepDemons } from './player/demon.js';
 import { stepKeepPowers } from './ui/keep-powers.js';
 import { stepCopies } from './player/copies.js';
 import { stepLivingSuit } from './player/living-suit.js';
+import { stepDropping } from './player/dropping.js';
+import { stepDropped } from './entities/dropped-items.js';
 import { drawItems } from './entities/lying-items.js';
 import { stepForm } from './player/form.js';
 import { bodyHeight, eyeHeight, wornSuit } from './player/body.js';
@@ -361,6 +363,7 @@ function step(dt) {
     stepLivingSuit(dt);
     stepPlayer(own);
     stepCopies();
+    stepDropping();
     stepEffects(own);
     stepDemons(dt);
     stepVial();
@@ -407,6 +410,7 @@ function step(dt) {
   drawCreatures(seen, clockAround);
   animateFriends(dt);
   drawItems(seen, clockAround);
+  stepDropped(seen, clockAround);
   stepTeachers(seen, clockAround);
   stepParticles(ownSeen);
   stepBlooms(ownSeen, seen);

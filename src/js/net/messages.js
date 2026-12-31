@@ -46,7 +46,7 @@
  *   the attacks that are stronger against players: net/shadow-messages.js.
  *   The creatures of the private dimensions and their gear: net/native-messages.js.
  *   The G moves of that gear: net/gear-messages.js.
- *   What is in chests: net/chest-messages.js.
+ *   What is in chests, and what was dropped: net/chest-messages.js.
  *   Private dimensions: "pocket", "letin", "pocketgo" and "knock" are in player/pockets.js, "immune" is in player/immunity.js, and
  *   "pockets" { l rows, g guests }, the list of them, in world/pockets.js.
  *   Mimic's copies and living suits: net/mimic-messages.js.
@@ -118,7 +118,9 @@ import {
   CHEST_REQUESTS,
   handleChestAnswer,
   handleChestRequest,
+  handleDrops,
   noteChests,
+  sendDropsTo,
   sendLocksTo,
 } from './chest-messages.js';
 import { mayBreakChest } from '../world/chests.js';
@@ -213,6 +215,7 @@ export function sendWorldTo(peerId) {
   sendClaims(peerId);
   sendDemons(peerId);
   sendCopiesTo(peerId);
+  sendDropsTo(peerId);
   flushMoss();
   sendMossTo(peerId);
   netSend({ k: 'env', t: G.time, r: G.rain, g: G.g });
@@ -340,6 +343,7 @@ function handleHostMessage(message) {
   handleSingularityAnswer(message);
   handleAlchemyAnswer(message);
   handleCopyAnswer(message);
+  handleDrops(message);
   handleNativeAnswer(message);
   handleGearAnswer(message);
   if (message.to === NET.me) {
