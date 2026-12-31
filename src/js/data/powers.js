@@ -189,7 +189,7 @@ export const POWERS = {
     c: '#38e0c8',
     c2: '#f2ffd0',
     moves: [
-      ['Chain lightning', 'chain'],
+      ['Energy ball', 'energyball'],
       ['Force field', 'repel'],
       ['Energy surge', 'surge'],
       ['Overload beam', 'overload'],

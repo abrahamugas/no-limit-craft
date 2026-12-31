@@ -24,6 +24,10 @@ const SHOWS = {
   burst: [['ring', 'self', 6, 0.8]],
   chain: [['beam', 'hand', 8, 0.6]],
   toss: [['beam', 'hand', 8, 0.4]],
+  energyball: [
+    ['orbit', 'hand', 0.8, 2.5],
+    ['ring', 'ahead', 2, 0.8],
+  ],
   hands: [
     ['spikes', 'ahead', 4, 1.5],
     ['field', 'ahead', 4, 2],

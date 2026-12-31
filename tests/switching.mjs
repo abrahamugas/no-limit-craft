@@ -43,7 +43,7 @@ const isWaiting = async (slot) => {
 const waitLong = () =>
   page.evaluate(async () => {
     const { stepPlayer } = await import('/js/player/movement.js');
-    for (let i = 0; i < 200; i++) stepPlayer(0.5);
+    for (let i = 0; i < 320; i++) stepPlayer(0.5);
   });
 /** A fresh floor, seven bears ahead, nothing waiting, and these powers at level 10 with the first one chosen. */
 const start = async (...powers) => {

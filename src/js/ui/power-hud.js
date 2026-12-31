@@ -16,6 +16,7 @@ import { BOOSTS, MAX_LEVEL, powerInfo, xpForNextLevel } from '../data/powers.js'
 import { burstText } from '../player/gloomroot.js';
 import { rushText } from '../player/frost-rush.js';
 import { isSlowByHand, slowText, toggleSlowTime } from '../player/eye.js';
+import { ballText } from '../player/energy-ball.js';
 import { rocketReload, rocketSlot, rocketText } from '../player/rocket-fists.js';
 import { ownRealm } from '../player/snowcrown.js';
 import { ownPlace } from '../world/order-place.js';
@@ -303,6 +304,7 @@ export function updatePowerHud() {
     burstText(),
     rideText(),
     rocketText(),
+    ballText(),
     sightText(),
     vialText(),
   ]

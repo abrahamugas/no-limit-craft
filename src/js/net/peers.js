@@ -179,6 +179,7 @@ export function handlePeers(change) {
     other.singular = Number.isInteger(presence.i) ? clamp(presence.i, 0, MAX_LEVEL) : 0;
     other.alchemy = Number.isInteger(presence.g) ? clamp(presence.g, 0, MAX_LEVEL) : 0;
     other.gold = presence.x === 1;
+    other.ball = presence.eb === 1;
     other.bound = ['wrap', 'snare', 'infect'].includes(presence.gb) ? presence.gb : '';
     other.effects = cleanEffects(presence.o);
     const [on, ...steer] = Array.isArray(presence.j) ? presence.j : [];

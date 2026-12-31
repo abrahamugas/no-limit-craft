@@ -10,7 +10,7 @@
 | Water       | Tidal wave      | Whirlpool      | Healing rain | Great flood      |
 | Earth       | Rock spikes     | Stone wall     | Stone skin   | Earthquake       |
 | Shadow      | Shadow hands    | Shadow cloak   | Shadow step  | Total eclipse    |
-| Energy      | Chain lightning | Force field    | Energy surge | Overload beam    |
+| Energy      | Energy ball     | Force field    | Energy surge | Overload beam    |
 | Flying      | Feather dart    | Feather storm  | Barrel roll  | Great flock      |
 | Super speed | Zip strike      | Dust ring      | Rewind       | Lightspeed blitz |
 | Super jump  | Ground stomp    | Trampoline     | Spring tower | Moon drop        |
@@ -46,7 +46,17 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 
 `npm run test:domain-rule` checks it.
 
-**Ten times as strong against players.** Every attack of Shadow, Energy and Gloomroot does ten times as much to a player as to a creature: Total eclipse, Chain lightning, Force field, Overload beam, Bloomburst, the burst of golems, the golems of a Gloom Domain, and its moss when told to crush or drain. Most of them knock out a player with one hit, armour or not. A word that means the same as one of these powers, such as "dark", counts too. Players in creative mode, ghosts and gold statues feel nothing, and nobody else is hit while you battle a teacher. Golems never burst creatures, so their 30 each is ten times what it was. What drains slowly inside a Gloom Domain, and the extra damage of your punches after a burst, are as before. The rules are in `player/smite.js`.
+**Ten times as strong against players.** Every attack of Shadow, Energy and Gloomroot does ten times as much to a player as to a creature: Total eclipse, Energy ball, Force field, Overload beam, Bloomburst, the burst of golems, the golems of a Gloom Domain, and its moss when told to crush or drain. Most of them knock out a player with one hit, armour or not. A word that means the same as one of these powers, such as "dark", counts too. Players in creative mode, ghosts and gold statues feel nothing, and nobody else is hit while you battle a teacher. Golems never burst creatures, so their 30 each is ten times what it was. What drains slowly inside a Gloom Domain, and the extra damage of your punches after a burst, are as before. The rules are in `player/smite.js`.
+
+**Energy ball.** Z puts a ball of energy in your hand for two minutes. Get close and hit somebody with it.
+
+- **Damage.** 20 to a creature at level 10, a whole health bar, and less below that. Ten times as much to a player, so one hit knocks them out. Only one target for each hit, at most two hits a second, up to about five blocks away.
+- **A hit doesn't use it up.** You can make the next one 30 seconds after it fades, at every level, also in your own Frost Realm.
+- **It sits in the slot you were on.** In another slot you have your usual things, and back in that one the ball is there again. It never breaks blocks and doesn't reach through them.
+- It stays when you switch powers with B, and friends see it in your hand.
+- Until 31 December 2026 Z was Chain lightning. Typed powers can still have that kind of move.
+
+It lives in `player/energy-ball.js`, its looks in `entities/energy-ball.js`. `npm run test:ball` checks it, and `npm run test:strong` between two players.
 
 **Shadow hands.** Z calls three dark hands out of the ground where you look. They sink back after ten minutes, or when you call new ones.
 

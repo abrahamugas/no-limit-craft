@@ -76,6 +76,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:storm-friends`     | The storm between a host and two friends, with Mimic and energy eye                                |
 | `npm run test:singularity`       | Potions, marks, Future Sight, Demons and their class, alone and with friends                       |
 | `npm run test:strong`            | Shadow, Energy and Gloomroot against players, traps in the air, shadow hands                       |
+| `npm run test:ball`              | The energy ball: what it hits, how hard, how long, slots, the next one                             |
 | `npm run test:turns`             | Gloomroot turns everybody into a servant, whatever helps them otherwise                            |
 | `npm run test:alchemy`           | Making things out of the ground, fists, mending and gold, alone and with friends                   |
 | `npm run test:mimic`             | Every kind of shape, what it can do, who may have it, copies and living suits                      |
@@ -255,6 +256,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `portal-look.js`      | The swirl in the portals to private dimensions.                                                                                                                          |
 | `realm-look.js`       | The barrier, dome and snowfall of a Frost Realm.                                                                                                                         |
 | `gauntlets.js`        | The gauntlets worn by whoever uses Rocket Fists.                                                                                                                         |
+| `energy-ball.js`      | The energy ball in the hand, yours and that of friends.                                                                                                                  |
 | `rockets.js`          | Flying rockets, their smoke and their explosions.                                                                                                                        |
 | `spawn-queue.js`      | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `storm-look.js`       | Tornadoes, the lightning serpent, the cloud, lightning, roots and trembling.                                                                                             |
@@ -315,6 +317,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `power-sources.js`    | Touching a dimension's shrine.                                                                                                                                                                                 |
 | `powers.js`           | The special move of the suit the player is wearing.                                                                                                                                                            |
 | `rocket-fists.js`     | The Rocket Fists power: loading, aiming and shooting, and what explosions do.                                                                                                                                  |
+| `energy-ball.js`      | Z of Energy: the ball in your hand for two minutes and hitting with it.                                                                                                                                        |
 | `selecting.js`        | "select": picking a space with two blocks, and its outline. For builds, and for anything else that needs a space.                                                                                              |
 | `snow-building.js`    | Shows a snow design where you look, builds it after a punch and melts it again.                                                                                                                                |
 | `private-space.js`    | Choosing and ruling your private space in your own domain, and staying out of somebody else's.                                                                                                                 |

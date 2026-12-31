@@ -204,7 +204,7 @@ const keyHints = await page.evaluate(async () => {
   const { forTouch } = await import('/js/ui/touch-words.js');
   // Every text in the game's code that names a key, as the player would read it.
   const files =
-    'data/classes player/abilities player/challenges player/crafting player/duel player/eye player/form player/golem-burst player/move-kinds player/power-sources player/rocket-fists player/shadow-hands player/singularity player/snow-building player/snowcrown player/storm player/teacher-answers player/tools commands/ability-commands commands/creature-commands commands/guardian-tasks commands/ice-orders commands/player-commands commands/run entities/guardians ui/ice-box ui/inventory-screen ui/snow-box ui/start-picker session';
+    'data/classes player/abilities player/challenges player/crafting player/duel player/energy-ball player/eye player/form player/golem-burst player/move-kinds player/power-sources player/rocket-fists player/shadow-hands player/singularity player/snow-building player/snowcrown player/storm player/teacher-answers player/tools commands/ability-commands commands/creature-commands commands/guardian-tasks commands/ice-orders commands/player-commands commands/run entities/guardians ui/ice-box ui/inventory-screen ui/snow-box ui/start-picker session';
   const found = [];
   for (const file of files.split(' ')) {
     const code = (await (await fetch(`/js/${file}.js`)).text()).replace(/\/\*[^]*?\*\/|\/\/.*/g, '');

@@ -92,7 +92,9 @@ import { stepDomainPowers } from './player/domain-powers.js';
 import { stepDomainBody } from './player/domain-body.js';
 import { drawRealms, tintFog } from './entities/realm-look.js';
 import { stepRockets } from './entities/rockets.js';
+import { wearEnergyBall } from './entities/energy-ball.js';
 import { wearGauntlets } from './entities/gauntlets.js';
+import { ballInHand, stepEnergyBall } from './player/energy-ball.js';
 import { rocketLevel, rocketSlot, stepRocketFists } from './player/rocket-fists.js';
 import { stepCrownfalls } from './entities/crownfall.js';
 import { wearCrown } from './entities/crown.js';
@@ -238,6 +240,7 @@ function animateFriends(dt) {
     whirlAround(friend.g, clockAround);
     wearCrown(friend.g, friend.crown > 0);
     wearGauntlets(friend.g, friend.rockets > 0 ? friend.fists : null);
+    wearEnergyBall(friend.g, friend.ball, clockAround);
     const wound =
       friend.frost > 0 && friend.ivy
         ? 'ivy'
@@ -273,6 +276,7 @@ function drawOwnBody(dt) {
   whirlAround(S.me, S.clock);
   wearCrown(S.me, snowcrownLevel() > 0);
   wearGauntlets(S.me, rocketLevel() ? rocketSlot() : null);
+  wearEnergyBall(S.me, ballInHand(), S.clock);
   const poisoned = P.fx.core > 0 && P.coreIvy;
   drawVines(S.me, poisoned ? 'ivy' : P.fx.wrap > 0 ? 'thorns' : P.fx.herbs > 0 ? 'herbs' : '');
   drawCore(S.me, P.fx.core > 0 && !poisoned ? 1.05 - P.fx.core / P.coreTime : 0);
@@ -389,6 +393,7 @@ function step(dt) {
     stepGearMoves(dt);
     stepCrownfalls(own, around);
     stepRocketFists();
+    stepEnergyBall();
     stepRockets(dt);
     stepShots(dt);
     if (!NET.client) {

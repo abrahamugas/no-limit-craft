@@ -14,6 +14,7 @@
  *   potion in your hand that is for them (singularity.js).
  *   The Sparkstone pickaxe breaks as many blocks at once as you chose (mining-size.js), and use() opens the box for that.
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
+ *   With an energy ball in your hand, hit() only strikes with that (energy-ball.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker and for
  *   players with the Gloomroot power, and other Gloomroot only for them.
@@ -88,6 +89,7 @@ import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
 import { splash } from './singularity.js';
+import { ballInHand, strikeWithBall } from './energy-ball.js';
 import { rocketSlot, shootRocket } from './rocket-fists.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -234,6 +236,10 @@ export function hit() {
     shootRocket();
     return;
   }
+  if (ballInHand()) {
+    strikeWithBall();
+    return;
+  }
   const close = aimCreature(3.5 + (S.third ? 4 : 0));
   // Your own guardian as a statue is hit like any other, to break it free.
   if (close && close.m.owner === playerId() && !(close.m.flags & GOLD_FLAG)) {
@@ -307,9 +313,12 @@ export function hit() {
   }
 }
 
+/** Rockets or an energy ball are in front of whatever the slot holds, and neither breaks a block by hand. */
+const handsFull = () => rocketSlot() >= 0 || ballInHand();
+
 /** Every frame: what the Sparkstone pickaxe would break, as far as hit() reaches with it. */
 export function showMineFrame() {
-  const ready = G.on && minesAtOnce() && canBuild() && rocketSlot() < 0 && !P.turned && !isGolden();
+  const ready = G.on && minesAtOnce() && canBuild() && !handsFull() && !P.turned && !isGolden();
   drawMineFrame(ready ? raycastBlock(WEAPONS.sparkpick.r + (S.third ? 4 : 0) + 1.5) : null);
 }
 
@@ -618,7 +627,7 @@ export function stepMining(dt, typing) {
     typing ||
     isGolden() ||
     isDiving() ||
-    rocketSlot() >= 0 ||
+    handsFull() ||
     !canBuild() ||
     G.mode !== 'survival' ||
     !holding ||
@@ -658,7 +667,7 @@ export function stepMining(dt, typing) {
 
 /** Holding a button repeats its action: hits as fast as the cooldown allows, uses every 0.22 s. */
 export function stepHeldButtons(dt, typing) {
-  const holdingWeapon = !!P.form?.weapon || rocketSlot() >= 0 || (P.bar[P.sel] || '')[0] === 'w';
+  const holdingWeapon = !!P.form?.weapon || handsFull() || (P.bar[P.sel] || '')[0] === 'w';
   if (!typing && buttonsDown[0] && P.cool <= 0 && (isInfinite() || holdingWeapon)) {
     hit();
   }

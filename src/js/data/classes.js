@@ -179,7 +179,7 @@ export const CLASSES = [
     n: 'Energy class',
     who: 'Dr Ampersby',
     hello: 'Do not touch the shiny ones. Or the humming ones. Welcome!',
-    tip: 'Chain lightning needs a crowd. With the energy eye, press I to find anything and the eye slows danger down.',
+    tip: 'Get close with your energy ball, because you have to touch somebody with it. With the energy eye, press I to find anything and the eye slows danger down.',
     look: {
       skin: '#d9a27c',
       hair: '#8fe0d2',
@@ -543,6 +543,8 @@ export const CLASSES = [
 
 /** What the moves do that belong to one power only. The others are explained in data/move-kinds.js. */
 export const OWN_MOVE_SAYS = {
+  energyball:
+    'a ball of energy stays in your hand for two minutes, and whoever you hit with it is hurt a lot',
   hands:
     'three dark hands reach out of the ground, go after players first and then creatures, and do what you tell them',
   bloom: 'a wide blast that throws everything in front of you back',

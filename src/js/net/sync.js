@@ -22,6 +22,7 @@ import { plantLevel } from '../player/plants.js';
 import { snowcrownLevel } from '../player/snowcrown.js';
 import { stormLevel, stormState } from '../player/storm.js';
 import { mossGrowth } from '../player/corruption.js';
+import { ballInHand } from '../player/energy-ball.js';
 import { rocketLevel, rocketSlot } from '../player/rocket-fists.js';
 import { stepClaims } from '../player/claims.js';
 import { stepContracts } from '../player/contracts.js';
@@ -79,6 +80,7 @@ function publishPresence() {
         o: Object.keys(P.effects),
         v: voicePresence(),
         gb: boundBy(),
+        eb: ballInHand() ? 1 : 0,
         ...wearPresence(),
       })
       .catch(() => {});
