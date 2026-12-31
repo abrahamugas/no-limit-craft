@@ -8,6 +8,7 @@
  *   (compared through S.handKey). Weapons come from entities/weapon-art.js as one solid piece, blocks are
  *   a small textured cube. animateHand() bobs and swings it.
  *   With Rocket Fists raised it shows both arms with their gauntlets instead.
+ *   An energy ball (player/energy-ball.js) takes the place of the held item.
  * Exports: handGroup, refreshHand, animateHand, renderHand.
  * Careful: set S.handKey = '' to force a rebuild. Arm parts must be taken out of modelParts when they are
  *   replaced or they leak. renderHand() must run right after the world was rendered.
@@ -21,7 +22,9 @@ import { addPart, modelParts } from '../entities/models.js';
 import { buildWeaponMesh } from '../entities/weapon-art.js';
 import { buildBlockMesh, disposeOwnMesh } from '../entities/block-model.js';
 import { limbMaterial } from '../entities/domain-body.js';
+import { buildEnergyBall, turnEnergyBall } from '../entities/energy-ball.js';
 import { buildGauntlet } from '../entities/gauntlets.js';
+import { ballInHand } from './energy-ball.js';
 import { rocketSlot } from './rocket-fists.js';
 import { wornSuit, wornSuitKey } from './body.js';
 
@@ -32,6 +35,9 @@ const keyLight = new THREE.DirectionalLight('#fff4de', 0.75);
 keyLight.position.set(-1.2, 2.2, 1.6);
 export const handGroup = new THREE.Group();
 handScene.add(skyLight, keyLight, handGroup);
+
+/** The energy ball in the hand, or null. */
+let ball = null;
 
 const BARE_ARM = '#b98a68';
 
@@ -79,11 +85,13 @@ function raiseFists(group, slot) {
 export function refreshHand() {
   const itemKey = P.bar[P.sel] || '';
   const slot = rocketSlot();
-  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '') + '/' + slot + P.domainBody;
+  const hasBall = ballInHand();
+  const cacheKey = itemKey + '/' + S.gfx + (wornSuitKey() || '') + '/' + slot + hasBall + P.domainBody;
   if (cacheKey === S.handKey) {
     return;
   }
   S.handKey = cacheKey;
+  ball = null;
   handGroup.children.slice().forEach((child) => {
     child.traverse(disposeModel);
     handGroup.remove(child);
@@ -96,6 +104,12 @@ export function refreshHand() {
   }
   if (slot >= 0) {
     raiseFists(group, slot);
+    return;
+  }
+  if (hasBall) {
+    ball = buildEnergyBall();
+    ball.position.set(-0.04, 0.16, -0.24);
+    group.add(ball);
     return;
   }
   const id = itemKey.slice(2);
@@ -122,6 +136,9 @@ export function animateHand(dt, clock) {
     P.storm?.kind !== 2 &&
     !P.form?.bare &&
     (G.mode !== 'spectator' || !!P.bar[P.sel]);
+  if (ball) {
+    turnEnergyBall(ball, clock);
+  }
   const bob = Math.sin(clock * 7) * Math.min(0.02, Math.hypot(P.v.x, P.v.z) * 0.004);
   handGroup.position.set(0.42, -0.36 + bob, -0.72);
   const swing = Math.sin(S.swing * 3.14);

@@ -7,6 +7,7 @@
  *     wait  seconds between uses     dmg  damage per hit      reach  blocks      time  seconds it lasts
  *     fx    effect on creatures (entities/creatures.js)       hold   works while the key is held
  *     big   the huge fourth move, on H, only at the top level; waits a minute unless it has its own `wait`
+ *     fixed the wait is the same at every level
  *     own   belongs to one built-in power and is never used for typed ones
  *     says  what it does, used to explain the kinds to Claude (player/word-lookup.js)
  *   player/move-kinds.js and player/huge-moves.js do the work, one function per kind.
@@ -107,6 +108,8 @@ export const MOVE_KINDS = {
   bastion: { big: 1, dmg: 6, reach: 9, time: 12, fx: 'shove', block: 'stone', says: 'a fort that heals you' },
   rally: { big: 1, dmg: 0, reach: 24, time: 18, fx: 'charm', says: 'every creature nearby fights for you' },
 
+  // The ball lasts two minutes, and the next one can be made 30 seconds after that.
+  energyball: { own: 1, wait: 150, fixed: 1, dmg: 10, reach: 4, time: 120 },
   hands: { own: 1, wait: 5, dmg: 4, reach: 4.5, fx: 'freeze' },
   bloom: { own: 1, wait: 3, dmg: 12, reach: 13 },
   raise: { own: 1, wait: 0 },

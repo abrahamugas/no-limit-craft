@@ -118,8 +118,34 @@ const compare = async (power, key, wait) => {
   await pause(wait);
   return [await lost(host), await value(host, `${LOTS} - E.mobs[0].hp`)];
 };
-const chain = await compare('energy', 'KeyZ', 100);
-check('Chain lightning does ten times as much to a player', near(chain[0], chain[1] * 10), chain);
+/** The friend makes an energy ball in front of somebody at this x and hits with it. */
+const strike = async (x) => {
+  await stand(friend, x, 61, 203.5);
+  await use(friend, 'energy', 'KeyZ');
+  const seen = await until(host, 'other.ball');
+  await friend.page.keyboard.press('KeyQ');
+  await pause(800);
+  return seen;
+};
+await there(
+  host,
+  `E.mobs = []; const bear = window.__nlc.spawn('bear', 203.5, 61, 206.5, { hp: ${LOTS} });
+   bear.hp = ${LOTS}; bear.order = { do: 'stay' };`,
+);
+await until(friend, "E.mobs.length === 1 && E.mobs[0].k === 'bear'");
+await stand(host, 200.5, 61, 206.5, { yaw: Math.PI });
+check('everybody sees an energy ball in the hand of who has one', await strike(203.5));
+const ballBear = await value(host, `${LOTS} - E.mobs[0].hp`);
+check('it hurts only what it touches', ballBear > 0 && (await lost(host)) === 0, [
+  ballBear,
+  await lost(host),
+]);
+await strike(200.5);
+const ballHost = await lost(host);
+check('Energy ball does ten times as much to a player', near(ballHost, ballBear * 10), [ballHost, ballBear]);
+await friend.page.keyboard.press('Digit3');
+check('and see it go when another slot is picked', await until(host, 'other.ball === false'));
+await friend.page.keyboard.press('Digit1');
 const bloom = await compare('gloomroot', 'KeyZ', 500);
 check('Bloomburst too', near(bloom[0], bloom[1] * 10), bloom);
 const eclipse = await compare('shadow', 'KeyH', 300);
@@ -132,8 +158,7 @@ await pause(6000);
 await there(host, "G.mode = 'creative'");
 await until(friend, "other.mode === 'creative'");
 await stand(host, 200.5, 61, 206.5, { yaw: Math.PI });
-await use(friend, 'energy', 'KeyZ');
-await pause(800);
+await strike(200.5);
 check('nobody is hurt in creative mode', (await lost(host)) === 0);
 await there(host, "G.mode = 'survival'; E.mobs = [];");
 await until(friend, "other.mode === 'survival'");

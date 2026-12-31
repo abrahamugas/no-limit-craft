@@ -44,6 +44,7 @@
     "test:storm": "node tests/storm.mjs",
     "test:storm-friends": "node tests/storm-friends.mjs",
     "test:singularity": "node tests/singularity.mjs && node tests/singularity-friends.mjs",
+    "test:ball": "node tests/energy-ball.mjs",
     "test:strong": "node tests/strong-attacks-friends.mjs",
     "test:turns": "node tests/domain-turns-friends.mjs",
     "test:alchemy": "node tests/alchemy.mjs && node tests/alchemy-friends.mjs",

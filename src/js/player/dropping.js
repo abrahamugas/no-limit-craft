@@ -21,6 +21,7 @@ import { eyeHeight } from './body.js';
 import { isDiving } from './domain-powers.js';
 import { isGolden } from './golden.js';
 import { isControlled } from './living-suit.js';
+import { ballInHand } from './energy-ball.js';
 import { rocketSlot } from './rocket-fists.js';
 
 const THROW = 2.2;
@@ -49,8 +50,8 @@ export function dropOne() {
     say('Visitors can\u2019t drop things.');
     return;
   }
-  // Raised Rocket Fists are in front of whatever that slot holds.
-  if (!canCarry() || rocketSlot() >= 0) {
+  // Raised Rocket Fists and an energy ball are in front of whatever that slot holds.
+  if (!canCarry() || rocketSlot() >= 0 || ballInHand()) {
     return;
   }
   const from = P.p.clone();

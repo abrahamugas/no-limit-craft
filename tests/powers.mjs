@@ -148,10 +148,18 @@ for (const [powerKey, { n, moves }] of builtIn.filter(
     if (moves[slot][1] === 'bridge') {
       await run('for (let x = 190; x < 212; x++) for (let z = 202; z < 225; z++) W.vox[at(x, 60, z)] = 0;');
     }
+    if (moves[slot][1] === 'energyball') {
+      // Close enough to hit the nearest bear with it.
+      await run('P.p.z = 203;');
+      await tick(1);
+    }
     const before = await picture();
     const flat = await blocksNow();
     await key(code);
     const waits = await state(`P.fx['move${slot}:${powerKey}'] > 0.31`);
+    if (moves[slot][1] === 'energyball') {
+      await key('KeyQ');
+    }
     await tick(16, 0.1);
     if (!waits || ((await picture()) === before && (await blocksNow()) === flat)) {
       silent.push([moves[slot][0], waits, await said(2)]);

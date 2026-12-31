@@ -9,7 +9,7 @@
  *   A kind that has nothing to do, such as a grab without a creature, returns a message: the player sees it
  *   and can try again at once.
  *   Moves with `hold` do nothing here. The Gloomroot moves are in player/gloomroot.js, the shadow hands in
- *   player/shadow-hands.js, Mimic's in
+ *   player/shadow-hands.js, the energy ball in player/energy-ball.js, Mimic's in
  *   player/form.js, Snowcrown's in player/snowcrown.js, the storm's in player/storm.js, those of the plant
  *   power in player/plants.js, those of Rocket Fists in player/rocket-fists.js and Singularity's in
  *   player/singularity.js. Alchemy's are in player/alchemy.js and player/snow-building.js. In your own Frost Realm
@@ -33,6 +33,7 @@ import { countMove, isAiming } from './challenges.js';
 import { noteUse } from './duel.js';
 import { futureSight } from './future-sight.js';
 import { goldenCircle, groundFist, mendingCircle } from './alchemy.js';
+import { makeEnergyBall } from './energy-ball.js';
 import { isControlled } from './living-suit.js';
 import { isDiving } from './domain-powers.js';
 import { isGolden } from './golden.js';
@@ -55,6 +56,8 @@ const strength = (level) => 0.6 + level * 0.14;
 
 const OWN_KINDS = {
   bloom: bloomburst,
+  // Looked up when used, like those of the plant power.
+  energyball: (cast) => makeEnergyBall(cast),
   // Looked up when used, like those of the plant power.
   hands: (cast) => shadowHands(cast),
   raise,
@@ -163,7 +166,7 @@ export function useMove(slot) {
   }
   countMove(slot);
   noteUse(owned);
-  startWait(owned, slot, (move.wait * (1.1 - owned.level * 0.05)) / realmPower());
+  startWait(owned, slot, move.fixed ? move.wait : (move.wait * (1.1 - owned.level * 0.05)) / realmPower());
   if (slot === HUGE_SLOT) {
     tone(70, 0.9, 'sawtooth', 35);
     say(`${move.n}!`);
