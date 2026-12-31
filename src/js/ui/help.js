@@ -74,9 +74,9 @@ const KEYS =
   'Made of Gloomroot: hold Shift to sink into the ground and move there, press Shift again to come out\n' +
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
-  'Y or the Chat button, or T and then "send hello": write to everybody in this world\n' +
+  'Y or the Chat button, or / and then "send hello": write to everybody in this world\n' +
   'Voice, next to the chat box: talk to everybody here who turned it on too    U: mute yourself\n' +
-  'T or Control twice: command    Tab: your last command, again for older ones\n' +
+  '/ or Enter, or Control twice: command    Tab: your last command, again for older ones\n' +
   'E: your chest    I: ask the energy eye    J: slow down time with the energy eye, until you press it again (Shift + J in your own Frost Realm)    Z, X, C: power moves    H: huge move at level 10    B: next power    G: suit power\n' +
   'With the energy eye: press I and type "gloomroot portal", "ice portal" or "plant portal" to find the portal of that dimension from far away\n' +
   'N: drop one of what you hold. Whoever walks over it picks it up\n' +
@@ -108,7 +108,7 @@ const POWERS =
   'Shadow: Z calls three dark hands out of the ground that go after players first, then creatures. Punch one or say "hands, dance" to tell them what to do\n' +
   'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do, and the cairn heals you until others break ten of its stones. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant, and nobody but the headmaster can resist: say "let sam go" to free them\n' +
   'Private space: inside your own domain (Frost Realm, plant domain or Gloom Domain) O at one corner and O again at the opposite one makes a private space that nothing gets into except you, until you let them\n' +
-  'Mimic: Z copies what you look at, X lets you type what to be, C changes you back. As a block, weapon or suit press M to make more of yourself, or hold it while you walk. As a suit right-click a friend to get onto them. Whoever right-clicks you puts you on, and you control them until they are knocked out or other players have hit you 200 times. Then they have 10 seconds to press L. As a weapon you go into their things. Press O to give them effects, L to let go\n' +
+  'Mimic: Z copies what you look at, X lets you type what to be, C changes you back. As a block, weapon or suit press M to make more of yourself, or hold it while you walk. As a suit right-click a friend to get onto them. Whoever right-clicks you puts you on, and you control them until they are knocked out or other players have hit you 200 times. Then they have 10 seconds to press L. While you control somebody, press T to give them control and stay on them, and T again to take it back. As a weapon you go into their things. Press O to give them effects, L to let go\n' +
   'Snowcrown: Z lets you type what to build and choose how big. You see it first, then punch to build it. X freezes from the inside, C opens your Frost Realm, J tells its ice what to do\n' +
   'Stormcaller: Z throws a tornado, X calls the lightning serpent (W flies where you look, left click strikes), C scares everybody stiff, H makes you a storm cloud (left click lightning, right click tornado)\n' +
   'Thornbloom: Z winds poison ivy around whoever you look at, X lets you type what to grow and choose how big, then punch to build it, C heals your friends and you, H at level 10 opens a garden whose plants fight for you. Inside it P tells the plants what to do\n' +
@@ -132,7 +132,7 @@ export function openHelp() {
     el('div', { className: 'row' }, el('h2', { textContent: 'Things you can say' }), backButton()),
     el('p', {
       style: 'margin:0',
-      textContent: 'Press T, then type in your own words. Tap one to try it.',
+      textContent: 'Press / or Enter, then type in your own words. Tap one to try it.',
     }),
     el('div', { className: 'row' }, ...exampleButtons),
     el('h3', { textContent: 'Controls' }),

@@ -295,7 +295,9 @@ check(
 );
 await page.keyboard.press('Escape');
 await page.keyboard.press('KeyT');
-check('T opens the command bar', await page.isVisible('#say'));
+check('T does not open the command bar', await page.isHidden('#say'));
+await page.keyboard.press('Slash');
+check('the slash key opens the command bar', await page.isVisible('#say'));
 await page.keyboard.press('Escape');
 
 // ---- graphics ----

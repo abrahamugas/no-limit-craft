@@ -38,7 +38,7 @@ import { useMove } from './moves.js';
 import { letInOrSpare } from './immunity.js';
 import { canCopySelf, copySelf } from './copies.js';
 import { dropOne } from './dropping.js';
-import { isControlled, leaveSuit } from './living-suit.js';
+import { isControlled, leaveSuit, lendControl } from './living-suit.js';
 import { cyclePower, hasPower } from './abilities.js';
 import { toggleDomainBody } from './domain-body.js';
 import { toggleSlowTime } from './eye.js';
@@ -229,7 +229,7 @@ function pressEyeOrIce(shift) {
 }
 
 /** What somebody still can press while a living suit controls them. */
-const FREE_KEYS = ['KeyL', 'KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'KeyV', 'Slash', 'Enter'];
+const FREE_KEYS = ['KeyL', 'KeyM', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'KeyV', 'Slash', 'Enter'];
 const MOVE_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyH'];
 
 function onKeyDown(event) {
@@ -250,7 +250,7 @@ function onKeyDown(event) {
   if (isTyping()) {
     return;
   }
-  if (P.turned && !['KeyM', 'KeyT', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'Slash', 'Enter'].includes(code)) {
+  if (P.turned && !['KeyM', 'KeyY', 'KeyU', 'KeyK', 'Digit0', 'Slash', 'Enter'].includes(code)) {
     // A servant of the moss can only look around.
     return;
   }
@@ -306,7 +306,7 @@ function onKeyDown(event) {
     event.preventDefault();
     openFinder();
   }
-  if (code === 'KeyT' || code === 'Slash' || code === 'Enter') {
+  if (code === 'Slash' || code === 'Enter') {
     event.preventDefault();
     openCommandBar();
   }
@@ -352,6 +352,9 @@ function onKeyDown(event) {
     } else {
       openPause();
     }
+  }
+  if (code === 'KeyT') {
+    lendControl();
   }
   if (code === 'KeyL') {
     leaveSuit();

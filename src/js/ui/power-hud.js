@@ -25,6 +25,7 @@ import { vialText } from '../player/singularity.js';
 import { domainBodyWord, myPlace, toggleDomainBody } from '../player/domain-body.js';
 import { myDomain, spaceText } from '../player/private-space.js';
 import { rideText } from '../player/storm.js';
+import { lendControl } from '../player/living-suit.js';
 import { openIceBox, openMossBox, openPlantBox } from './ice-box.js';
 import { openSpaceBox } from './space-box.js';
 import { openEffectBox } from './effect-box.js';
@@ -210,6 +211,7 @@ export function drawPowerHud() {
   if (P.form) {
     // Shown by updatePowerHud() while somebody wears or carries you.
     content.push(...touchButton('fx', 'Give an effect', openEffectBox, true));
+    content.push(...touchButton('lend', 'Give control', lendControl, true));
     content.push(el('small', { className: 'form', textContent: `You look like: ${P.form.n}` }));
   }
   if (boosts.length) {
@@ -271,6 +273,14 @@ export function updatePowerHud() {
   const effect = panel.querySelector('.fx');
   if (effect) {
     effect.hidden = !P.wearer;
+  }
+  const lend = panel.querySelector('.lend');
+  if (lend) {
+    lend.hidden = !P.wearer?.control;
+    const word = P.wearer?.lent ? 'Take control' : 'Give control';
+    if (lend.textContent !== word) {
+      lend.textContent = word;
+    }
   }
   const see = panel.querySelector('.see');
   if (see) {
