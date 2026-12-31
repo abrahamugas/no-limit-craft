@@ -10,6 +10,8 @@
  *   tell a friendly creature of a private dimension what to do (ui/native-box.js), put down a waiting snow design, toggle a door, pick up a copy or put on a living suit (living-suit.js), talk to a teacher, open a chest, use a special block (register, class board, bell, portal, shrine, realm heart, crafting table), turn lone wood into a crafting table, wear the held suit, hatch the held egg, place the held block.
  *   Spectators can place, open and break too, like ghosts: when the camera is inside blocks the ray
  *   first leaves them.
+ *   Mining is different for who is made of their domain (domain-powers.js) and can be inside of blocks: aimToMine() takes
+ *   the block they are in first and then goes on the way they look. In the ground hit() only mines.
  *   Hits on friends only count after a golem burst or with Sparkstone (golem-burst.js), and they give a friend the
  *   potion in your hand that is for them (singularity.js).
  *   The Sparkstone pickaxe breaks as many blocks at once as you chose (mining-size.js), and use() opens the box for that.
@@ -49,6 +51,7 @@ import { canBuild } from '../ranks.js';
 import { voxelIndex, inWorld, getBlock, isSolid, middleOf, writeBlock, readCell } from '../world/voxels.js';
 import { putBack, setBlocks } from '../world/edits.js';
 import { burst } from '../entities/particles.js';
+import { collides } from '../entities/physics.js';
 import { spawnCreature, hitCreature, targets } from '../entities/creatures.js';
 import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
@@ -72,7 +75,7 @@ import { openNativeBox } from '../ui/native-box.js';
 import { isHelper } from '../entities/natives.js';
 import { pokeFriend, sipLife } from './native-gear.js';
 import { makeTable } from './crafting.js';
-import { bodyHalf, bodyHeight } from './body.js';
+import { bodyHalf, bodyHeight, eyeHeight } from './body.js';
 import { pickBlock } from './selecting.js';
 import { placeSnow } from './snow-building.js';
 import { usePortal } from './pockets.js';
@@ -84,7 +87,7 @@ import { rideHit, rideUse } from './storm.js';
 import { aimItem } from '../entities/lying-items.js';
 import { askToPickUp } from '../net/mimic-messages.js';
 import { bash, relay, useFriend } from './living-suit.js';
-import { isDiving, punchIce } from './domain-powers.js';
+import { blockBelow, isDiving, punchIce } from './domain-powers.js';
 import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
@@ -114,7 +117,40 @@ const BLOCK_ACTIONS = {
  * With `hitLiquids` water and lava count too, unless the camera is under water.
  */
 export function raycastBlock(maxDistance, hitLiquids) {
-  const origin = camera.getWorldPosition(new THREE.Vector3());
+  return castRay(camera.getWorldPosition(new THREE.Vector3()), maxDistance, hitLiquids, !!P.passes);
+}
+
+/**
+ * The block to break, up to `near` away, or up to `far` from the camera behind you.
+ * Made of your domain it is looked for from your eyes, because there can be blocks between those and the camera, and in
+ * the ground from the middle of the block you are in. As long as you are in blocks, that is the one you are in or else
+ * the next one the way you look, not one far away. `inside` says it is the one you are in, `at` where the ray met it.
+ */
+function aimToMine(near, far) {
+  if (!P.passes) {
+    return raycastBlock(S.third ? far : near);
+  }
+  const origin = isDiving() ? blockBelow() : P.p.clone().setY(P.p.y + eyeHeight());
+  const isInBlocks = isDiving() || collides(P.p, bodyHalf(), bodyHeight());
+  const target = castRay(origin, isInBlocks ? IN_BLOCKS_REACH : near, false, false);
+  if (!target) {
+    return null;
+  }
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  const inside = target.t === 0;
+  if (inside) {
+    // No side was entered, so take the one that you would see from outside, looking this way.
+    const way = direction.toArray();
+    const sizes = way.map(Math.abs);
+    const axis = sizes.indexOf(Math.max(...sizes));
+    target.n = [0, 0, 0];
+    target.n[axis] = -Math.sign(way[axis]);
+  }
+  return { ...target, inside, at: origin.addScaledVector(direction, target.t).toArray() };
+}
+
+/** With `leavesWalls` a ray that starts inside of blocks first leaves them. */
+function castRay(origin, maxDistance, hitLiquids, leavesWalls) {
   const direction = camera.getWorldDirection(new THREE.Vector3());
   const cell = [Math.floor(origin.x), Math.floor(origin.y), Math.floor(origin.z)];
   const stepSign = AXES.map((axis) => Math.sign(direction[axis]) || 1);
@@ -126,7 +162,7 @@ export function raycastBlock(maxDistance, hitLiquids) {
   let normal = [0, 0, 0];
   let distance = 0;
   const seesLiquids = hitLiquids && !BLOCKS[getBlock(...cell)]?.liquid;
-  let insideWall = (G.mode === 'spectator' || !!P.passes) && isSolid(...cell);
+  let insideWall = (G.mode === 'spectator' || leavesWalls) && isSolid(...cell);
   while (distance < maxDistance) {
     const block = getBlock(cell[0], cell[1], cell[2]);
     insideWall = insideWall && isSolid(...cell);
@@ -208,11 +244,19 @@ export function aimPlayer(maxDistance, loose = 0, lead = 0, accept = () => true)
 
 /** The Sparkstone pickaxe breaks any block in one hit, also in survival. Seconds until the next one: */
 const PICK_PAUSE = 0.2;
+const PICK_REACH = WEAPONS.sparkpick.r + 1.5;
+const HAND_REACH = 5;
+/** Far enough for the block next to the one you are in, and from the eyes to below the feet. */
+const IN_BLOCKS_REACH = 2.5;
 const minesAtOnce = () => P.bar[P.sel] === SPARK_PICK && !P.form?.weapon;
 
 /** Left button: shoot, strike a creature, or (in creative) break a block. */
 export function hit() {
-  if (relay('hit') || P.turned || isGolden() || isDiving() || P.fx.dread > 0 || rideHit()) {
+  if (relay('hit') || P.turned || isGolden() || P.fx.dread > 0 || rideHit()) {
+    return;
+  }
+  if (isDiving()) {
+    mineFromGround();
     return;
   }
   if (pickBlock() || placeSnow()) {
@@ -274,7 +318,8 @@ export function hit() {
   if (swingPrize(weapon, direction)) {
     return;
   }
-  const reach = (weapon && !weapon.shot ? weapon.r : 3.5) + (S.third ? 4 : 0);
+  const near = weapon && !weapon.shot ? weapon.r : 3.5;
+  const reach = near + (S.third ? 4 : 0);
   const aimed = aimCreature(reach);
   const target = raycastBlock(reach + 1.5);
   const friend = aimPlayer(Math.min(reach, aimed?.t ?? reach, target ? target.t + 0.3 : reach));
@@ -300,6 +345,15 @@ export function hit() {
     afterHit(weapon, aimed.m, direction);
     return;
   }
+  const mined = P.passes ? aimToMine(near + 1.5) : target;
+  // A punch from inside of a wall must not open the wall.
+  if (!(friend && mined?.inside)) {
+    mineAtOnce(mined);
+  }
+}
+
+/** What one hit breaks: anything in creative, and with the Sparkstone pickaxe. Survival mining is in stepMining(). */
+function mineAtOnce(target) {
   if (!target || !canBuild()) {
     return;
   }
@@ -313,13 +367,23 @@ export function hit() {
   }
 }
 
+/** In the ground of your domain you can't fight, only mine. */
+function mineFromGround() {
+  if (P.cool > 0 || G.role === 'visitor' || handsFull()) {
+    return;
+  }
+  P.cool = 0.25;
+  S.swing = 1;
+  mineAtOnce(aimToMine(minesAtOnce() ? PICK_REACH : HAND_REACH));
+}
+
 /** Rockets or an energy ball are in front of whatever the slot holds, and neither breaks a block by hand. */
 const handsFull = () => rocketSlot() >= 0 || ballInHand();
 
 /** Every frame: what the Sparkstone pickaxe would break, as far as hit() reaches with it. */
 export function showMineFrame() {
   const ready = G.on && minesAtOnce() && canBuild() && !handsFull() && !P.turned && !isGolden();
-  drawMineFrame(ready ? raycastBlock(WEAPONS.sparkpick.r + (S.third ? 4 : 0) + 1.5) : null);
+  drawMineFrame(ready ? aimToMine(PICK_REACH, PICK_REACH + 4) : null);
 }
 
 /** The block a ray cast found and the ones around it that go along. The pickaxe stays in its slot. */
@@ -626,7 +690,6 @@ export function stepMining(dt, typing) {
   if (
     typing ||
     isGolden() ||
-    isDiving() ||
     handsFull() ||
     !canBuild() ||
     G.mode !== 'survival' ||
@@ -636,8 +699,9 @@ export function stepMining(dt, typing) {
     mining = null;
     return;
   }
-  const target = raycastBlock(S.third ? 9 : 5);
-  if (!target) {
+  const target = aimToMine(HAND_REACH, HAND_REACH + 4);
+  // From inside of a wall you can hit creatures without opening the wall.
+  if (!target || (target.inside && !isDiving() && aimCreature(S.third ? 7.5 : 3.5))) {
     mining = null;
     return;
   }

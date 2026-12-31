@@ -58,6 +58,40 @@ const blends = async (name) => {
   check(`${name}: after two seconds you look like a block`, !early && (await state('/^b:/.test(P.blend)')));
 };
 
+// ---- mining from inside of blocks, and in the ground ----
+const mine = async (ticks) => {
+  await run('P.cool = 0;');
+  await page.evaluate(async (n) => {
+    const { buttonsDown } = await import('/js/player/input.js');
+    buttonsDown[0] = true;
+    for (let i = 0; i < n; i++) window.__nlc.step(0.05);
+    delete buttonsDown[0];
+  }, ticks);
+};
+const have = (block) => state(`P.inv['b:' + ${block}] || 0`);
+const mines = async (name, block) => {
+  await clean(`${wall(block)} for (let x = 185; x < 217; x++) for (let y = 61; y < 64; y++) W.vox[at(x, y, 206)] = 3;
+    P.p.set(200.5, 61, 205.5); P.pitch = 0; G.mode = 'survival';`);
+  await tick(2);
+  const before = [await have(block), await have(3)];
+  await mine(10);
+  const own = await state('W.vox[at(200, 62, 205)] === 0 && W.vox[at(200, 62, 206)] === 3');
+  await mine(25);
+  check(
+    `${name}: inside a wall you mine the block around you`,
+    own && (await have(block)) > before[0],
+    before,
+  );
+  check(
+    `${name}: and then the stone behind it`,
+    (await state('W.vox[at(200, 62, 206)] === 0')) && (await have(3)) > before[1],
+  );
+  check(
+    `${name}: you are still made of it, in the same place`,
+    await state('!!P.domainBody && Math.abs(P.p.z - 205.5) < 0.1'),
+  );
+};
+
 await page.click('#quick');
 await page.click('#modal button:has-text("PowerSchool")');
 await tick();
@@ -138,6 +172,81 @@ check(
   'not out of your domain',
   await state('P.p.distanceTo(W.realms[0].p) < 312 && P.domainBody === "gloom"'),
 );
+
+await run('P.sunk = null;');
+await mines('gloom', id('Gloomroot'));
+await clean(
+  `${wall(id('Gloomroot'))} P.p.set(200.5, 61, 205.5); P.pitch = 0; P.bar[0] = 'w:rootsword'; P.sel = 0;`,
+);
+await spawn('zombie', 200.5, 207.3);
+await run('E.mobs[0].hp = 500;');
+await mine(10);
+check(
+  'from inside a wall you hit a creature and the wall stays',
+  await state('W.vox[at(200, 62, 205)] !== 0 && E.mobs[0].hp < 500'),
+);
+await clean(
+  'for (let x = 196; x < 206; x++) for (let z = 196; z < 206; z++) for (let y = 55; y < 60; y++) W.vox[at(x, y, z)] = 3; P.pitch = -1.5; P.bar[0] = null;',
+);
+await tick(2);
+await hold('ShiftLeft', 8);
+const stones = await have(3);
+await mine(65);
+check(
+  'in the ground you mine down and go down with it',
+  await state('!!P.sunk && P.p.y < 60 && W.vox[at(200, 60, 200)] === 0'),
+  await state('[!!P.sunk, P.p.toArray()]'),
+);
+check('and get the stone', (await have(3)) > stones);
+const ground = (more) =>
+  clean(`for (let x = 190; x < 212; x++) for (let z = 190; z < 212; z++) for (let y = 52; y < 61; y++) W.vox[at(x, y, z)] = 3;
+    G.mode = 'creative'; ${more}`);
+await ground('P.pitch = 0;');
+await tick(1);
+await mine(1);
+check(
+  'sideways the block you are in goes first',
+  await state('W.vox[at(200, 60, 200)] === 0 && W.vox[at(200, 60, 201)] === 3'),
+);
+await mine(1);
+check(
+  'and then the one next to it, not the one below',
+  await state('!!P.sunk && W.vox[at(200, 60, 201)] === 0 && W.vox[at(200, 59, 200)] === 3 && P.p.y > 60.9'),
+);
+await ground(`${wall(3)} P.p.z = 201.5; P.pitch = 0;`);
+await tick(1);
+await mine(12);
+check(
+  'never one further away',
+  await state('W.vox[at(200, 61, 204)] === 3 && W.vox[at(200, 60, 206)] === 3'),
+);
+await say('mine 3 x 3');
+const holes = (cells) => state(`${JSON.stringify(cells)}.every(([x, y, z]) => W.vox[at(x, y, z)] === 0)`);
+await ground("P.bar[0] = 'w:sparkpick'; P.inv['w:sparkpick'] = 1; P.sel = 0; P.pitch = -1.5;");
+await tick(1);
+await mine(1);
+check(
+  'the Sparkstone pickaxe takes its whole size down',
+  (await holes([
+    [199, 60, 199],
+    [201, 60, 201],
+    [200, 60, 200],
+  ])) && (await state('W.vox[at(200, 59, 200)] === 3')),
+);
+await ground('P.pitch = 0;');
+await tick(1);
+await mine(1);
+check(
+  'and sideways',
+  (await holes([
+    [199, 59, 200],
+    [201, 60, 200],
+    [200, 59, 200],
+  ])) && (await state('W.vox[at(200, 60, 201)] === 3')),
+);
+await say('mine 1 x 1');
+await run('P.bar[0] = null; P.sunk = null;');
+await run("G.mode = 'survival'; P.sunk = null;");
 
 // ---- tunnels: C from inside what it turned into moss ----
 await say('clear my moss');
@@ -247,6 +356,7 @@ await open('snowcrown', 'KeyC');
 check('you walk through ice', await passesWall(id('Ice')), await state('P.p.toArray()'));
 check('and through snow', await passesWall(id('Snow')), await state('P.p.toArray()'));
 check('but not through stone', !(await passesWall(3)));
+await mines('ice', id('Ice'));
 await clean();
 await hold('KeyW', 30);
 const slid = await state('P.p.z');
@@ -268,6 +378,7 @@ await close('KeyC');
 // ---- plants ----
 await open('plant', 'KeyH');
 check('you walk through leaves', await passesWall(id('Living hedge')), await state('P.p.toArray()'));
+await mines('plants', id('Living hedge'));
 const healed = async (floor) => {
   await clean(
     `for (let x = 185; x < 217; x++) for (let z = 190; z < 232; z++) W.vox[at(x, 60, z)] = ${floor};`,

@@ -71,7 +71,7 @@ const EXAMPLES = [
 const KEYS =
   'WASD or arrow keys: move    Double-tap W and hold: sprint    Mouse: look    Space: jump\n' +
   'Q inside your own domain: turn into what it is made of, and back. You walk through its blocks, and look like one when you stand still\n' +
-  'Made of Gloomroot: hold Shift to sink into the ground and move there, press Shift again to come out\n' +
+  'Made of Gloomroot: hold Shift to sink into the ground and move there, press Shift again to come out. Hitting mines the block you are in, the way you look\n' +
   'Left click or Q: hit or break    Right click or R: place, open, wear or eat\n' +
   'Double-tap Space or F: fly    Space: up    Shift: down while flying\n' +
   'Y or the Chat button, or / and then "send hello": write to everybody in this world\n' +

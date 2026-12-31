@@ -97,7 +97,8 @@ function mineArea(target) {
   size[across] = wide;
   size[other] = high;
   const direction = camera.getWorldDirection(new THREE.Vector3());
-  const point = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, target.t).toArray();
+  const point =
+    target.at || camera.getWorldPosition(new THREE.Vector3()).addScaledVector(direction, target.t).toArray();
   for (const i of [across, other]) {
     from[i] = firstOf(cell[i], size[i], point[i]);
   }

@@ -12,7 +12,8 @@
  *     P.blend    the form key (data/forms.js) of the block they look like, or an empty text. Friends get it in presence
  *                field f, like a shape of Mimic, and creatures don't notice them (isCloaked in player/body.js).
  *     P.sunk     { down seconds below, up seconds until they are out, spot, let whether Shift was let go } while they are in the
- *                ground. Nobody sees or hurts them then, and they can't hit. P.p stays on top of the ground, where they would
+ *                ground. Nobody sees or hurts them then, and they can't fight, only mine
+ *                (player/tools.js). When they mine what is below them, they go down with it: sinkAfter(). P.p stays on top of the ground, where they would
  *                come out: crawl() follows the surface that is nearest in height. From a flower they come out by
  *                themselves after MOST_BELOW seconds.
  *   C of Gloomroot only turns what can be seen into moss, one block deep. From inside of it, growTunnel() in
@@ -20,7 +21,7 @@
  *   Whoever hurts the ice is frozen by the host: a friend's game asks with "chill" (net/snow-messages.js). A punch that
  *   does no damage freezes in the game of the one who punched (punchIce).
  * Exports: POWERS_TEXT, passesFor, startDomainPowers, endDomainPowers, stepDomainPowers, domainGuard, chillBack, chillForPlayer,
- *   punchIce, beChilled, isIceOf, CHILL_SECONDS, slideSpeed, SLIDE_GRIP, isDiving, sinkText,
+ *   punchIce, beChilled, isIceOf, CHILL_SECONDS, slideSpeed, SLIDE_GRIP, isDiving, blockBelow, sinkText,
  *   nextToTunnel, TUNNEL_REACH, TUNNEL_RADIUS, TUNNEL_FALL, leaveBlocks.
  * Careful: Shift on the ground is also for sprinting, so it does that for ice, for plants without a flower near, and while flying it means down.
  */
@@ -90,7 +91,7 @@ const BLENDS = { gloom: `b:${GLOOMROOT}`, frost: `b:${ICE}`, garden: `b:${LIVEHE
 /** For the message when somebody turns. */
 export const POWERS_TEXT = {
   gloom:
-    'You can walk through Gloomroot, and it halves what hurts you. Hold Shift to sink into the ground and move around in it, and press Shift again to come out.',
+    'You can walk through Gloomroot, and it halves what hurts you. Hold Shift to sink into the ground and move around in it, and press Shift again to come out. You can mine down there and inside of blocks.',
   frost: 'You slide very fast, walk through ice and snow, and whoever hits you freezes.',
   garden:
     'You can walk through leaves and flowers, and grass heals you. Next to a flower hold Shift, look at another flower and let go to come out there.',
@@ -215,6 +216,33 @@ function crawl(dt) {
   }
 }
 
+/** The middle of the block that somebody in the ground is in. */
+export const blockBelow = () => new THREE.Vector3(...underFeet()).addScalar(0.5);
+
+/**
+ * The block they were in is mined. Looking down they go down to the next one, if there is one near. Otherwise they stay,
+ * so that they can go on mining sideways or up.
+ */
+function sinkAfter(sunk) {
+  const [x, y, z] = underFeet();
+  const carried = isSolid(x, y, z);
+  sunk.open = !carried && (sunk.open || sunk.carried);
+  sunk.carried = carried;
+  if (!sunk.open || P.pitch > -Math.PI / 4) {
+    return;
+  }
+  for (let at = y - 1; at > Math.max(WORLD_BOTTOM, y - CRAWL_CLIMB); at--) {
+    if (isSolid(x, at, z)) {
+      const spot = P.p.clone().setY(at + 1.02);
+      if (isHome(spot)) {
+        P.p.copy(spot);
+        Object.assign(sunk, { open: false, carried: true });
+      }
+      return;
+    }
+  }
+}
+
 /** Stand where the player comes out of the ground. */
 function comeOut() {
   if (collides(P.p, bodyHalf(), bodyHeight(), P.passes)) {
@@ -265,8 +293,13 @@ function stepDive(dt) {
     return;
   }
   sunk.down += dt;
+  sinkAfter(sunk);
   if (P.domainBody === 'gloom') {
+    const from = P.p.clone();
     crawl(dt);
+    if (!from.equals(P.p)) {
+      Object.assign(sunk, { open: false, carried: isSolid(...underFeet()) });
+    }
     if (!down) {
       sunk.let = true;
     } else if (sunk.let) {
