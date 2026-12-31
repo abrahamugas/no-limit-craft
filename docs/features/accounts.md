@@ -13,6 +13,7 @@ At [the game's own address](../HOSTING.md) everybody has an account with a user 
 - A world is saved online when it is left, and about every 30 seconds while something changes.
 - Opened on a second computer, it stops on the first one, which saves and goes to the menu.
 - If a world was changed on two computers, for example while one was offline, both are kept. The second is called "... (copy)".
+- A browser keeps about 5 MB for the game, all worlds together. One changed block takes about 13 bytes, so a colossal castle takes about 0.8 MB; the size of the land doesn't matter. When it is full, worlds that are safe in the account are no longer kept in the browser, those played longest ago first. They stay in the list and are fetched when they are played, which needs the internet. A world that isn't online yet is never left out.
 - Logging out takes the worlds off that computer, after checking that they are online.
 
 **Worlds from before accounts.** Signing up keeps everything in that browser: worlds, links and friends. Logging in to an account that was made elsewhere adds the worlds of that browser to it as copies. Links to those have to be made again.
@@ -29,4 +30,4 @@ At [the game's own address](../HOSTING.md) everybody has an account with a user 
 - Closing the page without leaving the world can keep the last half minute on that computer until the game is opened there again.
 - Names are not checked for bad words.
 
-**Tests.** `npm run test:accounts`: one player on two computers, a friend and a stranger, on a real copy of the server.
+**Tests.** `npm run test:accounts`: one player on two computers, a friend and a stranger, on a real copy of the server. `npm run test:full`: more worlds than fit in a browser.

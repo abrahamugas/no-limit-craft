@@ -64,6 +64,7 @@
     "test:server": "node tests/server.mjs",
     "test:accounts": "node tests/accounts.mjs",
     "test:owners": "node tests/owners.mjs",
+    "test:full": "node tests/full-storage.mjs",
     "test:screenshots": "node tests/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.mjs\" \"server/*.js\""
   }

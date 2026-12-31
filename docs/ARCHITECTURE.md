@@ -89,6 +89,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:files`             | Worlds as files, and removing a player on the Claude page                                          |
 | `npm run test:owners`            | A host and two friends: the headmaster rule and one player per power                               |
 | `npm run test:screenshots`       | Pictures to look at                                                                                |
+| `npm run test:full`              | More and bigger worlds than fit in the browser, on a real copy of the server                       |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
 

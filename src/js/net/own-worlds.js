@@ -5,12 +5,14 @@
  *   newest version to whichever computer they play on.
  * How: every world has a card own/<account>/list/<world id> on the server that only its owner can read:
  *     { v version, s, c, t the save (net/online.js), n name, k terrain, m mode } or { v, x: 1 } when deleted.
- *   store.saved[world id] = { v the version this browser has, d 1 when played since, h and o what it looked like then
- *   (whatWasMade() and whatIsShared()) }. The server takes a save only from who has the newest version, so:
+ *   store.saved[world id] = { v the version this browser has, d 1 when played since, t when it was played last,
+ *   h and o what it looked like then (whatWasMade() and whatIsShared()) }. The server takes a save only from who has the newest version, so:
  *     syncOwn()    whenever the start page shows: sends what is new here, fetches what is new there. A world
  *                  that was changed in both places is kept twice.
  *     getReady()   before playing: asks another computer that plays this world to stop, then the same for one world.
  *     the timer    while playing, every SAVE_MS.
+ *   The browser may have no room for all worlds. Then storage.js leaves out those that are online exactly as they are
+ *   here (isSafeOnline), and playing one fetches it. Opening a world never needs room in the browser.
  *   In the lobby, own is the world that a page is playing and take the one it wants; only pages of the same
  *   account look at them. The card "profile" has { p: { invites, visits, last } } from the store.
  *   Worlds with friends are also saved for them, as always (net/away.js). That stays the newest version of the land.
@@ -19,7 +21,7 @@
  *   that is being played. If the server can't be reached, everything goes on in the browser and is sent later.
  */
 import { G, NET } from '../core/state.js';
-import { store, persist } from '../core/storage.js';
+import { store, persist, persistAll, spareWorlds } from '../core/storage.js';
 import { buildText, sharedPart } from '../core/world-parts.js';
 import { quitToMenu, saveWorld } from '../session.js';
 import { menuNote } from '../ui/menu.js';
@@ -40,6 +42,14 @@ let queue = Promise.resolve();
 /** Cards of worlds that are online but not in this browser. */
 let others = [];
 let savedAt = 0;
+/** The world the player is about to play, or played last. It is the last one to be left out of the browser. */
+let wanted = '';
+/** Not every world fits in this browser. Until one is deleted, don't download them just to keep them here. */
+let isFull = false;
+/** Worlds on their way to the server. */
+const sending = new Set();
+/** world id -> the version for which isSafeOnline() has compared everything */
+const compared = new Map();
 
 function inTurn(work) {
   const result = queue.then(work);
@@ -92,12 +102,42 @@ export function noteChange(world) {
   }
 }
 
+// ---- when the browser is full ----
+
+/** Is the newest version online the same as the one here? Only then may the one here go. */
+function isSafeOnline(world) {
+  const id = idOf(world);
+  const entry = store.saved?.[id];
+  const shared = whatIsShared(world);
+  if (!isLoggedIn() || !entry?.v || entry.d || sending.has(id) || entry.o !== shared) {
+    return false;
+  }
+  const version = `${entry.v}/${shared}`;
+  if (compared.get(id) !== version) {
+    if (entry.h !== whatWasMade(world)) {
+      return false;
+    }
+    compared.set(id, version);
+  }
+  return true;
+}
+
+const playedAt = (world) => (idOf(world) === wanted ? Infinity : store.saved[idOf(world)].t || 0);
+
+spareWorlds((worlds) =>
+  worlds
+    .filter((world) => world !== G.world || !G.on)
+    .filter(isSafeOnline)
+    .sort((a, b) => playedAt(a) - playedAt(b) || a.id - b.id),
+);
+
 // ---- one world ----
 
 async function send(me, world) {
   const entry = entryOf(idOf(world));
   const now = { h: whatWasMade(world), o: whatIsShared(world) };
   entry.d = 0;
+  sending.add(idOf(world));
   try {
     const save = await writeSave(ownCard(me, idOf(world)), world);
     const card = { ...save, n: world.name, k: world.terrain, m: world.mode };
@@ -107,6 +147,7 @@ async function send(me, world) {
     entry.d = 1;
     throw error;
   } finally {
+    sending.delete(idOf(world));
     persist();
   }
 }
@@ -117,28 +158,29 @@ function refill(record, contents) {
   Object.assign(record, contents);
 }
 
-/** Put the online version of a world into this browser. Throws when there is no room for it. */
-async function bring(me, card) {
+/**
+ * Get the online version of a world. It can be played even if the browser has no room to keep it: it is online.
+ * With onlyIfRoom nobody asked for it yet, so it throws when it doesn't fit next to the others.
+ */
+async function bring(me, card, onlyIfRoom = false) {
   const world = await readSave(ownCard(me, card.id), card);
   const here = worldHere(card.id);
-  const before = { worlds: store.worlds, record: { ...here } };
+  const worldsBefore = store.worlds;
   const entryBefore = store.saved?.[card.id];
   if (here) {
     refill(here, world);
   } else {
-    store.worlds = [...before.worlds, world].sort((a, b) => b.id - a.id);
+    store.worlds = [...worldsBefore, world].sort((a, b) => b.id - a.id);
   }
   store.saved = {
     ...store.saved,
-    [card.id]: { v: card.v, d: 0, h: whatWasMade(world), o: whatIsShared(world) },
+    [card.id]: { v: card.v, d: 0, t: entryBefore?.t, h: whatWasMade(world), o: whatIsShared(world) },
   };
-  if (!persist()) {
-    store.worlds = before.worlds;
-    store.saved[card.id] = entryBefore;
-    if (here) {
-      refill(here, before.record);
-    }
+  if (!onlyIfRoom) {
     persist();
+  } else if (!persistAll()) {
+    store.worlds = worldsBefore;
+    store.saved[card.id] = entryBefore;
     throw new Error('no_room');
   }
 }
@@ -146,6 +188,7 @@ async function bring(me, card) {
 function drop(id) {
   store.worlds = store.worlds.filter((world) => idOf(world) !== id);
   delete store.saved?.[id];
+  isFull = false;
   persist();
 }
 
@@ -247,11 +290,16 @@ async function syncAll() {
   }
   await syncProfile(cards.get(PROFILE)).catch(() => {});
   others = [...cards.values()].filter((card) => card.id !== PROFILE && !card.x);
-  for (const card of elsewhere()) {
+  // Those saved last first: they are the most likely to be played.
+  for (const card of elsewhere().sort((a, b) => (b.t || 0) - (a.t || 0))) {
+    if (isFull) {
+      break;
+    }
     try {
-      await bring(me, card);
+      await bring(me, card, true);
     } catch (error) {
-      // No room in this browser. The list still shows it, and playing it tries again.
+      // The list still shows it, and playing it fetches it.
+      isFull = error.message === 'no_room';
     }
   }
   if (!G.on) {
@@ -287,6 +335,7 @@ export const elsewhere = () => (isLoggedIn() ? others.filter((card) => !worldHer
  */
 export function getReady(id) {
   return inTurn(async () => {
+    wanted = id;
     let news = '';
     try {
       const me = await myAccount();
@@ -315,13 +364,12 @@ export function getReady(id) {
         await bring(me, card);
       }
     } catch (error) {
-      if (error.message === 'no_room') {
-        news = 'This browser has no room for this world. Delete another one here, or use another browser.';
-      }
+      // Not reachable: the version here will do, if there is one.
     }
     const world = worldHere(id);
     if (world) {
       store.last = { id, t: Date.now() };
+      entryOf(id).t = store.last.t;
       persist();
     }
     NET.lobby?.presence({ take: null, own: world ? id : null });
@@ -347,6 +395,7 @@ export function forgetOwn(id) {
   if (isLoggedIn()) {
     store.gone = [...(store.gone || []), id];
     delete store.saved?.[id];
+    isFull = false;
     persist();
     syncOwn();
   }
