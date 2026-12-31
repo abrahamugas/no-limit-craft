@@ -19,7 +19,7 @@
  * Careful: never give a number to somebody else, because what is built there stays. dims[PRIVATE] is no dimension, so it is
  *   not in DIMENSIONS, and versions from before leave it alone.
  */
-import { MOST_POCKETS } from '../core/constants.js';
+import { MOST_POCKETS, POCKET_X } from '../core/constants.js';
 import {
   FIRST_POCKET_CELL,
   isSavedCreature,
@@ -146,6 +146,7 @@ function partOf(place, test, isCreature) {
     kept: keysWhere(place.kept, test),
     locks: keysWhere(place.locks, test),
     moss: mossWhere(place.moss, test),
+    drops: rowsOf(place.drops).filter((row) => row[3] >= POCKET_X === test(FIRST_POCKET_CELL)),
     ...(place.mobs ? { mobs: place.mobs.filter(isCreature) } : {}),
   };
 }
@@ -185,6 +186,7 @@ export function withPockets(place, pockets) {
     kept: { ...land.kept, ...pockets.kept },
     locks: { ...land.locks, ...pockets.locks },
     moss: joinMoss(land.moss, pockets.moss),
+    drops: [...land.drops, ...rowsOf(pockets.drops)],
     // Without a list the wild creatures of a new place are still to come.
     mobs: place.mobs && [...land.mobs, ...pocketCreatures(pockets)],
   };
@@ -213,6 +215,11 @@ export function movePocket(place, from, to) {
       o: place.moss?.o || [],
       c: rowsOf(place.moss?.c).map(([index, ...rest]) => [moved(index), ...rest]),
     },
+    drops: rowsOf(place.drops).map(([id, key, n, x, y, z]) =>
+      pocketNumberAt(x, z) === from
+        ? [id, key, n, x + toX - fromX, y, z + toZ - fromZ]
+        : [id, key, n, x, y, z],
+    ),
     mobs: pocketCreatures(place).map(movedCreature).map(savedCreature),
   };
 }

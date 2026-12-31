@@ -1,5 +1,5 @@
 /*
- * Using a chest together: how things get from a player into a chest and back.
+ * Using a chest together: how things get from a player into a chest and back. Dropping things goes the same way.
  *
  * What: opening, putting in, taking out and breaking, also when two players do it at once or messages get lost.
  * How: the host has what is in the chests (world/chests.js), and every player's things are in their own browser:
@@ -13,11 +13,16 @@
  *     player to host   chestgot  { n }
  *     host to player   chestnote { t }                        something to read
  *     host to newcomer locks     { e [[index, player number, name]] }   whose the private chests are
+ *     player to host   drop      { n deal, l loot, p [x, y, z] where it falls, f [x, y, z] from the hand }
+ *     player to host   grab      { n deal, i id }              they walk over it
+ *     host to all      drops     { l [{ i id, l loot, p, f, b peer id of who dropped it }, ...] }   these lie here
+ *     host to all      undrop    { i id }                      somebody has it now
+ *   "drop" and "grab" are answered like chestput and chesttake.
  *   Loot is { key, n amount, [d] an invented weapon }, see readLoot() in player/ice-steal.js.
  *   What was not answered is sent again every RESEND_MS, and both sides remember the deals they have seen, so a message
  *   that comes twice or not at all neither copies nor loses anything. The host's own game skips the network.
- * Exports: CHEST_REQUESTS, askChest, inHand, putHand, takeOut, handleChestRequest, handleChestAnswer, noteChests, sendLocksTo,
- *   nameOf, stepChests, forgetChests.
+ * Exports: CHEST_REQUESTS, askChest, inHand, putHand, takeOut, askDrop, askGrab, handleChestRequest, handleChestAnswer,
+ *   handleDrops, sendDropsTo, loadDrops, noteChests, sendLocksTo, nameOf, stepChests, forgetChests.
  * Careful: what a friend carries is not saved when they leave. A thing that they took but never got is kept for them
  *   in the world, and shows in the next chest they open.
  */
@@ -27,6 +32,7 @@ import { playerId } from '../core/identity.js';
 import { SPARKSTONE, SPARKORE, STORAGE, isChest } from '../data/blocks.js';
 import { isFreeSuit } from '../data/suits.js';
 import { WEAPONS, isFree } from '../data/weapons.js';
+import { MOST_DROPPED, droppedItems, layDropped, removeDropped } from '../entities/dropped-items.js';
 import {
   WAITING,
   emptyChest,
@@ -45,13 +51,14 @@ import { drawChest, shownChest } from '../ui/chest.js';
 import { say } from '../ui/log.js';
 import { netSend, nickname, otherPlayers } from './link.js';
 
-export const CHEST_REQUESTS = ['chest', 'chestput', 'chesttake', 'chestgot'];
+export const CHEST_REQUESTS = ['chest', 'chestput', 'chesttake', 'chestgot', 'drop', 'grab'];
 const RESEND_MS = 2000;
 /** Further than a player reaches, because the host sees friends a little late. */
 const REACH = 14;
 const MOST_REMEMBERED = 3000;
 const MOST_AMOUNT = 9999;
 const LOCKS_PER_MESSAGE = 150;
+const DROPS_PER_MESSAGE = 40;
 /** Things that are counted in creative mode as well. */
 const COUNTED_BLOCKS = ['b:' + SPARKSTONE, 'b:' + SPARKORE];
 
@@ -184,6 +191,66 @@ function take(who, { n, i, w, l }) {
   }
 }
 
+// ---- the host: what lies on the ground ----
+
+const isPlace = (list) => Array.isArray(list) && list.length === 3 && list.every(Number.isFinite);
+const rounded = (vector) => vector.toArray().map((value) => +value.toFixed(2));
+const dropRow = ({ id, key, n, p, from, by }) => ({
+  i: id,
+  l: lootOf([key, n]),
+  p: rounded(p),
+  f: rounded(from),
+  b: by,
+});
+
+function layDown(who, { n, l, p, f }) {
+  const loot = readChestLoot(l);
+  const isNear = (list) => isPlace(list) && who.p.distanceTo(new THREE.Vector3(...list)) < REACH;
+  let why = '';
+  if (loot?.n !== 1 || !who.uid || !isNear(p) || !isNear(f) || !mayReach(who.uid, new THREE.Vector3(...p))) {
+    why = 'You can\u2019t drop that here.';
+  } else if (droppedItems.size >= MOST_DROPPED) {
+    why = 'Too many things lie around already. Pick some up first.';
+  }
+  if (!why) {
+    const id = newDeal();
+    layDropped(id, loot.key, 1, p, f, who.id);
+    netSend({ k: 'drops', l: [dropRow(droppedItems.get(id))] });
+  }
+  answer(who, n, why ? { k: 'chestno', n, t: why } : { k: 'chestdid', n });
+}
+
+function pickUp(who, { n, i }) {
+  const item = droppedItems.get(i);
+  if (item && who.uid && who.p.distanceTo(item.p) < REACH && mayReach(who.uid, item.p)) {
+    removeDropped(i);
+    netSend({ k: 'undrop', i });
+    answer(who, n, null);
+    give(who, n, [[item.key, item.n]]);
+  } else {
+    answer(who, n, { k: 'chestno', n, t: 'Somebody else was faster.' });
+  }
+}
+
+/** Host: everything that lies here, for a newcomer. */
+export function sendDropsTo(peerId) {
+  const rows = [...droppedItems.values()].map(dropRow);
+  for (let start = 0; start < rows.length; start += DROPS_PER_MESSAGE) {
+    netSend({ k: 'drops', to: peerId, l: rows.slice(start, start + DROPS_PER_MESSAGE) });
+  }
+}
+
+/** Host or single player: put back what was saved, see packDropped(). */
+export function loadDrops(rows) {
+  for (const [id, key, n, ...place] of Array.isArray(rows) ? rows : []) {
+    if (readLoot({ key, n, d: WEAPONS[key.slice(2)] }, MOST_AMOUNT) && isRow([key]) && isPlace(place)) {
+      layDropped(id, key, n, place);
+    }
+  }
+}
+
+const DEALS = { chestput: put, chesttake: take, drop: layDown, grab: pickUp };
+
 /** Host: one of CHEST_REQUESTS, from anybody who is at least a member. */
 export function handleChestRequest(from, message) {
   const { k, n, i } = message;
@@ -214,7 +281,7 @@ export function handleChestRequest(from, message) {
     }
     return;
   }
-  (k === 'chestput' ? put : take)(who, message);
+  DEALS[k](who, message);
   refresh(i);
 }
 
@@ -287,12 +354,8 @@ export function inHand() {
   return n ? { key, n } : isCounted || !'wa'.includes(key[0]) ? null : { key, n: 1 };
 }
 
-export function putHand(index) {
-  const hand = inHand();
-  if (!hand) {
-    return;
-  }
-  const { key, n: amount, free } = hand;
+/** Take this many of inHand() out of the player's things. Returns what has to come back if it doesn't work, or null. */
+function letGo({ key, free }, amount) {
   if (!free) {
     P.inv[key] = (P.inv[key] || amount) - amount;
     if (P.inv[key] <= 0) {
@@ -304,16 +367,45 @@ export function putHand(index) {
     }
     drawHud();
   }
+  return free ? null : { key, n: amount };
+}
+
+export function putHand(index) {
+  const hand = inHand();
+  if (hand) {
+    const n = newDeal();
+    ask(n, { k: 'chestput', n, i: index, l: lootOf([hand.key, hand.n]) }, letGo(hand, hand.n));
+  }
+}
+
+/** Drop one of what is in the hand at `place`, let go at `from`. Returns false when there is nothing to drop. */
+export function askDrop(place, from) {
+  const hand = inHand();
+  if (hand) {
+    const n = newDeal();
+    const message = { k: 'drop', n, l: lootOf([hand.key, 1]), p: rounded(place), f: rounded(from) };
+    ask(n, message, letGo(hand, 1));
+  }
+  return !!hand;
+}
+
+export function askGrab(id) {
   const n = newDeal();
-  ask(n, { k: 'chestput', n, i: index, l: lootOf([key, amount]) }, free ? null : { key, n: amount });
+  ask(n, { k: 'grab', n, i: id });
 }
 
 function receive({ n, l }) {
   if (!received.has(n)) {
     received.add(n);
+    const isGrab = asked.get(n)?.message.k === 'grab';
     const wasAsked = asked.delete(n);
     for (const [key, amount] of readRows(l)) {
-      if (wasAsked) {
+      if (isGrab) {
+        // They walked over it: what is in the hand stays there.
+        stowLoot({ key, n: amount });
+        tone(520, 0.1, 'triangle', 900);
+        say(`You picked up: ${itemName(key)}.`);
+      } else if (wasAsked) {
         gainItem(key, amount);
       } else {
         // Out of a chest they broke: what is in the hand stays there.
@@ -343,8 +435,14 @@ export function handleChestAnswer(message) {
     if (loot) {
       stowLoot(loot);
     }
+    if (request.k === 'grab') {
+      return;
+    }
     tone(200, 0.15, 'triangle', 140);
     say(String(message.t).slice(0, 100));
+    if (request.k === 'drop') {
+      return;
+    }
     if (n !== 'open' && shownChest() === request.i) {
       askChest(request.i);
     } else if (shownChest() >= 0) {
@@ -358,6 +456,21 @@ export function handleChestAnswer(message) {
         W.locks.set(row[0], { o: row[1], n: String(row[2] ?? '').slice(0, 16) });
       }
     }
+  }
+}
+
+/** Friend: from the host, to everybody. */
+export function handleDrops(message) {
+  if (message.k === 'drops' && Array.isArray(message.l)) {
+    for (const row of message.l.slice(0, DROPS_PER_MESSAGE)) {
+      const loot = readChestLoot(row?.l);
+      if (loot && typeof row.i === 'string' && isPlace(row.p) && isPlace(row.f)) {
+        layDropped(row.i, loot.key, loot.n, row.p, row.f, String(row.b ?? ''));
+      }
+    }
+  }
+  if (message.k === 'undrop') {
+    removeDropped(message.i);
   }
 }
 
