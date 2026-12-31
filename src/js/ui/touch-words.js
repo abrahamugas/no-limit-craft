@@ -1,7 +1,7 @@
 /*
  * The same hints for players without a keyboard.
  *
- * What: "Press T", "right-click it" and the like, said with the buttons that a touch screen shows.
+ * What: "Press L", "right-click it" and the like, said with the buttons that a touch screen shows.
  * How: forTouch() swaps the names of keys for those of the buttons in ui/touch-controls.js. It changes nothing while
  *   the page is in its keyboard layout. say() (ui/log.js) and showModal() (ui/modal.js) send everything through it,
  *   so a message only has to be written once, for the keyboard.
@@ -18,10 +18,10 @@ export const moveKey = (slot) => (isTouch() ? MOVES['ZXCH'[slot]] : 'ZXCH'[slot]
 
 /** [what to look for, what to say instead]. The first letter keeps its size. The order matters. */
 const WORDS = [
-  [/press T to type a command/gi, 'tap Command to type a command'],
+  [/press \/ or Enter to type a command/gi, 'tap Command to type a command'],
   [/\bE for (your things|items)/g, 'Items for your things'],
   [/\bM for the menu/g, 'Menu for more'],
-  [/press T, then type/gi, 'tap Command, then type'],
+  [/press \/ or Enter, then type/gi, 'tap Command, then type'],
   [/use Z, X and C\b/gi, 'use the power buttons'],
   [/on Z, X and C\b/gi, 'on the power buttons'],
   [/\bZ, X or C loads/g, 'A power button loads'],
@@ -37,6 +37,13 @@ const WORDS = [
   [/\bO again$/gm, 'tap Private space'],
   [/: O at one corner/g, ': tap Private space at one corner'],
   [/\bO: give an effect/g, ''],
+  [/\bT: (?:take|give back) control/g, ''],
+  [
+    /press T to give (them )?control(?: back)?/gi,
+    (all, them) => `tap Give control to ${them ? 'let them move' : 'let them move again'}`,
+  ],
+  [/,? and T again to take it back/g, ', and Take control to move them again'],
+  [/press T to take control back/gi, 'tap Take control to move them again'],
   [/press L in the/gi, 'tap Take off in the'],
   [/press L to let go/gi, 'tap Let go to let go'],
   [/press L\b/gi, 'tap Take off'],

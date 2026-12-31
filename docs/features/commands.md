@@ -1,6 +1,6 @@
 # Commands
 
-**What it does.** Press T and say it in your own words: "have zombies move towards me", "spawn 200 slimes", "build a big castle", "make it night". Help lists examples to tap.
+**What it does.** Press / or Enter and say it in your own words: "have zombies move towards me", "spawn 200 slimes", "build a big castle", "make it night". Help lists examples to tap.
 
 **Sizes.** From small to biggest, for "build a ..." and for creatures:
 

@@ -40,7 +40,7 @@ export function offerStart() {
               P.start = type;
               goToSpawn();
               closeModal();
-              say('Welcome! Press T to type a command, E for your things, M for the menu.');
+              say('Welcome! Press / or Enter to type a command, E for your things, M for the menu.');
             },
           },
           el('b', { textContent: name }),

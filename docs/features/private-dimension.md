@@ -23,7 +23,7 @@
 
 **You control it.** Type anything: night, rain, low gravity, a giant castle, ten cows, turn the ground into gold. It happens only in there, and needs no permission for commands. What changes the whole world (powers, "undo", travelling, the Tickler, game modes) still does. Friends you let in can build, but typing is up to you.
 
-**The order boxes work here too,** without an open domain: J for the ice in your Frost Dimension, P for the moss in your Gloom Dimension and P for the plants in your Plant Dimension. You need the power of that kind, and it has to be your own dimension. Whatever is no order for them is carried out like anything you type with T. The moss can't turn a player into a servant here.
+**The order boxes work here too,** without an open domain: J for the ice in your Frost Dimension, P for the moss in your Gloom Dimension and P for the plants in your Plant Dimension. You need the power of that kind, and it has to be your own dimension. Whatever is no order for them is carried out like any other command. The moss can't turn a player into a servant here.
 
 **Finding the portal again.** With the [energy eye](energy-eye.md), type "gloomroot portal", "ice portal" or "plant portal".
 

@@ -38,9 +38,9 @@ const until = (game, expression, timeout = 8000) =>
 const lines = (game) => game.page.evaluate(() => window.__said.slice(-8));
 const saw = (game, line, timeout) => until(game, `window.__said.includes(${JSON.stringify(line)})`, timeout);
 const pause = (ms) => host.page.waitForTimeout(ms);
-/** T, a command, Enter. */
+/** Slash, a command, Enter. */
 const type = async (game, text) => {
-  await game.page.keyboard.press('KeyT');
+  await game.page.keyboard.press('Slash');
   await game.page.fill('#cmd', text);
   await game.page.keyboard.press('Enter');
 };
@@ -108,9 +108,9 @@ check(
   (await alex.page.inputValue('#cmd')) === 'Send ',
 );
 await alex.page.keyboard.press('Escape');
-await alex.page.keyboard.press('KeyT');
+await alex.page.keyboard.press('Slash');
 check(
-  'T still opens an empty box for commands',
+  'the slash key still opens an empty box for commands',
   (await alex.page.inputValue('#cmd')) === '' && (await alex.page.textContent('#say button')) === 'Do it',
 );
 await alex.page.keyboard.press('Escape');

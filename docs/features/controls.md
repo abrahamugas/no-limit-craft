@@ -13,7 +13,7 @@
 | Right click or R                              | Place, open, wear or eat                                                                                            |
 | Right click on one piece of wood              | Turn it into a crafting table. With Shift, build against it                                                         |
 | Right click with the Sparkstone pickaxe       | Choose how much it mines at once, up to 10 x 10                                                                     |
-| T, or Control twice                           | Type a command                                                                                                      |
+| /, Enter, or Control twice                    | Type a command                                                                                                      |
 | Y                                             | Chat: write to everybody in this world                                                                              |
 | U                                             | Mute yourself while [voice](voice.md) is on                                                                         |
 | K, looking at who waits at your portal        | Let them into your [own dimension](private-dimension.md)                                                            |
@@ -29,6 +29,7 @@
 | Z, X, C, with Mimic                           | Copy what you look at, type what to be, change back                                                                 |
 | M, as a block, weapon or suit of Mimic        | Make more of yourself. Hold it while you walk                                                                       |
 | L                                             | Get rid of a living suit or weapon when you can, or let go of whoever has you                                       |
+| T, as a suit that controls its wearer         | Give them control and stay on them. T again takes it back                                                           |
 | O, while somebody has you as a suit or weapon | Give them an effect                                                                                                 |
 | Hit two blocks, after saying "select"         | Mark a space for the next build                                                                                     |
 | Hit, while a design is waiting                | Build it. Right click works too                                                                                     |
@@ -58,8 +59,9 @@ A device with a touch screen shows buttons by itself, at the same address. Nothi
 | Copy, Let go, Take off, right of the ultimate | M and L of Mimic. Only there while it does something                              |
 | The name of the power, top left               | Next power                                                                        |
 | Give an effect, below the name of the power   | O of Mimic                                                                        |
+| Give control, Take control, below that        | T of Mimic                                                                        |
 | Find, Tell the ice, the moss or the plants    | I, J and P, below the name of the power, only while they do something             |
-| Chat, Command, Items, Menu                    | Y, T, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
+| Chat, Command, Items, Menu                    | Y, /, E and M. The command bar opens at the top, clear of the iPad's own keyboard |
 | Voice, next to the chat box                   | Talk to the others. Mute and Stop voice are at the top right then                 |
 | Turn into ..., below the name of the power    | Q. Only there inside your own domain                                              |
 | Run, made of Gloomroot or next to a flower    | It says Sink: hold it. In the ground it says Come out                             |

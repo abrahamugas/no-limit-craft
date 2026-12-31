@@ -296,6 +296,93 @@ check(
 );
 await run(sam, 'P.yaw = 0;');
 check('really in control', await until(host, 'Math.abs(Math.sin(P.yaw)) < 0.1'));
+
+// ---- giving back control with T ----
+await stand(host, 200.5, 200.5, 0, -0.1);
+await run(host, 'P.fx.safe = 9; P.cool = 0; P.ground = true;');
+await press(sam, 'KeyT');
+check('T gives the wearer control', await until(host, 'P.worn?.control && P.worn.lent'), await last(sam));
+check(
+  'the suit is still on them',
+  await value(host, `P.worn.id === 'sam-2' && P.worn.suit === '${suit}' && P.worn.bound`),
+);
+check('T does not open the command bar', await value(sam, `document.getElementById('say').hidden`));
+check('both are told', (await said(host, '/you are in control/')) && (await said(sam, '/in control now/')));
+await sam.page.keyboard.down('KeyW');
+await run(sam, 'P.yaw = 2; P.pitch = 0.4;');
+await pause(700);
+await sam.page.keyboard.up('KeyW');
+check(
+  'the keys and the view of the suit do nothing then',
+  await value(host, 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) < 0.1 && Math.abs(P.yaw) < 0.01'),
+  await value(host, '[P.p.toArray(), P.yaw]'),
+);
+await run(host, 'P.cool = 0; P.bar[0] = null; P.sel = 0; W.edits.clear(); P.pitch = -0.6;');
+await press(sam, 'KeyQ');
+await pause(400);
+check('nor do its hits', await value(host, 'W.edits.size === 0'));
+await press(host, 'KeyQ');
+check('the wearer hits', await until(host, 'W.edits.size > 0'), await last(host));
+await host.page.keyboard.down('KeyW');
+check('and walks', await until(host, 'Math.hypot(P.p.x - 200.5, P.p.z - 200.5) > 2'));
+await host.page.keyboard.up('KeyW');
+check('the suit goes along', await until(sam, 'P.wearer && P.p.distanceTo(other.p) < 0.5'));
+await run(host, 'window.__said.length = 0;');
+await press(host, 'KeyL');
+check(
+  'they still can not take it off',
+  (await said(host, '/It holds on tight/')) && (await value(host, '!!P.worn')),
+);
+await run(host, `G.mode = 'survival'; P.hp = 5; P.fx.safe = 0;`);
+await host.page.evaluate(async () => (await import('/js/player/status.js')).hurtPlayer(5, 'a test', 'hit'));
+check('it still takes hits', await value(host, 'P.hp >= 5'));
+await run(host, `G.mode = 'creative';`);
+await press(sam, 'KeyO');
+check('it can still give effects', await until(sam, `!document.getElementById('modal').hidden`));
+await press(sam, 'Escape');
+await press(host, 'KeyT');
+await pause(300);
+check(
+  'T of the wearer changes nothing',
+  await value(host, `P.worn.lent && document.getElementById('say').hidden`),
+);
+await host.page.keyboard.down('KeyW');
+await press(sam, 'KeyT');
+check('T again takes control back', await until(host, 'P.worn.control && !P.worn.lent'), await last(sam));
+await run(sam, 'P.yaw = Math.PI / 2;');
+check('the suit turns them again', await until(host, 'Math.abs(P.yaw - Math.PI / 2) < 0.1'));
+const held = await value(host, 'P.p.toArray()');
+await pause(500);
+check(
+  'a key the wearer still held no longer walks them',
+  await value(host, `Math.hypot(P.p.x - ${held[0]}, P.p.z - ${held[2]}) < 0.5`),
+);
+await host.page.keyboard.up('KeyW');
+await host.page.keyboard.press('Slash');
+check(
+  'a controlled wearer can still type commands',
+  await value(host, `!document.getElementById('say').hidden`),
+);
+await press(host, 'Escape');
+
+// An iPad has a button for it.
+await sam.page.evaluate(async () => {
+  document.body.classList.add('touch');
+  (await import('/js/ui/power-hud.js')).drawPowerHud();
+});
+const button = `document.querySelector('#pow .lend')`;
+check(
+  'on a touch screen it is a button',
+  await until(sam, `${button} && !${button}.hidden && ${button}.textContent === 'Give control'`),
+);
+await sam.page.evaluate(`${button}.click()`);
+check('which gives control', await until(host, 'P.worn.lent'));
+check('and then says Take control', await until(sam, `${button}.textContent === 'Take control'`));
+await sam.page.evaluate(`${button}.click()`);
+await until(host, '!P.worn.lent');
+await sam.page.evaluate(() => document.body.classList.remove('touch'));
+
+// ---- breaking it again ----
 await run(host, 'P.worn.hits = 1; P.worn.pause = 0;');
 await send(sam, { k: 'wear', to: 'host-1', a: 'bash' });
 await until(host, 'P.worn.free > 0');

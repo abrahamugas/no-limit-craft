@@ -1007,7 +1007,7 @@ for (const words of [
 ]) {
   await run('P.inv = {}; window.__said.length = 0;');
   // Typed into the bar like a player does.
-  await key('KeyT');
+  await key('Slash');
   await page.keyboard.type(words);
   await key('Enter');
   check(

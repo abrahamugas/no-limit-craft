@@ -98,7 +98,7 @@ for (const game of [host, sam, alex]) {
 }
 
 // ---- the button ----
-await sam.page.keyboard.press('KeyT');
+await sam.page.keyboard.press('Slash');
 check('the box for commands has no Voice button', await sam.page.isHidden('#say-voice'));
 await sam.page.keyboard.press('Escape');
 await value(alex, '(window.__devices = [{ kind: "videoinput" }], 1)');
