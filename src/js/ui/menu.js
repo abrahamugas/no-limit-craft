@@ -2,7 +2,7 @@
  * The start menu.
  *
  * What:  the start page with the player's worlds, and the pages it leads to: New world, Join a friend, Invite
- *   friends and Settings. At the game's own web address somebody without an account sees the login page first
+ *   friends, Friends, Mailbox (ui/mailbox.js) and Settings. At the game's own web address somebody without an account sees the login page first
  *   (ui/account-screen.js), except friends who came by link.
  * How: showTab() switches pages and redraws the one being shown; 'play' is the start page, and every other page has
  *   a Back button to it. The world list comes from store.worlds (newest first), and for somebody who is logged in
@@ -37,6 +37,7 @@ import { drawLogin, drawWho } from './account-screen.js';
 import { say } from './log.js';
 import { drawInviteTab } from './invite-screen.js';
 import { drawOpenWorlds } from './join-screen.js';
+import { drawNumbers, leaveSocial, showSocial } from './mailbox.js';
 import { openWorldFile, saveToFile } from './world-file.js';
 import { playWorld } from '../session.js';
 import { buildSettings } from './settings.js';
@@ -48,6 +49,8 @@ const TABS = {
   new: 'New world',
   join: 'Join a friend',
   invite: 'Invite friends',
+  friends: 'Friends',
+  mail: 'Mailbox',
   set: 'Settings',
 };
 /** Seed of the backdrop world shown behind the menu. */
@@ -341,6 +344,15 @@ export function showTab(wanted) {
       () => createWorldRecord('My world', 'isles', 'creative'),
     );
   }
+  if (name === 'friends' || name === 'mail') {
+    const box = $('t-' + name);
+    showSocial(box, name, undefined, (page) => {
+      $('tabname').textContent = TABS[page] || TABS.friends;
+    });
+  } else {
+    leaveSocial();
+  }
+  drawNumbers();
   if (name === 'play') {
     drawWorlds();
     drawWho();

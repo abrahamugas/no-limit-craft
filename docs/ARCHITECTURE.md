@@ -92,6 +92,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:files`             | Worlds as files, and removing a player on the Claude page                                          |
 | `npm run test:owners`            | A host and two friends: the headmaster rule and one player per power                               |
 | `npm run test:screenshots`       | Pictures to look at                                                                                |
+| `npm run test:friends`           | Friends, online and offline, group chats, mail and blocking, on a real copy of the server          |
 | `npm run test:full`              | More and bigger worlds than fit in the browser, on a real copy of the server                       |
 
 The tests need Node and Playwright with Chromium. The old comparison test against the first published version was removed, because the game now behaves differently on purpose.
@@ -378,6 +379,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `chat.js`                 | Chat between the players of a world: which commands are messages, sending, showing and the limits.          |
 | `chest-messages.js`       | Moves things between players and chests, so that nothing is copied or lost.                                 |
 | `cloud.js`                | The line to our own server; looks like Claude's room, db and user services.                                 |
+| `friends.js`              | Your friends, groups and mail, and the news about them from our own server.                                 |
 | `removing.js`             | The owner sends somebody out for good, and lets them back in.                                               |
 | `sharing.js`              | Links, private and public worlds, at our own address.                                                       |
 | `connection.js`           | Connects this browser to friends through the page's "room" service.                                         |
@@ -402,11 +404,12 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 
 ### `server/`: The game's own web address
 
-| File        | What it does                                          |
-| ----------- | ----------------------------------------------------- |
-| `worker.js` | Answers page requests and passes live connections on. |
-| `hub.js`    | Connections, rooms and online saves.                  |
-| `rules.js`  | Who may enter, build and change settings.             |
+| File         | What it does                                          |
+| ------------ | ----------------------------------------------------- |
+| `worker.js`  | Answers page requests and passes live connections on. |
+| `hub.js`     | Connections, rooms and online saves.                  |
+| `friends.js` | Friends, who is online, group chats and mail.         |
+| `rules.js`   | Who may enter, build and change settings.             |
 
 ### `src/js/ui/`: Screens and on-screen information
 
@@ -426,6 +429,9 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `inventory-screen.js`  | E first shows your chest; click it to see your things. In creative and spectator mode that is a catalogue of everything, in tabs with a search box; otherwise the player's bag. The hotbar is at the bottom, and clicks move things between the two. Survival says how to make a crafting table, and players who may build and use commands get the "Invent a block" box. |
 | `join-screen.js`       | Join a friend at our own address: the public list, and coming in by link.                                                                                                                                                                                                                                                                                                 |
 | `share-screen.js`      | Invite friends at our own address: private or public, links, email, guests.                                                                                                                                                                                                                                                                                               |
+| `friends-screen.js`    | The Friends page and the page of one group chat.                                                                                                                                                                                                                                                                                                                          |
+| `mail-screen.js`       | The mailbox page.                                                                                                                                                                                                                                                                                                                                                         |
+| `mailbox.js`           | The mailbox button with its number, and where the friends and mail pages are shown.                                                                                                                                                                                                                                                                                       |
 | `world-file.js`        | Saving a world to a file and opening one.                                                                                                                                                                                                                                                                                                                                 |
 | `invite-screen.js`     | The "Invite friends" form of the start menu and the pause screen.                                                                                                                                                                                                                                                                                                         |
 | `keep-powers.js`       | A friend who has more than two powers, from before the limit, picks the two they keep.                                                                                                                                                                                                                                                                                    |

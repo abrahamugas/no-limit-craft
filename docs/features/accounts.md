@@ -6,7 +6,7 @@ At [the game's own address](../HOSTING.md) everybody has an account with a user 
 
 **Friends with a link need no account,** as the owner chose. They type a nickname and are in. Afterwards they see the login page, with "Go to a friend's world" to come back. Public worlds are listed only for people who are logged in.
 
-**The start page** has one big Play button for the world played last, then New world, Invite friends and Join a friend, then the worlds. "..." beside a world has Save to file and Delete. Open a world file is on the New world page. Settings, the user name and Log out are at the bottom. The Claude page has the same start page without the name.
+**The start page** has one big Play button for the world played last, then New world, Invite friends, Join a friend and [Add friend](friends.md), then the worlds. The mailbox is in the top right corner. "..." beside a world has Save to file and Delete. Open a world file is on the New world page. Settings, the user name and Log out are at the bottom. The Claude page has the same start page without the name.
 
 **Worlds follow the player.** Whoever logs in on another computer finds the same worlds there, with backpack, powers and position, and the worlds friends invited them to. Settings stay with each computer.
 

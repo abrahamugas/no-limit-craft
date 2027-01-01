@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/crafting.css" />
     <link rel="stylesheet" href="css/powers.css" />
+    <link rel="stylesheet" href="css/friends.css" />
     <link rel="stylesheet" href="css/touch.css" />
   </head>
   <body>
@@ -25,6 +26,15 @@
     <div id="menu">
       <div>
         <h1>No Limit Craft</h1>
+        <button id="mailbox" class="mailbox" data-tab="mail" aria-label="Mailbox" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#8a5a3c" d="M7 10h3v6H7z" />
+            <path fill="#4f9fd0" d="M2 3h11v1h1v7H1V4h1z" />
+            <path fill="#2f6f9c" d="M1 10h13v1H1zM2 4h5v6H2z" />
+            <path fill="#fff4e6" d="M3 6h3v1H3z" />
+            <path fill="#ff7a66" d="M11 1h3v2h-2v4h-1z" />
+          </svg><span class="count" hidden></span>
+        </button>
         <div class="row" id="crumb" hidden>
           <button data-tab="play">Back</button>
           <h2 id="tabname"></h2>
@@ -35,7 +45,10 @@
           <button class="go" id="quick"></button>
           <div id="ways">
             <button data-tab="new">New world</button><button data-tab="invite">Invite friends</button
-            ><button data-tab="join">Join a friend</button>
+            ><button data-tab="join">Join a friend</button
+            ><button id="b-friends" data-tab="friends" hidden>
+              Add friend<span class="count" hidden></span>
+            </button>
           </div>
           <div id="worlds"></div>
           <div class="row" id="foot">
@@ -65,6 +78,8 @@
           <div id="hosts" class="form"></div>
         </section>
         <section class="panel" id="t-invite" hidden></section>
+        <section class="panel" id="t-friends" hidden></section>
+        <section class="panel" id="t-mail" hidden></section>
         <section class="panel form" id="t-set" hidden><div class="sets form"></div></section>
         <p class="row"><claude-share></claude-share></p>
       </div>
@@ -95,7 +110,16 @@
       <div id="warn" class="mk" hidden><i></i><span></span></div>
       <div id="top" class="row">
         <button id="b-chat">Chat</button><button id="b-cmd">Command</button><button id="b-inv">Items</button
-        ><button id="b-menu">Menu</button>
+        ><button id="b-menu">Menu</button
+        ><button id="b-mail" class="mailbox" aria-label="Mailbox and friends" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#8a5a3c" d="M7 10h3v6H7z" />
+            <path fill="#4f9fd0" d="M2 3h11v1h1v7H1V4h1z" />
+            <path fill="#2f6f9c" d="M1 10h13v1H1zM2 4h5v6H2z" />
+            <path fill="#fff4e6" d="M3 6h3v1H3z" />
+            <path fill="#ff7a66" d="M11 1h3v2h-2v4h-1z" />
+          </svg><span class="count" hidden></span>
+        </button>
       </div>
       <div id="side">
         <div id="voice" role="group" aria-label="Voice chat" hidden></div>

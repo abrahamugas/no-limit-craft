@@ -65,6 +65,11 @@ export class Accounts {
     return this.row('SELECT * FROM person WHERE account = ?', account);
   }
 
+  /** The person with this user name, or null. Capitals don't matter. */
+  named(name) {
+    return this.row('SELECT * FROM person WHERE low = ?', lowName(cleanName(name)));
+  }
+
   /** The account that a browser with this key is logged in to, or null. */
   accountOf(key) {
     return this.row('SELECT account FROM session WHERE key = ?', hashKey(key))?.account ?? null;

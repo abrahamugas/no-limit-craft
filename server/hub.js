@@ -15,6 +15,7 @@
  *                                `what` is one of ASKS below
  *     ['bye']                    the page is closing
  *   and the hub sends 'welcome', 'lobby', 'peers', 'gone', 'say', 'voice', 'out' and 'guests' (see src/js/net/cloud.js).
+ *   Friends, group chats and mail have messages of their own: server/friends.js.
  *   Documents work as in src/js/net/online.js: worlds/, away/ and runs/. own/<account>/ holds the whole worlds of
  *   somebody with an account, with their own things in it, and nobody else can read it (src/js/net/own-worlds.js).
  *   When a connection breaks, its messages are kept for GRACE_MS. A page that is back by then missed nothing.
@@ -25,6 +26,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { Accounts } from './accounts.js';
+import { Friends } from './friends.js';
 import { Rules } from './rules.js';
 
 const GRACE_MS = 8000;
@@ -94,6 +96,18 @@ export class Hub extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS used (account TEXT PRIMARY KEY, bytes INT)');
     /** peer id -> { id, account, socket, lobby, rooms, sees, kept, timer, budget, at } */
     this.peers = new Map();
+    this.friends = new Friends(this.sql, this.accounts, {
+      tell: (account, message) =>
+        this.pagesOf(account)
+          .filter((peer) => peer.social)
+          .forEach((peer) => this.send(peer, message)),
+      isOnline: (account) => this.pagesOf(account).length > 0,
+      invite: (owner, id, account, name) => {
+        const key = this.rules.invite(owner, id, account, name);
+        this.accessChanged(key);
+        return key;
+      },
+    });
     /** room name -> { key, members: Map(peer id -> presence) } */
     this.rooms = new Map();
     this.leases = new Map();
@@ -169,7 +183,7 @@ export class Hub extends DurableObject {
         old.close(4003, 'opened again');
       }
     } else {
-      if ([...this.peers.values()].filter((other) => other.account === account).length >= MAX_PER_ACCOUNT) {
+      if (this.pagesOf(account).length >= MAX_PER_ACCOUNT) {
         socket.close(4004, 'too many tabs');
         return null;
       }
@@ -184,8 +198,15 @@ export class Hub extends DurableObject {
     kept.forEach((message) => this.send(peer, message));
     if (!known) {
       this.showLobby([peer.id]);
+      if (loggedIn && this.pagesOf(account).length === 1) {
+        this.friends.cameOrWent(account, true);
+      }
     }
     return peer;
+  }
+
+  pagesOf(account) {
+    return [...this.peers.values()].filter((peer) => peer.account === account);
   }
 
   send(peer, message) {
@@ -223,6 +244,9 @@ export class Hub extends DurableObject {
       }
     }
     peer.socket?.close(1000, 'bye');
+    if (!this.pagesOf(peer.account).length && this.accounts.person(peer.account)) {
+      this.friends.cameOrWent(peer.account, false);
+    }
   }
 
   // ---- the lobby ----
@@ -619,6 +643,15 @@ const ASKS = {
   },
   logOut(peer) {
     this.accounts.logOut(peer.secret);
+  },
+
+  /** Friends, group chats and mail: server/friends.js. */
+  social(peer, what, ...rest) {
+    if (!this.accounts.person(peer.account)) {
+      throw new Error('permission_denied');
+    }
+    peer.social ||= what === 'load';
+    return this.friends.ask(peer.account, what, ...rest);
   },
 
   // The worlds of an account, whole and private.
