@@ -61,7 +61,14 @@ export function addPart(group, color, width, height, depth, x, y, z) {
 export function removeModel(group) {
   scene.remove(group);
   group.userData.dispose?.();
-  group.traverse((object) => modelParts.delete(object));
+  group.traverse((object) => {
+    modelParts.delete(object);
+    if (object.isSprite) {
+      // A name label, which has a picture of its own.
+      object.material.map?.dispose();
+      object.material.dispose();
+    }
+  });
 }
 
 /** A text sprite that always faces the camera (player names, floating words). */
