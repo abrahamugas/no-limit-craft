@@ -20,6 +20,8 @@
 | K, looking at any other player                | They are [immune](immunity.md) to your next domain. K again takes it back                                           |
 | K or 0                                        | Sign or refuse a teleport contract                                                                                  |
 | N                                             | [Drop one](dropping.md) of what you hold. Whoever walks over it gets it                                             |
+| 1 to 9, in your inventory                     | Hold that slot, or put what you carry in it                                                                         |
+| Shift+click, in your inventory                | Move a thing straight between the hotbar and your things                                                            |
 | Tab                                           | Last command. Tab again goes further back, Shift+Tab goes forward                                                   |
 | E                                             | Your chest. Click it to see your things                                                                             |
 | I                                             | Ask the energy eye, or open Items without the eye                                                                   |

@@ -60,12 +60,14 @@
   font-weight: 800;
   text-shadow: 0 2px 3px #000;
 }
-#bar {
+#bar,
+.slots {
   display: flex;
   gap: 4px;
   max-width: calc(100vw - 16px);
 }
 #bar button,
+.slots button,
 .slot {
   width: 46px;
   height: 46px;
@@ -74,12 +76,14 @@
   position: relative;
   background: #2b1a3dcc;
 }
-#bar button {
+#bar button,
+.slots button {
   flex: 0 1 46px;
   aspect-ratio: 1;
   height: auto;
 }
-#bar button[aria-pressed='true'] {
+#bar button[aria-pressed='true'],
+.slots button[aria-pressed='true'] {
   background: #fff4e6;
   border-color: var(--coral);
 }
