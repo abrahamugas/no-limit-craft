@@ -45,6 +45,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm test`                       | Starting, commands, ranks, modes, screens, saving, old worlds                                      |
 | `npm run test:big-world`         | The land around the middle, old land unchanged, saves, landmarks far out                           |
 | `npm run test:tall`              | Building 500 blocks higher, digging 200 deeper, saves, memory and speed                            |
+| `npm run test:memory`            | Land packed and back unchanged, drawn land without a copy, block pictures, a lost graphics card    |
 | `npm run test:features`          | New controls, powers, PowerSchool, dimensions, castles, crowds                                     |
 | `npm run test:eye`               | Slow motion alone and with two friends, dodging, teacher battles                                   |
 | `npm run test:gloomroot`         | Moss, traps, guardians and their tasks, the blast, who may have it                                 |
@@ -162,6 +163,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | File                 | What it does                                                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `chunks.js`          | Turns the voxel array into the triangle meshes that are drawn.                                                                                                    |
+| `chunk-mesh.js`      | Makes the meshes of land in as little memory as possible, and gives it back.                                                                                      |
 | `custom-blocks.js`   | Adds a player-invented block to the catalogue, and removes them all when another world loads.                                                                     |
 | `edits.js`           | Applies a list of block changes, shares them with friends, and keeps an undo history.                                                                             |
 | `far-land.js`        | Makes and keeps the land around the middle of a world in pieces, when somebody comes near.                                                                        |
@@ -195,7 +197,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `tornadoes.js`       | Moves the tornadoes of the storm power and what they carry. They never change a block.                                                                            |
 | `tall-land.js`       | Keeps what changed in the sky above the land and in the rock below it, in cubes of 16.                                                                            |
 | `terrain.js`         | Fills the voxel array for the current seed and terrain type.                                                                                                      |
-| `textures.js`        | Paints block faces, and keeps the ones in use in two texture atlases, one per graphics mode.                                                                      |
+| `textures.js`        | Paints block faces, and keeps the ones in use in a texture atlas for the graphics mode in use.                                                                    |
 | `tile-patterns.js`   | Flat signs and pictures drawn on top of a block's surface (arrows, faces, doors, chests, ...). Natural surfaces such as brick and bark are in relief-patterns.js. |
 | `voxels.js`          | Reads and writes single blocks anywhere in the land, turns cell numbers into positions, and remembers which chunks need re-meshing.                               |
 

@@ -12,7 +12,7 @@
 **How it works.** The whole land at once would need over 2 gigabytes. So:
 
 - The **middle**, 384 by 384 from position 0, is all in memory in `W.vox`, as before.
-- The land **around it** is made in pieces of 16 by 16 columns the first time anybody asks for a block there (`world/far-land.js`, `generatePiece()` in `world/terrain.js`). The same seed always gives the same land. At most about 1,200 pieces are kept; the ones not used for longest are dropped and made again later. A piece that somebody changed is never dropped.
+- The land **around it** is made in pieces of 16 by 16 columns the first time anybody asks for a block there (`world/far-land.js`, `generatePiece()` in `world/terrain.js`). The same seed always gives the same land. At most about 1,200 pieces are kept; the ones not used for longest are dropped and made again later. A piece that somebody changed is never dropped. Only the 340 to 420 used last are ready to read; the others are packed (see [memory](memory.md)).
 - Landmarks are drawn once on a "stamp" and copied into every piece they cover. `farSitesFor()` in `world/sites.js` says where they are: the land is divided into squares of 192, with at most one place in each.
 - Every cell has a number. Cells of the middle have the same number as before, and those around it count on from there. So **saves did not change**, and a save from before loads as it is. The changes far out are in the same list as all others.
 - A host tells friends with `g: 1` in the `init` message that the land is big.
