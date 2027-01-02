@@ -72,6 +72,7 @@ One player hosts. The host owns the world, moves creatures and decides what each
 | `npm run test:swimming`          | Climbing out of the water onto its edge                                                            |
 | `npm run test:chests`            | Shared and private chests, older worlds, a host and two friends, lost messages                     |
 | `npm run test:inventory`         | Moving things between the hotbar and the inventory, with old saves                                 |
+| `npm run test:mouse`             | Hiding the mouse, also after the browser refused                                                   |
 | `npm run test:dropping`          | N: what falls where, picking it up, saving, a host and two friends, lost messages                  |
 | `npm run test:steal`             | The ice stealing between players, also with lost messages                                          |
 | `npm run test:storm`             | The four storm moves, heat, fear, riding, tornadoes leaving blocks alone                           |
