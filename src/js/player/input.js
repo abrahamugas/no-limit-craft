@@ -9,6 +9,8 @@
  *   drag-to-look and click-to-act. initInput() attaches every listener once.
  *   Browsers refuse the lock when the last click or key is seconds ago (a world that opened slowly), and Chrome also
  *   for about a second after Esc. lockPointer() then asks again by itself, or at the next key or click.
+ *   Esc is the one key that doesn't count, so leaving a dialog with it is often refused. Until the lock is there the
+ *   view follows the visible mouse, and the class "unlocked" on body shows the hint #catch.
  * Exports: keysDown, buttonsDown, isTyping, isSprinting, lockPointer, releaseInput, startLooking, onForwardPressed,
  *   onSpacePressed, initInput.
  * Careful: nearly every handler first checks isTyping(), which is true while the command bar or a
@@ -117,6 +119,7 @@ export function startLooking(event, slack = 10) {
 /** Catch the mouse, now or as soon as the browser allows it. */
 export function lockPointer() {
   lockWanted = true;
+  document.body.classList.remove('unlocked');
   askForLock(LOCK_TRIES);
 }
 
@@ -143,7 +146,11 @@ async function askForLock(tries) {
   try {
     await requestLock();
   } catch (error) {
-    if (!isAllowedToAsk || pointerLocked) {
+    if (pointerLocked) {
+      return;
+    }
+    if (!isAllowedToAsk) {
+      document.body.classList.toggle('unlocked', lockWanted);
       return;
     }
     if (tries > 1 && !pointerLockRefused) {
@@ -205,6 +212,9 @@ function onPointerMove(event) {
     look(dx * 2, dy * 2);
     drag.x = event.clientX;
     drag.y = event.clientY;
+  } else if (!drag && lockWanted && !pointerLockRefused && !isTouch() && event.pointerType === 'mouse') {
+    // The browser still shows the mouse. Look around with it anyway, as far as the screen goes.
+    look(event.movementX, event.movementY);
   }
 }
 
@@ -413,6 +423,7 @@ export function initInput() {
     pointerLocked = document.pointerLockElement === canvas;
     // Once it is caught, letting it go is the player's choice.
     lockWanted = false;
+    document.body.classList.remove('unlocked');
     if (!pointerLocked) {
       clear(buttonsDown);
     } else if (isTyping()) {

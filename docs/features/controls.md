@@ -47,7 +47,7 @@
 
 ## Hiding the mouse
 
-The mouse disappears when a world opens, and comes back with Esc, a menu or a text box. Browsers only allow hiding it shortly after a click or a key: Chrome forgets a click after five seconds, which a world that opens slowly can take, and refuses for about a second after Esc. The game then asks again by itself for a moment, and at the next key or click. Where a page may never hide it, dragging looks around and a click hits. This is `lockPointer()` in `player/input.js`.
+The mouse disappears when a world opens, and comes back with Esc, a menu or a text box. Browsers only allow hiding it shortly after a click or a key: Chrome forgets a click after five seconds, which a world that opens slowly can take, and refuses for about a second after Esc. The game then asks again by itself for a moment, and at the next key or click. Esc is the one key that doesn't count, so after closing a box with Esc the mouse can still be there. Until it is hidden the view follows it anyway, and the screen says "Click to hide the mouse". Where a page may never hide it, dragging looks around and a click hits. This is `lockPointer()` in `player/input.js`.
 
 ## On an iPad
 

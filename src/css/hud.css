@@ -21,6 +21,22 @@
   border-radius: 50%;
   box-shadow: 0 0 0 2px #0006;
 }
+/* The browser didn't let the game hide the mouse yet (player/input.js). */
+#catch {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 28px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #1c102acc;
+  font-weight: 800;
+}
+.unlocked:not(.touch) #say[hidden] ~ #catch {
+  display: block;
+}
 #info {
   position: absolute;
   left: 12px;
