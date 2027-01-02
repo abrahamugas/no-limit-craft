@@ -19,6 +19,7 @@ A world made at one address isn't at the other. It moves [as a file](features/wo
 - `server/worker.js` answers every page request. It sends `src/index.html` with two lines added (`<base href="/">`, so that `/k7m2qx9d` finds its files, and `<meta name="game-server">`, which is how the game knows where it is), and passes `/live` on to the hub.
 - `server/hub.js` is one Durable Object: every open game has a WebSocket to it. It passes messages between players and keeps the online saves in its own SQLite database.
 - `server/accounts.js` keeps user names, password hashes and who is logged in.
+- `server/friends.js` keeps friends, group chats and mail.
 - `server/rules.js` decides who may enter, build and change settings. This is the lock. The browser only shows the same rules.
 - In the game, `core/service.js` chooses between Claude's services and this server. `net/cloud.js` is the browser's end of the line and looks to the rest of the game just like Claude's `room`, `db` and `user`.
 
@@ -67,4 +68,4 @@ The game's own files (`/js`, `/css`) are free and without a limit. "About 55 hou
 - 40 players in one world, 600 open games in all, 12 links and 300 returning guests for each world, 60 online worlds for each player.
 - Nobody checks the names of public worlds and players for bad words.
 - Everything goes through one hub. That is simple, and enough for hundreds of players. For more, give each world its own hub.
-- Little that is personal is stored: a user name or nickname, a password hash and the worlds. Internet addresses are only in memory, to slow down password guessing. Invitation emails are written in the player's own mail app; the server never sees an email address.
+- Little that is personal is stored: a user name or nickname, a password hash, the worlds, and [friends, group messages and mail](features/friends.md). Internet addresses are only in memory, to slow down password guessing. Invitation emails are written in the player's own mail app; the server never sees an email address.

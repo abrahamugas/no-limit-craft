@@ -6,8 +6,9 @@
  *   (relief-patterns.js) at every pixel, lights it from the top left using the height differences, and
  *   then adds the flat sign, if any (tile-patterns.js). The atlases are 32 x 32 tiles: 16 px tiles for the pixel look,
  *   64 px for the realistic look. There are over 2,000 blocks, so tiles are handed out only when a
- *   block is first drawn in the world: tilesFor(id) returns [side tile, top tile].
- * Exports: TILES_PER_ROW, atlasTextures, tilesFor, forgetBlockTexture, resetTiles, paintFace.
+ *   block is first drawn in the world: tilesFor(id) returns [side tile, top tile]. Only the atlas of the graphics mode
+ *   in use is painted. useAtlas() paints the other one when somebody switches.
+ * Exports: TILES_PER_ROW, atlasTextures, useAtlas, tilesFor, forgetBlockTexture, resetTiles, paintFace.
  * Careful: 1024 tiles is room for at least 512 different blocks in one world. When they run out, further
  *   blocks reuse the first tile. resetTiles() runs whenever a world loads, and every chunk must be
  *   rebuilt after it. Call forgetBlockTexture() when a block id gets a new meaning.
@@ -21,8 +22,11 @@ export const TILES_PER_ROW = 32;
 const MAX_TILES = TILES_PER_ROW * TILES_PER_ROW;
 const TILE_SIZES = [16, 64];
 
-const atlasCanvases = TILE_SIZES.map((size) => makeCanvas(size * TILES_PER_ROW));
+/** Only the atlas of the mode in use has its full size. The realistic one alone takes 16 MB, twice. */
+const atlasCanvases = TILE_SIZES.map(() => makeCanvas(1));
 const atlasContexts = atlasCanvases.map((canvas) => canvas.getContext('2d'));
+/** The mode in use, or -1 before the first one is chosen. */
+let atlasMode = -1;
 
 export const atlasTextures = atlasCanvases.map((canvas, mode) => {
   const texture = new THREE.CanvasTexture(canvas);
@@ -125,22 +129,42 @@ export function paintFace(context, left, top, size, id, face) {
 
 /** block id -> [side tile, top tile] */
 let tileMap = new Map();
-let nextTile = 0;
+/** Tile -> [block id, face]. */
+let painted = [];
 
 /** Patterns whose top differs from their sides even when the colour is the same. */
 const DIFFERENT_TOP = new Set(['turf', 'log', 'beam', 'pillar', 'books', 'register', 'bell']);
 
+function paintTile(tile, id, face) {
+  const size = TILE_SIZES[atlasMode];
+  const left = (tile % TILES_PER_ROW) * size;
+  const top = Math.floor(tile / TILES_PER_ROW) * size;
+  paintFace(atlasContexts[atlasMode], left, top, size, id, face);
+  atlasTextures[atlasMode].needsUpdate = true;
+}
+
+/** Give the atlas of this graphics mode its size and paint the tiles in use, and empty the other one. */
+export function useAtlas(mode) {
+  if (mode === atlasMode) {
+    return;
+  }
+  atlasMode = mode;
+  atlasCanvases.forEach((canvas, i) => {
+    // three.js can't change the size of a texture that the graphics card has, so that one has to go first.
+    atlasTextures[i].dispose();
+    canvas.width = canvas.height = i === mode ? TILE_SIZES[i] * TILES_PER_ROW : 1;
+  });
+  painted.forEach(([id, face], tile) => paintTile(tile, id, face));
+}
+
 function paintNewTile(id, face) {
-  if (nextTile >= MAX_TILES) {
+  if (painted.length >= MAX_TILES) {
     return 0;
   }
-  const tile = nextTile++;
-  TILE_SIZES.forEach((size, mode) => {
-    const left = (tile % TILES_PER_ROW) * size;
-    const top = Math.floor(tile / TILES_PER_ROW) * size;
-    paintFace(atlasContexts[mode], left, top, size, id, face);
-    atlasTextures[mode].needsUpdate = true;
-  });
+  const tile = painted.push([id, face]) - 1;
+  if (atlasMode >= 0) {
+    paintTile(tile, id, face);
+  }
   return tile;
 }
 
@@ -159,5 +183,5 @@ export const forgetBlockTexture = (id) => tileMap.delete(id);
 
 export function resetTiles() {
   tileMap = new Map();
-  nextTile = 0;
+  painted = [];
 }

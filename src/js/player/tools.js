@@ -57,7 +57,7 @@ import { shoot } from '../entities/projectiles.js';
 import { say } from '../ui/log.js';
 import { drawHud } from '../ui/hud.js';
 import { openChest } from '../ui/chest.js';
-import { gainItem, spendItem, wearSuit, isInfinite } from './inventory.js';
+import { spendItem, stowItem, wearSuit, isInfinite } from './inventory.js';
 import { afterHit, prizeDirection, swingPrize } from './boss-prizes.js';
 import { useShrine } from './power-sources.js';
 import { openRegister } from '../ui/power-register.js';
@@ -407,7 +407,7 @@ function breakWithPick(target) {
   putBack(edits, false, true);
   if (G.mode === 'survival') {
     for (const [block, amount] of loot) {
-      gainItem('b:' + block, amount);
+      stowItem('b:' + block, amount);
     }
     P.bar[slot] = SPARK_PICK;
     P.sel = slot;
@@ -475,11 +475,8 @@ export function breakBlockAt(target) {
   );
   tone(150, 0.08, 'triangle', 80);
   if (G.mode === 'survival' && !moss?.t) {
-    const heldSlot = P.sel;
     // Any of the four door ids drops the plain door item.
-    gainItem('b:' + (BLOCKS[block].door ? DOOR : block), 1);
-    P.sel = heldSlot;
-    drawHud();
+    stowItem('b:' + (BLOCKS[block].door ? DOOR : block), 1);
   }
 }
 

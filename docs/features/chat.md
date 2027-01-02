@@ -19,4 +19,4 @@ The button Voice next to the box lets you [talk](voice.md) instead.
 - 200 letters per message, and 6 messages in 10 seconds. A player whose game sends more than 8 in 10 seconds is not shown until they slow down.
 - Messages are not kept: somebody who joins later doesn't see them, and there is no list to read back.
 - Nothing is filtered, also not in public worlds. The creator can [remove a player](links-and-public-worlds.md).
-- No private messages to one player.
+- No private messages to one player here. Friends can send each other [mail](friends.md) and have group chats.

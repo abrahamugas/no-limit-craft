@@ -15,9 +15,11 @@ import { modelParts, cubeGeometry, roundedGeometry, partMaterials } from '../ent
 import { refreshHand } from '../player/hand.js';
 import { blockMaterials, chunkMeshes } from './chunks.js';
 import { sunLight } from './sky.js';
+import { useAtlas } from './textures.js';
 
 export function setGraphics(mode) {
   S.gfx = mode;
+  useAtlas(mode);
   G.set.story = !!mode;
   saveSettings();
   renderer.shadowMap.enabled = !!mode;

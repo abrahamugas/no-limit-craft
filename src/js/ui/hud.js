@@ -6,7 +6,8 @@
  * How: drawHud() rebuilds the nine hotbar buttons from P.bar and is called whenever the inventory,
  *   selection, mode or rank changes. updateHudEveryFrame() only touches the cheap, always-changing
  *   bits (info text, health width, hurt flash).
- * Exports: drawHud, updateHudEveryFrame.
+ *   The Items screen shows the same slots (slotButton) and sets hudWatch.changed to hear about every change.
+ * Exports: drawHud, hudWatch, slotButton, updateHudEveryFrame.
  * Careful: drawHud() does nothing while the menu is showing (G.on is false). Item counts are hidden in
  *   creative mode and for weapons and suits. The health bar is only shown when the player can be hurt.
  */
@@ -26,7 +27,11 @@ import { makeIcon } from './icons.js';
 import { forTouch } from './touch-words.js';
 import { caughtKind } from '../player/snowcrown.js';
 
-function hotbarButton(slot) {
+/** `changed` is called whenever the hotbar is drawn again. */
+export const hudWatch = { changed: null };
+
+/** One slot of the hotbar, with its picture and amount. */
+export function slotButton(slot, onclick) {
   const button = document.createElement('button');
   const itemKey = P.bar[slot];
   button.setAttribute('aria-pressed', slot === P.sel);
@@ -40,12 +45,15 @@ function hotbarButton(slot) {
       button.append(count);
     }
   }
-  button.onclick = () => {
-    P.sel = slot;
-    drawHud();
-  };
+  button.onclick = onclick;
   return button;
 }
+
+const hotbarButton = (slot) =>
+  slotButton(slot, () => {
+    P.sel = slot;
+    drawHud();
+  });
 
 /** The Sparkstone pickaxe also says how much it mines. */
 function heldName() {
@@ -64,6 +72,7 @@ export function drawHud() {
   $('hp').hidden = !playerIsTarget();
   $('cross').hidden = false;
   refreshHand();
+  hudWatch.changed?.();
 }
 
 let shownList = '';

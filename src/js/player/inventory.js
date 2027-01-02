@@ -6,7 +6,10 @@
  *     "b:12" block id 12,  "w:sword" weapon,  "a:max" suit,  "m:zombie" creature egg.
  *   P.inv maps item key to amount; P.bar is the nine-slot hotbar of item keys; P.sel is the slot in hand.
  *   In creative and spectator mode items are never used up and amounts are not shown.
- * Exports: itemName, isGoneItem, isInfinite, gainItem, stowItem, spendItem, wearSuit, refreshBody.
+ * Exports: itemName, isGoneItem, isInfinite, gainItem, stowItem, moveToSlot, swapSlots, moveToBag, spendItem, wearSuit,
+ *   refreshBody.
+ *   The hotbar only names things; the amounts are always in P.inv. So moving a thing between the hotbar and the bag
+ *   never touches the amounts, and what is in P.inv but not in P.bar is what the bag shows.
  * Careful: item keys are saved with the world (inv, bar, chests), so the format must not change.
  *   gainItem() also selects the slot the item landed in; callers that do not want that restore P.sel.
  */
@@ -61,6 +64,41 @@ export function stowItem(key, amount = 1) {
   if (!P.bar.includes(key) && empty !== undefined) {
     P.bar[empty] = key;
   }
+  drawHud();
+}
+
+/**
+ * This thing is about to leave the hotbar. A weapon or suit there may be missing from P.inv, from before the mode was
+ * changed (see inHand() in net/chest-messages.js). It would be gone, so it is counted from now on.
+ */
+function keepOwned(key) {
+  if (key && 'wa'.includes(key[0]) && !P.inv[key] && !isInfinite()) {
+    P.inv[key] = 1;
+  }
+}
+
+/** The things in two hotbar slots change places. */
+export function swapSlots(one, other) {
+  [P.bar[one], P.bar[other]] = [P.bar[other] ?? null, P.bar[one] ?? null];
+  drawHud();
+}
+
+/** Put a thing in this hotbar slot. What was there goes to the bag, or to the slot that the thing came from. */
+export function moveToSlot(key, slot) {
+  const from = P.bar.indexOf(key);
+  if (from >= 0) {
+    swapSlots(from, slot);
+    return;
+  }
+  keepOwned(P.bar[slot]);
+  P.bar[slot] = key;
+  drawHud();
+}
+
+/** Take what is in this hotbar slot off the hotbar. It stays in the bag. */
+export function moveToBag(slot) {
+  keepOwned(P.bar[slot]);
+  P.bar[slot] = null;
   drawHud();
 }
 

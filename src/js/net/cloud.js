@@ -131,6 +131,9 @@ const lobbyHandlers = new Set();
 let lobbyPresence = {};
 const rooms = new Map();
 const guestHandlers = new Set();
+/** kind of message -> handler, for what net/friends.js listens to. */
+const newsHandlers = new Map();
+const anewHandlers = new Set();
 
 const tellLobby = () => {
   const change = { peers: lobby.peers(), left: [] };
@@ -377,6 +380,7 @@ function welcomed(me, account, isKnown, name) {
     rooms.forEach((room, name) =>
       room.startAnew(missed.filter(([kind, to]) => kind === 'say' && to === name).map(([, , data]) => data)),
     );
+    anewHandlers.forEach((handler) => handler());
   }
   line.gotReady(true);
   flush();
@@ -388,6 +392,8 @@ function receive(text) {
     welcomed(...rest);
   } else if (Object.hasOwn(RECEIVERS, kind)) {
     RECEIVERS[kind](...rest);
+  } else {
+    newsHandlers.get(kind)?.(...rest);
   }
 }
 
@@ -480,6 +486,10 @@ const SERVICES = {
     who: () => ({ a: line.account, n: line.name }),
     /** handler(key, guests) runs when somebody came in or the owner changed who may do what. */
     onGuests: (handler) => guestHandlers.add(handler),
+    /** handler(...) runs for every message of this kind that the server sends by itself (server/friends.js). */
+    onNews: (kind, handler) => newsHandlers.set(kind, handler),
+    /** handler() runs when the server no longer knew us and may have forgotten what we listen to. */
+    onAnew: (handler) => anewHandlers.add(handler),
   },
 };
 
