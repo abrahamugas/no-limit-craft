@@ -2,7 +2,7 @@
  * Catching the mouse: it disappears when you play, also after the browser said no.
  *
  * What: opens a world without a click (as when a world takes long to open), clicks right after the browser refused,
- *   plays where the browser always refuses, and checks that text boxes and the menu keep the mouse free.
+ *   leaves the box of a new world with Esc, plays where the browser always refuses, and checks that text boxes and the menu keep the mouse free.
  * How: one browser page with real clicks and keys. The browser itself refuses without a click. The refusal after
  *   Esc, which Chrome does not do in tests, is pretended. Run with `npm run test:mouse`. Exits with code 1 if any check failed.
  */
@@ -19,6 +19,8 @@ const game = await openGame('src', {
     page.addInitScript(() => {
       const real = Element.prototype.requestPointerLock;
       window.__asked = 0;
+      // The harness pretends that the mouse never moves.
+      Object.defineProperty(MouseEvent.prototype, 'movementX', { get: () => window.__moved || 0 });
       window.__refuse = 0;
       Element.prototype.requestPointerLock = function (...options) {
         window.__asked++;
@@ -94,6 +96,41 @@ await page.keyboard.press('KeyM');
 await page.click('text=Save and quit');
 await wait(600);
 check('the start page keeps the mouse free', !(await isCaught()) && (await page.isVisible('#menu')));
+
+// ---- leaving "Where do you want to start?" with Esc, which browsers don't count as a key ----
+const hint = () => page.isVisible('#catch');
+const turns = async () => {
+  const before = await page.evaluate('window.__nlc.P.yaw');
+  await page.evaluate('window.__moved = 40');
+  await page.mouse.move(320, 260);
+  await page.evaluate('window.__moved = 0');
+  return (await page.evaluate('window.__nlc.P.yaw')) !== before;
+};
+await page.evaluate(() => {
+  const { playWorld } = window.__nlc;
+  playWorld({
+    id: 2,
+    name: 'New',
+    terrain: 'isles',
+    mode: 'creative',
+    seed: 7,
+    size: [384, 80],
+    school: 5,
+  });
+});
+check('a new world asks where to start', await page.isVisible('.pc'));
+await wait(6000);
+await page.keyboard.press('Escape');
+await wait(300);
+check('after Esc the mouse is still there', !(await isCaught()) && !(await page.isVisible('#modal')));
+check('the screen says what to do', await hint());
+check('the view follows the mouse anyway', await turns());
+await clickWorld();
+check('a click hides it', (await caughtSoon()) && !(await hint()));
+await free();
+check('a mouse that was let go on purpose turns nothing', !(await turns()) && !(await hint()));
+await page.keyboard.press('KeyM');
+await page.click('text=Save and quit');
 
 // ---- where the browser always refuses ----
 await page.click('#quick');
