@@ -305,6 +305,43 @@ function drawingBoard(x0, z0, side, empty = 0) {
   };
 }
 
+/**
+ * The same drawing in less memory, to read from only: without the empty layers above and below it, and with one byte
+ * for a block instead of two, as no landmark has more than 255 kinds.
+ */
+function shrinkBoard(board, x0, z0, side) {
+  const kinds = [UNTOUCHED];
+  const numbers = new Map([[UNTOUCHED, 0]]);
+  const layers = [];
+  for (let y = 0; y < WORLD_Y; y++) {
+    const layer = new Uint8Array(side * side);
+    let isEmpty = true;
+    for (let place = 0; place < layer.length; place++) {
+      const block = board.get(x0 + (place % side), y, z0 + Math.floor(place / side));
+      if (block === UNTOUCHED) {
+        continue;
+      }
+      if (!numbers.has(block)) {
+        if (kinds.length > 255) {
+          return board;
+        }
+        numbers.set(block, kinds.length);
+        kinds.push(block);
+      }
+      layer[place] = numbers.get(block);
+      isEmpty = false;
+    }
+    layers.push(isEmpty ? null : layer);
+  }
+  return {
+    get(x, y, z) {
+      const isOn = x >= x0 && z >= z0 && x < x0 + side && z < z0 + side;
+      const layer = isOn && layers[y];
+      return layer ? kinds[layer[x - x0 + (z - z0) * side]] : UNTOUCHED;
+    },
+  };
+}
+
 /** Trees reach two columns into the next piece, so a piece is made with this much land around it. */
 const MARGIN = 3;
 
@@ -320,7 +357,8 @@ function stampOf(site) {
   let stamp = stamps.get(site);
   if (!stamp) {
     const reach = site.r + STAMP_MARGIN;
-    stamp = drawingBoard(site.x - reach, site.z - reach, reach * 2 + 1, UNTOUCHED);
+    const board = [site.x - reach, site.z - reach, reach * 2 + 1];
+    stamp = drawingBoard(...board, UNTOUCHED);
     const topOf = (x, z) => {
       let ground = -1;
       generateColumn(x, z, {
@@ -336,6 +374,7 @@ function stampOf(site) {
       return -1;
     };
     BUILDERS[site.type](stamp.put, site, topOf);
+    stamp = shrinkBoard(stamp, ...board);
     if (stamps.size >= MOST_STAMPS) {
       stamps.delete(stamps.keys().next().value);
     }

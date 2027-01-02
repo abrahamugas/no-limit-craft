@@ -5,11 +5,11 @@
  * How: the world is cut into 16 x 16 columns ("chunks"). buildChunk() walks every block in one column
  *   and emits a quad for each face that is not hidden by an opaque neighbour, into one of four
  *   buckets: o opaque, a see-through, g glowing (unlit), c cut-out (cage bars). Each bucket becomes one
- *   mesh. Big worlds are streamed: rebuildDirtyChunks() meshes dirty chunks around the player, nearest
+ *   mesh (world/chunk-mesh.js). Big worlds are streamed: rebuildDirtyChunks() meshes dirty chunks around the player, nearest
  *   first and a few per frame, and drops chunks that are far away (they turn dirty again). Chunks of the land
  *   around the middle turn dirty when somebody comes near (findFarChunks), as there are far too many to list.
  *   Inside the PowerSchool each storey is a mesh of its own (world/indoors.js). updateRooms() builds the ones
- *   near you, hides the others, and shows dark panes ("shade", bucket s) in the windows of hidden ones.
+ *   near you, hides the others, forgets those you left a while ago, and shows dark panes ("shade", bucket s) in the windows of hidden ones.
  *   What changed in the sky above the land and in the deep below it (world/tall-land.js) is meshed in cubes of 16,
  *   so that one block on a high tower does not mean building all of the tower again.
  * Exports: VIEW_CHUNKS, blockMaterials, chunkMeshes, rebuildDirtyChunks, updateRooms, clearChunks.
@@ -19,12 +19,13 @@
  */
 import { WORLD_Y, WORLD_BOTTOM, CHUNK_SIZE, LAND_FROM, POCKET_X } from '../core/constants.js';
 import { S } from '../core/state.js';
-import { scene } from '../core/renderer.js';
+import { canvas, scene } from '../core/renderer.js';
 import { BLOCKS } from '../data/blocks.js';
-import { getBlock, dirtyChunks, dirtySections, inWorld, inMiddle } from './voxels.js';
+import { getBlock, dirtyChunks, dirtySections, inWorld, inMiddle, markAllDirty } from './voxels.js';
 import { sectionsAt as keptSections } from './tall-land.js';
 import { pocketSections } from './pocket-land.js';
 import { groupOf, roomsNear, shownGroups } from './indoors.js';
+import { newBucket, pushFace, releaseMesh, toMesh } from './chunk-mesh.js';
 import { atlasTextures, tilesFor, TILES_PER_ROW } from './textures.js';
 
 /** blockMaterials[graphicsMode][bucket] */
@@ -116,6 +117,12 @@ const FACES = [
   ],
 ];
 
+// The graphics card was taken away for a while and comes back empty. Nothing else has a copy of the meshes.
+canvas.addEventListener('webglcontextrestored', () => {
+  clearChunks();
+  markAllDirty();
+});
+
 const SIDE_NEIGHBOURS = [
   [1, 0],
   [-1, 0],
@@ -132,10 +139,8 @@ function isOpaque(block) {
   return record && !record.alpha && !record.box && !record.cut;
 }
 
-const emptyBucket = () => ({ positions: [], normals: [], uvs: [], colors: [], indices: [] });
-
 /** `getBlock` reads a cell. `rooms` and `group`: only the faces that you can see from inside that group, or from outdoors for -1. */
-function addBlockFaces(buckets, x, y, z, id, rooms, group, getBlock) {
+function addBlockFaces(buckets, x, y, z, id, rooms, group, getBlock, base) {
   const block = BLOCKS[id];
   const bucket = buckets[block.cut ? 'c' : block.alpha ? 'a' : block.glow ? 'g' : 'o'];
   const box = block.box;
@@ -159,7 +164,6 @@ function addBlockFaces(buckets, x, y, z, id, rooms, group, getBlock) {
     const u0 = ((tile % TILES_PER_ROW) + 0.02) / TILES_PER_ROW;
     const v0 = 1 - (Math.floor(tile / TILES_PER_ROW) + 0.98) / TILES_PER_ROW;
     const tileSpan = 0.96 / TILES_PER_ROW;
-    const firstVertex = bucket.positions.length / 3;
     // The surface of a liquid sits a little below the top of its cell.
     const heightScale = block.liquid && getBlock(x, y + 1, z) !== id ? 0.86 : 1;
     let occlusion = 1;
@@ -170,37 +174,25 @@ function addBlockFaces(buckets, x, y, z, id, rooms, group, getBlock) {
         }
       }
     }
-    corners.forEach((corner, i) => {
-      const point = box
-        ? [corner[0] ? box[3] : box[0], corner[1] ? box[4] : box[1], corner[2] ? box[5] : box[2]]
-        : corner;
-      bucket.positions.push(x + point[0], y + point[1] * heightScale, z + point[2]);
-      bucket.normals.push(...normal);
-      bucket.uvs.push(u0 + (i === 1 || i === 2 ? tileSpan : 0), v0 + (i > 1 ? tileSpan : 0));
-      const brightness = faceShade * occlusion;
-      bucket.colors.push(brightness, brightness, brightness);
+    pushFace(bucket, {
+      corners,
+      normal,
+      box,
+      heightScale,
+      x: x - base[0],
+      y: y - base[1],
+      z: z - base[2],
+      u: u0,
+      v: v0,
+      tileSpan,
+      brightness: faceShade * occlusion,
     });
-    bucket.indices.push(
-      firstVertex,
-      firstVertex + 1,
-      firstVertex + 2,
-      firstVertex,
-      firstVertex + 2,
-      firstVertex + 3,
-    );
   }
 }
 
-function bucketToMesh(bucket, kind, group) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(bucket.positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(bucket.normals, 3));
-  if (kind !== 's') {
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(bucket.uvs, 2));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(bucket.colors, 3));
-  }
-  geometry.setIndex(bucket.indices);
-  const mesh = new THREE.Mesh(geometry, blockMaterials[S.gfx][kind]);
+/** A mesh of what is in the bucket, with `base` as its first cell. */
+function bucketToMesh(bucket, kind, group, base) {
+  const mesh = toMesh(bucket, blockMaterials[S.gfx][kind], base);
   mesh.userData.k = kind;
   mesh.userData.group = group;
   mesh.castShadow = kind === 'o' || kind === 'c';
@@ -208,10 +200,21 @@ function bucketToMesh(bucket, kind, group) {
   return mesh;
 }
 
+/** Take the meshes of a chunk that `isOld` picks out of the scene, and give their memory back. */
+function dropMeshes(key, isOld) {
+  const meshes = chunkMeshes.get(key);
+  for (let i = meshes.length - 1; i >= 0; i--) {
+    if (isOld(meshes[i])) {
+      scene.remove(meshes[i]);
+      releaseMesh(meshes[i]);
+      meshes.splice(i, 1);
+    }
+  }
+}
+
 function dropChunk(key) {
-  for (const mesh of chunkMeshes.get(key) || []) {
-    scene.remove(mesh);
-    mesh.geometry.dispose();
+  if (chunkMeshes.has(key)) {
+    dropMeshes(key, () => true);
   }
   chunkMeshes.delete(key);
   indoorChunks.delete(key);
@@ -227,21 +230,22 @@ export function clearChunks() {
 
 /** Turn every block of a chunk between two heights into meshes, for one group or for outdoors (-1). */
 function meshBlocks(chunkX, chunkZ, y0, y1, rooms, group, read = getBlock) {
-  const buckets = { o: emptyBucket(), a: emptyBucket(), g: emptyBucket(), c: emptyBucket() };
+  const buckets = { o: newBucket('o'), a: newBucket('a'), g: newBucket('g'), c: newBucket('c') };
+  const base = [chunkX * CHUNK_SIZE, y0, chunkZ * CHUNK_SIZE];
   for (let y = y0; y <= y1; y++) {
     for (let z = chunkZ * CHUNK_SIZE; z < chunkZ * CHUNK_SIZE + CHUNK_SIZE; z++) {
       for (let x = chunkX * CHUNK_SIZE; x < chunkX * CHUNK_SIZE + CHUNK_SIZE; x++) {
         const id = read(x, y, z);
         if (id && BLOCKS[id]) {
-          addBlockFaces(buckets, x, y, z, id, rooms, group, read);
+          addBlockFaces(buckets, x, y, z, id, rooms, group, read, base);
         }
       }
     }
   }
   const meshes = [];
   for (const kind in buckets) {
-    if (buckets[kind].indices.length) {
-      meshes.push(bucketToMesh(buckets[kind], kind, group));
+    if (buckets[kind].faces) {
+      meshes.push(bucketToMesh(buckets[kind], kind, group, base));
     }
   }
   return meshes;
@@ -271,12 +275,7 @@ function addShade(bucket, chunkX, chunkZ, room) {
           if (isOpaque(getBlock(x, y, z)) || isOpaque(beyond)) {
             continue;
           }
-          const first = bucket.positions.length / 3;
-          for (const corner of corners) {
-            bucket.positions.push(x + corner[0], y + corner[1], z + corner[2]);
-            bucket.normals.push(...normal);
-          }
-          bucket.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+          pushFace(bucket, { corners, normal, x: x - x0, y, z: z - z0 });
         }
       }
     }
@@ -328,14 +327,7 @@ function readerOf(x0, y0, z0) {
 
 /** Mesh one kept section of the sky or the deep again. Its chunk has to be there already. */
 function buildSection(key, number) {
-  const meshes = chunkMeshes.get(key);
-  for (let i = meshes.length - 1; i >= 0; i--) {
-    if (meshes[i].userData.section === number) {
-      scene.remove(meshes[i]);
-      meshes[i].geometry.dispose();
-      meshes.splice(i, 1);
-    }
-  }
+  dropMeshes(key, (mesh) => mesh.userData.section === number);
   const [chunkX, chunkZ] = key.split(',').map(Number);
   if (!sectionsAt(chunkX * CHUNK_SIZE, chunkZ * CHUNK_SIZE).includes(number)) {
     return;
@@ -384,21 +376,35 @@ function showOrHide(key) {
     return;
   }
   entry.shaded = shaded;
-  const meshes = chunkMeshes.get(key);
-  const old = meshes.findIndex((mesh) => mesh.userData.k === 's');
-  if (old >= 0) {
-    scene.remove(meshes[old]);
-    meshes[old].geometry.dispose();
-    meshes.splice(old, 1);
-  }
-  const bucket = emptyBucket();
+  dropMeshes(key, (mesh) => mesh.userData.k === 's');
+  const bucket = newBucket('s');
   hidden.forEach((room) => addShade(bucket, chunkX, chunkZ, room));
-  if (bucket.indices.length) {
-    addMeshes(key, [bucketToMesh(bucket, 's', -1)]);
+  if (bucket.faces) {
+    addMeshes(key, [bucketToMesh(bucket, 's', -1, [chunkX * CHUNK_SIZE, 0, chunkZ * CHUNK_SIZE])]);
   }
 }
 
 const ROOM_BUDGET_MS = 6;
+/** A storey that nobody looked at for this long is forgotten. Going back builds it again, as the first time. */
+const KEEP_ROOMS_MS = 30000;
+/** Group -> when it was last shown. */
+const lastShown = new Map();
+
+function dropOldRooms() {
+  const now = performance.now();
+  shown.forEach((group) => lastShown.set(group, now));
+  for (const [group, time] of lastShown) {
+    if (now - time < KEEP_ROOMS_MS) {
+      continue;
+    }
+    lastShown.delete(group);
+    for (const [key, { built }] of indoorChunks) {
+      if (built.delete(group)) {
+        dropMeshes(key, (mesh) => mesh.userData.group === group);
+      }
+    }
+  }
+}
 
 /** Every frame: show the indoor spaces around `view`, building a few of the missing ones, nearest first. */
 export function updateRooms(view) {
@@ -408,6 +414,7 @@ export function updateRooms(view) {
   const wanted = shownGroups(view);
   const changed = wanted.size !== shown.size || [...wanted].some((group) => !shown.has(group));
   shown = wanted;
+  dropOldRooms();
   const waiting = [];
   for (const [key, { chunkX, chunkZ, near, built }] of indoorChunks) {
     if (near.some(({ group }) => shown.has(group) && !built.has(group))) {

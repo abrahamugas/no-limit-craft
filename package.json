@@ -37,6 +37,7 @@
     "test:plant-orders": "node tests/plant-orders.mjs && node tests/plant-orders-friends.mjs && node tests/pocket-orders.mjs",
     "test:big-world": "node tests/big-world.mjs",
     "test:tall": "node tests/tall-world.mjs",
+    "test:memory": "node tests/memory.mjs",
     "test:mimic": "node tests/mimic.mjs && node tests/mimic-friends.mjs",
     "test:size": "node tests/build-size.mjs",
     "test:select": "node tests/selecting.mjs",
