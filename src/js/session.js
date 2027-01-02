@@ -33,6 +33,7 @@ import { spawnCreature, clearCreatures } from './entities/creatures.js';
 import { clearLooks } from './entities/power-looks.js';
 import { clearCrownfalls } from './entities/crownfall.js';
 import { clearStormLooks } from './entities/storm-look.js';
+import { clearBalls } from './entities/flying-balls.js';
 import { clearRockets } from './entities/rockets.js';
 import { clearShots } from './entities/projectiles.js';
 import { stopSpawning } from './entities/spawn-queue.js';
@@ -117,6 +118,7 @@ function leavePlace() {
   clearCreatures();
   clearShots();
   clearRockets();
+  clearBalls();
   P.fists = null;
   stopSpawning();
   stopChallenge();

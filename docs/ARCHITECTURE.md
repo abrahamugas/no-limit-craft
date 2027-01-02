@@ -261,6 +261,7 @@ The tests need Node and Playwright with Chromium. The old comparison test agains
 | `realm-look.js`       | The barrier, dome and snowfall of a Frost Realm.                                                                                                                         |
 | `gauntlets.js`        | The gauntlets worn by whoever uses Rocket Fists.                                                                                                                         |
 | `energy-ball.js`      | The energy ball in the hand, yours and that of friends.                                                                                                                  |
+| `flying-balls.js`     | Energy balls that were thrown, and how they burst.                                                                                                                       |
 | `rockets.js`          | Flying rockets, their smoke and their explosions.                                                                                                                        |
 | `spawn-queue.js`      | Lets a command ask for any number of creatures without freezing the game.                                                                                                |
 | `storm-look.js`       | Tornadoes, the lightning serpent, the cloud, lightning, roots and trembling.                                                                                             |

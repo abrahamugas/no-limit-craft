@@ -16,7 +16,7 @@
  *   potion in your hand that is for them (singularity.js).
  *   The Sparkstone pickaxe breaks as many blocks at once as you chose (mining-size.js), and use() opens the box for that.
  *   With a rocket loaded, hit() shoots it instead (rocket-fists.js).
- *   With an energy ball in your hand, hit() only strikes with that (energy-ball.js).
+ *   With an energy ball in your hand, hit() only strikes with that and use() throws it (energy-ball.js).
  *   Hitting a friend or creature who is a gold statue (golden.js, entities/gold.js) breaks the gold. A golden player can do nothing.
  *   Hitting your own guardian opens its task box instead of hurting it. Moss only breaks for its maker and for
  *   players with the Gloomroot power, and other Gloomroot only for them.
@@ -92,7 +92,7 @@ import { chipFriend, isGolden } from './golden.js';
 import { GOLD_FLAG } from '../entities/gold.js';
 import { strikePlayer } from './golem-burst.js';
 import { splash } from './singularity.js';
-import { ballInHand, strikeWithBall } from './energy-ball.js';
+import { ballInHand, strikeWithBall, throwBall } from './energy-ball.js';
 import { rocketSlot, shootRocket } from './rocket-fists.js';
 import { keysDown, buttonsDown } from './input.js';
 
@@ -587,6 +587,14 @@ export function use(held = false) {
   }
   S.swing = 1;
   if (pickBlock() || placeSnow()) {
+    return;
+  }
+  if (ballInHand()) {
+    if (!held) {
+      throwBall();
+      // Holding the button on would use what the slot holds.
+      delete buttonsDown[2];
+    }
     return;
   }
   if (!held && usePortal()) {

@@ -104,7 +104,7 @@ const TOUCH =
   'Sparkstone pickaxe: tap Use with it, or say "mine 4 x 4", to choose how much it mines at once, up to 10 x 10\n';
 
 const POWERS =
-  'Energy: Z puts an energy ball in your hand for 2 minutes. Get close and hit somebody with it, as often as you like. In another slot you have your usual things\n' +
+  'Energy: Z puts an energy ball in your hand for 2 minutes. Get close and hit somebody with it, as often as you like. Right click throws it, and then it is used up. In another slot you have your usual things\n' +
   'Shadow: Z calls three dark hands out of the ground that go after players first, then creatures. Punch one or say "hands, dance" to tell them what to do\n' +
   'Gloomroot: hold C to grow moss or to trap anybody you can see, also in the air, X raises two more guardians (up to 100), holding X bursts them all to hurt players and makes your hits on players stronger, 5 by 5 moss makes one every 10 seconds, punch one or say \"golems, dance\" to give them all a task. H at level 10 opens the Gloom Domain, 624 blocks wide: nobody gets out, the moss drains them and golems hunt them, until you press H again. Inside it P tells the moss what to do, and the cairn heals you until others break ten of its stones. Whoever is in your moss for 10 seconds, a creature or a player, turns into your servant, and nobody but the headmaster can resist: say "let sam go" to free them\n' +
   'Private space: inside your own domain (Frost Realm, plant domain or Gloom Domain) O at one corner and O again at the opposite one makes a private space that nothing gets into except you, until you let them\n' +

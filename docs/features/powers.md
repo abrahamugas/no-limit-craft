@@ -51,12 +51,13 @@ In a copy run with `npm run dev` there is no Claude. Words outside the game's ow
 **Energy ball.** Z puts a ball of energy in your hand for two minutes. Get close and hit somebody with it.
 
 - **Damage.** 20 to a creature at level 10, a whole health bar, and less below that. Ten times as much to a player, so one hit knocks them out. Only one target for each hit, at most two hits a second, up to about five blocks away.
-- **A hit doesn't use it up.** You can make the next one 30 seconds after it fades, at every level, also in your own Frost Realm.
-- **It sits in the slot you were on.** In another slot you have your usual things, and back in that one the ball is there again. It never breaks blocks and doesn't reach through them.
+- **Throwing.** Right click throws it (R, or Use on touch screens). It flies straight to what is under the crosshair, up to 54 blocks, and bursts on the first player, creature or block it touches. It does as much as a hit and never changes a block. Then it is used up, also when it misses.
+- **A hit doesn't use it up.** You can make the next one 30 seconds after it fades or was thrown, at every level, also in your own Frost Realm.
+- **It sits in the slot you were on.** While it is in your hand right click only throws it, so pick another slot to open a door or a chest. There you have your usual things, and back in that one the ball is there again. It never breaks blocks and doesn't reach through them.
 - It stays when you switch powers with B, and friends see it in your hand.
 - Until 31 December 2026 Z was Chain lightning. Typed powers can still have that kind of move.
 
-It lives in `player/energy-ball.js`, its looks in `entities/energy-ball.js`. `npm run test:ball` checks it, and `npm run test:strong` between two players.
+It lives in `player/energy-ball.js`, its looks in `entities/energy-ball.js` and its flight in `entities/flying-balls.js`. `npm run test:ball` checks it, and `npm run test:strong` between two players.
 
 **Shadow hands.** Z calls three dark hands out of the ground where you look. They sink back after ten minutes, or when you call new ones.
 
