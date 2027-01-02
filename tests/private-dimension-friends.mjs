@@ -78,6 +78,21 @@ const rightClick = async (game) => {
   await there(game, 'document.exitPointerLock?.();');
   await game.page.evaluate(async () => (await import('/js/player/tools.js')).use());
 };
+/**
+ * The host frees the friend from moss. Before its ten seconds are over the friend is no servant yet, and the order may
+ * come too early, so this waits until they are either a servant, and then frees them, or rid of the moss.
+ */
+const release = async () => {
+  await tell(host, 'free sam');
+  for (let i = 0; i < 4; i++) {
+    await until(friend, '!!P.turned || (!P.moss && !P.rot)', 20000);
+    if (!(await there(friend, 'return !!P.turned'))) {
+      return;
+    }
+    await tell(host, 'free sam');
+    await until(friend, '!P.turned', 12000);
+  }
+};
 
 // ---- the headmaster's Gloom Domain ----
 await place(host, 200.5);
@@ -103,9 +118,7 @@ await before(friend, 4);
 await host.page.keyboard.press('KeyK');
 await wait(300);
 check('K doesn\u2019t let in somebody who has not asked', !(await there(friend, 'return isIn')));
-await until(friend, '!P.moss', 8000);
-await tell(host, 'free sam');
-await until(friend, '!P.moss && !P.turned', 12000);
+await release();
 await before(friend, 4);
 await until(
   host,
@@ -134,9 +147,7 @@ await wait(200);
 await host.page.keyboard.press('KeyC');
 await wait(400);
 check('C doesn\u2019t let them in any more', !(await there(friend, 'return isIn')), await said(friend));
-await until(friend, '!P.moss', 8000);
-await tell(host, 'free sam');
-await until(friend, '!P.moss && !P.turned', 12000);
+await release();
 await before(friend, 4);
 await until(
   host,
