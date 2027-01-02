@@ -72,6 +72,15 @@ const voxHash = (game) =>
   );
 /** Only creatures that somebody spawned: wild ones may wander in at any time. */
 const count = (game, key) => value(game, `m.mobs().filter((c) => c.k === '${key}' && !c.wild).length`);
+/** The blocks of a world come after the world itself, in many messages, so the lands may differ for a moment. */
+async function sameLand() {
+  let lands;
+  const end = Date.now() + WAIT.timeout;
+  do {
+    lands = [await voxHash(host), await voxHash(friend)];
+  } while (lands[0] !== lands[1] && Date.now() < end && (await host.page.waitForTimeout(200), true));
+  return lands[0] === lands[1];
+}
 const index = (x, y, z) => x + z * 384 + y * 384 * 384;
 
 // ---- the host opens a world ----
@@ -655,14 +664,12 @@ await say(host, 'remove all mobs');
 await say(host, 'travel to frosthold');
 check(
   'the friend travels along to the same place',
-  (await until(friend, `window.__nlc.W.dimension === 'frosthold'`)) &&
-    (await voxHash(host)) === (await voxHash(friend)),
+  (await until(friend, `window.__nlc.W.dimension === 'frosthold'`)) && (await sameLand()),
 );
 await say(host, 'go home');
 check(
   'and comes home too',
-  (await until(friend, `window.__nlc.W.dimension === 'home'`)) &&
-    (await voxHash(host)) === (await voxHash(friend)),
+  (await until(friend, `window.__nlc.W.dimension === 'home'`)) && (await sameLand()),
 );
 
 // ---- visitors can only open doors ----
@@ -729,10 +736,17 @@ if (hostBuild === 'src' && friendBuild === 'src') {
     await value(friend, 'String(m.P.p.toArray())'),
   );
   // Golems leave players in creative mode alone, so there it would depend on a wild creature coming by.
-  await friend.page.evaluate(() => {
+  // The friend was put back right at the wall, where there can be too little ground to climb out of.
+  const beside = await value(host, 'm.P.p.toArray()');
+  await friend.page.evaluate(([x, y, z]) => {
+    window.__nlc.P.p.set(x + 3, y, z);
     window.__nlc.G.mode = 'survival';
-  });
-  check('golems rise next to them', await until(host, `m.mobs().some((c) => c.domain)`));
+  }, beside);
+  check(
+    'golems rise next to them',
+    await until(host, `m.mobs().some((c) => c.domain)`),
+    await value(friend, 'JSON.stringify([m.P.p.toArray(), m.P.hp, m.P.caught])'),
+  );
   await friend.page.evaluate(() => {
     window.__nlc.G.mode = 'creative';
   });
