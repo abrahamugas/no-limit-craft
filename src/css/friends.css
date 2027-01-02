@@ -1,0 +1,207 @@
+/*
+ * Friends, group chats, mail and the mailbox button (ui/friends-screen.js, ui/mail-screen.js, ui/mailbox.js).
+ */
+.mailbox {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 4px;
+}
+.mailbox svg {
+  width: 32px;
+  height: 32px;
+}
+#mailbox {
+  position: fixed;
+  z-index: 1;
+  top: 14px;
+  right: 16px;
+  width: 64px;
+  height: 64px;
+}
+#mailbox svg {
+  width: 46px;
+  height: 46px;
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 11px;
+  background: var(--coral);
+  color: #2a0d12;
+  font-size: 14px;
+  line-height: 1;
+}
+.mailbox .count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  margin: 0;
+}
+#ways.four {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.social,
+.social .list {
+  display: grid;
+  gap: 10px;
+}
+.social {
+  gap: 16px;
+}
+.social p {
+  margin: 0;
+}
+.social small {
+  color: #d9c7ea;
+  font-size: 14px;
+}
+.social .note {
+  color: #ffd9a8;
+}
+.note:empty {
+  display: none;
+}
+.oneline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.friend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.friend > :first-child {
+  flex: 1 1 130px;
+}
+.friend .more {
+  flex: 1 1 100%;
+  justify-content: flex-end;
+}
+.person {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  column-gap: 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.person i {
+  grid-row: span 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #9a8fa8;
+}
+.person.on i {
+  background: #6be08a;
+  box-shadow: 0 0 6px #6be08a;
+}
+.person small {
+  grid-column: 2;
+  line-height: 1.2;
+}
+.picks {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+.chat[type='button'] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+}
+.chat small {
+  grid-column: 1 / -1;
+}
+.talk {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  height: min(320px, 40vh);
+  padding: 10px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--deep);
+}
+.talk p {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+  justify-self: start;
+  max-width: 90%;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #432b5c;
+  overflow-wrap: anywhere;
+}
+.talk p.mine {
+  justify-self: end;
+  background: #1f5a4b;
+}
+.talk p.none {
+  background: none;
+}
+.talk span {
+  grid-column: 1 / -1;
+}
+.social textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #432b5c;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.social textarea:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.social .quick {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.mail {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.mail.new {
+  border-color: var(--coral);
+}
+.mail p,
+.mail .row {
+  grid-column: 1 / -1;
+}
+
+/* Upright phones: five buttons side by side, or the mailbox would cover the name of the world. */
+@media (max-width: 480px) {
+  #top {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  #top button {
+    padding: 8px 9px;
+    font-size: 14px;
+  }
+  #top .mailbox {
+    width: 44px;
+    padding: 4px;
+  }
+}

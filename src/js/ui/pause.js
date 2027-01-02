@@ -26,6 +26,8 @@ import { quitToMenu } from '../session.js';
 import { say } from './log.js';
 import { showModal, closeModal, backButton, openChat, openCommandBar } from './modal.js';
 import { openChestOfThings } from './inventory-screen.js';
+import { isLoggedIn } from '../net/account.js';
+import { openSocialBox } from './mailbox.js';
 import { inviteForm } from './invite-screen.js';
 import { openHelp } from './help.js';
 import { buildSettings } from './settings.js';
@@ -176,6 +178,7 @@ export function openPause() {
       el('h2', { textContent: G.world.name }),
       backButton(),
       el('button', { textContent: 'Help', onclick: openHelp }),
+      isLoggedIn() ? el('button', { textContent: 'Friends and mail', onclick: () => openSocialBox() }) : '',
       el('button', {
         textContent: NET.client || G.world.away ? 'Leave' : 'Save and quit',
         onclick: quitToMenu,

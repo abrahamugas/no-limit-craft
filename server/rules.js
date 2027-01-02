@@ -216,6 +216,26 @@ export class Rules {
     );
   }
 
+  /** The owner asks somebody in by mail: they may build while the owner plays, unless more was allowed before. */
+  invite(owner, id, account, nickname) {
+    const key = `${owner}~${id}`;
+    if (this.world(key)?.owner !== owner) {
+      throw new Error('no_world');
+    }
+    if (this.isBlocked(key, account)) {
+      throw new Error('removed');
+    }
+    const before = this.guestRow(key, account);
+    if (!before || before.p) {
+      const { n } = this.rows('SELECT COUNT(*) AS n FROM guest WHERE key = ? AND p = 0', key)[0];
+      if (n >= MAX_GUESTS) {
+        throw new Error('world_full');
+      }
+      this.putGuest(key, account, nickname, { r: 1, b: 0, p: 0 });
+    }
+    return key;
+  }
+
   changeGuest(key, account, { r, b }) {
     const guest = this.guestRow(key, account);
     if (guest) {

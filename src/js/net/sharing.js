@@ -162,7 +162,7 @@ function forgetInvite(key) {
   persist();
 }
 
-/** wish is { code } from a link or { key }. The Join tab has to be open. */
+/** wish is { code } from a link, { key }, or { key, mail: true } from a Join button in a mail. The Join tab has to be open. */
 export async function goInto(wish) {
   joinNote('Opening the world\u2026');
   watchGuests();
@@ -190,7 +190,7 @@ export async function goInto(wish) {
     );
     return;
   }
-  if (wish.code) {
+  if (wish.code || wish.mail) {
     remember(invite);
     say(`${invite.w} invited you to ${invite.n}.`);
   }

@@ -67,6 +67,7 @@
     "test:files": "node tests/world-file.mjs",
     "test:server": "node tests/server.mjs",
     "test:accounts": "node tests/accounts.mjs",
+    "test:friends": "node tests/friends.mjs",
     "test:owners": "node tests/owners.mjs",
     "test:full": "node tests/full-storage.mjs",
     "test:screenshots": "node tests/screenshots.mjs",

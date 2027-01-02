@@ -35,6 +35,7 @@
 | [Inviting players](invites.md)                        | Inviting by name, coming back                         |
 | [Links and public worlds](links-and-public-worlds.md) | Short links, private or public, removing a player     |
 | [Accounts](accounts.md)                               | Logging in, the start page, worlds on every computer  |
+| [Friends, group chats and mail](friends.md)           | Adding friends, who is online, groups, the mailbox    |
 | [Worlds as files](world-files.md)                     | Saving a world to a file and opening it               |
 | [Chat](chat.md)                                       | Writing to the other players in a world               |
 | [Voice](voice.md)                                     | Talking to the other players in a world               |
