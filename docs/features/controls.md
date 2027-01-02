@@ -45,6 +45,10 @@
 | G                                             | Suit power. With ice, Gloomroot or Thornbloom armor it traps whoever you look at, then K kills and 0 spares         |
 | V, M or Esc, 1 to 9                           | See yourself, menu, pick a slot                                                                                     |
 
+## Hiding the mouse
+
+The mouse disappears when a world opens, and comes back with Esc, a menu or a text box. Browsers only allow hiding it shortly after a click or a key: Chrome forgets a click after five seconds, which a world that opens slowly can take, and refuses for about a second after Esc. The game then asks again by itself for a moment, and at the next key or click. Where a page may never hide it, dragging looks around and a click hits. This is `lockPointer()` in `player/input.js`.
+
 ## On an iPad
 
 A device with a touch screen shows buttons by itself, at the same address. Nothing needs a keyboard.

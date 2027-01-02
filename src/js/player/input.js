@@ -7,6 +7,8 @@
  *   number, plus `t`, the countdown to the next repeated "use". The mouse is captured with pointer lock;
  *   where the page is not allowed to lock it (some embedded views) the game falls back to
  *   drag-to-look and click-to-act. initInput() attaches every listener once.
+ *   Browsers refuse the lock when the last click or key is seconds ago (a world that opened slowly), and Chrome also
+ *   for about a second after Esc. lockPointer() then asks again by itself, or at the next key or click.
  * Exports: keysDown, buttonsDown, isTyping, isSprinting, lockPointer, releaseInput, startLooking, onForwardPressed,
  *   onSpacePressed, initInput.
  * Careful: nearly every handler first checks isTyping(), which is true while the command bar or a
@@ -50,8 +52,16 @@ export const buttonsDown = {};
 
 const DOUBLE_TAP_MS = 320;
 
+/** Chrome refuses for 1.25 seconds after Esc. Together these tries last longer. */
+const LOCK_TRIES = 5;
+const LOCK_RETRY_MS = 350;
+
+/** Refused again and again right after a click: this page may not lock the mouse. */
 let pointerLockRefused = false;
 let pointerLocked = false;
+/** The game wants the mouse but doesn't have it yet. */
+let lockWanted = false;
+let lockRetryTimer = 0;
 /** A press that may turn into a drag-to-look: { id, x, y, m distance moved, b mouse button, slack }. */
 let drag = null;
 let lastSpacePress = 0;
@@ -104,20 +114,43 @@ export function startLooking(event, slack = 10) {
   drag ||= { id: event.pointerId, x: event.clientX, y: event.clientY, m: 0, slack };
 }
 
+/** Catch the mouse, now or as soon as the browser allows it. */
 export function lockPointer() {
-  if (isTouch()) {
-    return;
-  }
+  lockWanted = true;
+  askForLock(LOCK_TRIES);
+}
+
+/** Ask the browser once. Rejects when it refuses. Older browsers give no promise, only events. */
+async function requestLock() {
   if (!canvas.requestPointerLock) {
-    pointerLockRefused = true;
+    throw new Error('no pointer lock');
+  }
+  await (canvas.requestPointerLock() ||
+    new Promise((resolve, reject) => {
+      document.addEventListener('pointerlockchange', resolve, { once: true });
+      document.addEventListener('pointerlockerror', reject, { once: true });
+    }));
+}
+
+async function askForLock(tries) {
+  clearTimeout(lockRetryTimer);
+  lockRetryTimer = 0;
+  if (!lockWanted || pointerLocked || isTouch() || isTyping()) {
     return;
   }
+  // Without a recent click or key the browser always says no. That says nothing about the next click.
+  const isAllowedToAsk = navigator.userActivation?.isActive ?? true;
   try {
-    canvas.requestPointerLock?.()?.catch?.(() => {
-      pointerLockRefused = true;
-    });
+    await requestLock();
   } catch (error) {
-    pointerLockRefused = true;
+    if (!isAllowedToAsk || pointerLocked) {
+      return;
+    }
+    if (tries > 1 && !pointerLockRefused) {
+      lockRetryTimer = setTimeout(askForLock, LOCK_RETRY_MS, tries - 1);
+    } else {
+      pointerLockRefused = true;
+    }
   }
 }
 
@@ -376,13 +409,17 @@ function onKeyDown(event) {
 }
 
 export function initInput() {
-  document.addEventListener('pointerlockerror', () => {
-    pointerLockRefused = true;
-  });
   document.addEventListener('pointerlockchange', () => {
     pointerLocked = document.pointerLockElement === canvas;
+    // Once it is caught, letting it go is the player's choice.
+    lockWanted = false;
     if (!pointerLocked) {
       clear(buttonsDown);
+    } else if (isTyping()) {
+      // The browser took so long that a text box or the menu is open by now.
+      document.exitPointerLock();
+    } else {
+      pointerLockRefused = false;
     }
   });
   canvas.onpointerdown = onCanvasPointerDown;
@@ -401,7 +438,12 @@ export function initInput() {
     },
     { passive: true },
   );
-  addEventListener('keydown', onKeyDown);
+  addEventListener('keydown', (event) => {
+    onKeyDown(event);
+    if (lockWanted && !lockRetryTimer && !pointerLockRefused && !event.repeat && event.code !== 'Escape') {
+      lockPointer();
+    }
+  });
   addEventListener('keyup', (event) => delete keysDown[event.code]);
   addEventListener('blur', releaseInput);
   if (matchMedia('(pointer:coarse)').matches) {
